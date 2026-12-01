@@ -1,28 +1,28 @@
 {
-  "updated_at": "2026-11-22T04:50:09.136053+00:00",
+  "updated_at": "2026-11-29T05:20:44.306143+00:00",
   "datasets": {
     "fred_indicators": {
       "name": "fred_indicators",
-      "last_updated": "2026-11-19",
-      "row_count": 13869,
+      "last_updated": "2026-11-26",
+      "row_count": 13888,
       "last_error": null
     },
     "vix_history": {
       "name": "vix_history",
-      "last_updated": "2026-11-20",
-      "row_count": 3891,
+      "last_updated": "2026-11-27",
+      "row_count": 3896,
       "last_error": null
     },
     "spx_history": {
       "name": "spx_history",
-      "last_updated": "2026-11-20",
-      "row_count": 3889,
+      "last_updated": "2026-11-27",
+      "row_count": 3893,
       "last_error": null
     },
     "twii_history": {
       "name": "twii_history",
-      "last_updated": "2026-11-20",
-      "row_count": 3772,
+      "last_updated": "2026-11-27",
+      "row_count": 3777,
       "last_error": null
     }
   }
