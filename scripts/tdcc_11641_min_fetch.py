@@ -33,6 +33,7 @@ import secrets
 import ssl
 import sys
 import threading
+import types as _types
 import uuid
 import weakref
 from collections import OrderedDict, deque
@@ -63,6 +64,16 @@ USER_AGENT = "tdcc-11641-min-fetch/1 (local read-only; no automation)"
 KEY_CODE, KEY_ISIN, KEY_NAV, KEY_DATE, KEY_CCY, KEY_NAME = "基金代碼", "ISINCODE", "NAV", "日期", "計價幣別", "基金名稱"
 REQUIRED_KEYS = (KEY_CODE, KEY_ISIN, KEY_NAV, KEY_DATE, KEY_CCY, KEY_NAME)
 OGDL_LICENSE_URL = "https://data.gov.tw/license"
+# 顯名四個文字欄位的「本 repo 核准之固定顯名文字」（GAP-ATTR-CONTENT-1／GAP-ATTR-STMT-1；字面常量、唯讀）。
+# 機關／保管來源／資料集名稱＝data.gov.tw 11641 頁面可回查之名稱；授權聲明＝data.gov.tw/license 附件「顯名聲明」之**逐字**文字（版本不併入本句、
+# 不冒稱版本；年份／版本由結構化欄位另載，供應方未載明則不放行）。顯名檢查一律對它精確比對（且須為純 `str`），**不得**改以 `attribution_block()` 的回傳
+# （或任何可被替換／可變的輸入）當比對基準。變更任何一項＝改變顯名內容，須重新取得核准。
+APPROVED_ATTRIBUTION_TEXT = _types.MappingProxyType({
+    "license_statement": "此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。",
+    "agency": "金融監督管理委員會證券期貨局",
+    "source_org": "臺灣集中保管結算所",
+    "dataset": "境外基金淨值（data.gov.tw 11641）",
+})
 R2_PURPOSE = "local_display"
 R2_SCOPE_FILE = "scripts/tdcc_11641_min_fetch.py"
 
@@ -761,11 +772,11 @@ def attribution_block() -> dict[str, Any]:
     **不得**以詮釋資料更新日（或上架日、授權條款版本號）代替年份或版本。最終必備顯名集合以正式 DEC 為準，本函式不補造免責／修改標示。
     """
     return {
-        "license_statement": "本資料由提供機關公開釋出，依《政府資料開放授權條款－第1版》提供；須遵循該條款方可利用。",
+        "license_statement": APPROVED_ATTRIBUTION_TEXT["license_statement"],
         "license_url": OGDL_LICENSE_URL,
-        "agency": "金融監督管理委員會證券期貨局",
-        "source_org": "臺灣集中保管結算所",
-        "dataset": "境外基金淨值（data.gov.tw 11641）",
+        "agency": APPROVED_ATTRIBUTION_TEXT["agency"],
+        "source_org": APPROVED_ATTRIBUTION_TEXT["source_org"],
+        "dataset": APPROVED_ATTRIBUTION_TEXT["dataset"],
         "release_year": _unstated("not_stated_by_supplier"),
         "dataset_version": _unstated("not_stated_by_supplier"),
         "metadata_updated_on": _unstated("conflict_pending_review"),
@@ -904,7 +915,9 @@ def _attribution_problem(attr: Any) -> Optional[str]:
         v = attr.get(k)
         if not _nonblank(v) or str(v).strip().startswith("未載明"):
             return "attribution_malformed"
-    if attr.get("license_url") != OGDL_LICENSE_URL:
+        if type(v) is not str or v != APPROVED_ATTRIBUTION_TEXT[k]:
+            return "attribution_malformed"  # 內容須與核准之固定值逐字相同且為純 str（別的機關／資料集編號／聲明、str 子類＝不放行）
+    if type(attr.get("license_url")) is not str or attr.get("license_url") != OGDL_LICENSE_URL:
         return "attribution_malformed"
     stated_values: dict[str, Any] = {}
     for k in STRUCTURED_ATTRIBUTION_FIELDS:

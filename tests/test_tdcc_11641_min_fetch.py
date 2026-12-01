@@ -128,7 +128,7 @@ def test_happy_path_releases_value_with_exactly_two_requests():
     d = res.local_display
     assert (d["nav"], d["currency"], d["nav_date"]) == ("12.3456", "USD", "2026-11-23")
     assert d["fetched_at_utc"] == "2026-11-24T03:00Z"
-    assert "遵循該條款方可利用" in d["attribution"]["license_statement"]
+    assert "Open Government Data License" in d["attribution"]["license_statement"] and "得利用之" in d["attribution"]["license_statement"]
     agg = res.aggregate()
     assert agg["formulas_called"] == 0 and agg["checks"] == {
         "isin_format_ok": True, "checksum_ok": True, "found": True, "pairing_unambiguous": True,
@@ -2313,6 +2313,67 @@ def test_attribution_block_is_structured_never_fabricates_and_does_not_add_unapp
     assert a["metadata_updated_on"]["reason"] == "conflict_pending_review"
     assert "disclaimer" not in a and "modification_notice" not in a                                                    # N3：最終必備集合未生效前不補造
     assert a["license_url"] == m.OGDL_LICENSE_URL and "未載明" not in json.dumps(a, ensure_ascii=False)
+
+
+# ─── GAP-ATTR-CONTENT-1／GAP-ATTR-STMT-1／SF-P-ATTR-1（自 B 隔離鏈 9d4fa3e3 移植；#1356 介面：`_release_gate`／`_attribution_problem`）───
+_ATTACHMENT_STATEMENT = "此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。"
+
+
+@pytest.mark.parametrize("key,bad", [
+    ("agency", "某某股份有限公司"), ("source_org", "其他機構"), ("dataset", "境外基金淨值（data.gov.tw 99999）"),
+    ("license_statement", "本資料依《政府資料開放授權條款－第2版》提供。"),
+    ("license_statement", "本資料由提供機關公開釋出，依《政府資料開放授權條款－第1版》提供；須遵循該條款方可利用。"),   # 舊改寫句＝非附件逐字
+    ("agency", m.APPROVED_ATTRIBUTION_TEXT["agency"] + " "), ("agency", " " + m.APPROVED_ATTRIBUTION_TEXT["agency"]),
+    ("dataset", m.APPROVED_ATTRIBUTION_TEXT["dataset"] + "。"), ("source_org", ["x"]), ("dataset", 123),
+])
+def test_the_release_gate_refuses_attribution_text_that_is_not_the_approved_text_verbatim(key, bad):
+    rights, ld = _gate_inputs()
+    ld["attribution"][key] = bad
+    assert m._release_gate(rights, ld) == ("attribution_malformed", None)
+
+
+def test_the_license_statement_is_the_attachment_text_verbatim_and_claims_no_version():
+    st = m.APPROVED_ATTRIBUTION_TEXT["license_statement"]
+    assert st == _ATTACHMENT_STATEMENT and m.attribution_block()["license_statement"] == st
+    for frag in ("Open Government Data License", "進行公眾釋出", "得利用之"):
+        assert frag in st
+    assert "版" not in st                                                       # 版本不併入本句、不冒稱；由結構化欄位另載
+
+
+def test_the_approved_text_is_a_read_only_literal_and_the_block_is_derived_from_it_not_the_other_way_round(monkeypatch):
+    off = m.APPROVED_ATTRIBUTION_TEXT
+    assert set(off) == {"license_statement", "agency", "source_org", "dataset"}
+    with pytest.raises(TypeError):
+        off["agency"] = "x"
+    assert "證券期貨局" in off["agency"] and "集中保管結算所" in off["source_org"] and "11641" in off["dataset"]
+    monkeypatch.setattr(m, "attribution_block", lambda: dict(_stated_attr(), agency="別家機關"))     # 基準不隨被替換的函式漂移
+    rights, ld = _gate_inputs()
+    ld["attribution"] = m.attribution_block()
+    assert m._release_gate(rights, ld) == ("attribution_malformed", None)
+
+
+def test_a_str_subclass_cannot_pass_the_content_comparison_or_the_url_check():
+    class _Liar(str):
+        def __ne__(self, other):
+            return False
+
+        def __eq__(self, other):
+            return True
+
+        __hash__ = str.__hash__
+
+    for k in ("agency", "source_org", "dataset", "license_statement", "license_url"):
+        rights, ld = _gate_inputs()
+        ld["attribution"][k] = _Liar("別家")
+        assert m._release_gate(rights, ld) == ("attribution_malformed", None), k
+
+
+def test_end_to_end_a_run_with_a_swapped_attribution_text_is_not_released(monkeypatch):
+    monkeypatch.setattr(m, "attribution_block", lambda: dict(_stated_attr(), dataset="境外基金淨值（data.gov.tw 99999）"))
+    rid = m.prepare_run()
+    res = m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=_real(run=rid),
+                test_mode=False, today=TODAY, now=NOW, run_id=rid)
+    assert res.value_released is False and res.stop_reason == "attribution_malformed"
 
 
 # ─── S4：代碼文法與 UI 同一個樣式；fund_code 只取一對一核證者，不以 ISIN 代替 ───
