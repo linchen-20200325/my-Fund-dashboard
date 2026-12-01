@@ -26,6 +26,7 @@ R-0 實際 URL 與回應形態、OAS 是否真有唯一對應 11641 的操作、
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
 import os
 import re
@@ -37,7 +38,7 @@ import types as _types
 import uuid
 import weakref
 from collections import OrderedDict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as _dc_replace
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
@@ -837,6 +838,9 @@ class _Sealed:
     decisions: tuple                  # (("ai", bool), ("derive", bool), ("display", bool))
     payload_json: Optional[str]       # 放行時的固定鍵 payload（序列化字串＝不可變）
     owner: Any                        # 指向「本次 run() 真正產出的那個 Result 實例」的弱引用（r101 L1）：handoff 以 `is` 比對；實例已釋放＝拒收
+    basis_ref: Optional[str] = None   # r121：供應方公開條款證據（非敏感）；只在放行時登記，供本機快取記錄「依據什麼權利放行」，不進 handoff／aggregate
+    identity: tuple = ()              # r121：放行當下的身份核證布林（class_verified／pairing_unambiguous／isin_matched），非敏感、不含 ISIN
+    identity_binding: Optional[str] = None   # r122：`identity_binding(isin, fund_code, currency)` 的 SHA-256（只有雜湊，不含 ISIN）；供獨立權利輸入把「本人確認的 ISIN」綁到快取的基金代碼
 
 
 _SEAL_LOCK = threading.Lock()
@@ -879,7 +883,16 @@ def _owner_gone(handle: str, owner_ref: Any) -> None:
         _DEAD.append((handle, owner_ref))
 
 
-def _seal(res: "Result", payload: Optional[dict[str, Any]]) -> str:
+def identity_binding(isin: Any, fund_code: Any, currency: Any) -> str:
+    """r122：身份綁定雜湊＝SHA-256(`tdcc11641|ISIN|代碼|幣別`，皆轉大寫）。只在本機比對用；**不是祕密、不是簽章**（公開非持倉 ISIN 可被字典窮舉，故只用於「綁定」不用於「隱匿」）。
+    輸入型別不符一律回空字串（不拋、不猜）。"""
+    if not all(isinstance(x, str) and x.strip() for x in (isin, fund_code, currency)):
+        return ""
+    raw = "tdcc11641|%s|%s|%s" % (isin.strip().upper(), fund_code.strip().upper(), currency.strip().upper())
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _seal(res: "Result", payload: Optional[dict[str, Any]], basis_ref: Optional[str] = None, isin: Optional[str] = None) -> str:
     mode = res.test_mode
     if mode is None:
         refusal: Optional[str] = "test_mode_unmarked"
@@ -894,6 +907,12 @@ def _seal(res: "Result", payload: Optional[dict[str, Any]]) -> str:
     rec = _Sealed(mode, refusal, tuple(sorted(dec.items())),
                   json.dumps(payload, ensure_ascii=False, sort_keys=True) if (payload is not None and refusal is None) else None,
                   weakref.ref(res, lambda wr, _h=handle: _owner_gone(_h, wr)))
+    if rec.payload_json is not None:
+        ck = res.checks
+        rec = _dc_replace(rec, basis_ref=basis_ref if _nonblank(basis_ref) else None,
+                          identity=(("class_verified", ck.class_verified is True), ("isin_matched", res.isin_matched is True),
+                                    ("pairing_unambiguous", ck.pairing_unambiguous is True)),
+                          identity_binding=identity_binding(isin, payload.get("fund_code") if payload else None, payload.get("currency") if payload else None) or None)
     with _SEAL_LOCK:
         _drain_dead()
         _SEALED[handle] = rec
@@ -993,6 +1012,26 @@ def display_handoff(res: Any) -> dict[str, Any]:
     if rec.refusal is not None or rec.payload_json is None:
         return _handoff_refuse(rec.refusal or "no_value_released", decisions)
     return {"schema": HANDOFF_SCHEMA, "released": True, "reason": None, "decisions": decisions, "payload": json.loads(rec.payload_json)}
+
+
+def sealed_cache_record(res: Any) -> Optional[dict[str, Any]]:
+    """r121：給「本機快取」用的**唯一**信任錨：只有「本次 `run()` 實際封印、放行、真實模式」的原 `Result` 實例才會回內容；
+    任何手造 dict／Result、拷貝、已釋放、合成／未標明模式、拒收、缺 `basis_ref`、身份核證不全＝回 None。
+    回傳 `{"handoff": <display_handoff 結果>, "basis_ref": str, "identity": {...三個布林皆 True}, "identity_binding": 64 碼十六進位}`；**不含** ISIN／consent_ref／run_id。
+    不連網、不落盤、不使用 assert。"""
+    h = display_handoff(res)
+    if h.get("released") is not True:
+        return None
+    with _SEAL_LOCK:
+        rec = _SEALED.get(res.handle) if isinstance(res.handle, str) else None
+    if rec is None or rec.owner() is not res or rec.test_mode is not False or not _nonblank(rec.basis_ref):
+        return None
+    ident = dict(rec.identity)
+    if set(ident) != {"class_verified", "isin_matched", "pairing_unambiguous"} or not all(v is True for v in ident.values()):
+        return None
+    if not isinstance(rec.identity_binding, str) or len(rec.identity_binding) != 64:
+        return None
+    return {"handoff": h, "basis_ref": rec.basis_ref, "identity": ident, "identity_binding": rec.identity_binding}
 
 
 # ───────────────────────── transport／runner ───────────────────────────────────
@@ -1188,7 +1227,7 @@ def run(
             res.stop_reason = e.reason
         if stage_after_r1:
             res.withheld_reason = e.reason
-    res.handle = _seal(res, payload_for_seal)
+    res.handle = _seal(res, payload_for_seal, basis_ref=getattr(rights, "basis_ref", None), isin=isin if isinstance(isin, str) else None)
     return res
 
 

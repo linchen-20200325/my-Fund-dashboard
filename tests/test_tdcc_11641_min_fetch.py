@@ -2376,6 +2376,101 @@ def test_end_to_end_a_run_with_a_swapped_attribution_text_is_not_released(monkey
     assert res.value_released is False and res.stop_reason == "attribution_malformed"
 
 
+# ─── Cloud session 必需的封印身分／basis 綁定（#7317380078 最小差額：identity_binding／sealed_cache_record；不含 nonce TTL／落盤）───
+def _sealed_released(monkeypatch, *, basis="TEST-BASIS", rights_kw=None, stated=True):
+    """真實模式放行的 Result（呼叫端須持有至用完：封印是弱引用）。"""
+    if stated:
+        monkeypatch.setattr(m, "attribution_block", _stated_attr)
+    rid = m.prepare_run()
+    rg = _real(run=rid, basis=basis, **(rights_kw or {}))
+    return m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=rg, test_mode=False,
+                 today=TODAY, now=NOW, run_id=rid)
+
+
+def test_identity_binding_is_deterministic_normalized_and_never_contains_the_isin():
+    h = m.identity_binding(GOOD_ISIN, "F001", "USD")
+    assert h == m.identity_binding(" " + GOOD_ISIN.lower() + " ", "f001", "usd") and len(h) == 64 and int(h, 16) >= 0
+    assert GOOD_ISIN not in h
+    for other in (m.identity_binding("US0000000002", "F001", "USD"), m.identity_binding(GOOD_ISIN, "F002", "USD"), m.identity_binding(GOOD_ISIN, "F001", "EUR")):
+        assert other != h
+    for bad in (None, 1, "", "  ", b"x", ["x"]):
+        assert m.identity_binding(bad, "F001", "USD") == "" and m.identity_binding(GOOD_ISIN, bad, "USD") == "" and m.identity_binding(GOOD_ISIN, "F001", bad) == ""
+
+
+def test_sealed_cache_record_returns_only_fixed_non_secret_fields_for_the_original_released_result(monkeypatch):
+    res = _sealed_released(monkeypatch)
+    assert res.value_released is True
+    rec = m.sealed_cache_record(res)
+    assert set(rec) == {"handoff", "basis_ref", "identity", "identity_binding"}
+    assert rec["basis_ref"] == "TEST-BASIS" and rec["handoff"]["released"] is True
+    assert rec["identity"] == {"class_verified": True, "isin_matched": True, "pairing_unambiguous": True}
+    assert rec["identity_binding"] == m.identity_binding(GOOD_ISIN, "F001", "USD")
+    blob = json.dumps(rec, ensure_ascii=False)
+    assert GOOD_ISIN not in blob and "consent" not in blob.lower() and "run_id" not in blob                  # 不含 ISIN／consent／run_id
+    assert "basis_ref" not in rec["handoff"]["payload"] and "identity_binding" not in rec["handoff"]["payload"]  # 不進 handoff payload（顯示端不見）
+
+
+def test_sealed_cache_record_refuses_forged_copied_unreleased_synthetic_or_unmarked_results(monkeypatch):
+    import copy
+    import dataclasses
+    import types
+
+    res = _sealed_released(monkeypatch)
+    forged = (None, {}, {"released": True}, "x", types.SimpleNamespace(handle=res.handle), copy.copy(res), copy.deepcopy(res), dataclasses.replace(res))
+    for bad in forged:
+        assert m.sealed_cache_record(bad) is None
+    other = _sealed_released(monkeypatch)
+    forged2 = dataclasses.replace(other, handle=res.handle)                       # 貼他人 handle 到另一個實例
+    assert m.sealed_cache_record(forged2) is None
+    assert m.sealed_cache_record(res) is not None                                 # 原實例不受影響（正控）
+    # 合成／未標明／未放行
+    syn = m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=ALLOWED, today=TODAY, now=NOW, run_id=RUN,
+                test_mode=True)
+    unm = m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=_real(), today=TODAY, now=NOW, run_id=RUN)
+    assert m.sealed_cache_record(syn) is None and m.sealed_cache_record(unm) is None
+    monkeypatch.setattr(m, "attribution_block", _ORIG_ATTRIBUTION_BLOCK)         # 真實顯名：年份／版本未載明＝不放行
+    rid = m.prepare_run()
+    refused = m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=_real(run=rid), test_mode=False,
+                    today=TODAY, now=NOW, run_id=rid)
+    assert refused.value_released is False and m.sealed_cache_record(refused) is None
+
+
+def test_sealed_cache_record_requires_basis_complete_identity_and_binding_and_dies_with_the_result(monkeypatch):
+    res = _sealed_released(monkeypatch)
+    handle = res.handle
+    with m._SEAL_LOCK:
+        good = m._SEALED[handle]
+    for bad in (m._dc_replace(good, basis_ref=None), m._dc_replace(good, basis_ref="  "), m._dc_replace(good, identity_binding=None),
+                m._dc_replace(good, identity_binding="abc"), m._dc_replace(good, identity=(("class_verified", True), ("isin_matched", False), ("pairing_unambiguous", True))),
+                m._dc_replace(good, identity=(("class_verified", True),)), m._dc_replace(good, identity=())):
+        with m._SEAL_LOCK:
+            m._SEALED[handle] = bad
+        assert m.sealed_cache_record(res) is None, bad
+    with m._SEAL_LOCK:
+        m._SEALED[handle] = good
+    assert m.sealed_cache_record(res) is not None
+    del res
+    import gc
+
+    gc.collect()
+    with m._SEAL_LOCK:
+        m._drain_dead()
+        assert handle not in m._SEALED                                              # 實例釋放＝登記（含 payload）一併清除
+
+
+def test_the_seal_gets_no_binding_when_the_isin_is_not_a_plain_string(monkeypatch):
+    monkeypatch.setattr(m, "attribution_block", _stated_attr)
+    rid = m.prepare_run()
+    res = m.run(GOOD_ISIN, user_confirmed_non_holding=True, transport=FakeTransport(_oas(), _rows()), rights=_real(run=rid), test_mode=False,
+                today=TODAY, now=NOW, run_id=rid)
+    with m._SEAL_LOCK:
+        rec = m._SEALED[res.handle]
+    assert m._seal(res, {"fund_code": "F001", "currency": "USD"}, basis_ref="B", isin=None) != res.handle   # 直接呼叫新 seal：不影響原登記
+    with m._SEAL_LOCK:
+        fresh = m._SEALED[list(m._SEALED)[-1]]
+    assert rec.identity_binding is not None and fresh.identity_binding is None and fresh.payload_json is not None
+
+
 # ─── S4：代碼文法與 UI 同一個樣式；fund_code 只取一對一核證者，不以 ISIN 代替 ───
 _UI_SRC = _ROOT / "ui_v3" / "adapters" / "fund_lookup.py"
 
