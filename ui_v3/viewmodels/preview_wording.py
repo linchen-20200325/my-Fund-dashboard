@@ -26,6 +26,8 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_AST_APPROVED = ("客戶已核准字樣（資產頁示範字樣第 {n} 句，`#1296` comment 7079420078，2026-11-20）；尚未進規則表（本批不動規則表），"
+                     "待治理 writer 落盤後搬進規則表並刪除本列")
 
 
 @dataclass(frozen=True)
@@ -117,6 +119,64 @@ _LIST = (
     _w("health_field_as_of", "資料日", _SRC_EXEC),
     _w("health_field_fetched", "取得時間（台北時間）", _SRC_EXEC),
     _w("health_no_snapshot", "尚未評估：這次開啟還沒有市場與利率的資料可看。請先到市場頁；本頁不會自行取數。", _SRC_EXEC),
+    # 第一層「各類別覆蓋」（F5；總管 #7309215507；線框 §5-B 類別名與類別層狀態詞皆待客戶定字，以下全為執行組暫擬 PENDING，不是正式字樣）
+    _w("health_cat_title", "各類別覆蓋", _SRC_EXEC),
+    _w("health_cat_market", "市場類", _SRC_EXEC),
+    _w("health_cat_rates", "利率類", _SRC_EXEC),
+    _w("health_cat_fund", "基金類", _SRC_EXEC),
+    _w("health_cat_nav", "淨值類", _SRC_EXEC),
+    _w("health_cat_holdings", "持倉類", _SRC_EXEC),
+    _w("health_cat_dividend", "配息類", _SRC_EXEC),
+    _w("health_cat_fx", "匯率類", _SRC_EXEC),
+    _w("health_cat_macro_cycle", "景氣循環類", _SRC_EXEC),
+    _w("health_cat_tally", "共 {n} 項：取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 尚未評估 {undet}", _SRC_EXEC),
+    _w("health_cat_note", "「取得」只表示這次拿到了資料，不代表可用、齊全或最新；沒有列出數字的類別是本頁沒有可計數的資料，不是 0 項。", _SRC_EXEC),
+    _w("health_cov_not_evaluated", "本頁尚未評估", _SRC_EXEC),
+    _w("health_cov_not_wired", "資料來源尚待建立", _SRC_EXEC),
+    _w("health_cov_pending_ruling", "判定規則待客戶裁示", _SRC_EXEC),
+    # 💼 離線示範頁（A-AST-MOUNT-FAKE-1；客戶 2026-11-25 方案甲）：四句為客戶已核准字樣（逐字），OneBrain 槽字樣為執行組暫擬
+    _w("ast_demo_nav_marker", "示範頁", _SRC_AST_APPROVED.format(n=1)),
+    _w("ast_demo_banner", "畫面示範｜尚未連接個人持倉資料", _SRC_AST_APPROVED.format(n=2)),
+    _w("ast_demo_limit_note", "此頁僅展示資產頁的版面與資料不足狀態，未讀取個人持股、成本或資產金額。", _SRC_AST_APPROVED.format(n=3)),
+    _w("ast_demo_footer", "PREVIEW · 未連接個人持倉資料", _SRC_AST_APPROVED.format(n=4)),
+    # 🌍／💼 共用的 OneBrain 解釋槽（MK-1）：恆「未啟用」，不是 AI 結論
+    _w("onebrain_slot_title", "OneBrain 解釋：未啟用", _SRC_EXEC),
+    _w("onebrain_slot_body", "此位置之後只會顯示有來源、有反面證據的短結論；目前不產生任何 AI 結論，本頁其他功能不受影響。", _SRC_EXEC),
+    # 🤖 離線示範頁（CURRENT_PLAN r78；字樣全為執行組暫擬，待客戶定字；`⬜` 等狀態符號字首取規則表，不寫進暫時字樣）
+    _w("ai_demo_banner", "畫面示範｜以下為合成示意內容，非 AI 分析結果，非真實基金資料", _SRC_EXEC),
+    _w("ai_demo_limit_note", "此頁只展示三個主題如何呈現證據、反證與缺口；不呼叫任何 AI，也沒有真實資料。", _SRC_EXEC),
+    _w("ai_demo_footer", "PREVIEW · AI 未啟用 · 合成示意", _SRC_EXEC),
+    _w("ai_state_legend", "示範狀態", _SRC_EXEC),
+    _w("ai_state_0", "證據可用｜AI 停用", _SRC_EXEC),
+    _w("ai_state_1", "證據可用｜AI 啟用但失敗（測試替身）", _SRC_EXEC),
+    _w("ai_state_2", "含 1 張權利未核證卡｜被拒收", _SRC_EXEC),
+    _w("ai_state_3", "無任何證據輸入｜資料不足", _SRC_EXEC),
+    _w("ai_topic_risk_defense", "風險防禦", _SRC_EXEC),
+    _w("ai_topic_cashflow", "現金流", _SRC_EXEC),
+    _w("ai_topic_trend_watch", "趨勢觀察", _SRC_EXEC),
+    _w("ai_chip_partial", "◐ 部分證據", _SRC_EXEC),
+    _w("ai_chip_insufficient", "證據不足", _SRC_EXEC),
+    _w("ai_open_topic", "查看「{topic}」的證據與缺口", _SRC_EXEC),
+    _w("ai_back", "← 返回總結", _SRC_EXEC),
+    _w("ai_sec_evidence", "支持證據", _SRC_EXEC),
+    _w("ai_sec_counter", "反證", _SRC_EXEC),
+    _w("ai_sec_gaps", "缺口（含被拒收卡的固定缺口碼）", _SRC_EXEC),
+    _w("ai_sec_boundary", "可信邊界", _SRC_EXEC),
+    _w("ai_no_support", "無可顯示的支持證據", _SRC_EXEC),
+    _w("ai_no_gaps", "（無已知缺口）", _SRC_EXEC),
+    _w("ai_boundary_line", "卡片 {cards}｜來源 {sources}｜視窗 {window}｜非預測", _SRC_EXEC),
+    _w("ai_refused_title", "拒收（僅原因碼）", _SRC_EXEC),
+    _w("ai_refused_note", "內容不讀取、不顯示", _SRC_EXEC),
+    _w("ai_global_gaps_title", "全站缺口（含無固定主題的拒收缺口）", _SRC_EXEC),
+    _w("ai_summary_line", "總結｜目前狀態：{state}｜獲准證據指紋 {fp}", _SRC_EXEC),
+    _w("ai_no_ai_note", "設定頁無 AI。不呼叫 Provider／Runtime，不產生任何 AI 文字。", _SRC_EXEC),
+    _w("ai_status_disabled", "AI 未啟用：證據、反證與缺口照常顯示", _SRC_EXEC),
+    _w("ai_status_error", "AI 啟用但失敗（測試替身）：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
+    _w("ai_status_no_evidence", "無證據：不產生解釋", _SRC_EXEC),
+    _w("ai_status_failed", "AI 啟用但失敗：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
+    _w("ai_status_text_rejected", "AI 文字未通過檢查：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
+    _w("ai_status_ok", "AI 已回應：本示範頁不顯示 AI 文字，證據與規則結果不變", _SRC_EXEC),
+    _w("ai_status_unknown", "AI 狀態無法判定：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
     # 頁級
     _w("preview_banner", "Preview 預覽（非正式頁面）：字樣標有虛線底線者為暫時字樣，待客戶定字", _SRC_EXEC),
 )
