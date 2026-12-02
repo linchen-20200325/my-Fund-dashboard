@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from ui_v3.viewmodels.ai_demo import EMPTY_FINGERPRINT, LENSES, STATE_IDS, AiDemoView, RefusedCard, TopicView
 
-__all__ = ("build_view",)
+__all__ = ("DEMO_INPUT_VERSION", "build_view", "demo_bundle", "view_from_bundle")
 
 _CFG = {"0": dict(rejected=False, enabled=False, empty=False), "1": dict(rejected=False, enabled=True, empty=False),
         "2": dict(rejected=True, enabled=False, empty=False), "3": dict(rejected=False, enabled=False, empty=True)}
@@ -41,8 +41,23 @@ def _cards(ei, include_rejected: bool) -> list:
     return cards
 
 
-def build_view(state: str) -> AiDemoView:
-    """示範狀態 → `AiDemoView`。未知狀態 → ValueError（不猜）。"""
+# 明確的輸入版本鍵：示範合成卡的內容／結構一旦改變，必須同時改這個值（root 以它判斷 session 內的舊 bundle 已失效）。
+DEMO_INPUT_VERSION = "demo-v1"
+
+
+def demo_bundle(state: str):
+    """示範狀態 → 同一份獲准證據包（`EvidenceBundle`）。**唯一**出現 `test_mode=True` 與合成卡的地方。未知狀態 → ValueError（不猜）。"""
+    if state not in _CFG or state not in STATE_IDS:
+        raise ValueError(f"未知示範狀態 {state!r}")
+    from services.onebrain import evidence_input as ei
+
+    cfg = _CFG[state]
+    # 狀態 3＝空證據包：不輸入任何卡（不補假缺口、不補「正常」結論）；三主題由 OneBrain 核心自己給「證據不足」
+    return ei.admit([] if cfg["empty"] else _cards(ei, cfg["rejected"]), test_mode=True)   # test_mode：合成權利才放行
+
+
+def view_from_bundle(bundle, state: str) -> AiDemoView:
+    """同一份 bundle ＋ 示範狀態 → `AiDemoView`（純組裝；不 admit、不造卡）。未知狀態 → ValueError。"""
     if state not in _CFG or state not in STATE_IDS:
         raise ValueError(f"未知示範狀態 {state!r}")
     import hashlib
@@ -52,8 +67,6 @@ def build_view(state: str) -> AiDemoView:
     if tuple(ei.LENSES) != LENSES:
         raise RuntimeError("三主題代碼與 OneBrain 核心不一致")
     cfg = _CFG[state]
-    # 狀態 3＝空證據包：不輸入任何卡（不補假缺口、不補「正常」結論）；三主題由 OneBrain 核心自己給「證據不足」
-    bundle = ei.admit([] if cfg["empty"] else _cards(ei, cfg["rejected"]), test_mode=True)   # test_mode：合成權利才放行
     provider = _FailingStubProvider() if cfg["enabled"] else None
     briefs = {lens: ei.brief_for_lens(bundle, lens, provider, enabled=cfg["enabled"]) for lens in LENSES}
     parts = [repr((a.card_id, a.support_refs, a.contradicting_evidence_refs, a.contradiction_search, a.data_gaps,
@@ -66,3 +79,8 @@ def build_view(state: str) -> AiDemoView:
         window_hours=b.credibility_boundary["window_hours"], ai_status=b.ai_status) for lens, b in briefs.items())
     return AiDemoView(state=state, fingerprint=fingerprint, topics=topics,
                       refused=tuple(RefusedCard(r.card_id, tuple(r.reason_codes)) for r in bundle.refused), global_gaps=tuple(bundle.data_gaps))
+
+
+def build_view(state: str) -> AiDemoView:
+    """示範狀態 → `AiDemoView`（相容入口：`view_from_bundle(demo_bundle(state), state)`）。未知狀態 → ValueError（不猜）。"""
+    return view_from_bundle(demo_bundle(state), state)

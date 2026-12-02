@@ -250,9 +250,18 @@ def folds_html(nav: ExpNavView) -> str:
             f'<details class="fl-fold" data-fold="missing"><summary>{W.pending("fold_missing")}</summary><div class="uv3-note">{miss_html}</div></details>')
 
 
-def onebrain_slot_html() -> str:
-    """OneBrain 解釋槽：恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變。"""
-    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
+def onebrain_slot_html(onebrain_evidence: Optional[tuple] = None) -> str:
+    """OneBrain 解釋槽：AI 恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變。
+    示範模式可傳入**呼叫端預先組好的證據面** `(狀態, 已跳脫的 HTML)`（總管 #7296239651；由 `pages.onebrain_slot.evidence_parts(頁投影)` 產生，本檔不 import 它——
+    本檔的 import 白名單不變）；沒給＝原靜態槽，位元組不變。"""
+    if onebrain_evidence is None:
+        return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
+    if not (isinstance(onebrain_evidence, tuple) and len(onebrain_evidence) == 2 and all(isinstance(x, str) for x in onebrain_evidence)):
+        raise TypeError("onebrain_evidence 必須是 (狀態, HTML) 兩個字串的 tuple")
+    state, block = onebrain_evidence
+    if state not in ("available", "insufficient"):
+        raise ValueError(f"未知的證據面狀態 {state!r}")
+    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" data-evidence="{state}" role="note"><b>{W.pending("slot_title")}</b><br>{block}</div>')
 
 
 def lookup_card_html(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None) -> str:
@@ -328,9 +337,9 @@ def render_form() -> Optional[str]:
     return raw if submitted else None
 
 
-def render_card(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None) -> None:
+def render_card(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None, onebrain_evidence: Optional[tuple] = None) -> None:
     import streamlit as st
 
     st.markdown(lookup_card_html(view, fake=fake, nav=nav), unsafe_allow_html=True)
     if nav is not None and view.state is LookupState.RESULT:
-        st.markdown(onebrain_slot_html(), unsafe_allow_html=True)
+        st.markdown(onebrain_slot_html(onebrain_evidence), unsafe_allow_html=True)

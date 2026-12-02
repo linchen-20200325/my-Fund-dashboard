@@ -864,3 +864,235 @@ def test_subclass_property_named_lens_cannot_be_used_to_construct_a_spoofed_card
 
     with pytest.raises(Exception):                                               # 建構即失敗（拒絕），不產生可冒名的卡
         _PropLens(**_kwargs("PROP", (ei.LENS_RISK,)))
+
+
+# ───────── AI-off 確定性摘要入口 ai_off_briefs（C-OB-AIOFF-ENTRY-1；隔離候選）─────────
+import inspect  # noqa: E402
+
+
+def real_grants(**over):
+    """非合成、依據齊全的 ALLOWED 宣告（正式模式下唯一可獲准者）。"""
+    base = {a: ei.RightGrant(state="ALLOWED", basis_ref="DEC-REAL-1", scope=("R2", "R3", "R4"))
+            for a in ei.RIGHT_AXES}
+    base.update(over)
+    return base
+
+
+def real_card(card_id="R-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW), **kw):
+    return card(card_id, lens=lens, rights=real_grants(), **kw)
+
+
+def test_ai_off_entry_signature_is_exactly_one_param_no_injection_surface():
+    params = list(inspect.signature(ei.ai_off_briefs).parameters.values())
+    assert [p.name for p in params] == ["cards"]
+    assert params[0].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+
+
+@pytest.mark.parametrize("kw", [{"test_mode": True}, {"enabled": True}, {"provider": FakeProvider()},
+                                {"model": "x"}, {"request_id": "x"}, {"timeout_seconds": 1.0}])
+def test_ai_off_entry_rejects_any_injected_keyword(kw):
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs([real_card()], **kw)
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs([real_card()], None, True)                              # 也沒有第二個位置參數
+
+
+def test_ai_off_entry_always_calls_explain_with_no_provider_and_disabled(monkeypatch):
+    calls = []
+    real_explain = ei.explain
+
+    def spy(bundle, lens, provider=None, **kw):
+        calls.append((provider, kw.get("enabled", False), tuple(sorted(kw))))
+        return real_explain(bundle, lens, provider, **kw)
+
+    monkeypatch.setattr(ei, "explain", spy)
+    ei.ai_off_briefs([real_card()])
+    assert len(calls) == 3 and all(p is None and en is False and keys == ("enabled",) for p, en, keys in calls)
+
+
+def test_ai_off_entry_approves_real_rights_and_reuses_same_admitted_objects_across_lenses():
+    out = ei.ai_off_briefs([real_card("R-1"), real_card("R-2", lens=(ei.LENS_TREND,))])
+    assert tuple(out) == ei.LENSES
+    for b in out.values():
+        assert b.ai_status == "disabled" and b.ai_text == "" and b.ai_is_fake is False
+        assert b.conclusion == ei.CONCLUSION_PARTIAL
+    ref_sets = {k: v.evidence for k, v in out.items()}
+    assert ref_sets[ei.LENS_RISK] == ref_sets[ei.LENS_CASHFLOW]                  # 同一份證據、不同視圖
+    assert out[ei.LENS_TREND].evidence == real_card("R-2").support_refs
+    assert out[ei.LENS_RISK].counter_evidence == ({"type": "source", "idx": 1},)
+    assert out[ei.LENS_RISK].contradiction_summary == (ei.CONTRADICTION_TEXT["found"],)
+    assert out[ei.LENS_RISK].credibility_boundary["not_forecast"] is True
+
+
+def test_ai_off_entry_refuses_synthetic_allowed_which_only_test_mode_could_approve():
+    c = card("SYN")                                                              # grants() 為 synthetic=True
+    assert ei.admit([c], test_mode=True).approved                                # 對照：test_mode 能放行
+    out = ei.ai_off_briefs([c])
+    for b in out.values():
+        assert b.evidence == () and b.conclusion == ei.CONCLUSION_INSUFFICIENT
+        assert b.data_gaps in ((), ("SYN:rights_unverified",))
+    assert out[ei.LENS_RISK].data_gaps == ("SYN:rights_unverified",)
+    assert out[ei.LENS_TREND].data_gaps == ()                                    # 拒收缺口只留在該卡的主題
+
+
+@pytest.mark.parametrize("axis", ei.RIGHT_AXES)
+@pytest.mark.parametrize("name", sorted(BAD_GRANTS))
+def test_ai_off_entry_any_bad_axis_refuses_card_and_support_never_leaks(axis, name):
+    c = card("BAD", rights=real_grants(**{axis: BAD_GRANTS[name]}))
+    out = ei.ai_off_briefs([c])
+    dump = repr(out)
+    for b in out.values():
+        assert b.evidence == () and b.counter_evidence == () and b.conclusion == ei.CONCLUSION_INSUFFICIENT
+    assert "check_333_principle" not in dump and "x_metric" not in dump
+    assert out[ei.LENS_RISK].data_gaps == ("BAD:rights_unverified",)
+
+
+def test_ai_off_entry_mixed_batch_only_approved_cards_support_refused_reasons_only():
+    good = real_card("GOOD", lens=(ei.LENS_RISK,),
+                     support_refs=({"metric": "good_metric", "status": "computed"},))
+    bad = card("BAD", lens=(ei.LENS_RISK,),
+               support_refs=({"metric": "leaky_metric", "status": "computed"},))   # synthetic → 拒收
+    revoked = card("REV", lens=(ei.LENS_RISK,), rights=real_grants(R3=ei.RightGrant(
+        state="ALLOWED", basis_ref="D", scope=("R2", "R3", "R4"), revoked=True)),
+        support_refs=({"metric": "revoked_metric", "status": "computed"},))
+    out = ei.ai_off_briefs([good, bad, revoked])
+    risk = out[ei.LENS_RISK]
+    assert risk.evidence == ({"metric": "good_metric", "status": "computed"},)
+    assert "BAD:rights_unverified" in risk.data_gaps and "REV:rights_unverified" in risk.data_gaps
+    dump = repr(out)
+    assert "leaky_metric" not in dump and "revoked_metric" not in dump
+    assert out[ei.LENS_CASHFLOW].evidence == () and out[ei.LENS_CASHFLOW].conclusion == ei.CONCLUSION_INSUFFICIENT
+
+
+def test_ai_off_entry_empty_input_is_insufficient_never_normal():
+    for empty in ([], (), iter(())):
+        out = ei.ai_off_briefs(empty)
+        for b in out.values():
+            assert b.conclusion == ei.CONCLUSION_INSUFFICIENT and b.evidence == () and b.data_gaps == ()
+            assert b.ai_status == "disabled" and b.ai_text == ""
+            joined = b.conclusion + "".join(b.contradiction_summary)
+            assert not any(w in joined for w in ("正常", "無異常", "低風險", "安全"))
+            assert b.credibility_boundary["n_cards"] == 0
+
+
+def test_ai_off_entry_conclusion_is_only_one_of_two_fixed_sentences_and_text_is_never_ai():
+    out = ei.ai_off_briefs([real_card("A"), card("SYN")])
+    for b in out.values():
+        assert b.conclusion in (ei.CONCLUSION_PARTIAL, ei.CONCLUSION_INSUFFICIENT)
+        assert b.ai_text == "" and b.ai_status == "disabled" and b.ai_is_fake is False
+
+
+def test_ai_off_entry_accepts_generator_and_freezes_input_snapshot():
+    cards = [real_card("A", lens=(ei.LENS_RISK,))]
+    out = ei.ai_off_briefs(c for c in cards)
+    cards.append(real_card("LATE", lens=(ei.LENS_RISK,)))                        # 事後改動輸入不影響已回傳結果
+    assert [r for r in out[ei.LENS_RISK].evidence] == list(real_card("A").support_refs)
+
+
+@pytest.mark.parametrize("bad", [None, "cards", "", b"", b"cards", 7, {}, {"a": 1}, ei.admit([]),
+                                 ei.admit([real_card()]), [object()], [{"card_id": "x"}], [None],
+                                 [ei.admit([real_card()]).approved[0]]])
+def test_ai_off_entry_rejects_prebuilt_bundle_and_non_card_inputs(bad):
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs(bad)
+
+
+def test_ai_off_entry_does_not_change_existing_defaults_or_contracts():
+    assert inspect.signature(ei.admit).parameters["test_mode"].default is False
+    assert inspect.signature(ei.briefs_for_all_lenses).parameters["enabled"].default is False
+    b = ei.admit([card("DEMO")], test_mode=True)                                 # 既有 synthetic 示範路徑仍可用
+    assert ei.briefs_for_all_lenses(b)[ei.LENS_RISK].evidence
+
+
+# ───────── 證據來源／觀測日／取得日 只讀投影 evidence_provenance（C-OB-PROV-VIEW-1；隔離候選）─────────
+PROV_OK = {"source": "TDCC:11641", "as_of": "2026-11-28", "fetched_at": "2026-12-01T10:00:00Z"}
+
+
+def _brief_with(*refs, lens=ei.LENS_RISK):
+    c = real_card("P-1", lens=(lens,), support_refs=tuple(refs))
+    return ei.ai_off_briefs([c])[lens]
+
+
+def test_provenance_full_valid_ref_is_read_back_verbatim():
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m1", **PROV_OK}))
+    assert (row.lens, row.ref_index, row.metric) == (ei.LENS_RISK, 0, "m1")
+    assert (row.source, row.as_of, row.fetched_at) == ("TDCC:11641", "2026-11-28", "2026-12-01T10:00:00Z")
+    assert row.missing == () and row.invalid == ()
+
+
+def test_provenance_missing_fields_are_none_and_listed_never_zero_or_empty():
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m1", "source": "S"}))
+    assert row.source == "S" and row.as_of is None and row.fetched_at is None
+    assert row.missing == ("as_of", "fetched_at") and row.invalid == ()
+    (bare,) = ei.evidence_provenance(_brief_with({"metric": "m2"}))
+    assert (bare.source, bare.as_of, bare.fetched_at) == (None, None, None)
+    assert bare.missing == ei.PROVENANCE_FIELDS
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("source", ""), ("source", "   "), ("source", None), ("source", 0), ("source", ["S"]),
+    ("as_of", "2026-02-30"), ("as_of", "2026-13-01"), ("as_of", "2023-02-29"), ("as_of", "2026-12-1"),
+    ("as_of", "2026/12/01"), ("as_of", "2026-12-01T00:00:00Z"), ("as_of", 20261201), ("as_of", None),
+    ("as_of", "２０２６-１２-０１"), ("as_of", "0000-01-01"),
+    ("fetched_at", "2026-12-01T10:00:00"), ("fetched_at", "2026-12-01 10:00:00Z"), ("fetched_at", "2026-12-01"),
+    ("fetched_at", "2026-12-01T24:00:00Z"), ("fetched_at", "2026-12-01T10:60:00Z"), ("fetched_at", "2026-12-01T10:00:00+24:00"),
+    ("fetched_at", "2026-12-01T10:00:00.Z"), ("fetched_at", "2026-12-01T10:00:00.1234567890Z"),
+    ("fetched_at", "2026-12-01T10:00:00.123"), ("fetched_at", "2026-12-01T10:00:00+0800"), ("fetched_at", "2026-12-01T10:00:00 +08:00"),
+    ("fetched_at", 0), ("fetched_at", True), ("fetched_at", None),
+])
+def test_provenance_malformed_value_is_dropped_and_flagged_invalid_not_repaired(field, bad):
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m", **{**PROV_OK, field: bad}}))
+    assert getattr(row, field) is None and field in row.invalid and field not in row.missing
+    for other in ei.PROVENANCE_FIELDS:
+        if other != field:
+            assert getattr(row, other) == PROV_OK[other]
+
+
+@pytest.mark.parametrize("good", ["2026-12-01T10:00:00Z", "2026-12-01T10:00:00+08:00", "2026-12-01T10:00:00.123456-05:30",
+                                  "2026-12-01T23:59:59.999999999+00:00"])
+def test_provenance_accepts_explicit_tz_iso_datetimes(good):
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m", **PROV_OK, "fetched_at": good}))
+    assert row.fetched_at == good and row.invalid == ()
+
+
+def test_provenance_leap_day_and_str_subclass_and_non_mapping_ref():
+    class _S(str):
+        def strip(self):  # 子類說謊也不採用（只認確切 str）
+            return "x"
+
+    (a, b) = ei.evidence_provenance(_brief_with(
+        {"metric": "leap", **PROV_OK, "as_of": "2024-02-29"},
+        {"metric": "sub", **PROV_OK, "source": _S("S")}))
+    assert a.as_of == "2024-02-29" and a.invalid == ()
+    assert b.source is None and b.invalid == ("source",)
+    # 非 Mapping 證據項不可能經 admit 獲准；直接建構 LensBrief 驗證投影本身 fail-safe（全缺，不拋例外）
+    base = _brief_with({"metric": "x"})
+    import dataclasses
+
+    odd = dataclasses.replace(base, evidence=(("not", "a", "mapping"), 7, None))
+    for c in ei.evidence_provenance(odd):
+        assert (c.metric, c.source, c.as_of, c.fetched_at) == ("", None, None, None) and c.missing == ei.PROVENANCE_FIELDS
+
+
+def test_provenance_rows_follow_evidence_order_and_empty_or_refused_yields_nothing():
+    rows = ei.evidence_provenance(_brief_with({"metric": "a"}, {"metric": "b"}, {"metric": "c"}))
+    assert [(r.ref_index, r.metric) for r in rows] == [(0, "a"), (1, "b"), (2, "c")]
+    assert ei.evidence_provenance(ei.ai_off_briefs([])[ei.LENS_RISK]) == ()
+    syn = card("SYN", lens=(ei.LENS_RISK,), support_refs=({"metric": "leak", **PROV_OK},))
+    out = ei.ai_off_briefs([syn])
+    assert all(ei.evidence_provenance(b) == () for b in out.values())            # 被拒卡的宣告完全不出現
+
+
+def test_provenance_does_not_judge_freshness_or_alter_brief():
+    brief = _brief_with({"metric": "old", **PROV_OK, "as_of": "1999-01-01"}, {"metric": "future", **PROV_OK, "as_of": "2999-01-01"})
+    before = repr(brief)
+    rows = ei.evidence_provenance(brief)
+    assert [r.as_of for r in rows] == ["1999-01-01", "2999-01-01"] and all(r.invalid == () for r in rows)
+    assert repr(brief) == before
+    assert not hasattr(rows[0], "fresh") and not hasattr(rows[0], "stale")
+
+
+@pytest.mark.parametrize("bad", [None, {}, [], "brief", ei.admit([]), ei.ai_off_briefs([]), real_card()])
+def test_provenance_requires_a_lens_brief(bad):
+    with pytest.raises(TypeError):
+        ei.evidence_provenance(bad)

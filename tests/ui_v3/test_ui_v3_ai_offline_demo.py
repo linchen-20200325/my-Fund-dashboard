@@ -137,7 +137,9 @@ def test_phase7_guard_is_kept_non_demo_mount_of_ai_is_rejected():
 
 
 def test_import_guard_allows_onebrain_only_for_the_single_demo_adapter():
-    """負控：同樣的 import 放在其他 adapters 檔、pages、viewmodels，或換成其他 onebrain 模組，守衛必須轉紅。"""
+    """負控：同樣的 import 放在其他 adapters 檔、pages、viewmodels，或換成其他 onebrain 模組，守衛必須轉紅。
+    （總管 #7293575023 具名修訂：原「單一 demo adapter」例外的意圖改為**兩個精確路徑**——demo adapter 與 composition root；下方原負控一條未刪，
+    兩個路徑各自的模組白名單另由 `test_import_guard_allows_onebrain_only_for_the_two_exact_paths` 鎖定。）"""
     import ui_v3_guard_lib as lib
     ok = "from services.onebrain import evidence_input\n"
     assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, ok) == []
@@ -220,3 +222,22 @@ def test_all_new_status_and_state_wording_is_pending_and_free_of_action_rating_o
     for k in keys:
         assert not W.is_approved(k), k                                       # 新字樣一律暫時（待客戶定字），不冒充已核准
         assert not _FORBIDDEN_WORDING.search(W.text(k)), (k, W.text(k))
+
+
+def test_import_guard_allows_onebrain_only_for_the_two_exact_paths():
+    """兩個精確路徑（demo adapter、composition root）各有自己的模組白名單；相似檔名、其他層、其他 onebrain 模組、Provider、動態 import 仍紅；demo 原例外不擴。"""
+    import ui_v3_guard_lib as lib
+    demo, root = lib.ONEBRAIN_DEMO_ADAPTER, lib.ONEBRAIN_ROOT_ADAPTER
+    assert (demo, root) == ("ui_v3/adapters/onebrain_demo.py", "ui_v3/adapters/onebrain_bundle.py")
+    root_ok = "from services.onebrain import evidence_input as ei\nfrom services.onebrain.page_slice import PageMapError, project_pages\n"
+    assert lib.import_violations(root, root_ok) == []
+    for rel in ("ui_v3/adapters/onebrain_bundle2.py", "ui_v3/adapters/x/onebrain_bundle.py", "ui_v3/pages/onebrain_bundle.py",
+                "ui_v3/viewmodels/onebrain_bundle.py", "ui_v3/onebrain_bundle.py", "ui_v3/adapters/assets_page.py", "ui_v3/pages/ai.py"):
+        assert lib.import_violations(rel, root_ok), rel                       # 相似檔名／任意頁／其他層仍紅
+    for bad in ("from services.onebrain import fake_provider\n", "from services.onebrain.fake_provider import FakeProvider\n",
+                "from services.onebrain import provider_interface\n", "from services.onebrain.provider_types import AnalysisRequest\n",
+                "from services.onebrain.page_slice import PageSlice\n", "import importlib\n", "__import__('services.onebrain.fake_provider')\n",
+                "from services.fund_service import x\n", "import requests\n"):
+        assert lib.import_violations(root, bad), bad                          # root 只准 evidence_input／page_slice 所需符號
+    assert lib.import_violations(demo, "from services.onebrain.page_slice import project_pages\n"), "demo adapter 的原例外不擴（不得取得 page_slice）"
+    assert lib.import_violations(demo, "from services.onebrain import evidence_input\n") == []                 # 原例外照舊

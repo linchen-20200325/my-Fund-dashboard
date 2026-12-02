@@ -8,7 +8,8 @@ AppTest 不能 `switch_page`，沿用 `test_ui_v3_settings_health_page.Env`（�
 固定的事實：
 1. 頁級（頁頂橫幅）與卡級（結果卡標籤）FAKE 標示在**每個狀態**（尚未查詢、結果、取數失敗、頁面無法確認、入口攔截）都在；
 2. 🔍 不畫 🌍 的 Status Bar、不呼叫 `adapter.load`（市場 loader 次數為 0）；
-3. 🔍 不讀寫 ⚙️ 的 `SNAPSHOT_KEY`（無快照時不產生、有快照時不改）；🔍 的 session 鍵只有 `fl_` 系；不同 session 互不洩漏；
+3. 🔍 不讀寫 ⚙️ 的 `SNAPSHOT_KEY`（無快照時不產生、有快照時不改）；🔍 的 session 鍵只有 `fl_` 系，**另加唯一一個共用根鍵 `ob_bundle`**
+   （OneBrain 唯一 session 證據包記錄；總管 #7298684418 具名單鍵例外；任何相似根鍵、其他頁私有鍵仍拒，見檔尾負控）；不同 session 互不洩漏；
 4. 零真實網路請求（socket 層守衛，攔到就是 `NetworkAttempt`）；
 5. 看得見的字沒有工程資訊外漏；🌍／⚙️ 往返前後內容不變。
 """
@@ -48,6 +49,14 @@ def visible_text(at) -> str:
     return " ".join(parts)
 
 
+_OB_ROOT_KEY = "ob_bundle"   # 唯一的共用根鍵例外（總管 #7298684418）；刻意寫成字面常數，不從 root 模組推導（負控另驗它與 root 的 SESSION_KEY 逐字相同）
+
+
+def exp_key_ok(k: str) -> bool:
+    """🔍 的 session 鍵只准 `fl_` 系，外加**精確等於** `ob_bundle` 的單一共用根鍵（不是前綴、不是大小寫變體）。"""
+    return k.startswith(("fl_", "FormSubmitter:fl_")) or k == _OB_ROOT_KEY
+
+
 def exp_keys(at) -> set:
     return {k for k in at.session_state.filtered_state if k != PAGE_KEY}
 
@@ -74,7 +83,7 @@ def check_exp_flow(env, monkeypatch=None) -> None:
         at = submit(at, code)
         check_marks(at)
         assert vm.SNAPSHOT_KEY not in at.session_state, code
-        assert all(k.startswith(("fl_", "FormSubmitter:fl_")) for k in exp_keys(at)), exp_keys(at)
+        assert all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)
     assert env.calls == 0                                                                   # 市場 loader 次數為 0
     assert attempts == []                                                                   # 零網路請求
 
@@ -98,7 +107,7 @@ def test_every_submitted_state_keeps_both_fake_marks_and_has_no_engineering_leak
     check_marks(at)
     assert leaks(visible_text(at)) == [], (code, leaks(visible_text(at)))
     assert env.calls == 0 and attempts == []
-    assert all(k.startswith(("fl_", "FormSubmitter:fl_")) for k in exp_keys(at)), exp_keys(at)
+    assert all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)
 
 
 def test_result_card_shows_only_the_five_rows_and_a_fake_name(monkeypatch):
@@ -223,5 +232,70 @@ def test_mutation_search_page_with_a_foreign_session_key_is_caught(monkeypatch):
         return real(loader, raw)
 
     monkeypatch.setattr(lookup_adapter, "lookup_fund", bad)
+    with pytest.raises(AssertionError):
+        check_exp_flow(Env(monkeypatch))
+
+
+# ───────────────────────── `ob_bundle` 單鍵例外的負控與保全（總管 #7298684418） ─────────────────────────
+
+@pytest.mark.parametrize("key", ["ob_bundle2", "ob_bundle_", "OB_BUNDLE", "Ob_Bundle", " ob_bundle", "ob_bundle ", "x_ob_bundle", "ob_", "ob", "ob_bundles",
+                                 "ai_demo_state", "ai_demo_topic", "uv3_mkt_period", "uv3_private", vm.SNAPSHOT_KEY, "ob_bundle.x", "FormSubmitter:ob_bundle"])
+def test_negative_control_similar_root_keys_and_other_pages_private_keys_are_still_rejected(key):
+    assert not exp_key_ok(key), key
+
+
+@pytest.mark.parametrize("key", ["fl_last_view", "fl_query_input", "FormSubmitter:fl_lookup_form-查詢", "ob_bundle"])
+def test_legal_keys_are_accepted_and_the_root_key_is_exactly_the_one_root_uses(key):
+    from ui_v3.adapters import onebrain_bundle as ob
+    assert exp_key_ok(key) and _OB_ROOT_KEY == ob.SESSION_KEY
+
+
+def test_ob_bundle_is_the_only_extra_key_the_real_search_flow_writes_and_it_is_a_demo_root_record(monkeypatch):
+    from ui_v3.adapters import onebrain_bundle as ob
+    env = Env(monkeypatch)
+    at = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")                              # NAV 案例：槽會顯示
+    extra = {k for k in exp_keys(at) if not k.startswith(("fl_", "FormSubmitter:fl_"))}
+    assert extra == {_OB_ROOT_KEY}, extra
+    record = at.session_state[_OB_ROOT_KEY]
+    assert isinstance(record, ob.SessionBundle) and record.mode == "demo" and record.state_id == "0"   # 🔍 只可能建立示範記錄，沒有冒用 real
+    assert 'data-block="onebrain-slot"' in md(at) and 'data-evidence="available"' in md(at)
+
+
+def test_a_page_private_key_written_into_the_exp_session_is_still_caught_by_the_original_invariant(monkeypatch):
+    env = Env(monkeypatch)
+    at = env.session()
+    at.session_state["uv3_private"] = 1                                                      # 其他頁的私有鍵／任意新鍵混進 🔍 的 session
+    at = submit(env.visit(at, "exp"), "FAKE-OK01")
+    assert not all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)                        # 原不變量仍會抓到（不是被例外放寬成全放行）
+    at.session_state["ob_bundle_copy"] = 1
+    at = at.run()
+    assert "ob_bundle_copy" in exp_keys(at) and not exp_key_ok("ob_bundle_copy")
+
+
+def test_root_record_is_not_shared_across_sessions_and_a_forged_real_record_never_supplies_evidence_to_the_exp_slot(monkeypatch):
+    from ui_v3.adapters import onebrain_bundle as ob
+    env = Env(monkeypatch)
+    a = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")
+    b = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")
+    assert a.session_state[_OB_ROOT_KEY] is not b.session_state[_OB_ROOT_KEY]
+    assert a.session_state[_OB_ROOT_KEY].bundle is not b.session_state[_OB_ROOT_KEY].bundle
+    demo_bundle = a.session_state[_OB_ROOT_KEY].bundle
+    forged = ob.SessionBundle("real", None, ob.REAL_VERSION, demo_bundle, content_key=ob.evidence_key(demo_bundle))   # real 記錄裡塞示範證據
+    c = env.session()
+    c.session_state[_OB_ROOT_KEY] = forged
+    c = submit(env.visit(c, "exp"), "FAKE-ZZC3A")
+    rec = c.session_state[_OB_ROOT_KEY]
+    assert rec is not forged and rec.mode == "demo"                                          # 🔍 請求的是示範記錄；偽造的 real 記錄被丟棄，不是拿來當證據
+    assert [k for k in exp_keys(c) if not exp_key_ok(k)] == []
+
+
+def test_the_original_flow_invariants_still_fail_loud_when_the_page_keys_drift(monkeypatch):
+    real = page.render_card
+
+    def leaky(view, **kw):
+        import streamlit as st
+        st.session_state["not_fl_private"] = 1                                              # 🔍 自己亂寫非 fl_ 鍵
+        return real(view, **kw)
+    monkeypatch.setattr(page, "render_card", leaky)
     with pytest.raises(AssertionError):
         check_exp_flow(Env(monkeypatch))

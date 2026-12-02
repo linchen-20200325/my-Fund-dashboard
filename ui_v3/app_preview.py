@@ -31,6 +31,22 @@ def _ensure_repo_root_on_path() -> None:
         sys.path.insert(0, root)
 
 
+def _onebrain_slice(slug: str):
+    """🌍／💼／🔍 的 OneBrain 槽用的頁投影（offline_demo；總管 #7296239651）：與 🤖 頁**同一個 session bundle**（狀態沿 🤖 既有 `KEY_STATE`，未選／非法沿既有預設），
+    經唯一 root 投影後取該頁；沒有投影（設定頁／畸形配置）→ None＝槽維持靜態「未啟用」。不另造 bundle、不取數、AI 恆未啟用。"""
+    import streamlit as st
+
+    from ui_v3.adapters import onebrain_bundle
+    from ui_v3.pages import ai
+    from ui_v3.viewmodels.ai_demo import STATE_IDS
+
+    state = st.session_state.get(ai.KEY_STATE, STATE_IDS[0])
+    if state not in STATE_IDS:
+        state = STATE_IDS[0]
+    record = onebrain_bundle.session_bundle(st.session_state, onebrain_bundle.MODE_DEMO, state)
+    return onebrain_bundle.slice_for(onebrain_bundle.projection_or_none(record.bundle), slug)
+
+
 def _render_mkt() -> None:
     """🌍 頁：讀 controls → adapter 取數並組 view model → 頁渲染（頁只吃 view model）。"""
     import os
@@ -50,7 +66,7 @@ def _render_mkt() -> None:
     # 同一 session 的快照：只存**這次已產生**的逐列狀態（frozen），給 ⚙️ 唯讀讀取；st.session_state 每個使用者 session 各自一份，不進全域 cache。
     st.session_state[settings_health.SNAPSHOT_KEY] = settings_health.HealthSnapshot(tuple(model.statuses), status)
     chrome.render_status(status)   # Status Bar＋側欄資料狀態區＋更新資料 CTA（來源：既有 health）
-    mkt.render(model)
+    mkt.render(model, _onebrain_slice("mkt"))
     chrome.render_footer()
 
 
@@ -85,21 +101,23 @@ def _render_ast() -> None:
     import streamlit as st
 
     st.markdown(chrome.demo_limit_note_html(), unsafe_allow_html=True)
-    onebrain_slot.render()
+    onebrain_slot.render(_onebrain_slice("ast"))
     chrome.render_demo_footer()
 
 
 def _render_ai() -> None:
-    """🤖 頁（離線示範；CURRENT_PLAN r78 客戶限定授權）：固定合成證據卡 → adapter（OneBrain 證據輸入器 #1341）→ `AiDemoView` → 頁渲染。
+    """🤖 頁（離線示範；CURRENT_PLAN r78 客戶限定授權）：固定合成證據卡 → 唯一 session bundle（`adapters/onebrain_bundle.py`）→ `AiDemoView` → 頁渲染。
 
     **不取數、不讀個人資料／⚙️ 快照鍵、不呼叫任何 Provider、不產生任何 AI 文字、不畫 🌍 的 Status Bar**；AI 恆未啟用（「啟用但失敗」只是 adapter 內的測試替身）。
     Phase 7 正式守衛仍在：`registry.PageSlot` 對 🤖 的任何非示範掛載一律 ValueError。
     """
-    from ui_v3.adapters.onebrain_demo import build_view
+    import streamlit as st
+
+    from ui_v3.adapters.onebrain_bundle import ai_view
     from ui_v3.pages import ai
 
     state = ai.render_header()
-    ai.render_body(build_view(state))
+    ai.render_body(ai_view(st.session_state, state))   # 唯一 session bundle（`onebrain_bundle`）；此處不另造 bundle
 
 
 def _render_exp() -> None:
@@ -131,7 +149,9 @@ def _render_exp() -> None:
     nav = st.session_state.get(page.KEY_NAV)
     if nav is not None and not isinstance(nav, ExpNavView):
         raise TypeError(f"session 的 NAV 結果型別錯誤：{type(nav).__name__}（不猜、不忽略）")
-    page.render_card(view, fake=True, nav=nav)
+    exp_slice = _onebrain_slice("exp")
+    from ui_v3.pages import onebrain_slot
+    page.render_card(view, fake=True, nav=nav, onebrain_evidence=None if exp_slice is None else onebrain_slot.evidence_parts(exp_slice))
 
 
 def _holder_renderer(fn, pages: dict):

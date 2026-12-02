@@ -42,6 +42,11 @@ LOWER_LAYER_PREFIXES = ("services.v2_tables", "services.v2_domain")
 # 🤖 離線示範頁的 adapter（CURRENT_PLAN r78 客戶限定授權）：**唯一一檔**可取得 OneBrain 證據輸入器；其餘 adapters／任何層仍一律擋。
 ONEBRAIN_DEMO_ADAPTER = "ui_v3/adapters/onebrain_demo.py"
 ONEBRAIN_DEMO_MODULES = ("services.onebrain", "services.onebrain.evidence_input")
+# OneBrain 唯一 composition root（G1；總管 #7293575023）：**第二條精確單檔**例外。只准 `evidence_input`／`page_slice` 所需的模組與符號；
+# 其他 onebrain 模組（provider_interface／fake_provider／provider_types…）、其他符號、動態 import 一律仍違規。demo adapter 的原例外不擴。
+ONEBRAIN_ROOT_ADAPTER = "ui_v3/adapters/onebrain_bundle.py"
+ONEBRAIN_ROOT_MODULES = ("services.onebrain", "services.onebrain.evidence_input", "services.onebrain.page_slice",
+                         "services.onebrain.page_slice.PageMapError", "services.onebrain.page_slice.project_pages")
 # `shared/` 唯一開放的套件（批 2b；80 第 3.3 節 (c) 呈現規則資料表）。只准 `viewmodels/`、`pages/` import，
 # 且只准明寫完整路徑（`from shared.ui_semantics import X`／`import shared.ui_semantics.rules`）；
 # 裸 `import shared`、`from shared import ui_semantics` 一律擋（後者無法與 `from shared import colors` 在模組名層級區分，fail-closed）。
@@ -196,7 +201,8 @@ def import_violations(rel: str, source: str) -> List[str]:
         elif root == "services":
             if layer != "adapters":
                 bad.append(f"只有 adapters/ 可以 import {module}")
-            elif module != "services" and not module.startswith(LOWER_LAYER_PREFIXES) and not (rel == ONEBRAIN_DEMO_ADAPTER and module in ONEBRAIN_DEMO_MODULES):
+            elif module != "services" and not module.startswith(LOWER_LAYER_PREFIXES) and not (rel == ONEBRAIN_DEMO_ADAPTER and module in ONEBRAIN_DEMO_MODULES) \
+                  and not (rel == ONEBRAIN_ROOT_ADAPTER and module in ONEBRAIN_ROOT_MODULES):
                 # 裸 `services` 只會來自 `from services import v2_tables` 的前綴那一筆，放行；其餘舊 services 模組一律擋。
                 bad.append(f"services 模組 {module} 不在 adapters 的允許清單（只准 {LOWER_LAYER_PREFIXES}）")
         elif root == "shared" and (module == SHARED_ALLOWED_PACKAGE or module.startswith(SHARED_ALLOWED_PACKAGE + ".")):

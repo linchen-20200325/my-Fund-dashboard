@@ -393,15 +393,15 @@ def selected_controls() -> tuple:
             rates if rates in RATES_KEYS else DEFAULT_RATES_KEY)
 
 
-def render(model: MarketPageModel) -> None:
+def render(model: MarketPageModel, onebrain_slice: object = None) -> None:
     token = _NC_STATE.set({"seen": False})
     try:
-        _render(model)
+        _render(model, onebrain_slice)
     finally:
         _NC_STATE.reset(token)
 
 
-def _render(model: MarketPageModel) -> None:
+def _render(model: MarketPageModel, onebrain_slice: object = None) -> None:
     import streamlit as st
 
     md = lambda html: st.markdown(html, unsafe_allow_html=True)  # noqa: E731
@@ -428,7 +428,7 @@ def _render(model: MarketPageModel) -> None:
         with st.expander(W.text("source_limits_title")):
             md(source_limits_html(model))
 
-    onebrain_slot.render()   # MK-1：本頁唯一的 OneBrain 解釋槽（恆「未啟用」；頁面在 AI 關閉時照常可操作）
+    onebrain_slot.render(onebrain_slice)   # MK-1：本頁唯一的 OneBrain 解釋槽（AI 恆「未啟用」；示範模式多顯示頁投影的證據面；頁面在 AI 關閉時照常可操作）
     columns = st.columns(len(model.secondary))
     for column, secondary in zip(columns, model.secondary):
         with column:
