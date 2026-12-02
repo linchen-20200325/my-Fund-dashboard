@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""TDCC 11641 Cloud session 讀出 → `ui_v3.adapters.exp_nav` 既有 loader dict 契約 的**最小純投影**（B｜M2 離線候選；#7330555418）。
+"""TDCC 11641 Cloud session 讀出 → 找基金 exp_nav adapter 既有 loader dict 契約 的**最小純投影**（B｜M2 離線候選；#7330555418）。
 
-⛔ 本檔**純函式**：不取數、不連網、不落盤、不讀環境變數／Secrets、不 import `ui_v3`／streamlit／pandas；**沒有任何 caller、沒有可信 producer**。
+⛔ 本檔**純函式**：不取數、不連網、不落盤、不讀環境變數／Secrets、不 import 任何 UI 層／streamlit／pandas；**沒有任何 caller、沒有可信 producer**。
 ⛔ **公開入口不收「任意 dict」**：唯一公開函式 `project_session_read(state, fund_code, *, trusted_source=None)` 自己呼叫 `cloud_session.read_session`
    （核證只來自呼叫端傳入的獨立 `AttestationProducer`；沒有＝固定扣值），再投影其回傳；**不把任何手造 dict 當權利**。回傳 dict 另經 `session_contract._validate_entry` 重驗。
-✅ 沿用既有欄位與形狀，**不新增 schema／來源／引擎／信任介面**；輸出形狀＝`ui_v3.adapters.exp_nav.adapt_exp_nav` 吃的 `{"nav","judgement","ai_usable"}`。
+✅ 沿用既有欄位與形狀，**不新增 schema／來源／引擎／信任介面**；輸出形狀＝exp_nav adapter 的 `adapt_exp_nav` 吃的 `{"nav","judgement","ai_usable"}`。
 語意（fail-closed，缺／未知／撤回／竄改／偽造一律扣值，不給 NAV／幣別／日期）：
 - `source_label`＝已核准固定顯名的資料集名稱；`nav_date`／`nav_value`／`cache_updated_at`（寫入時間）取自**重驗通過**的 entry。
 - `retrieved_at_utc` 是**本方取得時間**，不是供應者原始擷取時間 → `supplier_fetched_at` 與 `ccy_declared_at` **一律 None**（缺獨立語義證明；不借 cache 時間補）。
