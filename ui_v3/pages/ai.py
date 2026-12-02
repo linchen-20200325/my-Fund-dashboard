@@ -78,18 +78,28 @@ def _prov_value_html(row, name: str) -> str:
     return f'<span data-status-key="missing" data-prov-missing="{name}">{escape(rules.entry("missing").wording)}</span>'
 
 
-def provenance_html(topic: TopicView) -> str:
-    """證據項的來源／資料日／取得時間（逐項）；沒有證據項或沒有 provenance 列＝空字串（不畫空區塊、不寫「無異常」）。純函式。"""
-    if not topic.provenance:
+def _prov_block_html(rows, title_key: str, block: str) -> str:
+    """來源／資料日／取得時間的逐項區塊（支持與反證共用同一個渲染；純函式）。沒有列＝空字串。"""
+    if not rows:
         return ""
     items = "".join(
         f'<li data-prov-index="{r.ref_index}"><strong>{escape(_vm.provenance_text("prov_item", n=r.ref_index + 1))}'
         f'{" " + escape(r.metric) if r.metric else ""}</strong>'
         f'<div class="uv3-row">{W.span("health_field_source")} {_prov_value_html(r, "source")}</div>'
         f'<div class="uv3-row">{W.span("health_field_as_of")} {_prov_value_html(r, "as_of")}</div>'
-        f'<div class="uv3-row">{W.span("health_field_fetched")} {_prov_value_html(r, "fetched_at")}</div></li>' for r in topic.provenance)
-    return (f'<div data-block="provenance"><p class="uv3-note"><span class="uv3-pending" data-pending-wording="prov_title">'
-            f'{escape(_vm.provenance_text("prov_title"))}</span></p><ul>{items}</ul></div>')
+        f'<div class="uv3-row">{W.span("health_field_fetched")} {_prov_value_html(r, "fetched_at")}</div></li>' for r in rows)
+    return (f'<div data-block="{block}"><p class="uv3-note"><span class="uv3-pending" data-pending-wording="{title_key}">'
+            f'{escape(_vm.provenance_text(title_key))}</span></p><ul>{items}</ul></div>')
+
+
+def provenance_html(topic: TopicView) -> str:
+    """支持證據項的來源／資料日／取得時間（逐項）；沒有證據項或沒有 provenance 列＝空字串（不畫空區塊、不寫「無異常」）。純函式。"""
+    return _prov_block_html(topic.provenance, "prov_title", "provenance")
+
+
+def counter_provenance_html(topic: TopicView) -> str:
+    """反證項的來源／資料日／取得時間（逐項；放在「反證」區內，與支持側分開、不混用欄位）。沒有反證項＝空字串（不寫「沒有反證」——沒有列不等於沒搜尋到）。純函式。"""
+    return _prov_block_html(topic.counter_provenance, "prov_counter_title", "counter-provenance")
 
 
 def _no_gaps_html(view: AiDemoView) -> str:
@@ -124,7 +134,7 @@ def detail_html(view: AiDemoView, topic: TopicView) -> str:
     return (f'<section class="uv3-ai-card" data-view="detail" data-topic="{topic.lens}" data-state="{escape(view.state)}">'
             f'<div class="uv3-ai-head"><h2>{W.pending_span(TOPIC_KEYS[topic.lens])}</h2>{chip_html(topic)}</div><p class="uv3-ai-concl">{escape(topic.conclusion)}</p>'
             f'<details class="uv3-ai-sec" data-sec="evidence"><summary>{W.pending_span("ai_sec_evidence")}</summary><ul>{ev}</ul>{provenance_html(topic)}</details>'
-            f'<details class="uv3-ai-sec" data-sec="counter"><summary>{W.pending_span("ai_sec_counter")}</summary><p>{escape(topic.contradiction_text) or "—"}</p></details>'
+            f'<details class="uv3-ai-sec" data-sec="counter"><summary>{W.pending_span("ai_sec_counter")}</summary><p>{escape(topic.contradiction_text) or "—"}</p>{counter_provenance_html(topic)}</details>'
             f'<details class="uv3-ai-sec" data-sec="gaps"><summary>{W.pending_span("ai_sec_gaps")}</summary><ul>{gaps}</ul></details>'
             f'<details class="uv3-ai-sec" data-sec="boundary"><summary>{W.pending_span("ai_sec_boundary")}</summary><p>{boundary}</p></details>'
             f'<div class="uv3-ai-status" data-ai="{ai_code}">{ai}</div></section>')

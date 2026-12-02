@@ -67,10 +67,13 @@ class TopicView:
     window_hours: Optional[int]
     ai_status: str
     provenance: Tuple[ProvenanceRow, ...] = ()   # 預設空：示範頁不帶（合成卡沒有來源／日期宣告）；只有 `onebrain_bundle.with_provenance` 會填
+    counter_provenance: Tuple[ProvenanceRow, ...] = ()   # 反證項的來源／日期（同上規則；`ref_index` 是該項在**反證清單**內的位置，不是支持清單）；預設空
 
     def __post_init__(self) -> None:
         if not isinstance(self.provenance, tuple) or not all(isinstance(r, ProvenanceRow) for r in self.provenance):
             raise ValueError("provenance 必須是 ProvenanceRow 的 tuple")
+        if not isinstance(self.counter_provenance, tuple) or not all(isinstance(r, ProvenanceRow) for r in self.counter_provenance):
+            raise ValueError("counter_provenance 必須是 ProvenanceRow 的 tuple")
         if self.lens not in LENSES:
             raise ValueError(f"未知主題 {self.lens!r}")
 
@@ -123,6 +126,7 @@ def unwired_text(key: str) -> str:
 # 來源／日期區塊的暫時字樣（F4；執行組暫擬 PENDING，待客戶定字；標籤沿用 ⚙️ 健康度頁既有的來源／資料日／取得時間字樣，不另造）。
 PROVENANCE_WORDING = {
     "prov_title": "來源與日期（證據項自帶的宣告；本頁不判斷新鮮度或可信度）",
+    "prov_counter_title": "反證項的來源與日期（證據項自帶的宣告；本頁不判斷新鮮度或可信度）",
     "prov_item": "第 {n} 項",
 }
 

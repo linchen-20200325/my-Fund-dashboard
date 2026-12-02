@@ -158,7 +158,7 @@ def real_ai_view(session_state):
 
 
 def with_provenance(view, bundle):
-    """把「已准入 bundle」各主題的證據項來源／資料日／取得時間（C 的 `evidence_provenance` 只讀投影）附到既有 view（F4；總管 #7309215507）。
+    """把「已准入 bundle」各主題的證據項來源／資料日／取得時間（C 的 `evidence_provenance`／`counter_evidence_provenance` 只讀投影；支持與反證兩側分開）附到既有 view（F4；總管 #7309215507、#7346302177）。
 
     只讀既有契約：**不造卡、不 admit、不補值、不修格式、不讀被拒收卡的內容**（brief 只含獲准證據；拒收卡只留固定缺口碼）。
     缺欄＝`missing`、帶了但格式不合＝`invalid`（原字串不進 view）。同一份 `bundle` 與 `view` 必須同源：主題順序固定、證據項數量必須與 `evidence_notes` 一致，否則 ValueError。
@@ -179,6 +179,12 @@ def with_provenance(view, bundle):
         rows = ei.evidence_provenance(brief)
         if len(rows) != len(topic.evidence_notes):
             raise ValueError("view 與 bundle 不同源：證據項數量不一致")
-        topics.append(dataclasses.replace(topic, provenance=tuple(
-            ProvenanceRow(r.ref_index, r.metric, r.source, r.as_of, r.fetched_at, tuple(r.missing), tuple(r.invalid)) for r in rows)))
+        counter_rows = ei.counter_evidence_provenance(brief)    # 反證側：同一個 brief、同一規則；不借用支持側欄位
+        if len(counter_rows) != len(brief.counter_evidence):
+            raise RuntimeError("反證 provenance 列數與簡報反證項數不一致")
+
+        def _row(r):
+            return ProvenanceRow(r.ref_index, r.metric, r.source, r.as_of, r.fetched_at, tuple(r.missing), tuple(r.invalid))
+
+        topics.append(dataclasses.replace(topic, provenance=tuple(_row(r) for r in rows), counter_provenance=tuple(_row(r) for r in counter_rows)))
     return dataclasses.replace(view, topics=tuple(topics))

@@ -503,3 +503,91 @@ def test_onebrain_slice_guard_runs_before_any_bundle_access():
     policy = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_onebrain_demo_slot_allowed")
     used = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(policy) if isinstance(c, ast.Call)}
     assert not ({"session_bundle", "projection_or_none", "demo_bundle", "build_view", "admit", "get"} & used), used   # 政策本身零資料存取
+
+
+# ───────── 6. 反證項的來源／資料日／取得時間（總管 #7346302177；重用 C 的 `counter_evidence_provenance`，支持與反證兩側分開）─────────
+# 同樣只能用「隔離的明標合成 bundle」證明顯示機制；real 路徑現況恆空包，所以真實流程的頁面上仍不會出現任何列（休眠接線，不是新的可見證據）。
+
+def _counter_card(card_id, support, counter, lens=("risk_defense",), rights=None):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=tuple(support), contradicting_evidence_refs=tuple(counter),
+                           contradiction_search="found", credibility_boundary={"window_hours": 24, "n_sources": 1},
+                           rights=_allowed() if rights is None else rights, card_status="partial")
+
+
+_SUP = ({"metric": "s_full", "note": "support-1", "source": "SUP-SRC", "as_of": "2026-11-01", "fetched_at": _STAMP},)
+_CTR = ({"metric": "c_full", "note": "counter-1", "source": "CTR-SRC", "as_of": "2026-10-30", "fetched_at": "2026-11-03T01:00:00+00:00"},
+        {"metric": "c_none", "note": "counter-2"},
+        {"metric": "c_bad", "note": "counter-3", "source": "<img src=x onerror=alert(1)>", "as_of": "10/30", "fetched_at": "BAD"})
+
+
+def test_counter_provenance_is_read_from_the_counter_side_only_and_never_borrows_support_fields():
+    view, _ = _view_with([_counter_card("C-1", _SUP, _CTR)])
+    top = view.topic("risk_defense")
+    assert [(r.ref_index, r.metric, r.source) for r in top.provenance] == [(0, "s_full", "SUP-SRC")]           # 支持側不受反證內容影響
+    rows = top.counter_provenance
+    assert [(r.ref_index, r.metric) for r in rows] == [(0, "c_full"), (1, "c_none"), (2, "c_bad")]            # ref_index 以反證清單為準
+    assert (rows[0].source, rows[0].as_of, rows[0].fetched_at, rows[0].missing, rows[0].invalid) == ("CTR-SRC", "2026-10-30", "2026-11-03T01:00:00+00:00", (), ())
+    assert (rows[1].source, rows[1].as_of, rows[1].fetched_at, rows[1].missing) == (None, None, None, ("source", "as_of", "fetched_at"))   # 沒帶＝缺，不借支持側的 SUP-SRC
+    assert rows[2].source == "<img src=x onerror=alert(1)>" and rows[2].invalid == ("as_of", "fetched_at") and rows[2].as_of is None
+    assert view.topic("cashflow").counter_provenance == () and view.topic("trend_watch").counter_provenance == ()
+
+
+def test_counter_provenance_html_sits_inside_the_counter_section_shows_dates_verbatim_and_escapes_hostile_text():
+    view, _ = _view_with([_counter_card("C-1", _SUP, _CTR)])
+    html = ai.detail_html(view, view.topic("risk_defense"))
+    sec = html[html.index('data-sec="counter"'):html.index('data-sec="gaps"')]
+    assert 'data-block="counter-provenance"' in sec and 'data-block="provenance"' not in sec          # 反證區只放反證側；支持側仍在證據區
+    assert 'data-block="provenance"' in html[html.index('data-sec="evidence"'):html.index('data-sec="counter"')]
+    text = _vis(sec)
+    assert "CTR-SRC" in text and "2026-10-30" in text and "2026-11-03 09:00" in text and "SUP-SRC" not in text   # 01:00Z＝台北 09:00；支持來源不出現在反證區
+    assert "10/30" not in sec and "BAD" not in sec and "<img" not in sec and "&lt;img src=x onerror=alert(1)&gt;" in sec
+    assert "資料未備" in text and "無法判定" in text and "不判斷新鮮度或可信度" in text
+    assert not _FORBIDDEN.search(text) and "沒有反證" not in text and "無反證" not in text and "最新" not in text and "過期" not in text
+
+
+def test_no_counter_items_draw_no_counter_provenance_block_and_demo_and_unwired_pages_are_unchanged():
+    from ui_v3.adapters import onebrain_demo
+    view, _ = _view_with([_prov_card("C-1", _SUP)])                                      # 只有支持、沒有反證項
+    assert all(t.counter_provenance == () for t in view.topics)
+    assert 'data-block="counter-provenance"' not in "".join(ai.detail_html(view, t) for t in view.topics)
+    demo = onebrain_demo.build_view("0")
+    assert all(t.counter_provenance == () for t in demo.topics) and all(t.counter_provenance == () for t in ob.ai_view({}, "0").topics)
+    unwired = ob.real_ai_view({})
+    assert all(t.counter_provenance == () for t in unwired.topics)
+    assert 'data-block="counter-provenance"' not in "".join(ai.detail_html(v, t) for v in (demo, unwired) for t in v.topics)
+
+
+def test_rejected_card_counter_content_never_leaks_into_the_counter_provenance_block():
+    leaky = ({"metric": "never_counter", "note": "REJ-COUNTER", "source": "REJ-CTR-SRC", "as_of": "2026-01-02", "fetched_at": _STAMP},)
+    rejected = _counter_card("C-REJ", _SUP, leaky, rights=dict(_allowed(), R3=ei.RightGrant(state="UNKNOWN")))
+    ok = _counter_card("C-OK", ({"metric": "m", "note": "ok", "source": "S1", "as_of": "2026-11-01", "fetched_at": _STAMP},), _CTR[:1])
+    view, bundle = _view_with([rejected, ok])
+    assert tuple(r.card_id for r in bundle.refused) == ("C-REJ",)
+    html = "".join(ai.detail_html(view, t) for t in view.topics) + ai.refused_html(view)
+    for secret in ("never_counter", "REJ-COUNTER", "REJ-CTR-SRC", "2026-01-02"):
+        assert secret not in html, secret
+    assert [r.source for r in view.topic("risk_defense").counter_provenance] == ["CTR-SRC"]
+
+
+def test_counter_provenance_view_type_is_enforced_and_with_provenance_still_refuses_another_bundles_view():
+    with pytest.raises(ValueError):
+        vm.TopicView(lens="risk_defense", conclusion="x", evidence_notes=(), contradiction_text="", data_gaps=(), n_cards=0, n_sources=0,
+                     window_hours=None, ai_status="disabled", counter_provenance=["not a tuple"])    # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        vm.TopicView(lens="risk_defense", conclusion="x", evidence_notes=(), contradiction_text="", data_gaps=(), n_cards=0, n_sources=0,
+                     window_hours=None, ai_status="disabled", counter_provenance=("raw",))          # type: ignore[arg-type]
+    view, _ = _view_with([_counter_card("C-1", _SUP, _CTR[:1])])
+    other = ei.admit([_counter_card("C-2", _SUP + _SUP, _CTR[:1])], test_mode=True)
+    with pytest.raises(ValueError):
+        ob.with_provenance(view, other)                                                          # 支持項數量不同源仍 Fail Loud
+
+
+def test_real_ai_view_refuses_a_real_bundle_with_only_refused_cards_not_just_approved_ones(monkeypatch):
+    # SF-P-4（P #7346145857）：`refused` 非空即 Fail Loud 的分支需要獨立負控——注入「無獲准、僅有拒收」的包（現況 real 恆空包，只能以 monkeypatch 注入）。
+    rejected = _counter_card("C-REJ", _SUP, _CTR[:1], rights=dict(_allowed(), R4=ei.RightGrant(state="UNKNOWN")))
+    only_refused = ei.admit([rejected], test_mode=True)
+    assert tuple(only_refused.approved) == () and len(only_refused.refused) == 1
+    monkeypatch.setattr(ob, "_build", lambda key: only_refused)
+    monkeypatch.setattr(ob, "_record_is_trustworthy", lambda record, key: False)                 # 不讓 session 內的舊記錄影響本案（每次都重建）
+    with pytest.raises(ValueError):
+        ob.real_ai_view({})
