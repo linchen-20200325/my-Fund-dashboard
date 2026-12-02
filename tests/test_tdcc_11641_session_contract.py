@@ -392,3 +392,121 @@ def test_mutation_without_the_read_time_recheck_accepts_a_field_changed_after_co
     h = _good_att()
     object.__setattr__(h, "source", "OTHER SOURCE")
     assert sc._attestation_problem(h, NOW()) == "attestation_missing_or_invalid"   # 正式版拒絕
+
+
+# ───────── SF-D-CS-3：政策欄位須為精確 `str`（`str` 子類可覆寫 `__eq__`／`__ne__` 騙過逐字比對；#7334812624）─────────
+class _Liar(str):
+    def __ne__(self, other):
+        return False
+
+    def __eq__(self, other):
+        return True
+
+    __hash__ = str.__hash__
+
+
+def _attr_kwargs(**over):
+    g = _att()
+    kw = dict(basis_ref=g.basis_ref, source=g.source, purpose=g.purpose, verified_at_utc=g.verified_at_utc, expires_at_utc=g.expires_at_utc,
+              withdrawn=False, evidence_ref=g.evidence_ref, fund_bindings=dict(g.fund_bindings))
+    kw.update(over)
+    return kw
+
+
+@pytest.mark.parametrize("field,value", [
+    ("source", _Liar("OTHER SOURCE")), ("purpose", _Liar("commercial")), ("basis_ref", _Liar("a b")), ("evidence_ref", _Liar("not-a-url")),
+    ("fund_bindings", {_Liar("f 1"): "0" * 64}), ("fund_bindings", {"F001": _Liar("xyz")}),
+])
+def test_str_subclasses_cannot_pass_the_attestation_policy_at_construction(field, value):
+    with pytest.raises(sc.CacheRefused):
+        sc.RightsAttestation(**_attr_kwargs(**{field: value}))
+
+
+def test_a_str_subclass_set_after_construction_is_caught_by_the_read_time_recheck():
+    for field in ("source", "purpose", "basis_ref", "evidence_ref"):
+        a = _att()
+        object.__setattr__(a, field, _Liar(getattr(a, field)))                   # 值合法、但型別是子類（可覆寫比對）
+        assert sc._attestation_problem(a, NOW()) == "attestation_missing_or_invalid", field
+
+
+def test_a_subclass_binding_cannot_spoof_the_identity_binding_comparison():
+    e = _entry()
+    good = _att()
+    spoof = sc.RightsAttestation(**_attr_kwargs(fund_bindings={"F001": "1" * 64}))      # 合法形狀、但綁定與 entry 不同
+    assert sc._entry_rights_problem(e, spoof) == "identity_binding_mismatch"
+    lying = _att()
+    object.__setattr__(lying, "fund_bindings", sc.MappingProxyType({"F001": _Liar("1" * 64)}))   # 讀取期：子類值＋覆寫比對
+    assert sc._attestation_problem(lying, NOW()) == "attestation_missing_or_invalid"
+    assert sc._entry_rights_problem(e, good) is None
+
+
+def test_end_to_end_a_str_subclass_source_attestation_is_withheld_and_a_plain_one_is_ok(monkeypatch):
+    st, res = _session_with_entry(monkeypatch)
+    liar = _att()
+    object.__setattr__(liar, "source", _Liar("OTHER SOURCE"))
+    out = cs.read_session(st, "F001", trusted_source=_Prod(liar))
+    assert out["status"] == "WITHHELD" and out["reason"] == "attestation_missing_or_invalid" and out["latest"] is None and "12.3456" not in repr(out)
+    assert cs.read_session(st, "F001", trusted_source=_Prod(_att()))["status"] == "OK" and res is not None
+
+
+def test_mutation_with_isinstance_instead_of_exact_str_the_subclass_source_is_accepted():
+    src = SRC.read_text(encoding="utf-8")
+    old = '    _bad(type(a.source) is not str or a.source != EXPECTED_SOURCE, "attestation_source")'
+    assert src.count(old) == 1
+    mod = types.ModuleType("sc_mut_cs3")
+    mod.__dict__["__file__"] = str(SRC)
+    sys.modules["sc_mut_cs3"] = mod
+    try:
+        exec(compile(src.replace(old, '    _bad(a.source != EXPECTED_SOURCE, "attestation_source")'), "sc_mut_cs3", "exec"), mod.__dict__)    # noqa: S102
+    finally:
+        sys.modules.pop("sc_mut_cs3", None)
+    kw = _attr_kwargs(source=_Liar("OTHER SOURCE"))
+    assert mod.RightsAttestation(**kw).source == "OTHER SOURCE"                              # 變異版：子類騙過
+    with pytest.raises(sc.CacheRefused):
+        sc.RightsAttestation(**kw)                                                          # 正式版拒絕
+
+
+# ───────── SF-P-1（P #7335031896）：`fund_bindings` 的「鍵」為 `str` 子類 → 負控（鍵本身是合法基金代碼形狀，只有型別檢查能擋）─────────
+class _LiarKey(str):
+    """合法代碼形狀的 `str` 子類：`__eq__` 恆真、`__hash__` 與 'F001' 相同 ⇒ `'F001' in {…}` 會被騙成命中（核證範圍判斷被繞過）。"""
+
+    def __eq__(self, other):
+        return True
+
+    def __hash__(self):
+        return hash("F001")
+
+
+def test_a_str_subclass_fund_code_key_is_refused_at_construction_even_when_its_shape_is_a_valid_code():
+    key = _LiarKey("ZZZ9")                                                           # 形狀合法（通過 _CODE）；只有 `type(code) is str` 能擋
+    assert sc._CODE.fullmatch(key) is not None
+    with pytest.raises(sc.CacheRefused):
+        sc.RightsAttestation(**_attr_kwargs(fund_bindings={key: m.identity_binding(T.GOOD_ISIN, "ZZZ9", "USD")}))
+
+
+def test_a_str_subclass_key_set_after_construction_is_caught_and_cannot_widen_the_attested_scope():
+    e = _entry()                                                                     # F001 的 entry
+    only_other = sc.RightsAttestation(**_attr_kwargs(fund_bindings={"G777": m.identity_binding(T.GOOD_ISIN, "G777", "USD")}))
+    assert sc._entry_rights_problem(e, only_other) == "fund_not_in_attested_scope"   # 正控：真的不在範圍
+    liar = _att()
+    object.__setattr__(liar, "fund_bindings", sc.MappingProxyType({_LiarKey("ZZZ9"): m.identity_binding(T.GOOD_ISIN, "F001", "USD")}))
+    assert "F001" in liar.fund_bindings                                              # 前提：子類鍵確實讓 `in` 被騙成命中
+    assert sc._attestation_problem(liar, NOW()) == "attestation_missing_or_invalid"  # 讀取期重驗擋下
+
+
+def test_mutation_with_isinstance_for_the_key_the_subclass_key_is_accepted_and_the_new_tests_kill_it():
+    src = SRC.read_text(encoding="utf-8")
+    old = "type(code) is not str or _CODE.fullmatch(code) is None"
+    assert src.count(old) == 1
+    mod = types.ModuleType("sc_mut_key")
+    mod.__dict__["__file__"] = str(SRC)
+    sys.modules["sc_mut_key"] = mod
+    try:
+        exec(compile(src.replace(old, "not isinstance(code, str) or _CODE.fullmatch(code) is None"), "sc_mut_key", "exec"), mod.__dict__)    # noqa: S102
+    finally:
+        sys.modules.pop("sc_mut_key", None)
+    key = _LiarKey("ZZZ9")
+    att = mod.RightsAttestation(**_attr_kwargs(fund_bindings={key: m.identity_binding(T.GOOD_ISIN, "ZZZ9", "USD")}))     # 變異版：建構成功
+    assert "F001" in att.fund_bindings                                               # 且範圍被騙寬（'F001' in 命中）
+    with pytest.raises(sc.CacheRefused):
+        sc.RightsAttestation(**_attr_kwargs(fund_bindings={key: m.identity_binding(T.GOOD_ISIN, "ZZZ9", "USD")}))       # 正式版：拒絕

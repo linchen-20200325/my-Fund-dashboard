@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import datetime as dt
 import json
 import socket
 import sys
@@ -74,6 +75,12 @@ def _stored(monkeypatch):
     st = cs.new_session_state()
     cs.store_result(st, res)
     return st, res                                       # 呼叫端須持有 res（弱引用封印）
+
+
+def _via(mod, monkeypatch, out):
+    """走唯一公開入口，但讓它內部呼叫的 `read_session` 回傳 `out`（模擬偽造／殘缺輸出；不需要任何吃 dict 的私有函式）。"""
+    monkeypatch.setattr(mod._cs, "read_session", lambda *a, **k: out)
+    return mod.project_session_read(None, "F001")
 
 
 def _no_value(nav):
@@ -161,7 +168,7 @@ def test_a_tampered_stored_entry_is_untraceable_even_if_the_digest_is_recomputed
     assert bad.nav.display is NavDisplay.WITHHELD_NOT_ADMITTED and bad.nav.nav_value is None and res is not None
 
 
-# ───────── 私有 `_project`：手造／殘缺／未知輸入一律扣值（即使繞過公開入口）─────────
+# ───────── 偽造／殘缺的 read_session 輸出（以替換 read_session 餵入公開入口）：一律扣值 ─────────
 def _ok_output(monkeypatch):
     st, res = _stored(monkeypatch)
     return cs.read_session(st, "F001", trusted_source=_Prod(_att())), res
@@ -186,29 +193,29 @@ def test_forged_or_malformed_outputs_never_project_a_value(monkeypatch, mut):
     if isinstance(forged_digest.get("latest"), dict) and "payload_sha256" in forged_digest["latest"]:
         forged_digest["latest"]["payload_sha256"] = sc._digest(forged_digest["latest"]) if "payload" in forged_digest["latest"] else "x"
     for cand in (forged, forged_digest):
-        raw = pj._project(cand)
+        raw = _via(pj, monkeypatch, cand)
         view = adapt_exp_nav(raw)
         assert view.nav.display is not NavDisplay.VERIFIED and view.nav.nav_value is None and view.nav.ccy is None
     assert res is not None
 
 
 @pytest.mark.parametrize("junk", [None, 0, "", [], "OK", {}, {"status": "OK"}, {"status": "OK", "latest": {}}, object()])
-def test_non_dict_or_empty_inputs_are_untraceable(junk):
-    view = adapt_exp_nav(pj._project(junk))
+def test_non_dict_or_empty_inputs_are_untraceable(monkeypatch, junk):
+    view = adapt_exp_nav(_via(pj, monkeypatch, junk))
     assert view.nav.display is NavDisplay.WITHHELD_NOT_ADMITTED and "source_untraceable" in view.nav.reason_codes and view.nav.nav_value is None
 
 
 def test_the_untouched_output_still_projects_so_the_negatives_are_not_vacuous(monkeypatch):
     monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
     out, res = _ok_output(monkeypatch)
-    assert adapt_exp_nav(pj._project(out)).nav.display is NavDisplay.VERIFIED and res is not None
+    assert adapt_exp_nav(_via(pj, monkeypatch, out)).nav.display is NavDisplay.VERIFIED and res is not None
 
 
 def test_the_input_dict_is_not_mutated_and_the_output_does_not_alias_it(monkeypatch):
     monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
     out, res = _ok_output(monkeypatch)
     before = copy.deepcopy(out)
-    raw = pj._project(out)
+    raw = _via(pj, monkeypatch, out)
     assert out == before
     raw["nav"]["nav_value"] = "0"
     assert out == before and res is not None
@@ -221,6 +228,9 @@ def test_the_public_surface_accepts_no_arbitrary_dict_and_has_no_global_state():
     assert public == ["project_session_read"]
     args = [a.arg for a in next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "project_session_read").args.args]
     assert args == ["state", "fund_code"]
+    top = sorted(n.name for n in tree.body if isinstance(n, ast.FunctionDef))
+    assert top == ["_judgement", "_withheld", "_wrap", "project_session_read"], top               # SF-D-PROJ-2：沒有可 import 的 `_project`
+    assert not hasattr(pj, "_project")
     mods = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Import):
@@ -266,8 +276,8 @@ def test_mutation_without_the_revalidation_a_forged_digest_recomputed_entry_woul
     mut = _mutant("        _sc._validate_entry(latest)                     # 結構、摘要、顯名、權利快照一律重驗\n", "", "pj_mut_revalidate")
     monkeypatch.setattr(mut, "CCY_SAME_ROW_IS_NAV_CCY", True)
     monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
-    assert mut._project(forged)["nav"]["display"] == "verified"                    # 變異版放行偽造 entry
-    assert pj._project(forged)["nav"]["display"] == "withheld_not_admitted"        # 正式版拒絕
+    assert _via(mut, monkeypatch, forged)["nav"]["display"] == "verified"                    # 變異版放行偽造 entry
+    assert _via(pj, monkeypatch, forged)["nav"]["display"] == "withheld_not_admitted"        # 正式版拒絕
     assert res is not None
 
 
@@ -281,8 +291,8 @@ def test_mutation_without_the_fixed_decisions_check_a_forged_derive_true_would_p
     mut = _mutant('        if latest["rights_snapshot"]["decisions"] != _FIXED_DECISIONS:\n            return _withheld("rights_unverified")        # R3／R4 不得被投影成可用\n', "", "pj_mut_decisions")
     monkeypatch.setattr(mut, "CCY_SAME_ROW_IS_NAV_CCY", True)
     monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
-    assert mut._project(forged)["nav"]["display"] == "verified"
-    assert pj._project(forged)["nav"]["display"] == "withheld_not_admitted"
+    assert _via(mut, monkeypatch, forged)["nav"]["display"] == "verified"
+    assert _via(pj, monkeypatch, forged)["nav"]["display"] == "withheld_not_admitted"
     assert res is not None
 
 
@@ -291,6 +301,73 @@ def test_mutation_borrowing_the_cache_time_for_the_supplier_fetch_time_is_caught
     mut = _mutant('"supplier_fetched_at": None,', '"supplier_fetched_at": latest["cached_at_utc"],', "pj_mut_supplier")
     monkeypatch.setattr(mut, "CCY_SAME_ROW_IS_NAV_CCY", True)
     monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
-    assert mut._project(out)["nav"]["supplier_fetched_at"] is not None
-    assert pj._project(out)["nav"]["supplier_fetched_at"] is None and pj._project(out)["nav"]["ccy_declared_at"] is None
+    assert _via(mut, monkeypatch, out)["nav"]["supplier_fetched_at"] is not None
+    assert _via(pj, monkeypatch, out)["nav"]["supplier_fetched_at"] is None and _via(pj, monkeypatch, out)["nav"]["ccy_declared_at"] is None
+    assert res is not None
+
+
+# ───────── SF-D-PROJ-1：新鮮度（AGING／STALE 不得顯示成 verified）─────────
+def _age_session(monkeypatch, age_days):
+    """觀測日＝今日（Asia/Taipei 2026-11-24）往前 `age_days` 天；回 (state, 封印 Result, 核證)。讀出的 band 由 session 層依 0–3／4–7／>7 日給 FRESH／AGING／STALE。"""
+    day = (dt.date(2026, 11, 24) - dt.timedelta(days=age_days)).strftime("%Y%m%d")
+    monkeypatch.setattr(m, "attribution_block", T._stated_attr)
+    rid = m.prepare_run()
+    res = m.run(T.GOOD_ISIN, user_confirmed_non_holding=True, transport=T.FakeTransport(T._oas(), T._rows(**{m.KEY_CODE: "F001", m.KEY_DATE: day})),
+                rights=T._rights(synthetic=False, basis=BASIS, run=rid), test_mode=False, today=T.TODAY, now=NOW, run_id=rid)
+    st = cs.new_session_state()
+    if res.value_released:
+        cs.store_result(st, res)
+    att = sc.build_attestation(basis_ref=BASIS, verified_at=NOW(), evidence_ref=EVID,
+                               fund_bindings={"F001": m.identity_binding(T.GOOD_ISIN, "F001", "USD")})
+    return st, res, att
+
+
+@pytest.mark.parametrize("days,band", [(0, "FRESH"), (3, "FRESH"), (4, "AGING"), (7, "AGING")])
+def test_only_a_fresh_point_can_be_verified_aging_never_is_shown_with_a_value(monkeypatch, days, band):
+    monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
+    st, res, att = _age_session(monkeypatch, days)
+    out = cs.read_session(st, "F001", trusted_source=_Prod(att))
+    assert out["status"] == "OK" and out["freshness"]["band"] == band                         # 前提：session 確實給出該 band（非空測）
+    view = adapt_exp_nav(pj.project_session_read(st, "F001", trusted_source=_Prod(att)))
+    if band == "FRESH":
+        assert view.nav.display is NavDisplay.VERIFIED and view.nav.nav_value == "12.3456"
+    else:
+        assert view.nav.display is NavDisplay.MISSING and view.nav.nav_value is None and view.nav.ccy is None and view.nav.nav_date is None
+        assert "12.3456" not in json.dumps(pj.project_session_read(st, "F001", trusted_source=_Prod(att)), ensure_ascii=False)
+    assert res is not None
+
+
+def test_stale_points_are_not_displayable_and_the_default_flag_path_is_unchanged(monkeypatch):
+    st, res, att = _age_session(monkeypatch, 30)                                              # 超過 7 日：來源層窗口／session 層不放行（任一層擋下皆可）
+    out = cs.read_session(st, "F001", trusted_source=_Prod(att))
+    assert out["status"] != "OK" or out["freshness"]["band"] == "STALE"
+    for flip in (False, True):
+        monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", flip)
+        view = adapt_exp_nav(pj.project_session_read(st, "F001", trusted_source=_Prod(att)))
+        assert view.nav.display is not NavDisplay.VERIFIED and view.nav.nav_value is None, (flip, out["status"])
+    monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", False)                                 # 預設路徑對 FRESH 仍是 ccy_source_unclear（行為不變）
+    st2, res2, att2 = _age_session(monkeypatch, 1)
+    d = adapt_exp_nav(pj.project_session_read(st2, "F001", trusted_source=_Prod(att2)))
+    assert d.nav.display is NavDisplay.WITHHELD_NOT_ADMITTED and d.nav.reason_codes == ("ccy_source_unclear",)
+    assert res is not None and res2 is not None
+
+
+@pytest.mark.parametrize("bad", [None, {}, {"band": "FRESH"}, {"band": "FRESH", "as_of_date": "2026-11-22"}, {"band": 1, "as_of_date": "2026-11-23"}, "FRESH"])
+def test_missing_or_inconsistent_freshness_is_untraceable_not_verified(monkeypatch, bad):
+    monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
+    out, res = _ok_output(monkeypatch)
+    forged = copy.deepcopy(out)
+    forged["freshness"] = bad
+    view = adapt_exp_nav(_via(pj, monkeypatch, forged))
+    assert view.nav.display is NavDisplay.WITHHELD_NOT_ADMITTED and "source_untraceable" in view.nav.reason_codes and view.nav.nav_value is None
+    assert res is not None
+
+
+def test_mutation_without_the_freshness_check_an_aging_point_would_be_verified(monkeypatch):
+    monkeypatch.setattr(pj, "CCY_SAME_ROW_IS_NAV_CCY", True)
+    st, res, att = _age_session(monkeypatch, 6)
+    mut = _mutant('        if fresh["band"] != "FRESH":\n            return _wrap({"display": _MISSING, "content_tier": "T0"})   # AGING／STALE：無新鮮度欄可標 → 不顯示 NAV\n', "", "pj_mut_fresh")
+    monkeypatch.setattr(mut, "CCY_SAME_ROW_IS_NAV_CCY", True)
+    assert mut.project_session_read(st, "F001", trusted_source=_Prod(att))["nav"]["display"] == "verified"        # 變異版：AGING 被顯示
+    assert pj.project_session_read(st, "F001", trusted_source=_Prod(att))["nav"]["display"] == "missing"          # 正式版：不顯示
     assert res is not None
