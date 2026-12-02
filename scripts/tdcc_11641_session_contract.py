@@ -106,18 +106,19 @@ class RightsAttestation:
 
 def _check_attestation_policy(a: Any) -> None:
     """核證欄位的**單一**政策校驗（建構期與讀取期共用，不存在第二份政策）；不合格＝`CacheRefused`。純檢查、不改任何欄位。"""
-    _bad(not isinstance(a.basis_ref, str) or _BASIS.fullmatch(a.basis_ref) is None, "attestation_basis_ref")
-    _bad(a.source != EXPECTED_SOURCE, "attestation_source")
-    _bad(a.purpose != PURPOSE, "attestation_purpose")
+    # SF-D-CS-3：政策欄位須為**精確 `str`**（`str` 子類可覆寫 `__eq__`／`__ne__` 騙過逐字比對）；其後的比對才可信。
+    _bad(type(a.basis_ref) is not str or _BASIS.fullmatch(a.basis_ref) is None, "attestation_basis_ref")
+    _bad(type(a.source) is not str or a.source != EXPECTED_SOURCE, "attestation_source")
+    _bad(type(a.purpose) is not str or a.purpose != PURPOSE, "attestation_purpose")
     verified = _stamp(a.verified_at_utc, "attestation_verified_at")
     expires = _stamp(a.expires_at_utc, "attestation_expires_at")
     day_end = _taipei_day_end(verified)
     _bad(expires <= verified or expires > day_end, "attestation_expiry_exceeds_policy")      # 暫行政策：只到核證日當日結束
     _bad(type(a.withdrawn) is not bool, "attestation_withdrawn")
-    _bad(not isinstance(a.evidence_ref, str) or _EVIDENCE.fullmatch(a.evidence_ref) is None, "attestation_evidence_ref")
+    _bad(type(a.evidence_ref) is not str or _EVIDENCE.fullmatch(a.evidence_ref) is None, "attestation_evidence_ref")
     _bad(not isinstance(a.fund_bindings, Mapping) or not a.fund_bindings, "attestation_fund_bindings")
     for code, binding in a.fund_bindings.items():
-        _bad(not isinstance(code, str) or _CODE.fullmatch(code) is None or not isinstance(binding, str) or _HEX64.fullmatch(binding) is None,
+        _bad(type(code) is not str or _CODE.fullmatch(code) is None or type(binding) is not str or _HEX64.fullmatch(binding) is None,
              "attestation_fund_bindings")
 
 
