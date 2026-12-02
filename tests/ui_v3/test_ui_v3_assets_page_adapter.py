@@ -517,6 +517,7 @@ _REQUIRED_PROVISIONAL_KEYS = {
     "problems_override_contradicting_coverage", "limit_no_fx_conversion_always_present",
     "undetermined_with_rows_claims_viewable_holdings", "row_field_missing_always_category_a", "a30_a40_share_one_missing_fact",
     "early_return_skips_row_and_coverage_validation", "blocked_basis_state_without_value", "failure_code_kept_only_for_read_failed",
+    "a00_not_wired_wording",
 }
 
 
@@ -559,6 +560,7 @@ def _carriers():
         "cause_basis_not_approved_plain_wording_derived": vm.pending_wording("cause_basis_not_approved").source,
         "provisional_row_fields_exclude_amounts": adapter.PROVISIONAL_ROW_FIELDS_NOTE,
         "bucket_blank_semantics_gap": adapter.PROVISIONAL_ROW_FIELDS_NOTE,
+        "a00_not_wired_wording": vm.pending_wording("a00_not_wired").source,
     }
 
 

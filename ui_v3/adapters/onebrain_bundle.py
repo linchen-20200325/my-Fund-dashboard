@@ -136,3 +136,49 @@ def ai_view(session_state, state_id: str):
 
     record = session_bundle(session_state, MODE_DEMO, state_id)
     return onebrain_demo.view_from_bundle(record.bundle, state_id)
+
+
+def real_ai_view(session_state):
+    """🤖 頁的**非 FAKE 安全分支** view（F4；總管 #7306591948）：由同一個 session bundle 的 **real 模式**組裝（現況沒有任何合法證據 producer＝空包）。
+
+    只組裝、不造卡、不 admit、不帶任何合成證據；session 內若殘留 demo 記錄（模式不符）會被 `session_bundle` 丟棄重建，**示範卡不會滲進來**。
+    狀態恆為 `STATE_UNWIRED`；三主題的結論由 OneBrain 核心對空包給「證據不足」，AI 恆未啟用。
+    若 real 包不是空的（現況不可能；日後有合法 producer 時必須另有授權與契約）→ 拒絕組裝，Fail Loud，**不在這裡放寬**。
+    """
+    import dataclasses
+
+    from ui_v3.adapters import onebrain_demo
+    from ui_v3.viewmodels.ai_demo import STATE_UNWIRED
+
+    record = session_bundle(session_state, MODE_REAL)
+    if tuple(record.bundle.approved) != () or tuple(record.bundle.refused) != ():
+        raise ValueError("real 證據包非空：未有合法契約前不得顯示（Fail Loud，不猜、不放寬）")
+    view = dataclasses.replace(onebrain_demo.view_from_bundle(record.bundle, "3"), state=STATE_UNWIRED)
+    return with_provenance(view, record.bundle)     # 空包 → 每主題 provenance 恆為空（沒有證據項）；日後有合法 producer 時才會有列
+
+
+def with_provenance(view, bundle):
+    """把「已准入 bundle」各主題的證據項來源／資料日／取得時間（C 的 `evidence_provenance` 只讀投影）附到既有 view（F4；總管 #7309215507）。
+
+    只讀既有契約：**不造卡、不 admit、不補值、不修格式、不讀被拒收卡的內容**（brief 只含獲准證據；拒收卡只留固定缺口碼）。
+    缺欄＝`missing`、帶了但格式不合＝`invalid`（原字串不進 view）。同一份 `bundle` 與 `view` 必須同源：主題順序固定、證據項數量必須與 `evidence_notes` 一致，否則 ValueError。
+    本函式**不是**放寬 real 空包守衛：real 路徑仍先驗空包（見 `real_ai_view`）；示範路徑（`ai_view`）不呼叫它，示範頁維持原樣。
+    """
+    import dataclasses
+
+    from services.onebrain import evidence_input as ei
+    from ui_v3.viewmodels.ai_demo import PROVENANCE_FIELDS, LENSES, ProvenanceRow
+
+    if tuple(ei.PROVENANCE_FIELDS) != PROVENANCE_FIELDS:
+        raise RuntimeError("來源／日期欄位代碼與 OneBrain 核心不一致")
+    topics = []
+    for topic in view.topics:
+        if topic.lens not in LENSES:
+            raise ValueError(f"未知主題 {topic.lens!r}")
+        brief = ei.brief_for_lens(bundle, topic.lens, None, enabled=False)
+        rows = ei.evidence_provenance(brief)
+        if len(rows) != len(topic.evidence_notes):
+            raise ValueError("view 與 bundle 不同源：證據項數量不一致")
+        topics.append(dataclasses.replace(topic, provenance=tuple(
+            ProvenanceRow(r.ref_index, r.metric, r.source, r.as_of, r.fetched_at, tuple(r.missing), tuple(r.invalid)) for r in rows)))
+    return dataclasses.replace(view, topics=tuple(topics))

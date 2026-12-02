@@ -139,6 +139,8 @@ def _state_parts(view: FundLookupView) -> tuple:
         return "result", W.pending("state_result"), [], "status"
     if s is LookupState.SOURCE_FAILED:
         return "failed", W.status("fetch_failed"), [W.pending("failed_impact"), W.pending(f"failed_{reason}"), W.pending("not_identity")], "alert"
+    if s is LookupState.NOT_WIRED:
+        return "not_wired", W.status("undetermined"), [W.pending("not_wired_impact"), W.pending("not_wired_not_conclusion")], "status"
     if s is LookupState.PAGE_UNMATCHED:
         return "unmatched", W.status("undetermined"), [W.pending("unmatched_impact"), W.pending(f"unmatched_{reason}"), W.pending("not_identity")], "status"
     if s is LookupState.BLOCKED:
@@ -311,6 +313,18 @@ def page_header_html(codes_hint: str) -> str:
     """頁級 FAKE 標示（每個狀態都在頁頂、永久可見）：標題下一條 FAKE 橫幅＋示範代碼提示。純函式。"""
     return (f'<div class="uv3-note fl-page-fake" data-block="page-fake" role="note">{W.pending("page_fake_banner")}</div>'
             f'<div class="uv3-note" data-note="demo-codes">{W.pending("page_fake_hint", codes=codes_hint)}</div>')
+
+
+def unwired_header_html() -> str:
+    """非 FAKE 安全分支的頁頂：只說明「資料來源尚未接線」，沒有任何 FAKE 標示或示範代碼（這個分支不會出現 FAKE 資料）。純函式。"""
+    return f'<div class="uv3-note" data-block="page-unwired" role="note">{W.pending("page_unwired_banner")}</div>'
+
+
+def render_page_header_unwired() -> None:
+    import streamlit as st
+
+    st.title(W.text("page_title"), anchor=False)
+    st.markdown(unwired_header_html(), unsafe_allow_html=True)
 
 
 def render_page_header(codes_hint: str) -> None:

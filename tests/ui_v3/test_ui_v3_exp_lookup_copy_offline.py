@@ -266,7 +266,7 @@ def test_the_page_is_mounted_only_as_the_sanctioned_local_fake_page_and_nothing_
     assert {p.slug for p in registry.IA_PAGES if not p.registered} == set()
     # 掛載點只有 app_preview.py 的 `_render_exp`（函式內 import），共用殼層與導覽沒有任何引用
     tree = ast.parse((ROOT / "ui_v3" / "app_preview.py").read_text(encoding="utf-8"))
-    assert _functions_containing(tree, _mentions_page) == {"_render_exp"}
+    assert _functions_containing(tree, _mentions_page) == {"_render_exp", "_render_exp_unwired"}   # 非 FAKE 安全分支（總管 #7302126041）也是 🔍 頁的掛載點（無 fixtures）
     for rel in ("ui_v3/shell/registry.py", "ui_v3/shell/nav.py", "ui_v3/pages/chrome.py"):
         assert "exp_lookup" not in (ROOT / rel).read_text(encoding="utf-8"), rel
     poc = ROOT / "poc" / "fund_lookup_component_preview"

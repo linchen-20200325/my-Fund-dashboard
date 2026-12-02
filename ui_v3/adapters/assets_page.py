@@ -38,7 +38,7 @@ from ui_v3.viewmodels import assets_page as vm
 
 __all__ = (
     "RESULT_SCHEMA_VERSION", "STATUS_EVALUATED", "STATUS_BLOCKED", "PROVISIONAL_ROW_FIELDS", "PROVISIONAL_ROW_FIELDS_NOTE", "FORBIDDEN_ROW_FIELDS",
-    "build_assets_page", "provisional_holding_entry_available",
+    "build_assets_page", "provisional_holding_entry_available", "unwired_envelope",
 )
 
 # ───────────────────────── 載入端代碼的複寫（讀碼對照，未經測試鎖定，NOT VERIFIED） ─────────────────────────
@@ -47,6 +47,9 @@ STATUS_EVALUATED = "evaluated"
 STATUS_BLOCKED = "blocked"
 _PROBLEM_NO_ACTIVE = "no_active_source"
 _PROBLEM_HOLDING_READ_FAILED = "holding_read_failed"
+# 「資料來源尚未接線」封包（F2 非 FAKE 安全分支，總管 #7303251368）：blocked＋此原因碼＋四項設定皆 not_wired＋沒有證據；沒有讀取任何東西。
+_BLOCKED_NOT_WIRED = "holding_source_not_wired"
+_SETTING_NOT_WIRED = "not_wired"
 _PROBLEMS = (_PROBLEM_NO_ACTIVE, _PROBLEM_HOLDING_READ_FAILED, "settings_read_failed", "settings_value_unusable")
 # 結果的設定鍵（試算表鍵）→ VM 設定代碼；順序＝載入端的設定鍵表。
 _SETTING_KEY_MAP = (("alo_basis", "basis"), ("alo_target_weights", "targets"), ("alo_tolerance_pp", "tolerance"),
@@ -131,6 +134,12 @@ def _envelope(result) -> _Envelope:
         raise ValueError("holding_failure_code 必須是非空字串或 None")
     blocked_reason = result["blocked_reason"]
     evidence = result["evidence"]
+    not_wired_states = [code for code, st in states if st == _SETTING_NOT_WIRED]
+    if blocked_reason == _BLOCKED_NOT_WIRED:   # 尚未接線＝四項設定都沒讀、沒有任何問題碼／失敗碼／證據；少一項都是封包自相矛盾（fail-closed）
+        if status != STATUS_BLOCKED or len(not_wired_states) != len(states) or problems or failure_code is not None:
+            raise ValueError("尚未接線的封包必須是 blocked、四項設定皆 not_wired、沒有 problems 與失敗碼")
+    elif not_wired_states:
+        raise ValueError("設定狀態 not_wired 只能出現在尚未接線的封包")
     if status == STATUS_BLOCKED:
         if evidence is not None:
             raise ValueError("blocked 的結果不得帶 evidence")
@@ -186,6 +195,8 @@ def _resolve(env: _Envelope) -> _Resolved:
     提早回傳的兩種問題碼路徑同樣不看列（`early_return_skips_row_and_coverage_validation`），所以那兩條路徑不驗身份鍵；與 ui_v2 的範圍差異，已登記、不處置。
     """
     if env.status == STATUS_BLOCKED:
+        if env.blocked_reason == _BLOCKED_NOT_WIRED:
+            return _Resolved(vm.SRC_NOT_WIRED, (), None, None)
         return _Resolved(vm.SRC_NOT_READ, (), None, None)
     evidence = env.evidence
     source = _require_mapping("evidence['source']", evidence["source"])
@@ -319,6 +330,20 @@ def _basis_value(env: _Envelope, basis_state: str) -> Optional[str]:
 
 
 # ───────────────────────── 公開函式 ─────────────────────────
+
+def unwired_envelope() -> dict:
+    """「資料來源尚未接線」封包（F2 非 FAKE 安全分支，總管 #7303251368；純常數函式，零 I/O、零 import）。
+
+    形狀對照 `AssetsLoadResult.to_primitive()`（schema_version 1）：blocked＋`holding_source_not_wired`＋四項設定皆 `not_wired`＋沒有證據／問題碼／失敗碼。
+    **沒有讀取任何東西**：不假裝「沒有 Active」（沒讀，不知道）、不假裝「讀取失敗」（沒讀）、不填 0。與市值基準 blocked（`not_read`）是兩件事。
+    每次回傳新的 dict（呼叫端不得修改共用常數）。載入端 adapter 刻意不在此路徑上（既有守衛：ui_v3 內任何檔都不得引用它）。
+    """
+    return {
+        "schema_version": RESULT_SCHEMA_VERSION, "status": STATUS_BLOCKED, "blocked_reason": _BLOCKED_NOT_WIRED, "problems": [],
+        "settings_status": {key: _SETTING_NOT_WIRED for key, _code in _SETTING_KEY_MAP},
+        "holding_failure_code": None, "chart_claim": vm.CHART_CLAIM_WITHHELD, "evidence": None,
+    }
+
 
 def provisional_holding_entry_available(result) -> bool:
     """【暫行候選／UI-2／NOT VERIFIED，**不得升格為 production 規則**】A10 是否出現「持倉入口」。
