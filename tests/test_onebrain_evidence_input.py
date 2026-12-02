@@ -1096,3 +1096,110 @@ def test_provenance_does_not_judge_freshness_or_alter_brief():
 def test_provenance_requires_a_lens_brief(bad):
     with pytest.raises(TypeError):
         ei.evidence_provenance(bad)
+
+
+# ───────── 三主題投資簡報：只讀唯一既有 EvidenceBundle 的消費示例（C-OB-BRIEFING-CONSUME-1；隔離候選）─────────
+# 消費契約（A 可直接照此組裝，**不需**新增 API）：對「已准入的同一個 bundle」呼叫
+#   briefs_for_all_lenses(bundle, None, enabled=False)  → 支持／反證／缺口／可信邊界／AI-off
+#   evidence_provenance(brief) / counter_evidence_provenance(brief) → 支持／反證各自的 source／as_of／fetched_at
+# 不再次 admit、不建立第二個 bundle、不收 Provider／Runtime、不新增版本語意或公式。
+def _briefing(bundle):
+    briefs = ei.briefs_for_all_lenses(bundle, None, enabled=False)
+    return {lens: (b, ei.evidence_provenance(b), ei.counter_evidence_provenance(b)) for lens, b in briefs.items()}
+
+
+def _consume_bundle():
+    ok1 = real_card("OK-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW),
+                    support_refs=({"metric": "m_a", **PROV_OK}, {"metric": "m_b", "source": "TDCC:11641"}),
+                    contradicting_evidence_refs=({"metric": "c_a", "source": "MoneyDJ", "as_of": "2026-11-26",
+                                                  "fetched_at": "2026-12-01T09:00:00+08:00"},
+                                                 {"metric": "c_b"}),
+                    contradiction_search="found", data_gaps=("window_short",))
+    ok2 = real_card("OK-2", lens=(ei.LENS_TREND,), support_refs=(), contradicting_evidence_refs=(),
+                    contradiction_search="not_found_in_window", data_gaps=("nav_missing",))   # 獲准但無支持證據
+    syn = card("SYN-1", lens=(ei.LENS_RISK, ei.LENS_TREND),                                      # synthetic → 正式模式拒收
+               support_refs=({"metric": "LEAK_METRIC", **PROV_OK},))
+    return ei.admit([ok1, ok2, syn], test_mode=False)
+
+
+def test_briefing_is_built_from_the_one_bundle_without_admitting_again(monkeypatch):
+    bundle = _consume_bundle()
+
+    def boom(*a, **k):
+        raise AssertionError("consumption path must not admit again")
+
+    monkeypatch.setattr(ei, "admit", boom)
+    out = _briefing(bundle)                                                                      # 不觸發任何 admit
+    assert tuple(out) == ei.LENSES
+    risk, cash = out[ei.LENS_RISK][0], out[ei.LENS_CASHFLOW][0]
+    assert risk.evidence[0] is bundle.approved[0].support_refs[0]                                # 同一個物件：沒有第二份拷貝／第二個 bundle
+    assert risk.evidence[0] is cash.evidence[0] and risk.counter_evidence[0] is cash.counter_evidence[0]
+    assert risk.counter_evidence[0] is bundle.approved[0].contradicting_evidence_refs[0]
+
+
+def test_briefing_carries_support_counter_gaps_and_ai_off_for_all_three_lenses():
+    out = _briefing(_consume_bundle())
+    risk, cash, trend = (out[k][0] for k in ei.LENSES)
+    assert [r["metric"] for r in risk.evidence] == ["m_a", "m_b"] == [r["metric"] for r in cash.evidence]
+    assert [r["metric"] for r in risk.counter_evidence] == ["c_a", "c_b"]
+    assert risk.contradiction_summary == (ei.CONTRADICTION_TEXT["found"],)
+    assert risk.data_gaps == ("OK-1:window_short", "SYN-1:rights_unverified")                    # 獲准缺口＋拒收固定碼（reasons-only）
+    assert trend.evidence == () and trend.conclusion == ei.CONCLUSION_INSUFFICIENT               # 無支持＝證據不足，不是安全
+    assert trend.data_gaps == ("OK-2:nav_missing", "SYN-1:rights_unverified")
+    for b, _, _ in out.values():
+        assert b.ai_status == "disabled" and b.ai_text == "" and b.ai_is_fake is False
+    assert "LEAK_METRIC" not in repr(out)                                                        # 被拒內容零洩漏
+
+
+def test_briefing_provenance_separates_observation_and_retrieval_dates_per_side():
+    _, sup, cnt = _briefing(_consume_bundle())[ei.LENS_RISK]
+    a, b = sup
+    assert (a.source, a.as_of, a.fetched_at) == ("TDCC:11641", "2026-11-28", "2026-12-01T10:00:00Z") and not a.missing
+    assert (b.source, b.as_of, b.fetched_at) == ("TDCC:11641", None, None) and b.missing == ("as_of", "fetched_at")
+    c1, c2 = cnt
+    assert (c1.source, c1.as_of, c1.fetched_at) == ("MoneyDJ", "2026-11-26", "2026-12-01T09:00:00+08:00")
+    assert c1.as_of != c1.fetched_at and c1.metric == "c_a" and c1.ref_index == 0
+    assert (c2.source, c2.as_of, c2.fetched_at) == (None, None, None) and c2.missing == ei.PROVENANCE_FIELDS and c2.ref_index == 1
+
+
+def test_briefing_counter_provenance_never_borrows_from_support_and_is_empty_without_counter():
+    out = _briefing(_consume_bundle())
+    for lens in (ei.LENS_TREND,):                                                                # 無反證的主題
+        assert out[lens][2] == () and out[lens][1] == ()
+    cash_sup, cash_cnt = out[ei.LENS_CASHFLOW][1], out[ei.LENS_CASHFLOW][2]
+    assert all(r.metric.startswith("m_") for r in cash_sup) and all(r.metric.startswith("c_") for r in cash_cnt)
+    c2 = out[ei.LENS_RISK][2][1]
+    assert c2.source is None and c2.as_of is None                                                # c_b 沒帶＝缺值，不抄 m_a／m_b
+
+
+def test_counter_provenance_rejects_non_brief_and_leaves_support_projection_unchanged():
+    for bad in (None, {}, "brief", ei.admit([]), real_card()):
+        with pytest.raises(TypeError):
+            ei.counter_evidence_provenance(bad)
+    b = ei.briefs_for_all_lenses(_consume_bundle())[ei.LENS_RISK]
+    assert ei.evidence_provenance(b) == ei.evidence_provenance(b) and len(ei.evidence_provenance(b)) == 2
+    assert len(ei.counter_evidence_provenance(b)) == 2
+
+
+@pytest.mark.parametrize("field,bad", [("source", ""), ("as_of", "2026-02-30"), ("fetched_at", "2026-12-01T10:00:00"),
+                                       ("as_of", 20261201), ("fetched_at", None)])
+def test_counter_provenance_flags_malformed_values_invalid_not_repaired(field, bad):
+    c = real_card("CB", lens=(ei.LENS_RISK,), contradicting_evidence_refs=({"metric": "c", **PROV_OK, field: bad},))
+    row = ei.counter_evidence_provenance(ei.briefs_for_all_lenses(ei.admit([c]))[ei.LENS_RISK])[0]
+    assert getattr(row, field) is None and field in row.invalid and field not in row.missing
+
+
+def test_briefing_unknown_is_never_turned_into_safe_and_empty_bundle_is_insufficient():
+    out = _briefing(ei.admit([]))
+    for b, sup, cnt in out.values():
+        assert b.conclusion == ei.CONCLUSION_INSUFFICIENT and b.evidence == () and b.counter_evidence == ()
+        assert sup == () and cnt == () and b.credibility_boundary["n_cards"] == 0
+        assert b.contradiction_states == () and b.contradiction_summary == ()                    # 沒搜尋＝沒有狀態，不是「未發現反證」
+        joined = b.conclusion + "".join(b.contradiction_summary)
+        assert not any(w in joined for w in ("正常", "無異常", "低風險", "安全"))
+
+
+def test_briefing_provenance_rows_carry_their_own_lens_on_both_sides():
+    for lens, (brief, sup, cnt) in _briefing(_consume_bundle()).items():
+        assert brief.lens == lens
+        assert all(r.lens == lens for r in sup + cnt)

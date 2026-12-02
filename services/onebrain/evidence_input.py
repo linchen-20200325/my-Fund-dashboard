@@ -581,12 +581,9 @@ class EvidenceProvenance:
     invalid: tuple
 
 
-def evidence_provenance(brief: LensBrief) -> tuple:
-    """`LensBrief.evidence` 的逐項 provenance 只讀投影（純函式；不改 brief、不讀拒收內容、不判新鮮度／好壞）。"""
-    if not isinstance(brief, LensBrief):
-        raise TypeError("brief 必須是 LensBrief")
+def _provenance_rows(lens: str, refs: tuple) -> tuple:
     rows = []
-    for i, ref in enumerate(brief.evidence):
+    for i, ref in enumerate(refs):
         src = ref if isinstance(ref, Mapping) else {}
         values, missing, invalid = {}, [], []
         for name in PROVENANCE_FIELDS:
@@ -599,6 +596,24 @@ def evidence_provenance(brief: LensBrief) -> tuple:
                 values[name] = None
                 invalid.append(name)
         metric = src.get("metric") if isinstance(src.get("metric"), str) else ""
-        rows.append(EvidenceProvenance(lens=brief.lens, ref_index=i, metric=metric, missing=tuple(missing),
+        rows.append(EvidenceProvenance(lens=lens, ref_index=i, metric=metric, missing=tuple(missing),
                                        invalid=tuple(invalid), **values))
     return tuple(rows)
+
+
+def evidence_provenance(brief: LensBrief) -> tuple:
+    """`LensBrief.evidence` 的逐項 provenance 只讀投影（純函式；不改 brief、不讀拒收內容、不判新鮮度／好壞）。"""
+    if not isinstance(brief, LensBrief):
+        raise TypeError("brief 必須是 LensBrief")
+    return _provenance_rows(brief.lens, brief.evidence)
+
+
+def counter_evidence_provenance(brief: LensBrief) -> tuple:
+    """`LensBrief.counter_evidence`（反證）的逐項 provenance 只讀投影；規則與 `evidence_provenance` 完全相同。
+
+    `ref_index` 是該項在 `brief.counter_evidence` 內的位置（不是 `brief.evidence`）。反證項沒帶來源／日期＝如實缺值，
+    不借用支持證據的欄位、不補、不猜；本函式不重新准入、不建立第二個 bundle、不判新鮮度。
+    """
+    if not isinstance(brief, LensBrief):
+        raise TypeError("brief 必須是 LensBrief")
+    return _provenance_rows(brief.lens, brief.counter_evidence)
