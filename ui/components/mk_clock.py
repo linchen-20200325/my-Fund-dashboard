@@ -26,12 +26,8 @@ _PMI_MK_CONTRACTION = _PMI_THR_V2["mk_tolerance"]["contraction_below"]  # 49.5
 # Phase Classification（美林時鐘四象限）
 # ══════════════════════════════════════════════════════════════════
 
-# 預設 mock：API 全失敗時保證 UI 仍能跑
-_MOCK_INDICATORS = {
-    "PMI":      {"value": 49.0, "trend": "down"},
-    "CPI":      {"value": 2.8,  "trend": "flat"},
-    "FED_RATE": {"value": 4.5,  "trend": "down"},
-}
+# 2026-12-03 No-Fake：原「預設 mock」寫死 PMI/CPI/FED_RATE 數值的常數已移除（0 引用的死碼）。
+# 缺資料時 classify_phase 回「資料不足」（unknown），不以任何預設值定位四象限。
 
 # 四象限定義（按 教材）
 _PHASE_META = {
@@ -285,7 +281,7 @@ def render_mk_clock_section(indicators: Optional[dict] = None):
     Parameters
     ----------
     indicators : dict | None
-        st.session_state["indicators"] 的內容；None 時走 mock。
+        st.session_state["indicators"] 的內容；None 視為無資料（{}），定位器顯示「資料不足」，不套用任何預設值。
     """
     with st.expander("🕒 **策略3 景氣時鐘觀測站**（依《景氣三面向》）",
                      expanded=False):
