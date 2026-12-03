@@ -53,7 +53,6 @@ poc/fund_search_fixture_preview/fund_search_wording.py
 poc/nas_diag_preview/README.md
 poc/nas_diag_preview/app_nas_diag_preview.py
 poc/nas_diag_preview/nas_diag_fake_inputs.py
-services/onebrain/fake_provider.py
 ui_v2/alo/fixtures.py
 ui_v2/app_preview.py
 ui_v2/exp/fixtures.py
@@ -133,11 +132,6 @@ poc/nas_diag_preview/app_nas_diag_preview.py::FAKE_BANNER
 poc/nas_diag_preview/nas_diag_fake_inputs.py::FAKE_CHECKED_AT
 poc/nas_diag_preview/nas_diag_fake_inputs.py::FAKE_FIXTURE
 poc/nas_diag_preview/nas_diag_fake_inputs.py::FAKE_TARGET
-services/onebrain/fake_provider.py::FAKE_OUTPUT_MARKER
-services/onebrain/fake_provider.py::FAKE_PROVIDER_NAME
-services/onebrain/fake_provider.py::FakeProvider
-services/onebrain/fake_provider.py::FakeScenario
-services/onebrain/fake_provider.py::_FAKE_FAILURE_MESSAGES
 ui_v2/mkt/page.py::_on_save_mkt5_demo
 ui_v2/set/live.py::TEXT_SET0_INPUTS_DEMO
 ui_v2/set/live.py::_DEMO_LINES
