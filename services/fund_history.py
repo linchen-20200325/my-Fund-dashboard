@@ -121,7 +121,10 @@ def record_fund(code: str, name: str = "", source: str = "Tab2") -> None:
 
 
 def _load_with_defaults() -> dict[str, dict]:
-    """v18.282：讀 user JSON + merge 內建預設 = 永遠不會「全空」。
+    """v18.282：讀 user JSON + merge config 預設清單。
+
+    2026-12-03 No-Fake：預設清單讀不到／壞檔／空檔時如實為 []，此時若 user 也沒有紀錄，
+    結果**可以是空**（不再有內建硬編碼基金墊底）；呼叫端須以空態呈現，不得假設非空。
 
     優先級：user 紀錄 > 預設（同 code 時保留 user count / timestamps，
     但 name 缺漏時用預設補；sources 聯集）。
