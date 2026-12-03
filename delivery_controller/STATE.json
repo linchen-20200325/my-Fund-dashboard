@@ -4,7 +4,7 @@
     "controller_version": "1",
     "last_seq": 0,
     "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "tasks_sha256": "ab3f9fbd5d8e62b3e0d3b1945467c071f1827a111d961e5773b35c4942628ba5"
+    "tasks_sha256": "44540130ff485bc12becd0679a723b901f4b98a7a808d31d739e501e2b4e7184"
   },
   "tasks": {
     "CTRL-01": {
@@ -19,6 +19,94 @@
       "lease_history": []
     },
     "PROD-A-P6": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F1-MARKET": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F2-ASSETS": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F3-FIND": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F4-AI": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F5-SETTINGS": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F6-ONEBRAIN": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-F7-E2E": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null,
+      "lease_history": []
+    },
+    "PROD-NOFAKE-BATCH": {
       "blocked": null,
       "checkpoint": null,
       "delivered": null,

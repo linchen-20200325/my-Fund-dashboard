@@ -44,8 +44,15 @@ tasks:
       - 空範本／零基金備份在目前任一基金／帳本／方案有資料時拒收，session 全狀態不變，不 invalidate_snapshot，不成功訊息
       - 合法非空備份仍可還原；零基金但含帳本或方案視為合法內容（殘餘語意待總管裁示，見 #7377838986「區分」）
       - 作者自報：新測 9 條、相關舊測 166 passed、突變 6 failed→還原 9 passed（未正式驗證）
+    delivery_ref:                   # 2026-12-03 依總管具名裁決 #7381241250 方案①；一般 push（非 force），Draft、不得 merge
+      branch: product/p6-empty-backup-guard
+      pr: https://github.com/linchen-20200325/my-Fund-dashboard/pull/1362
+      head: b4198f994e5a485f99df1a3261616c426750382d
+      tree: 42f5121fc90d14c0d899c6cc0afff65501f90c39
+      ci_run: "47125876044（exact head；Fast／Schema success；Slow／Visual 見 #1296 回存）"
+      hold: "零基金但含帳本／方案的備份仍取代基金清單 → 合併前由非作者核正常還原／部分覆蓋契約、使用者可見警示與資料保護；未證即 HOLD（#7381241250、#7381833973；Work #7381421432 指出上傳提示未明示）"
     unknown:
-      - 候選分支名／可 push 的 checkpoint commit（UNKNOWN；現僅 diff 回存於留言）。2026-12-03 工程主責實測：鏈上 7 個 SHA（5cec44aa／52b50ec／e9568a4／545ba84／3388bc1e／62ab0efb／b23d69d）於 origin 全部不存在（`git cat-file` 皆 Not a valid object；origin 共 1387 refs）→ 無可安全接管的 checkpoint；須 A 先把候選推為真實分支
+      - 2026-12-03 起已由 delivery_ref 取代：候選分支名／可 push 的 checkpoint commit（UNKNOWN；當時僅 diff 回存於留言）。2026-12-03 工程主責實測：鏈上 7 個 SHA（5cec44aa／52b50ec／e9568a4／545ba84／3388bc1e／62ab0efb／b23d69d）於 origin 全部不存在（`git cat-file` 皆 Not a valid object；origin 共 1387 refs）→ 無可安全接管的 checkpoint；須 A 先把候選推為真實分支
       - P 獨立整合結果、O 受影響成品驗證、D（UNKNOWN）
       - 成功還原路徑 UI AppTest、真實瀏覽器實操（作者自陳未驗）
     takeover_verification:          # 2026-12-03 工程主責實測（未 push、非 CI、非 P/O/Work）；推送需總管具名批准（#7379809245 不擅解禁 push）
@@ -59,3 +66,74 @@ tasks:
     shadow_note: >
       CTRL-01 初期只讀映射；不發第二次真任務、不雙寫。工程主責核實可安全接管的 checkpoint 後，
       以同一候選推進正式 QA/合併/成品驗收；若 p6 已完成則改取下一個既有合法未完成產品切片。
+
+  # ── 2026-12-03 主線一次映射（總管 #7381718870、#7381833973；只映射既有任務／規格／證據，不新造任務、不改正式狀態；#1296 仍唯一正式權威）──
+  # 交付定義：TARGET r03 #7216130499 F1–F7 原清單＋PLAN r110 #7235681602＋TARGET r04／PLAN r128 #7248782736＋r126 僅 Streamlit Cloud #7240144052。
+  # 正式狀態（#7377721150 原文）：正式 main 3/5、No-Fake 1/5 FAIL、F1–F7 0/7、Cloud 0/3、真 NAV 未證；product_enabled=false。
+  - id: PROD-NOFAKE-BATCH
+    title: No-Fake 清理＋F3 找基金骨架＋OneBrain real-only＋ui_v2 示範入口退役（A／B／C／G 原件同批整合為單一精確候選）
+    mode: shadow
+    authority_links:
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7368586709   # 客戶永久 No-Fake
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7368540127   # 客戶核准 F3 找基金正式 UI 骨架
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7369931414   # preview 三頁 unwired 安全預設取代 FAKE
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7374033234   # registry unwired 模式；Phase7 real 仍拒
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377721150   # 第十四輪：A 鏈／B／C／G 分工
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7381833973   # 裁決 B 限縮③＋11 紅線；Claude 統一協調同批整合
+    chain:                          # 既核樹（各來源留言宣告；工程主責重建中，重建結果回存 #1296）
+      base_main: 217dc3c73e6d8ff4d382c3bc24fbc3d25adba815
+      a5_chain: [5cec44aa, e764bbb4 (p1), ceea7807 (p2), 76a36e1c (p3), 0b930319 (p4), 3388bc1e (p5)]
+      p_integration: e46f7f91e53228b064de70ae3af4c283245a4130   # P #7378715027：A5＋B mock/B9/文案/companion＋C5＋C6＋G 6 行
+      pending_segments: [G 10＋5 行清單縮減（G 唯一 writer）, C7 刪 test_mode（#7377881194）, B 158b7f2f 夾具搬遷＋測試改寫（#7381337917／#7381338481）, B 提案 G 三檔補丁（#7381373869 §四）]
+    authority_roles: {writers: [A, B, C, G], coordination: Claude, integration: P, product_check: O, delivery: D}
+    acceptance:
+      - 產品樹零假資料；無資料時真空態＋未准入停用的匯入控件（missing ≠ 0）
+      - 退役測試僅限示範入口專屬；共用渲染、正式操作、資料保護／失敗空態、權限、金融紅線不得因入口消失而丟失（裁決 B）
+      - P 整合新固定樹、G 同批守衛、O 只驗受影響頁、D：exact head CI、Slow／Chromium 390/1280、No-Fake 可達路徑負控、Py3.11
+    acceptors: [Work]
+    unknown:
+      - 未具名授權 push（#7381833973「未具名授權 push 的鏈保持隔離，先交精確可整合候選」）
+      - 178 條退役測試的覆蓋缺口逐條分類（工程主責施工中）
+  - id: PROD-F1-MARKET
+    title: F1 市場：真市場資料／圖表／風險資訊＋既有 10 燈風險雷達與今日關鍵異常（r04）
+    mode: shadow
+    authority_links: [https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7352969008]
+    hold: 唯一實質阻斷＝無可信 producer／admitted／新鮮度 band；FRED API HOLD、H.15／Treasury 熔斷（#7347547100、#7351092081）；契約樹 59020c6a 隔離保全
+    acceptors: [Work]
+  - id: PROD-F2-ASSETS
+    title: F2 我的資產：持倉、成本、NAV、損益、配息
+    mode: shadow
+    authority_links: [https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7367909734]
+    hold: F2 同根因熔斷；私人資料與 Sheet 權利未證；7232 匯率 G 權利局部 HOLD（#7377387070、#7377532615）
+    acceptors: [Work]
+  - id: PROD-F3-FIND
+    title: F3 找基金：實際查詢、比較（ProfileFields 五欄；無資料不排名）
+    mode: shadow
+    depends_on: [PROD-NOFAKE-BATCH]
+    authority_links: [https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7368540127]
+    hold: 骨架隨 PROD-NOFAKE-BATCH；真查詢需合法來源（Work 研究中）
+    acceptors: [Work]
+  - id: PROD-F4-AI
+    title: F4 AI 投資總結：同一 OneBrain 三主題「本次／今日簡報」
+    mode: shadow
+    depends_on: [PROD-NOFAKE-BATCH]
+    hold: AI-off 確定性呈現隨批次；Provider／Runtime／Phase7／Digest HOLD（#7248782736、#7367989549）；real 模式僅空包（DEC-2026-12-02-01 決定 4）
+    acceptors: [Work]
+  - id: PROD-F5-SETTINGS
+    title: F5 設定：資料健康度（不呼叫 AI）
+    mode: shadow
+    authority_links: [https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7368263087]
+    hold: 跨域擴展無合法 producer，不採 F5-1B；BL-0540 G-2／G-3／G-5 待客戶
+    acceptors: [Work]
+  - id: PROD-F6-ONEBRAIN
+    title: F6 唯一 OneBrain：共用證據層、AI-off、拒收
+    mode: shadow
+    depends_on: [PROD-NOFAKE-BATCH]
+    hold: 真輸入需 R2／R3／R4 權利准入（R2 UNKNOWN、R3／R4 False）
+    acceptors: [Work]
+  - id: PROD-F7-E2E
+    title: F7 端到端：獨立驗收、390／1280、Streamlit Cloud 才算交付
+    mode: shadow
+    depends_on: [PROD-F1-MARKET, PROD-F2-ASSETS, PROD-F3-FIND, PROD-F4-AI, PROD-F5-SETTINGS, PROD-F6-ONEBRAIN]
+    hold: cutover／BL-0535 雙證據缺、Cloud 0/3（#7302126041、#7302369057）
+    acceptors: [Work]
