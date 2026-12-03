@@ -20,13 +20,13 @@ from ui_v3.pages import onebrain_slot  # noqa: E402
 from ui_v3.shell import registry  # noqa: E402
 
 
-def test_registry_marks_no_page_as_offline_demo_assets_and_ai_as_unwired_and_rejects_bad_combinations():
-    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == []             # No-Fake：沒有頁以離線示範掛載
+def test_registry_has_only_real_and_unwired_modes_assets_and_ai_are_unwired_and_bad_combinations_are_rejected():
+    assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO") and registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)   # No-Fake：沒有離線示範模式
     assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]
     with pytest.raises(ValueError):
         registry.PageSlot("ai", "🤖 AI 投資總結", True)   # Phase 7 守衛：🤖 真實（real）掛載仍禁
     with pytest.raises(ValueError):
-        registry.PageSlot("xx", "🧪 未掛載", False, registry.REASON_WIREFRAME_PENDING, data_mode=registry.DATA_MODE_OFFLINE_DEMO)
+        registry.PageSlot("xx", "🧪 未掛載", False, registry.REASON_WIREFRAME_PENDING, data_mode="offline_demo")
     with pytest.raises(ValueError):
         registry.PageSlot("xx", "🧪 測試", True, data_mode="live")
 

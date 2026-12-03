@@ -38,10 +38,6 @@ from ui_v3.viewmodels.market_page import DomainStatus
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "ui_v3" / "app_preview.py"
-#: 舊 FAKE／示範三頁的明示模式腳本（預設已改 unwired；本腳本只給「測舊路徑」的測試用，不是產品預設）。
-LEGACY_DEMO_MODES = ("app_preview.AST_SOURCE_MODE = 'offline_demo'\napp_preview.AI_SOURCE_MODE = 'offline_demo'\n"
-                     "")
-LEGACY_DEMO_SCRIPT = f"import sys\nsys.path.insert(0, {str(ROOT)!r})\nfrom ui_v3 import app_preview\n{LEGACY_DEMO_MODES}app_preview.main()\n"
 PAGE_KEY = "__uv3_test_page__"
 STAMP = "2026-11-03T06:00:00+00:00"
 
@@ -92,11 +88,9 @@ class Env:
         monkeypatch.setattr(st, "Page", spy_page)
         monkeypatch.setattr(st, "navigation", FakeNavigation)
 
-    def session(self, source=None, *, legacy_demo=False):
+    def session(self, source=None):
         if source is not None:
             return streamlit_testing.AppTest.from_string(source, default_timeout=60)
-        if legacy_demo:   # 舊 FAKE／示範路徑的測試：預設已是 unwired（No-Fake），要測舊路徑就必須明示模式；待舊路徑刪除時退役
-            return streamlit_testing.AppTest.from_string(LEGACY_DEMO_SCRIPT, default_timeout=60)
         return streamlit_testing.AppTest.from_file(str(APP), default_timeout=60)
 
     def visit(self, at, slug):

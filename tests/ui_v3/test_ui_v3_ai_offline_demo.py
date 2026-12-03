@@ -137,7 +137,9 @@ def test_phase7_guard_is_kept_non_demo_mount_of_ai_is_rejected():
         registry.PageSlot("ai", "🤖 AI 投資總結", True)
     with pytest.raises(ValueError):
         registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_REAL)
-    assert registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_OFFLINE_DEMO).registered
+    assert registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED).registered
+    with pytest.raises(ValueError):
+        registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode="offline_demo")   # 舊示範模式已移除
 
 
 def test_import_guard_allows_onebrain_only_for_the_single_root_path():
