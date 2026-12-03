@@ -48,6 +48,12 @@ tasks:
       - 候選分支名／可 push 的 checkpoint commit（UNKNOWN；現僅 diff 回存於留言）。2026-12-03 工程主責實測：鏈上 7 個 SHA（5cec44aa／52b50ec／e9568a4／545ba84／3388bc1e／62ab0efb／b23d69d）於 origin 全部不存在（`git cat-file` 皆 Not a valid object；origin 共 1387 refs）→ 無可安全接管的 checkpoint；須 A 先把候選推為真實分支
       - P 獨立整合結果、O 受影響成品驗證、D（UNKNOWN）
       - 成功還原路徑 UI AppTest、真實瀏覽器實操（作者自陳未驗）
+    takeover_verification:          # 2026-12-03 工程主責實測（未 push、非 CI、非 P/O/Work）；推送需總管具名批准（#7379809245 不擅解禁 push）
+      original_diff_sha256: f78b72cbab308bd2cb93df0e00ed2fce2dfdc1bfb3ea7276167037c713b98265   # 7260 bytes，與 #7377838986 宣告相符
+      applies_to_main: "origin/main 217dc3c7 乾淨套用（json_backup.py 前像 blob 1eee4f1 ＝ main 現值）；不依賴 A p1–p5 鏈"
+      candidate_tree: 42f5121fc90d14c0d899c6cc0afff65501f90c39   # main ＋ p6 原件
+      tests: "新 9 條＋相關 157 條＝166 passed（含 Tab3 uploader AppTest）；全量 fast lane（-m 'not slow'，Py3.13）main 24879→候選 24888 passed、0 failed"
+      mutation: "保護條件改為 False → 新檔 5 failed"
     authority_roles: {writer: A, integration: P, product_check: O, delivery: D}   # 沿用原權限／責任，不另派第二 writer
     acceptors: [Work]
     shadow_note: >

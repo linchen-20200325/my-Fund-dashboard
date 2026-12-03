@@ -4,7 +4,7 @@
     "controller_version": "1",
     "last_seq": 0,
     "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "tasks_sha256": "23060e04af60272f4540359e616141015ac91ab6fad9512f2727dd519a406f1e"
+    "tasks_sha256": "ab3f9fbd5d8e62b3e0d3b1945467c071f1827a111d961e5773b35c4942628ba5"
   },
   "tasks": {
     "CTRL-01": {
