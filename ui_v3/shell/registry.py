@@ -62,7 +62,7 @@ class PageSlot:
 IA_PAGES: Tuple[PageSlot, ...] = (
     PageSlot("mkt", "🌍 市場與趨勢", True),   # 2026-11-03：線框已核准（DEC-2026-11-03-01）、Preview rendering 實作（BL-0536）
     PageSlot("ast", "💼 我的資產", True, data_mode=DATA_MODE_UNWIRED),   # 僅本地 Preview 的 unwired 頁（資料來源尚未接線）；不讀個人持倉、不取數、沒有任何示範或假資料
-    PageSlot("exp", "🔍 找基金", True),   # 2026-11-22：Gate-M 方案 2a——僅本地 Preview 的 FAKE 頁（總管裁示 #1296 comment 7073385776）；不接任何真來源
+    PageSlot("exp", "🔍 找基金", True),   # 僅本地 Preview；頁內為 F3「尚未載入真資料」空態骨架，不接任何真來源（2026-11-22 Gate-M 方案 2a 的 FAKE 頁已於 No-Fake A2 移除；狀態更新，不是漏刪）
     PageSlot(AI_SLUG, "🤖 AI 投資總結", True, data_mode=DATA_MODE_UNWIRED),   # 僅本地 Preview 的 unwired 頁；AI 恆未啟用、不呼叫 Provider；Phase 7 正式守衛（real 不得掛）保留
     PageSlot("set", "⚙️ 設定", True),   # 2026-11-21：BL-0540 Phase 1A 客戶裁示（#7056447977）——僅本地 Preview、唯讀市場與利率健康度；不是全站、不是搬遷
 )

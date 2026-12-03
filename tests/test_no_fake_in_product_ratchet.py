@@ -84,7 +84,6 @@ ui_v2/mkt/page.py
 ui_v2/set/page.py
 ui_v3/adapters/market_page.py
 ui_v3/adapters/onebrain_bundle.py
-ui_v3/app_preview.py
 ui_v3/pages/ai.py
 ui_v3/pages/assets.py
 ui_v3/pages/chrome.py
@@ -277,9 +276,19 @@ def test_negctl_new_fake_named_definition_detected(tmp_path):
     assert got == {"services/a.py::fake_nav_rows", "services/b.py::MOCK_X", "services/b.py::DummyFeed"}
 
 
-def test_legacy_lists_only_shrink(result):
-    """清單不得含已不存在或已不符的虛構項（防清單被用來預留額度）。"""
-    assert not (LEGACY_FAKE_PATHS - set(_tracked(REPO))), "LEGACY_FAKE_PATHS 含不存在的檔案；請刪除該項"
+def test_frozen_lists_have_no_stale_entries(result, closures):
+    """凍結清單必須與現況逐項相等（不只「不增」）：已不存在的項目留在清單裡，等於替日後「悄悄加回同一個檔／同一條 import」預留額度。
+    各清理刀必須同批縮減清單（總管 #7374033234／#7375300320）。"""
+    names = scan_names(REPO)
+    stale = {
+        "LEGACY_FAKE_PATHS": LEGACY_FAKE_PATHS - result["fake_paths"],
+        "LEGACY_FAKE_IMPORTERS": LEGACY_FAKE_IMPORTERS - result["fake_importers"],
+        "LEGACY_FAKE_NAMES": LEGACY_FAKE_NAMES - names,
+        "LEGACY_CLOSURE_V3": LEGACY_CLOSURE_V3 - {f for f in closures["ui_v3/app_preview.py"] if _fake_path(f)},
+        "LEGACY_CLOSURE_V2": LEGACY_CLOSURE_V2 - {f for f in closures["ui_v2/app_preview.py"] if _fake_path(f)},
+    }
+    stale = {k: sorted(v) for k, v in stale.items() if v}
+    assert not stale, f"凍結清單含已不存在的項目，請同批刪除（只縮不留空額）: {stale}"
 
 
 # 總管 #7375300320：dual_theme 的色票／CSS／SVG／README 與色票對比測試「明確保全」（🌍 雙線色票 HOLD，非 FAKE 資料）；
