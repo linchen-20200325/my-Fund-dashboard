@@ -27,16 +27,19 @@ _HIST_FILE = _CACHE_DIR / "fund_history.json"
 
 
 # v18.289：預設常用基金清單改讀 config/preset_funds.json，user 可直接編輯該檔
-# Streamlit Cloud reboot 後仍會生效；讀不到 JSON 時 fallback 到最小硬編碼避免壞 app
+# Streamlit Cloud reboot 後仍會生效。
+# 2026-12-03 No-Fake：讀不到／壞檔時**如實回空清單**（stderr 記錄原因），不再硬編碼一檔基金
+# 假裝成「已載入的預設清單」。使用者自己的查詢紀錄（_HIST_FILE）不受影響。
 _PRESET_FUNDS_JSON = Path("config") / "preset_funds.json"
-_FALLBACK_DEFAULT_FUNDS: list[dict] = [
-    {"code": "ACTI94", "name": "聯博基金（ACTI94）"},
-]
+_FALLBACK_DEFAULT_FUNDS: list[dict] = []
 
 
 def _load_default_funds() -> list[dict]:
-    """讀 config/preset_funds.json → list[{code, name}]；壞檔/缺檔回 fallback。"""
+    """讀 config/preset_funds.json → list[{code, name}]；壞檔/缺檔/空檔一律回 []（如實缺失，非假清單）。"""
     if not _PRESET_FUNDS_JSON.exists():
+        import sys as _sys
+        print(f'[fund_history] preset funds JSON missing ({_PRESET_FUNDS_JSON}); 預設清單為空（未載入）',
+              file=_sys.stderr)
         return list(_FALLBACK_DEFAULT_FUNDS)
     try:
         data = json.loads(_PRESET_FUNDS_JSON.read_text(encoding="utf-8"))
