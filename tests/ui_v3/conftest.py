@@ -7,7 +7,15 @@
 """
 from __future__ import annotations
 
+import pathlib
+import sys
+
 import pytest
+
+#: 測試夾具只在 `tests/fixtures/`（No-Fake 硬規則 #7368586709）；套件名 `ui_v3_fixtures`，只給測試 import，產品樹沒有、也不得 import。
+_FIXTURES = str(pathlib.Path(__file__).resolve().parents[1] / "fixtures")
+if _FIXTURES not in sys.path:
+    sys.path.insert(0, _FIXTURES)
 
 _NAMES = ("AST_SOURCE_MODE", "AI_SOURCE_MODE", "EXP_SOURCE_MODE")
 

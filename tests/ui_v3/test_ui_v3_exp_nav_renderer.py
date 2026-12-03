@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-import ui_v3.fixtures.exp_lookup_fake as fake
+import ui_v3_fixtures.exp_lookup_fake as fake
 from ui_v3.adapters.exp_nav import load_exp_nav
 from ui_v3.adapters.fund_lookup import lookup_fund
 from ui_v3.pages import exp_lookup as R

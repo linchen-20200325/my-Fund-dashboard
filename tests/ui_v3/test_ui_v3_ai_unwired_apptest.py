@@ -379,7 +379,7 @@ from ui_v3.pages import onebrain_slot  # noqa: E402
 
 _AI = (app_preview.AI_SOURCE_MODE_OFFLINE_DEMO, app_preview.AI_SOURCE_MODE_UNWIRED, "live")
 _AST = (app_preview.AST_SOURCE_MODE_OFFLINE_DEMO, app_preview.AST_SOURCE_MODE_UNWIRED, "live")
-_EXP = (app_preview.EXP_SOURCE_MODE_FAKE_PREVIEW, app_preview.EXP_SOURCE_MODE_UNWIRED, "live")
+_EXP = (app_preview.EXP_SOURCE_MODE_UNWIRED, "live")      # 🔍 沒有示範／FAKE 模式了（No-Fake）；只剩 unwired 與未知值
 
 
 def _restore_modes(monkeypatch):
@@ -394,7 +394,7 @@ def test_demo_slot_policy_full_matrix_is_fail_closed(monkeypatch):
         monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", ast_mode)
         monkeypatch.setattr(app_preview, "EXP_SOURCE_MODE", exp_mode)
         ai_demo_ = ai_mode == "offline_demo"
-        expected = {"mkt": ai_demo_, "ast": ai_demo_ and ast_mode == "offline_demo", "exp": ai_demo_ and exp_mode == "fake_preview"}
+        expected = {"mkt": ai_demo_, "ast": ai_demo_ and ast_mode == "offline_demo", "exp": False}                    # 🔍 沒有示範路徑：槽恆為靜態未啟用
         got = {slug: app_preview._onebrain_demo_slot_allowed(slug) for slug in ("mkt", "ast", "exp")}
         assert got == expected, (ai_mode, ast_mode, exp_mode, got)
         assert app_preview._onebrain_demo_slot_allowed("set") is False and app_preview._onebrain_demo_slot_allowed("ai") is False and app_preview._onebrain_demo_slot_allowed("") is False
@@ -438,18 +438,20 @@ def test_apptest_blocked_slots_ignore_a_demo_bundle_already_in_the_session(monke
 def test_apptest_default_all_demo_keeps_the_shared_bundle_slices(monkeypatch):
     from streamlit.testing.v1 import AppTest
     _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "AST_SOURCE_MODE": "offline_demo", "EXP_SOURCE_MODE": "fake_preview"}, preseed=False), default_timeout=60).run()
+    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "AST_SOURCE_MODE": "offline_demo"}, preseed=False), default_timeout=60).run()
     assert not at.exception, at.exception
-    counts = [len(v.approved) for v in at.session_state["_slices"].values()]
-    assert counts == [1, 2, 1] and at.session_state["_rec"].mode == "demo"                     # 與 SF-O-11 之前相同（共用同一份示範 bundle）
+    sl = at.session_state["_slices"]
+    assert sl["exp"] is None                                                                  # 🔍 沒有示範路徑：槽恆不讀示範 bundle
+    counts = [len(sl[s].approved) for s in ("mkt", "ast")]
+    assert counts == [1, 2] and at.session_state["_rec"].mode == "demo"                     # 與 SF-O-11 之前相同（共用同一份示範 bundle）
 
 
 def test_apptest_mixed_ai_demo_with_ast_unwired_blocks_only_the_unwired_page(monkeypatch):
     from streamlit.testing.v1 import AppTest
     _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "EXP_SOURCE_MODE": "fake_preview", "AST_SOURCE_MODE": "unwired"}, preseed=False), default_timeout=60).run()
+    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "AST_SOURCE_MODE": "unwired"}, preseed=False), default_timeout=60).run()
     sl = at.session_state["_slices"]
-    assert sl["ast"] is None and sl["mkt"] is not None and sl["exp"] is not None and len(sl["mkt"].approved) == 1
+    assert sl["ast"] is None and sl["mkt"] is not None and sl["exp"] is None and len(sl["mkt"].approved) == 1
 
 
 # 整頁：all-unwired 時五頁的 OneBrain 說法一致（🤖 尚未接線／證據不足；🌍、💼、🔍 的槽都是靜態未啟用槽；沒有任何示範證據）
@@ -490,7 +492,7 @@ def test_apptest_all_unwired_pages_share_one_safe_no_evidence_state_across_navig
 def test_apptest_default_all_demo_cross_page_slots_still_show_the_shared_demo_evidence(monkeypatch):
     env = Env(monkeypatch)
     _restore_modes(monkeypatch)
-    at = env.session(_script_modes(AI_SOURCE_MODE="offline_demo", AST_SOURCE_MODE="offline_demo", EXP_SOURCE_MODE="fake_preview"))
+    at = env.session(_script_modes(AI_SOURCE_MODE="offline_demo", AST_SOURCE_MODE="offline_demo"))
     text_mkt = md(env.visit(at, "mkt"))
     assert 'data-evidence="available"' in text_mkt and W.text("onebrain_slot_demo_tag") in text_mkt              # 示範模式：槽仍明示示範並顯示共用 bundle 的投影
     text_ai = md(env.visit(at, "ai"))

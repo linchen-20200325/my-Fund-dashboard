@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 """ui_v3（New UI2）獨立 **Preview App** 入口 —— 目前有 🌍 市場與趨勢（BL-0536 rendering 批；客戶 2026-11-03 授權只進 Preview）
 與 ⚙️ 設定→資料健康度第一階段（BL-0540 Phase 1A；客戶 2026-11-21 裁示，僅本地 Preview、唯讀、僅市場與利率）、
-以及 🔍 找基金的**本地 FAKE 頁**（Gate-M 方案 2a；客戶 2026-11-22 選方案 B，總管 #1296 comment 7073385776 核可唯一例外；頁級＋卡級永久標示 FAKE、不接任何真來源）。
+以及 🔍 找基金（No-Fake 硬規則 #7368586709：**沒有任何 FAKE 路徑**；資料來源尚未接線時如實顯示空態與停用的匯入介面，不接任何真來源）。
 
 ⛔ 這**不是**正式入口：不切正式 Streamlit entrypoint、不 cutover、Old UI 與 `ui_v2` 不在這裡、也不在這裡暴露；
    preview ≠ 正式 App（`DEC-2026-11-02-06`、`DEC-2026-11-03-04`）。本檔不得被 `app.py`、`ui/`、`ui_v2/` 引用
    （守衛：`tests/ui_v3/test_ui_v3_preview_not_formal_guard.py`）；**不得**設為「正式 App」的 main file；
    獨立 Preview App 可使用本檔作 main file（客戶方案 B／P1，2026-11-21，Cloud 建站、部署、OAuth、Secrets 與正式切換另依各自授權）。
-⛔ 除下列唯一例外外，不得 import `ui_v3.fixtures`（preview 不得顯示 fake 資料）；唯一例外＝🔍 頁只能在 `_render_exp` 函式內 import `ui_v3.fixtures.exp_lookup_fake`
-   （模組層、其他函式、其他檔案、其他 fixtures 模組一律由守衛攔截）；不得 import ui_v2／Old UI。
+⛔ 產品程式碼不得 import 任何測試夾具（夾具只在 `tests/fixtures/`；守衛：`tests/ui_v3/test_ui_v3_fixtures_are_fake_guard.py`）；不得 import ui_v2／Old UI。
 
 執行：repo 根目錄 `streamlit run ui_v3/app_preview.py`。`main()` 會把 repo 根目錄補進 `sys.path`（`streamlit run` 只加腳本所在資料夾）。
 
@@ -44,7 +43,7 @@ def _onebrain_demo_slot_allowed(slug: str) -> bool:
     if slug == "ast":
         return AST_SOURCE_MODE == AST_SOURCE_MODE_OFFLINE_DEMO
     if slug == "exp":
-        return EXP_SOURCE_MODE == EXP_SOURCE_MODE_FAKE_PREVIEW
+        return False   # 🔍 沒有示範路徑（FAKE 分支已移除；No-Fake 硬規則）
     return slug == "mkt"
 
 
@@ -194,11 +193,8 @@ def _render_ai() -> None:
     ai.render_body(ai_view(st.session_state, state))   # 唯一 session bundle（`onebrain_bundle`）；此處不另造 bundle
 
 
-# 🔍 頁的資料來源模式（總管 #7302126041；模組常數，**不是** widget、不讀環境變數／使用者輸入）：
-#   "fake_preview"＝現行本地 FAKE 預覽（唯一例外 import `ui_v3.fixtures.exp_lookup_fake`，永久標示 FAKE）；
-#   "unwired"＝非 FAKE 安全分支：資料來源尚未接線，只做輸入檢查、明示「尚未接線」，不查詢、不顯示任何基金資料（正式入口 cutover 時採用）。
-# 預設＝unwired（No-Fake 硬規則 #7368586709；總管 #7369931414 批准，限本地 preview，非正式 entrypoint／cutover／deploy）；fake_preview 只剩舊 FAKE 路徑，待清除。
-EXP_SOURCE_MODE_FAKE_PREVIEW = "fake_preview"
+# 🔍 頁的資料來源模式（模組常數，**不是** widget、不讀環境變數／使用者輸入）：唯一合法值＝"unwired"（資料來源尚未接線：只做輸入檢查、明示「尚未接線」，
+# 不查詢、不顯示任何基金資料；F3 依條件篩選骨架在此分支）。舊 "fake_preview" 已移除（No-Fake 硬規則 #7368586709；總管 #7369931414／#7374033234）；未知值＝Fail Loud。
 EXP_SOURCE_MODE_UNWIRED = "unwired"
 EXP_SOURCE_MODE = EXP_SOURCE_MODE_UNWIRED
 
@@ -206,7 +202,7 @@ EXP_SOURCE_MODE = EXP_SOURCE_MODE_UNWIRED
 def _render_exp_unwired() -> None:
     """🔍 頁（非 FAKE 安全分支）：輸入 → `lookup_unwired`（入口攔截；通過者＝「資料來源尚未接線」）→ 頁渲染。
 
-    **沒有 loader、不 import fixtures、不呼叫 `adapter.load`、不取數、不讀寫 ⚙️ 快照鍵**；`session_state` 只存經 adapter 淨化後的 ViewModel（`fl_` 前綴鍵）。
+    **沒有 loader、不呼叫 `adapter.load`、不取數、不讀寫 ⚙️ 快照鍵**；`session_state` 只存經 adapter 淨化後的 ViewModel（`fl_` 前綴鍵）。
     """
     import streamlit as st
 
@@ -226,41 +222,10 @@ def _render_exp_unwired() -> None:
 
 
 def _render_exp() -> None:
-    """🔍 頁（預設本地 FAKE；`EXP_SOURCE_MODE == "unwired"` 時走非 FAKE 安全分支 `_render_exp_unwired`）：輸入 → FAKE 假取數函式（`ui_v3.fixtures.exp_lookup_fake`，只在此函式內 import）→ adapter → 頁渲染。
-
-    **不呼叫 `adapter.load`、不取數、不讀寫 ⚙️ 的快照鍵、不畫 🌍 的 Status Bar**；`session_state` 只存經 adapter 淨化後的 ViewModel（`fl_` 前綴鍵）。
-    頁級（頁頂橫幅）與卡級（結果卡標籤）都永久標示 FAKE。
-    """
-    if EXP_SOURCE_MODE == EXP_SOURCE_MODE_UNWIRED:
-        return _render_exp_unwired()
-    if EXP_SOURCE_MODE != EXP_SOURCE_MODE_FAKE_PREVIEW:
+    """🔍 頁：只有 unwired 分支（`_render_exp_unwired`）。未知的 `EXP_SOURCE_MODE` 一律 Fail Loud（不猜、不退回任何取數或假資料路徑）。"""
+    if EXP_SOURCE_MODE != EXP_SOURCE_MODE_UNWIRED:
         raise ValueError(f"未知的 EXP_SOURCE_MODE：{EXP_SOURCE_MODE!r}（Fail Loud，不猜、不退回任何取數路徑）")
-    import streamlit as st
-
-    import ui_v3.fixtures.exp_lookup_fake as fake
-    from ui_v3.adapters.exp_nav import load_exp_nav
-    from ui_v3.adapters.fund_lookup import lookup_fund, not_queried
-    from ui_v3.pages import exp_lookup as page
-    from ui_v3.viewmodels.exp_nav import ExpNavView
-    from ui_v3.viewmodels.fund_lookup import FundLookupView, LookupState
-
-    page.render_css()
-    page.render_page_header(fake.demo_codes_hint())
-    raw = page.render_form()
-    if raw is not None:
-        st.session_state[page.KEY_VIEW] = lookup_fund(fake.make_loader(), raw)
-        submitted = st.session_state[page.KEY_VIEW]
-        # NAV／輔助判定 sibling（A-EXP-NAV-SIBLING-FAKE-1）：只有五欄有結果時才取；判定與格式化在來源層，這裡只傳遞
-        st.session_state[page.KEY_NAV] = load_exp_nav(fake.make_nav_loader(), raw) if submitted.state is LookupState.RESULT else None
-    view = st.session_state.get(page.KEY_VIEW, not_queried())
-    if not isinstance(view, FundLookupView):
-        raise TypeError(f"session 的查詢結果型別錯誤：{type(view).__name__}（不猜、不忽略）")
-    nav = st.session_state.get(page.KEY_NAV)
-    if nav is not None and not isinstance(nav, ExpNavView):
-        raise TypeError(f"session 的 NAV 結果型別錯誤：{type(nav).__name__}（不猜、不忽略）")
-    exp_slice = _onebrain_slice("exp")
-    from ui_v3.pages import onebrain_slot
-    page.render_card(view, fake=True, nav=nav, onebrain_evidence=None if exp_slice is None else onebrain_slot.evidence_parts(exp_slice))
+    return _render_exp_unwired()
 
 
 def _holder_renderer(fn, pages: dict):

@@ -16,11 +16,11 @@ streamlit_testing = pytest.importorskip("streamlit.testing.v1")
 
 import fund_lookup_support as S
 from fund_lookup_support import no_real_network  # noqa: F401 — autouse 網路守衛
-from test_ui_v3_exp_fake_mount_apptest import exp_key_ok, exp_keys
+from exp_page_support import exp_key_ok, exp_keys
 from test_ui_v3_no_engineering_leak_guard import _Visible, leaks
 from test_ui_v3_settings_health_page import Env, md
 from ui_v3 import app_preview
-from ui_v3.fixtures import exp_lookup_fake as fake
+from ui_v3_fixtures import exp_lookup_fake as fake
 from ui_v3.pages import exp_lookup as page
 from ui_v3.viewmodels import exp_browse as B
 from ui_v3.viewmodels import exp_lookup_wording as W
@@ -173,14 +173,6 @@ def test_unwired_page_shows_the_client_sentence_and_the_whole_skeleton_with_no_f
     assert [b.key for b in at.button if b.disabled] == [page.KEY_BROWSE_IMPORT]       # 唯一停用的鈕＝本機匯入
     assert all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)
 
-
-def test_the_legacy_fake_preview_path_does_not_get_the_browse_section(monkeypatch):
-    env = Env(monkeypatch)
-    at = env.visit(env.session(legacy_demo=True), "exp")          # 舊 FAKE 路徑必須明示（預設已是 unwired）
-    assert not at.exception, at.exception
-    text = md(at)
-    assert 'data-block="browse-state"' not in text and NOT_LOADED_TEXT not in text and 'data-block="import-slot"' not in text
-    assert not any(k.startswith("fl_bc_") for k in at.session_state.filtered_state)
 
 
 def test_add_fill_remove_and_reset_conditions_update_notes_without_any_data_effect(monkeypatch):

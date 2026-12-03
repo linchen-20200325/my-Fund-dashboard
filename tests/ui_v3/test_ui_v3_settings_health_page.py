@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "ui_v3" / "app_preview.py"
 #: 舊 FAKE／示範三頁的明示模式腳本（預設已改 unwired；本腳本只給「測舊路徑」的測試用，不是產品預設）。
 LEGACY_DEMO_MODES = ("app_preview.AST_SOURCE_MODE = 'offline_demo'\napp_preview.AI_SOURCE_MODE = 'offline_demo'\n"
-                     "app_preview.EXP_SOURCE_MODE = 'fake_preview'\n")
+                     "")
 LEGACY_DEMO_SCRIPT = f"import sys\nsys.path.insert(0, {str(ROOT)!r})\nfrom ui_v3 import app_preview\n{LEGACY_DEMO_MODES}app_preview.main()\n"
 PAGE_KEY = "__uv3_test_page__"
 STAMP = "2026-11-03T06:00:00+00:00"

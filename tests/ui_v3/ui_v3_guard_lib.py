@@ -154,13 +154,7 @@ def is_sanctioned_fixture_import(node: ast.AST) -> bool:
 
 def sanctioned_fixture_imports(rel: str, tree: ast.AST) -> List[ast.AST]:
     """符合唯一例外的 import 節點（空＝沒有）。只認 `ui_v3/app_preview.py` 模組層 `def _render_exp` 的直屬敘述。"""
-    if rel != FIXTURE_EXCEPTION_REL or not isinstance(tree, ast.Module):
-        return []
-    out: List[ast.AST] = []
-    for stmt in tree.body:
-        if isinstance(stmt, ast.FunctionDef) and stmt.name == FIXTURE_EXCEPTION_FUNC:
-            out.extend(n for n in stmt.body if is_sanctioned_fixture_import(n))
-    return out
+    return []   # No-Fake 硬規則（#7368586709；總管 #7369931414／#7374033234）：唯一 fixtures 例外已撤銷——產品樹沒有任何可放行的 fixtures import
 
 
 def without_sanctioned_fixture_import(rel: str, tree: ast.AST) -> ast.AST:

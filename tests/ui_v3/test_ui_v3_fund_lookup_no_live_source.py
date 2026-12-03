@@ -374,8 +374,9 @@ def test_unwired_header_has_no_fake_banner_or_demo_codes():
 
 # ───────── app_preview 的真實流程（AppTest）：unwired 模式 ─────────
 streamlit_testing = pytest.importorskip("streamlit.testing.v1")
-from test_ui_v3_exp_fake_mount_apptest import Env, exp_key_ok, exp_keys, submit  # noqa: E402
-from ui_v3.fixtures import exp_lookup_fake as fake  # noqa: E402
+from exp_page_support import exp_key_ok, exp_keys, submit
+from test_ui_v3_settings_health_page import Env  # noqa: E402
+from ui_v3_fixtures import exp_lookup_fake as fake  # noqa: E402
 from test_ui_v3_settings_health_page import md  # noqa: E402
 
 
@@ -432,7 +433,7 @@ def test_default_mode_is_unwired_and_the_fixture_exception_is_still_the_one_sanc
     import ui_v3_guard_lib as lib
     rel = "ui_v3/app_preview.py"
     tree = ast.parse(pathlib.Path(app_preview.__file__).read_text(encoding="utf-8"))
-    assert len(lib.sanctioned_fixture_imports(rel, tree)) == 1             # 唯一的 fixtures 例外仍恰一個、仍在 `_render_exp` 本體直屬
+    assert len(lib.sanctioned_fixture_imports(rel, tree)) == 0             # fixtures 例外已撤銷（No-Fake）：產品樹沒有任何 fixtures import
     assert lib.import_violations(rel, pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")) == []
 
 

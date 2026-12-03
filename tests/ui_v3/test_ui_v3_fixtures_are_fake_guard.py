@@ -15,7 +15,7 @@ import os
 import pytest
 
 import ui_v3_guard_lib as lib
-from ui_v3.fixtures import scenarios
+from ui_v3_fixtures import scenarios
 
 _SKIP_DIRS = {".git", "__pycache__", "tests", "node_modules", ".venv", "venv", "data_cache", "cache"}
 
@@ -40,7 +40,7 @@ def _repo_python_files():
 
 
 def test_every_fixture_module_declares_fake_marker_at_module_level():
-    files = sorted((lib.UI_V3 / "fixtures").glob("*.py"))
+    files = sorted((lib.ROOT / "tests" / "fixtures" / "ui_v3_fixtures").glob("*.py"))
     assert files
     for p in files:
         tree = ast.parse(lib.read(p))
@@ -96,6 +96,10 @@ def test_scenario_missing_cases_never_carry_numbers():
         for comp in comps:
             if isinstance(comp, MetricCard) and comp.facts.value is None:
                 assert comp.display_value == MISSING_TEXT
+
+
+def test_the_product_tree_has_no_fixtures_package_at_all():
+    assert not (lib.UI_V3 / "fixtures").exists()          # No-Fake：夾具只在 tests/fixtures/ui_v3_fixtures；產品樹不得再有 ui_v3/fixtures
 
 
 def test_no_production_module_imports_fixtures():

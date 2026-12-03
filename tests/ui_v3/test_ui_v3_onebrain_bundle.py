@@ -271,7 +271,7 @@ def test_apptest_one_record_per_session_survives_reruns_and_state_switches():
 
 
 #: 舊示範路徑的明示模式（預設已改 unwired＝No-Fake；以下測試守的是**舊示範 bundle 路徑**，所以必須明示；待舊路徑刪除時一併退役）。
-_LEGACY = ("import ui_v3.app_preview as _A\n_A.AST_SOURCE_MODE = 'offline_demo'\n_A.AI_SOURCE_MODE = 'offline_demo'\n_A.EXP_SOURCE_MODE = 'fake_preview'\n")
+_LEGACY = ("import ui_v3.app_preview as _A\n_A.AST_SOURCE_MODE = 'offline_demo'\n_A.AI_SOURCE_MODE = 'offline_demo'\n")
 
 
 # ───────── 實際 offline_demo caller（`app_preview._render_ai`）改走 root（總管 #7293575023）：沒有第二條可達的 UI bundle 路徑 ─────────
@@ -509,7 +509,9 @@ def test_the_three_real_callers_obtain_their_slice_only_through_the_single_helpe
     src = (_ROOT / "ui_v3" / "app_preview.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
-    for name, slug in (("_render_mkt", "mkt"), ("_render_ast", "ast"), ("_render_exp", "exp")):
+    for name in ("_render_exp", "_render_exp_unwired"):    # 🔍 沒有示範路徑（No-Fake）：完全不取 OneBrain 槽
+        assert not [c for c in ast.walk(fns[name]) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "_onebrain_slice"], name
+    for name, slug in (("_render_mkt", "mkt"), ("_render_ast", "ast")):
         calls = [c for c in ast.walk(fns[name]) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "_onebrain_slice"]
         assert len(calls) == 1 and calls[0].args[0].value == slug, name
         used = {getattr(c.func, "id", getattr(c.func, "attr", None)) for c in ast.walk(fns[name]) if isinstance(c, ast.Call)}
@@ -528,13 +530,14 @@ def test_apptest_the_helper_serves_the_same_bundle_to_all_three_pages_and_follow
     real = onebrain_demo.demo_bundle
     monkeypatch.setattr(onebrain_demo, "demo_bundle", lambda state: (builds.append(state), real(state))[1])
     body = ("state = st.session_state.get('ai_demo_state', '0')\n"
-            "sl = {s: A._onebrain_slice(s) for s in ('mkt', 'ast', 'exp')}\n"
+            "sl = {s: A._onebrain_slice(s) for s in ('mkt', 'ast')}\n"
+            "st.session_state['_exp_none'] = A._onebrain_slice('exp') is None\n"
             "rec = st.session_state[ob.SESSION_KEY]\n"
             "st.session_state['_same'] = all(any(i is a for a in rec.bundle.approved) for v in sl.values() for i in v.approved)\n"
             "st.session_state['_counts'] = [len(v.approved) for v in sl.values()]\n")
     at = AppTest.from_string(_helper_script(body), default_timeout=60).run()
-    assert not at.exception and at.session_state["_same"] is True and at.session_state["_counts"] == [1, 2, 1] and builds == ["0"]
-    for state, counts in (("2", [1, 2, 1]), ("3", [0, 0, 0]), ("0", [1, 2, 1])):                      # 跟著 🤖 的既有 KEY_STATE（0→2→3→0）
+    assert not at.exception and at.session_state["_same"] is True and at.session_state["_counts"] == [1, 2] and at.session_state["_exp_none"] is True and builds == ["0"]
+    for state, counts in (("2", [1, 2]), ("3", [0, 0]), ("0", [1, 2])):                      # 跟著 🤖 的既有 KEY_STATE（0→2→3→0）
         at.session_state["ai_demo_state"] = state
         at.run()
         assert not at.exception and at.session_state["_counts"] == counts and at.session_state[ob.SESSION_KEY].state_id == state
@@ -581,18 +584,14 @@ def test_apptest_real_market_page_renders_exactly_one_slot_with_its_own_count_an
     assert not at.exception and 'data-evidence="insufficient"' in html and html.count('data-block="onebrain-slot"') == 1
 
 
-def test_apptest_real_exp_page_shows_the_slot_only_in_the_nav_case_as_before():
+def test_apptest_real_exp_page_never_shows_a_slot_and_never_writes_the_bundle_record():
     from streamlit.testing.v1 import AppTest
-    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n{_LEGACY}from ui_v3.app_preview import _render_exp\n_render_exp()\n"
+    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3.app_preview import _render_exp\n_render_exp()\n"      # 預設即 unwired（No-Fake）
     at = AppTest.from_string(script, default_timeout=90).run()
-    assert not at.exception and 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)   # 尚未查詢＝沒有槽（原條件不變）
-    at.text_input[0].set_value("FAKE-ZZC3A")
+    assert not at.exception and 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)
+    at.text_input[0].set_value("ABC123")
     at.button[0].click().run()
-    html = "".join(m.value for m in at.markdown)
     assert not at.exception, at.exception
-    slots = [m.value for m in at.markdown if 'data-block="onebrain-slot"' in m.value]                       # 只檢查槽自己那段（卡片本身的 FAKE 卡號是頁自己的合法內容）
-    assert len(slots) == 1 and html.count('data-block="onebrain-slot"') == len(slots)
-    for slot in slots:                                                                                      # NAV 案例才有槽；有就必為證據面且不外露原碼
-        assert 'data-evidence="available"' in slot and not _RAW.search(slot)
+    assert 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)
     keys = {k for k in at.session_state.filtered_state if not k.startswith(("fl_", "FormSubmitter:fl_"))}
-    assert keys <= {ob.SESSION_KEY}, keys                                                                  # 🔍 只多了共用根鍵 `ob_bundle`（原「只有 fl_ 系」不變量的新版；原測試待具名授權放行此鍵）
+    assert keys == set(), keys                                                                              # 🔍 不再碰共用根鍵 `ob_bundle`；只有 fl_ 系

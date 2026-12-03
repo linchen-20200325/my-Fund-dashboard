@@ -12,7 +12,7 @@ import pathlib
 
 import pytest
 
-import ui_v3.fixtures.exp_lookup_fake as fake
+import ui_v3_fixtures.exp_lookup_fake as fake
 from ui_v3.adapters.exp_nav import adapt_exp_nav, load_exp_nav
 from ui_v3.viewmodels import exp_nav as M
 from ui_v3.viewmodels.fund_lookup import FieldView, FundLookupView, ProfileFields
