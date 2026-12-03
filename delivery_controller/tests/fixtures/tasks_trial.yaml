@@ -1,6 +1,6 @@
 # 測試專用夾具（trial 任務；不含任何真產品資料）
 version: 1
-control: {remote: origin, branch: pilot/delivery-controller, product_enabled: false, required_capabilities: [merge_gate]}
+control: {remote: origin, branch: pilot/delivery-controller, product_enabled: false, required_capabilities: [merge_gate], owners: [OWN]}
 defaults: {lease_seconds: 3600}
 tasks:
   - id: T-A
@@ -44,4 +44,17 @@ tasks:
       - id: EP
         kind: cmd
         cmd: "python3 -c \"import sys; sys.exit(0)\""
+        fingerprint: {code: [src], deps: [deps.txt], config: [config.txt], spec: [spec.md]}
+  - id: T-PNE
+    title: product 無證據宣告
+    mode: product
+    acceptors: [W1]
+  - id: T-WT
+    title: 證據須在 checkpoint 乾淨 checkout 執行
+    mode: trial
+    acceptors: [W1]
+    evidence:
+      - id: EW
+        kind: cmd
+        cmd: "python3 -c \"import pathlib,sys; sys.exit(0 if pathlib.Path('marker.txt').exists() else 1)\""
         fingerprint: {code: [src], deps: [deps.txt], config: [config.txt], spec: [spec.md]}

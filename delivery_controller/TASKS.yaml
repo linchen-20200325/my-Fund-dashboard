@@ -9,7 +9,9 @@ control:
   remote: origin
   branch: pilot/delivery-controller
   product_enabled: false          # 切換前永遠 false；由總管在 Work 驗收通過後以人工 commit 切換
-  required_capabilities: [merge_gate]   # 產品任務 DELIVERED 前必須具備（fail closed）
+  required_capabilities: [merge_gate]   # 產品任務 DELIVERED 前必須具備（fail closed；merge_gate 另有程式內硬性要求）
+  owners: [product-manager]       # 可標／解除 BLOCKED 的產品總管身分字串（自報；UNKNOWN 真實帳號對應）
+  merge_gate_attestation: null    # 須由總管核實『必過檢查已於 GitHub 設定』後填證據連結；null ＝ 未具備
 defaults:
   lease_seconds: 3600
 tasks:
@@ -43,7 +45,7 @@ tasks:
       - 合法非空備份仍可還原；零基金但含帳本或方案視為合法內容（殘餘語意待總管裁示，見 #7377838986「區分」）
       - 作者自報：新測 9 條、相關舊測 166 passed、突變 6 failed→還原 9 passed（未正式驗證）
     unknown:
-      - 候選分支名／可 push 的 checkpoint commit（UNKNOWN；現僅 diff 回存於留言，未見 repo 分支）
+      - 候選分支名／可 push 的 checkpoint commit（UNKNOWN；現僅 diff 回存於留言）。2026-12-03 工程主責實測：鏈上 7 個 SHA（5cec44aa／52b50ec／e9568a4／545ba84／3388bc1e／62ab0efb／b23d69d）於 origin 全部不存在（`git cat-file` 皆 Not a valid object；origin 共 1387 refs）→ 無可安全接管的 checkpoint；須 A 先把候選推為真實分支
       - P 獨立整合結果、O 受影響成品驗證、D（UNKNOWN）
       - 成功還原路徑 UI AppTest、真實瀏覽器實操（作者自陳未驗）
     authority_roles: {writer: A, integration: P, product_check: O, delivery: D}   # 沿用原權限／責任，不另派第二 writer

@@ -63,7 +63,7 @@ class Env:
         return c
 
     def run(self, clone: Path, *args, now: str = T0, expect: int | None = 0):
-        p = subprocess.run([sys.executable, str(clone / "delivery_controller" / "controller.py"), *args, "--json"], capture_output=True, text=True, env={**os.environ, "DC_NOW": now})
+        p = subprocess.run([sys.executable, str(clone / "delivery_controller" / "controller.py"), *args, "--json"], capture_output=True, text=True, env={**os.environ, "DC_NOW": now, "DC_ALLOW_TEST_CLOCK": "1"})
         if expect is not None:
             assert p.returncode == expect, f"{args} → {p.returncode}\n{p.stdout}\n{p.stderr}"
         try:
@@ -71,14 +71,15 @@ class Env:
         except json.JSONDecodeError:
             return p.returncode, {"raw": p.stdout + p.stderr}
 
-    def checkpoint(self, clone: Path, branch: str, files: dict | None = None, trailers: str = "") -> str:
+    def checkpoint(self, clone: Path, branch: str, files: dict | None = None, task: str = "T-A", fence: int = 1, when: str = "2026-12-03T00:05:00Z", trailers: str | None = None) -> str:
         base = git(clone, "rev-parse", "--verify", f"refs/remotes/origin/{branch}", check=False) or git(clone, "rev-parse", BR)
         git(clone, "checkout", "-q", "-B", branch, base)
         for f, c in (files or {"work.txt": os.urandom(4).hex()}).items():
             (clone / f).parent.mkdir(parents=True, exist_ok=True)
             (clone / f).write_text(c)
         git(clone, "add", "-A")
-        git(clone, "commit", "-q", "-m", "work" + ("\n\n" + trailers if trailers else ""))
+        tr = f"DC-Task: {task}\nDC-Fence: {fence}" if trailers is None else trailers
+        git(clone, "commit", "-q", "-m", "work" + ("\n\n" + tr if tr else ""), env={"GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
         git(clone, "push", "-q", "origin", branch)
         sha = git(clone, "rev-parse", "HEAD")
         git(clone, "checkout", "-q", BR)
@@ -123,15 +124,16 @@ def test_competing_claim_race_is_rejected_by_git_cas(env):
     spec.loader.exec_module(mod)
 
     def b_wins_first():
-        p = subprocess.run([sys.executable, str(b / "delivery_controller" / "controller.py"), "claim", "T-A", "--actor", "bob"], capture_output=True, text=True, env={**os.environ, "DC_NOW": T0})
+        p = subprocess.run([sys.executable, str(b / "delivery_controller" / "controller.py"), "claim", "T-A", "--actor", "bob"], capture_output=True, text=True, env={**os.environ, "DC_NOW": T0, "DC_ALLOW_TEST_CLOCK": "1"})
         assert p.returncode == 0, p.stderr
 
     mod._BEFORE_PUSH_HOOK = b_wins_first
-    os.environ["DC_NOW"] = T0
+    os.environ["DC_NOW"], os.environ["DC_ALLOW_TEST_CLOCK"] = T0, "1"
     try:
         rc = mod.main(["claim", "T-A", "--actor", "alice"])
     finally:
         os.environ.pop("DC_NOW", None)
+        os.environ.pop("DC_ALLOW_TEST_CLOCK", None)
     assert rc == 3
     ledger = git(a, "show", f"origin/{BR}:delivery_controller/LEDGER.jsonl", check=False)
     git(a, "fetch", "-q", "origin")
@@ -153,7 +155,7 @@ def test_fail_closed_when_remote_unreachable(env):
 def test_expired_lease_takeover_and_stale_writer_rejected(env):
     a, b = env.clone("A"), env.clone("B")
     env.run(a, "claim", "T-A", "--actor", "alice")
-    old = env.checkpoint(a, "work/ta", trailers="DC-Task: T-A\nDC-Fence: 1")
+    old = env.checkpoint(a, "work/ta")
     env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", old, now="2026-12-03T00:10:00Z")
     # alice 中斷。逾時後 bob 接手 → fence 2，從 checkpoint 續做
     _, rs = env.run(b, "resume", "T-A", now=T_PLUS_2H)
@@ -171,14 +173,19 @@ def test_expired_lease_takeover_and_stale_writer_rejected(env):
     git(a, "push", "-q", "origin", "work/ta")
     git(a, "checkout", "-q", BR)
     git(a, "fetch", "-q", "origin")
-    code, v = env.run(a, "verify", "--range", f"{git(a, 'rev-parse', 'origin/' + BR)}..origin/work/ta", now=T_PLUS_2H, expect=2)
-    assert any(p.startswith("STALE_WRITER") for p in v["problems"])
+    code, v = env.run(a, "verify", "--range", f"{old}..origin/work/ta", now=T_PLUS_2H, expect=2)   # 只含 late
+    assert [p.split()[0] for p in v["problems"]] == ["STALE_WRITER"]
+    # 前持有者在其有效租約內的合法 commit（old）與新持有者的 commit 不得誤報（接手流程可用）
+    bob_commit = env.checkpoint(a, "work/ta2", task="T-A", fence=2, when="2026-12-03T02:30:00Z")
+    git(a, "fetch", "-q", "origin")
+    code, v = env.run(a, "verify", "--range", f"{git(a, 'rev-parse', 'origin/' + BR)}..{bob_commit}", now=T_PLUS_2H)
+    assert v["problems"] == []
 
 
 def test_forced_interrupt_resume_keeps_checkpoint_without_old_chat(env):
     a, b = env.clone("A"), env.clone("B")
     env.run(a, "claim", "T-X", "--actor", "alice")
-    cp = env.checkpoint(a, "work/tx")
+    cp = env.checkpoint(a, "work/tx", task="T-X")
     env.run(a, "claim", "T-X", "--actor", "alice", "--checkpoint-branch", "work/tx", "--checkpoint-commit", cp)
     _, rs = env.run(b, "resume", now=T_PLUS_2H)           # 無任務參數：自動找進行中任務
     assert rs["task"] == "T-X" and rs["checkpoint"]["commit"] == cp
@@ -197,7 +204,7 @@ def test_checkpoint_must_be_pushed_and_not_protected(env):
 # ─────────── 證據指紋 ───────────
 def _engineer_to_done(env, clone, task="T-A", actor="alice", branch="work/ta"):
     env.run(clone, "claim", task, "--actor", actor)
-    cp = env.checkpoint(clone, branch)
+    cp = env.checkpoint(clone, branch, task=task)
     env.run(clone, "claim", task, "--actor", actor, "--checkpoint-branch", branch, "--checkpoint-commit", cp)
     return cp
 
@@ -235,6 +242,8 @@ def test_evidence_expires_by_age(env):
 def test_failing_evidence_command_is_not_recorded(env):
     a = env.clone("A")
     env.run(a, "claim", "T-FAIL", "--actor", "alice")
+    cpf = env.checkpoint(a, "work/tf", task="T-FAIL")
+    env.run(a, "claim", "T-FAIL", "--actor", "alice", "--checkpoint-branch", "work/tf", "--checkpoint-commit", cpf)
     code, r = env.run(a, "verify", "T-FAIL", "--run", "--actor", "alice", "--fence", "1", expect=2)
     assert r["refused"] == "EVIDENCE_CMD_FAILED"
     _, v = env.run(a, "verify", "T-FAIL")
@@ -306,7 +315,7 @@ def test_holder_who_is_also_listed_acceptor_is_rejected(env, tmp_path):
 def test_task_without_acceptors_fails_closed(env):
     a = env.clone("A")
     env.run(a, "claim", "T-NOACC", "--actor", "alice")
-    cp = env.checkpoint(a, "work/noacc")
+    cp = env.checkpoint(a, "work/noacc", task="T-NOACC")
     env.run(a, "claim", "T-NOACC", "--actor", "alice", "--checkpoint-branch", "work/noacc", "--checkpoint-commit", cp)
     env.run(a, "complete", "T-NOACC", "--actor", "alice", "--fence", "1")
     code, r = env.run(a, "complete", "T-NOACC", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x", expect=2)
@@ -344,14 +353,18 @@ def test_evidence_change_after_done_invalidates_and_blocks_acceptance(env):
 # ─────────── 局部 BLOCKED ───────────
 def test_local_blocked_does_not_stop_other_tasks(env):
     a = env.clone("A")
-    env.run(a, "complete", "T-A", "--actor", "alice", "--blocked", "資料權利未證")
+    code, r = env.run(a, "complete", "T-A", "--actor", "stranger", "--blocked", "x", expect=2)
+    assert r["refused"] == "NOT_AUTHORIZED"
+    env.run(a, "complete", "T-A", "--actor", "OWN", "--blocked", "資料權利未證")
     _, st = env.run(a, "status")
     assert st["tasks"]["T-A"]["status"] == "BLOCKED"
     _, nx = env.run(a, "next")
     assert nx["next"] == "T-X"                            # 不被 T-A 擋住；T-B 因相依不派
     code, r = env.run(a, "claim", "T-A", "--actor", "alice", expect=2)
     assert r["refused"] == "BLOCKED"
-    env.run(a, "complete", "T-A", "--actor", "alice", "--unblock", "權利已證")
+    code, r = env.run(a, "complete", "T-A", "--actor", "alice", "--unblock", "自己解", expect=2)
+    assert r["refused"] == "NOT_AUTHORIZED"
+    env.run(a, "complete", "T-A", "--actor", "OWN", "--unblock", "權利已證")
     _, st = env.run(a, "status")
     assert st["tasks"]["T-A"]["status"] == "OPEN"
 
@@ -367,22 +380,57 @@ def test_shadow_and_unswitched_product_tasks_cannot_be_controlled(env):
     assert r["refused"] == "SHADOW_READONLY"
 
 
-def test_product_delivery_fail_closed_without_merge_gate_then_allowed_with_it(env):
-    a, w = env.clone("A"), env.clone("W")
+def _switch_product(env, a, extra=""):
     d = a / "delivery_controller"
-    t = (d / "TASKS.yaml").read_text().replace("product_enabled: false", "product_enabled: true")
+    t = (d / "TASKS.yaml").read_text().replace("product_enabled: false", "product_enabled: true" + extra)
     (d / "TASKS.yaml").write_text(t)
     subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
     git(a, "add", "-A"); git(a, "commit", "-q", "-m", "switch"); git(a, "push", "-q", "origin", BR)
+
+
+def _publish_gate_on_main(a):
+    git(a, "checkout", "-q", "-B", "main", BR)
+    wf = a / ".github" / "workflows"
+    wf.mkdir(parents=True, exist_ok=True)
+    (wf / "dc-gate.yml").write_text("run: python3 delivery_controller/controller.py verify --range $BASE..$HEAD --require-trailers\n")
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "gate"); git(a, "push", "-q", "origin", "main")
+    git(a, "checkout", "-q", BR)
+
+
+def test_product_delivery_requires_remote_gate_and_attestation(env):
+    a, w = env.clone("A"), env.clone("W")
+    _switch_product(env, a)
     cp = _to_engineering_done(env, a, task="T-P", branch="work/tp")
-    git(w, "pull", "-q", "origin", BR)
-    code, r = env.run(w, "complete", "T-P", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x", expect=2)
-    assert r["refused"] == "CAPABILITY_MISSING"
+    args = ("complete", "T-P", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x")
+    assert env.run(w, *args, expect=2)[1]["refused"] == "CAPABILITY_MISSING"
+    # 本機（含已 commit 在 BR 分支）的 workflow 檔不算：偵測只讀遠端 main
     wf = w / ".github" / "workflows"
     wf.mkdir(parents=True)
-    (wf / "dc-gate.yml").write_text("run: python3 delivery_controller/controller.py verify --range $BASE..$HEAD --require-trailers\n")
-    _, ok = env.run(w, "complete", "T-P", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x")
+    (wf / "fake.yml").write_text("run: python3 delivery_controller/controller.py verify --range x\n")
+    assert env.run(w, *args, expect=2)[1]["refused"] == "CAPABILITY_MISSING"
+    shutil.rmtree(w / ".github")
+    # main 上有 gate，但未證明被設為必過檢查 → 仍拒（註解行不算）
+    _publish_gate_on_main(a)
+    _, st = env.run(w, "status")
+    assert st["capabilities"]["merge_gate"].startswith("PRESENT_NOT_ATTESTED")
+    assert env.run(w, *args, expect=2)[1]["refused"] == "CAPABILITY_MISSING"
+    # 總管附 attestation（證明 required check 已設）後才放行
+    git(a, "pull", "-q", "origin", BR)
+    d = a / "delivery_controller"
+    (d / "TASKS.yaml").write_text((d / "TASKS.yaml").read_text().replace("product_enabled: true", 'product_enabled: true, merge_gate_attestation: "https://example.invalid/attest"'))
+    subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "attest"); git(a, "push", "-q", "origin", BR)
+    _, ok = env.run(w, *args)
     assert ok["delivered"] == "T-P"
+
+
+def test_product_task_without_declared_evidence_fails_closed(env):
+    a = env.clone("A")
+    _switch_product(env, a)
+    env.run(a, "claim", "T-PNE", "--actor", "alice")
+    cp = env.checkpoint(a, "work/tpne", task="T-PNE")
+    env.run(a, "claim", "T-PNE", "--actor", "alice", "--checkpoint-branch", "work/tpne", "--checkpoint-commit", cp)
+    assert env.run(a, "complete", "T-PNE", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "NO_EVIDENCE_DECLARED"
 
 
 # ─────────── STATE 衍生／不可手改 ───────────
@@ -421,3 +469,173 @@ def test_real_tasks_state_ledger_consistent_and_all_shadow():
     assert view.control["product_enabled"] is False
     assert {t["mode"] for t in view.tasks.values()} == {"shadow"}        # 試行期：真產品只影子映射，禁止雙寫
     assert "PROD-A-P6" in view.tasks and view.tasks["PROD-A-P6"]["unknown"]
+
+
+# ─────────── 稽核回補（獨立稽核 a5ab2f83：B1–B5／I1–I9）───────────
+def _push_ledger_line(a, line_dict):
+    """模擬能 push 的惡意者：直接附加 LEDGER 一行（含正確 seq/prev）並重生 STATE。"""
+    d = a / "delivery_controller"
+    git(a, "pull", "-q", "origin", BR)
+    lines = [x for x in (d / "LEDGER.jsonl").read_text().splitlines() if x.strip()]
+    prev = C.sha256(lines[-1]) if lines else "0" * 64
+    ev = {"seq": len(lines) + 1, "prev": prev, "ts": T0, **line_dict}
+    (d / "LEDGER.jsonl").write_text("\n".join([*lines, json.dumps(ev, sort_keys=True)]) + "\n")
+    subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "forge"); git(a, "push", "-q", "origin", BR)
+
+
+def test_forged_delivered_event_is_detected_and_blocks_further_writes(env):
+    a = env.clone("A")
+    _push_ledger_line(a, {"type": "delivered", "task": "T-X", "actor": "W1", "commit": "0" * 40, "ref": "forged"})
+    _, v = env.run(a, "verify", expect=2)
+    assert any("LEDGER_BROKEN" in p and "delivered" in p for p in v["problems"])
+    _, st = env.run(a, "status")
+    assert st["ledger_integrity"].startswith("BROKEN")
+    assert env.run(a, "claim", "T-A", "--actor", "alice", expect=2)[1]["refused"] == "LEDGER_BROKEN"      # 不在損壞的帳上續寫
+
+
+def test_forged_delivered_without_acceptor_or_by_holder_is_detected(env):
+    a = env.clone("A")
+    cp = _to_engineering_done(env, a)
+    _push_ledger_line(a, {"type": "delivered", "task": "T-A", "actor": "alice", "commit": cp, "ref": "self"})   # 施工者自標
+    _, v = env.run(a, "verify", expect=2)
+    assert any("LEDGER_BROKEN" in p for p in v["problems"])
+
+
+def test_tasks_edit_without_state_regen_cannot_launder_drift(env):
+    a = env.clone("A")
+    d = a / "delivery_controller"
+    (d / "TASKS.yaml").write_text((d / "TASKS.yaml").read_text().replace("owners: [OWN]", "owners: [OWN, mallory]"))
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "sneaky"); git(a, "push", "-q", "origin", BR)
+    assert env.run(a, "verify", expect=2)[1]["problems"][0].startswith("STATE_DRIFT")
+    assert env.run(a, "claim", "T-X", "--actor", "alice", expect=2)[1]["refused"] == "STATE_DRIFT"   # 寫入不會把漂移洗掉
+
+
+def test_evidence_runs_in_clean_checkout_of_checkpoint_not_local_worktree(env):
+    a = env.clone("A")
+    env.run(a, "claim", "T-WT", "--actor", "alice")
+    cp = env.checkpoint(a, "work/twt", task="T-WT")                     # checkpoint 沒有 marker.txt
+    env.run(a, "claim", "T-WT", "--actor", "alice", "--checkpoint-branch", "work/twt", "--checkpoint-commit", cp)
+    (a / "marker.txt").write_text("local only")                          # 本機髒樹有，但 checkpoint 沒有
+    assert env.run(a, "verify", "T-WT", "--run", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "EVIDENCE_CMD_FAILED"
+    cp2 = env.checkpoint(a, "work/twt", files={"marker.txt": "in checkpoint"}, task="T-WT")
+    env.run(a, "claim", "T-WT", "--actor", "alice", "--checkpoint-branch", "work/twt", "--checkpoint-commit", cp2)
+    (a / "marker.txt").unlink(missing_ok=True)                           # 本機沒有，checkpoint 有 → 應通過
+    _, v = env.run(a, "verify", "T-WT", "--run", "--actor", "alice", "--fence", "1")
+    assert v["ran"] == [{"EW": "RECORDED"}]
+
+
+def test_evidence_must_be_for_the_exact_candidate(env):
+    a = env.clone("A")
+    _engineer_to_done(env, a)
+    env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")
+    cp_new = env.checkpoint(a, "work/ta", files={"unrelated.txt": "x"})        # 指紋不變，但 head 不同於已驗 commit
+    env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp_new)
+    assert env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "EVIDENCE_NOT_VALID"
+
+
+def test_delivered_cannot_be_washed_back_by_reverify_new_candidate_needs_new_acceptance(env):
+    a, b, w = env.clone("A"), env.clone("B"), env.clone("W")
+    cp1 = _to_engineering_done(env, a)
+    env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp1, "--evidence-ref", "https://x/1")
+    cp2 = env.checkpoint(a, "work/ta", files={"src/code.txt": "v2\n"}, fence=2, when="2026-12-03T01:30:00Z")
+    _, st = env.run(w, "status")
+    assert st["tasks"]["T-A"]["status"] == "DELIVERED_EVIDENCE_STALE"
+    env.run(b, "claim", "T-A", "--actor", "bob", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp2, now="2026-12-03T01:20:00Z")
+    env.run(b, "verify", "T-A", "--run", "--actor", "bob", "--fence", "2", now="2026-12-03T01:21:00Z")
+    _, st = env.run(w, "status", now="2026-12-03T01:22:00Z")
+    assert st["tasks"]["T-A"]["status"] == "DELIVERED_EVIDENCE_STALE"        # 重驗不能把舊驗收洗回 DELIVERED
+    env.run(b, "complete", "T-A", "--actor", "bob", "--fence", "2", now="2026-12-03T01:23:00Z")
+    _, st = env.run(w, "status", now="2026-12-03T01:24:00Z")
+    assert st["tasks"]["T-A"]["status"] == "ENGINEERING_DONE"                # 新候選：舊驗收失效，等新驗收
+    assert env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp1, "--evidence-ref", "https://x", now="2026-12-03T01:25:00Z", expect=2)[1]["refused"] == "CANDIDATE_MISMATCH"
+    _, ok = env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp2, "--evidence-ref", "https://x/2", now="2026-12-03T01:26:00Z")
+    assert ok["commit"] == cp2
+
+
+def test_range_gate_all_branches(env):
+    a = env.clone("A")
+    env.run(a, "claim", "T-X", "--actor", "alice")                      # fence 1，租約至 01:00
+    base = git(a, "rev-parse", "HEAD")
+    env.checkpoint(a, "work/r", files={"a": "1"}, task="T-X", fence=1, when="2026-12-03T05:00:00Z")      # 租約結束後仍帶現行 fence
+    env.checkpoint(a, "work/r", files={"b": "1"}, trailers="", when="2026-12-03T00:06:00Z")              # 無 trailer
+    env.checkpoint(a, "work/r", files={"c": "1"}, trailers="DC-Task: T-X", when="2026-12-03T00:07:00Z")  # trailer 不完整
+    env.checkpoint(a, "work/r", files={"d": "1"}, task="T-S", fence=1, when="2026-12-03T00:08:00Z")      # shadow
+    env.checkpoint(a, "work/r", files={"e": "1"}, task="T-X", fence=9, when="2026-12-03T00:09:00Z")      # 未知 fence
+    env.checkpoint(a, "work/r", files={"f": "1"}, task="NOPE", fence=1, when="2026-12-03T00:10:00Z")     # 未知任務
+    env.checkpoint(a, "work/r", files={"g": "1"}, task="T-X", fence=1, when="2026-12-03T00:11:00Z")      # 合法
+    git(a, "fetch", "-q", "origin")
+    _, v = env.run(a, "verify", "--range", f"{base}..origin/work/r", "--require-trailers", expect=2)
+    kinds = sorted(p.split()[0] for p in v["problems"])
+    assert kinds == sorted(["LEASE_NOT_VALID_AT_COMMIT", "NO_TRAILER", "TRAILER_INCOMPLETE", "SHADOW_TASK_COMMIT", "UNKNOWN_FENCE", "UNKNOWN_TASK"])
+    _, v2 = env.run(a, "verify", "--range", f"{base}..origin/work/r", expect=2)      # 不開 --require-trailers：無 trailer 者放行
+    assert "NO_TRAILER" not in [p.split()[0] for p in v2["problems"]]
+
+
+def test_range_gate_fails_closed_when_view_is_stale(env):
+    a = env.clone("A")
+    git(a, "remote", "set-url", "origin", str(env.base / "nowhere.git"))
+    assert env.run(a, "verify", "--range", "HEAD~1..HEAD", expect=4)[1]["refused"] == "CAS_UNAVAILABLE"
+
+
+def test_checkpoint_commit_must_carry_task_and_fence_trailers(env):
+    a = env.clone("A")
+    env.run(a, "claim", "T-X", "--actor", "alice")
+    bad = env.checkpoint(a, "work/nt", task="T-X", trailers="")
+    assert env.run(a, "claim", "T-X", "--actor", "alice", "--checkpoint-branch", "work/nt", "--checkpoint-commit", bad, expect=2)[1]["refused"] == "CHECKPOINT_TRAILER_MISMATCH"
+    other = env.checkpoint(a, "work/nt2", task="T-A")
+    assert env.run(a, "claim", "T-X", "--actor", "alice", "--checkpoint-branch", "work/nt2", "--checkpoint-commit", other, expect=2)[1]["refused"] == "CHECKPOINT_TRAILER_MISMATCH"
+    future = env.checkpoint(a, "work/nt3", task="T-X", fence=5)
+    assert env.run(a, "claim", "T-X", "--actor", "alice", "--checkpoint-branch", "work/nt3", "--checkpoint-commit", future, expect=2)[1]["refused"] == "CHECKPOINT_TRAILER_MISMATCH"
+
+
+def test_remote_hook_rejection_is_unavailable_not_retryable_conflict(env):
+    a = env.clone("A")
+    hook = env.origin / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho denied by policy >&2\nexit 1\n")
+    hook.chmod(0o755)
+    code, r = env.run(a, "claim", "T-X", "--actor", "alice", expect=4)
+    assert r["refused"] == "CAS_UNAVAILABLE"
+
+
+def test_tasks_schema_is_validated_fail_closed():
+    base = "version: 1\ncontrol: {}\ntasks:\n"
+    for bad in ("  - title: no id\n", "  - id: X\n    mode: weird\n", "  - id: X\n    acceptors: W1\n",
+                "  - id: X\n    evidence: [{id: E, kind: external, cmd: c, fingerprint: {}}]\n"):
+        with pytest.raises(C.Refused) as ei:
+            C.View(C.Git(DC), "origin", BR, "-", base + bad, "", None, False)
+        assert ei.value.code == "TASKS_INVALID"
+
+
+def test_clock_override_is_ignored_outside_test_mode(monkeypatch):
+    monkeypatch.delenv("DC_ALLOW_TEST_CLOCK", raising=False)
+    monkeypatch.setenv("DC_NOW", "2000-01-01T00:00:00Z")
+    assert abs((C.now() - __import__("datetime").datetime.now(__import__("datetime").timezone.utc)).total_seconds()) < 5
+    monkeypatch.setenv("DC_ALLOW_TEST_CLOCK", "1")
+    assert C.now().year == 2000
+
+
+def test_control_cannot_be_redirected_by_editing_tasks(env):
+    a = env.clone("A")
+    d = a / "delivery_controller"
+    (d / "TASKS.yaml").write_text((d / "TASKS.yaml").read_text().replace("branch: pilot/delivery-controller", "branch: other"))
+    subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "redirect"); git(a, "push", "-q", "origin", BR)
+    assert env.run(a, "status", expect=2)[1]["refused"] == "CONTROL_MISMATCH"
+
+
+def test_ledger_hash_chain_detects_rewritten_history(env):
+    a = env.clone("A")
+    env.run(a, "claim", "T-X", "--actor", "alice")
+    env.run(a, "claim", "T-A", "--actor", "bob")
+    git(a, "pull", "-q", "origin", BR)
+    d = a / "delivery_controller"
+    lines = (d / "LEDGER.jsonl").read_text().splitlines()
+    first = json.loads(lines[0])
+    first["actor"] = "mallory"                       # 改寫歷史（seq 不動）
+    lines[0] = json.dumps(first, ensure_ascii=False, sort_keys=True)
+    (d / "LEDGER.jsonl").write_text("\n".join(lines) + "\n")
+    subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "rewrite"); git(a, "push", "-q", "origin", BR)
+    _, v = env.run(a, "verify", expect=2)
+    assert any("hash 鏈" in x for x in v["problems"])

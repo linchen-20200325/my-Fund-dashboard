@@ -35,6 +35,9 @@ TASKS_PATH = f"{DIRNAME}/TASKS.yaml"
 LEDGER_PATH = f"{DIRNAME}/LEDGER.jsonl"
 STATE_PATH = f"{DIRNAME}/STATE.json"
 PROTECTED_BRANCHES = {"main", "master"}
+REMOTE = "origin"                      # 控制面固定於程式碼常數，不從可被本機改寫的 TASKS 取（防改道）
+BRANCH = "pilot/delivery-controller"
+GATE_REF = "main"                      # 合併閘門 workflow 必須存在於此遠端基底分支（不信工作樹）
 EXIT_OK, EXIT_REFUSED, EXIT_CONFLICT, EXIT_UNAVAILABLE = 0, 2, 3, 4
 CATEGORIES = ("code", "deps", "config", "spec")
 TRAILER_TASK = re.compile(r"^DC-Task:\s*(\S+)\s*$", re.M)
@@ -54,7 +57,7 @@ class Refused(Exception):
 
 # ───────────────────────── 時間 ─────────────────────────
 def now() -> dt.datetime:
-    raw = os.environ.get("DC_NOW")
+    raw = os.environ.get("DC_NOW") if os.environ.get("DC_ALLOW_TEST_CLOCK") == "1" else None  # 時鐘覆寫僅測試用
     if raw:
         return dt.datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
     return dt.datetime.now(dt.timezone.utc)
@@ -74,7 +77,7 @@ class Git:
         self.root = root
 
     def run(self, *args: str, check: bool = True, env: dict | None = None, inp: str | None = None) -> subprocess.CompletedProcess:
-        e = dict(os.environ)
+        e = {**os.environ, "LC_ALL": "C"}
         if env:
             e.update(env)
         p = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, env=e, input=inp)
@@ -115,6 +118,22 @@ def sha256(text: str) -> str:
 
 
 # ───────────────────────── 載入 ─────────────────────────
+def _validate_task(t: Any) -> None:
+    """TASKS schema 驗證（fail closed）：格式錯誤不得以 KeyError／子字串比對默默通過。"""
+    if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not t["id"]:
+        raise Refused("TASKS_INVALID", f"task 缺 id：{t!r}")
+    if t.get("mode", "trial") not in ("trial", "shadow", "product"):
+        raise Refused("TASKS_INVALID", f"{t['id']} mode 不合法")
+    acc = t.get("acceptors", [])
+    if not isinstance(acc, list) or not all(isinstance(x, str) for x in acc):
+        raise Refused("TASKS_INVALID", f"{t['id']} acceptors 必須是字串清單")
+    for e in t.get("evidence", []) or []:
+        if not isinstance(e, dict) or not isinstance(e.get("id"), str) or not isinstance(e.get("cmd"), str) or e.get("kind", "cmd") != "cmd":
+            raise Refused("TASKS_INVALID", f"{t['id']} evidence 僅支援 kind=cmd 且需 id/cmd（external 證據無寫入路徑，一律 fail closed）")
+        if not isinstance(e.get("fingerprint"), dict):
+            raise Refused("TASKS_INVALID", f"{t['id']}.{e['id']} 缺 fingerprint")
+
+
 class View:
     """以遠端分支 tip 為準的一致性快照。"""
 
@@ -126,6 +145,7 @@ class View:
         self.tasks: dict[str, dict] = {}
         self.order: list[str] = []
         for t in doc.get("tasks", []):
+            _validate_task(t)
             if t["id"] in self.tasks:
                 raise Refused("TASKS_DUPLICATE_ID", t["id"])
             self.tasks[t["id"]] = t
@@ -144,12 +164,10 @@ class View:
 def load_view(root: Path | None = None, *, fetch: bool = True, require_fresh: bool = False) -> View:
     root = root or repo_root()
     git = Git(root)
-    # 先讀 HEAD 的 TASKS 取得 remote/branch 設定（只用於定位，內容仍以遠端 tip 為準）
-    local_cfg = _load_yaml((HERE / "TASKS.yaml").read_text(encoding="utf-8")) or {}
-    ctl = local_cfg.get("control", {}) or {}
-    remote, branch = ctl.get("remote", "origin"), ctl.get("branch", "pilot/delivery-controller")
+    remote, branch = REMOTE, BRANCH
     stale = False
     if fetch:
+        git.run("fetch", "--quiet", remote, f"+refs/heads/{GATE_REF}:refs/remotes/{remote}/{GATE_REF}", check=False)  # best-effort：能力偵測用
         p = git.run("fetch", "--quiet", remote, f"+refs/heads/{branch}:refs/remotes/{remote}/{branch}", check=False)
         if p.returncode != 0:
             if require_fresh:
@@ -164,7 +182,10 @@ def load_view(root: Path | None = None, *, fetch: bool = True, require_fresh: bo
         raise Refused("NO_TASKS", f"{tipref} 上沒有 {TASKS_PATH}", EXIT_UNAVAILABLE)
     ledger_text = git.show(tip, LEDGER_PATH) or ""
     state_text = git.show(tip, STATE_PATH)
-    return View(git, remote, branch, tip, tasks_text, ledger_text, state_text, stale)
+    view = View(git, remote, branch, tip, tasks_text, ledger_text, state_text, stale)
+    if (view.control.get("remote", REMOTE), view.control.get("branch", BRANCH)) != (REMOTE, BRANCH):
+        raise Refused("CONTROL_MISMATCH", f"TASKS.control 與控制器常數不符（{REMOTE}/{BRANCH}）；拒絕改道")
+    return view
 
 
 # ───────────────────────── 指紋 ─────────────────────────
@@ -195,7 +216,7 @@ def derive(view: View) -> dict:
     for tid in view.order:
         state[tid] = {
             "fence": 0, "lease": None, "checkpoint": None, "blocked": None,
-            "engineering_done": None, "delivered": None, "evidence": {}, "holders": [],
+            "engineering_done": None, "delivered": None, "evidence": {}, "holders": [], "lease_history": [],
         }
     last_seq = 0
     for ev in view.events:
@@ -206,10 +227,13 @@ def derive(view: View) -> dict:
         typ = ev["type"]
         if typ == "claim":
             if ev["renew"]:
-                s["lease"]["expires_at"] = ev["expires_at"]
+                if s["lease"]:
+                    s["lease"]["expires_at"] = ev["expires_at"]
+                    s["lease_history"][-1]["end"] = ev["expires_at"]
             else:
                 s["fence"] = ev["fence"]
                 s["lease"] = {"holder": ev["actor"], "fence": ev["fence"], "since": ev["ts"], "expires_at": ev["expires_at"], "closed_at": None}
+                s["lease_history"].append({"fence": ev["fence"], "holder": ev["actor"], "since": ev["ts"], "end": ev["expires_at"]})
                 if ev["actor"] not in s["holders"]:
                     s["holders"].append(ev["actor"])
             if ev.get("checkpoint"):
@@ -217,10 +241,11 @@ def derive(view: View) -> dict:
         elif typ == "evidence":
             s["evidence"][ev["evidence_id"]] = {k: ev[k] for k in ("fingerprint", "head", "ts", "expires_at", "kind", "ref", "actor") if k in ev}
         elif typ == "engineering_done":
-            s["engineering_done"] = {"actor": ev["actor"], "fence": ev["fence"], "commit": ev["commit"], "ts": ev["ts"]}
+            s["engineering_done"] = {"actor": ev["actor"], "fence": ev["fence"], "commit": ev["commit"], "ts": ev["ts"], "fingerprints": ev.get("fingerprints", {})}
             s["delivered"] = None  # 新候選必須重新獨立驗收
             if s["lease"] and s["lease"]["fence"] == ev["fence"]:
                 s["lease"]["closed_at"] = ev["ts"]
+                s["lease_history"][-1]["end"] = ev["ts"]
             if ev.get("checkpoint"):
                 s["checkpoint"] = ev["checkpoint"]
         elif typ == "delivered":
@@ -266,12 +291,16 @@ def evidence_status(view: View, tid: str, st: dict, at: dt.datetime) -> dict:
         if rec.get("expires_at") and at > parse_iso(rec["expires_at"]):
             res[eid] = "EXPIRED"
             continue
-        if ev.get("kind", "cmd") == "cmd":
-            cur = fingerprint(view.git, _evidence_rev(view, st), ev)
-            bad = [c for c in CATEGORIES if cur[c] == "UNKNOWN" or cur[c] != rec["fingerprint"].get(c)]
-            res[eid] = "VALID" if not bad else "STALE_" + "+".join(bad)
-        else:
-            res[eid] = "VALID"
+        cur = fingerprint(view.git, _evidence_rev(view, st), ev)
+        bad = [c for c in CATEGORIES if cur[c] == "UNKNOWN" or cur[c] != rec["fingerprint"].get(c)]
+        if bad:
+            res[eid] = "STALE_" + "+".join(bad)
+            continue
+        ed = st.get("engineering_done")
+        cand = (ed or {}).get("fingerprints", {}).get(eid)
+        badc = [c for c in CATEGORIES if cand and cur[c] != cand.get(c)]
+        # 已完成／已驗收的候選：目前 checkpoint 現況與候選指紋不同 → 失效；重跑 verify 不能把舊驗收洗回有效
+        res[eid] = "VALID" if not badc else "STALE_CANDIDATE_" + "+".join(badc)
     return res
 
 
@@ -297,27 +326,31 @@ def live(view: View, st_all: dict, at: dt.datetime) -> dict:
             status = "LEASE_EXPIRED"
         else:
             status = "OPEN"
-        deps = t.get("depends_on", []) or []
-        dep_unmet = [d for d in deps if not (d in st_all["tasks"] and st_all["tasks"][d]["delivered"])]
-        out[tid] = {"status": status, "mode": mode, "lease_active": active, "evidence": ev, "dep_unmet": dep_unmet, "fence": st["fence"]}
+        out[tid] = {"status": status, "mode": mode, "lease_active": active, "evidence": ev, "dep_unmet": [], "fence": st["fence"]}
+    for tid in view.order:
+        deps = view.tasks[tid].get("depends_on", []) or []
+        out[tid]["dep_unmet"] = [d for d in deps if not (d in out and out[d]["status"] == "DELIVERED")]
     return out
 
 
 def capabilities(view: View, root: Path) -> dict:
-    wf = root / ".github" / "workflows"
-    gate = False
-    if wf.is_dir():
-        for f in wf.glob("*.y*ml"):
-            try:
-                txt = f.read_text(encoding="utf-8")
-            except OSError:
-                continue
-            if f"{DIRNAME}/controller.py verify" in txt and "--range" in txt:
-                gate = True
+    """能力偵測一律讀遠端基底分支（GATE_REF）的 git tree，不信本機工作樹；存在 ≠ 已被設為必過檢查（需 attestation）。"""
+    ref = f"refs/remotes/{view.remote}/{GATE_REF}"
+    present = False
+    for n in view.git.out("ls-tree", "--name-only", ref, ".github/workflows/", check=False).splitlines():
+        if not n.endswith((".yml", ".yaml")):
+            continue
+        txt = view.git.show(ref, n) or ""
+        live_lines = "\n".join(x for x in txt.splitlines() if not x.lstrip().startswith("#"))
+        if f"{DIRNAME}/controller.py verify" in live_lines and "--range" in live_lines:
+            present = True
+    attested = bool(view.control.get("merge_gate_attestation"))
+    gate = "NOT_INSTALLED" if not present else ("INSTALLED_ATTESTED" if attested else "PRESENT_NOT_ATTESTED_REQUIRED(未證明被設為必過檢查 → 視同未具備)")
     return {
         "remote_cas": "STALE_VIEW(fetch 失敗，寫入會拒絕)" if view.stale else "AVAILABLE(寫入時以非強推 push 驗證)",
-        "merge_gate": "INSTALLED" if gate else "NOT_INSTALLED",
+        "merge_gate": gate,
         "identity_binding": "UNPROVEN(actor 為自報字串；真實隔離須靠 GitHub 帳號/CODEOWNERS/branch protection)",
+        "ledger_server_side_validation": "NOT_INSTALLED(pilot 分支可被一般 push 竄改；verify 只能事後偵測)",
         "start_other_ai": "NOT_SUPPORTED(控制器不啟動任何 AI；回存 ≠ 啟動)",
     }
 
@@ -339,6 +372,13 @@ def _write_files_commit(view: View, files: dict[str, str], msg: str, actor: str)
 def append_event(view: View, ev: dict, actor: str) -> dict:
     """附加事件 ＋ 重生 STATE.json，同一個 commit，非強推 push。非 fast-forward → CONFLICT（零變更）。"""
     ev = dict(ev)
+    if view.state_text != canon(derive(view)):
+        raise Refused("STATE_DRIFT", "tip 上 STATE.json 與 TASKS＋LEDGER 不一致；拒絕寫入以免洗白（先 verify --write-state 並經審視後 push）")
+    integ = _ledger_integrity(view)
+    if integ != "OK":
+        raise Refused("LEDGER_BROKEN", f"{integ}；拒絕在損壞的帳上續寫")
+    lines = [x for x in view.ledger_text.splitlines() if x.strip()]
+    ev["prev"] = sha256(lines[-1]) if lines else "0" * 64
     ev["seq"] = (view.events[-1]["seq"] if view.events else 0) + 1
     ev["ts"] = iso(now())
     new_ledger = view.ledger_text + json.dumps(ev, ensure_ascii=False, sort_keys=True) + "\n"
@@ -351,7 +391,7 @@ def append_event(view: View, ev: dict, actor: str) -> dict:
     p = view.git.run("push", "--quiet", view.remote, f"{commit}:refs/heads/{view.branch}", check=False)  # 無 --force
     if p.returncode != 0:
         err = p.stderr.strip()
-        if "non-fast-forward" in err or "fetch first" in err or "rejected" in err:
+        if "non-fast-forward" in err or "fetch first" in err:
             raise Refused("CONFLICT", f"遠端 tip 已前進（CAS 失敗，零變更）；請重新讀取後重試。{err.splitlines()[-1] if err else ''}", EXIT_CONFLICT)
         raise Refused("CAS_UNAVAILABLE", f"push 失敗（fail closed）：{err}", EXIT_UNAVAILABLE)
     view.git.run("fetch", "--quiet", view.remote, f"+refs/heads/{view.branch}:refs/remotes/{view.remote}/{view.branch}", check=False)
@@ -382,7 +422,7 @@ def _controllable(view: View, t: dict) -> None:
         raise Refused("BAD_MODE", f"{t['id']} mode={mode!r}")
 
 
-def _validate_checkpoint(view: View, cp: dict) -> dict:
+def _validate_checkpoint(view: View, cp: dict, tid: str | None = None, max_fence: int | None = None) -> dict:
     br, commit = cp.get("branch"), cp.get("commit")
     if not br or not commit:
         raise Refused("CHECKPOINT_INCOMPLETE", "checkpoint 需 branch ＋ commit")
@@ -396,6 +436,11 @@ def _validate_checkpoint(view: View, cp: dict) -> dict:
         raise Refused("CHECKPOINT_COMMIT_MISSING", f"找不到 commit {commit}")
     if view.git.run("merge-base", "--is-ancestor", full, f"refs/remotes/{view.remote}/{br}", check=False).returncode != 0:
         raise Refused("CHECKPOINT_NOT_ON_REMOTE", f"{commit[:10]} 不在 {view.remote}/{br} 上")
+    if tid is not None:
+        body = view.git.out("log", "-1", "--format=%B", full)
+        tm, fm = TRAILER_TASK.search(body), TRAILER_FENCE.search(body)
+        if not (tm and fm and tm.group(1) == tid and (max_fence is None or int(fm.group(1)) <= max_fence)):
+            raise Refused("CHECKPOINT_TRAILER_MISMATCH", f"checkpoint commit 須帶 'DC-Task: {tid}' 與 fence ≤ {max_fence} 的 'DC-Fence'")
     return {"branch": br, "commit": full}
 
 
@@ -425,17 +470,45 @@ def cmd_status(a, root) -> int:
 
 
 def _ledger_integrity(view: View) -> str:
-    seq, fences = 0, {}
-    for ev in view.events:
-        if ev["seq"] != seq + 1:
-            return f"BROKEN(seq {seq}→{ev['seq']})"
-        seq = ev["seq"]
-        if ev["task"] not in view.tasks:
-            return f"BROKEN(unknown task {ev['task']})"
-        if ev["type"] == "claim" and not ev["renew"]:
-            if ev["fence"] != fences.get(ev["task"], 0) + 1:
-                return f"BROKEN(fence {ev['task']})"
-            fences[ev["task"]] = ev["fence"]
+    """重放驗證：seq 連續、hash 鏈、事件轉移合法（claim/fence、持有者、驗收者名單與排除、候選 SHA）。
+    這是**事後偵測**，不是防竄改：能 push 的人仍可寫入，只是 verify／後續控制器寫入會拒絕。"""
+    seq, prev = 0, "0" * 64
+    lines = [x for x in view.ledger_text.splitlines() if x.strip()]
+    st: dict[str, dict] = {}
+    for line, ev in zip(lines, view.events):
+        if ev.get("seq") != seq + 1:
+            return f"BROKEN(seq {seq}→{ev.get('seq')})"
+        if ev.get("prev") != prev:
+            return f"BROKEN(hash 鏈 @seq {ev['seq']})"
+        prev, seq = sha256(line), ev["seq"]
+        tid, typ, actor = ev.get("task"), ev.get("type"), ev.get("actor")
+        if tid not in view.tasks:
+            return f"BROKEN(unknown task {tid})"
+        t = view.tasks[tid]
+        s = st.setdefault(tid, {"fence": 0, "holder": None, "holders": set(), "ed": None})
+        if typ == "claim":
+            if ev["renew"]:
+                if not (s["holder"] == actor and ev["fence"] == s["fence"]):
+                    return f"BROKEN(renew 非持有者 @seq {seq})"
+            elif ev["fence"] != s["fence"] + 1:
+                return f"BROKEN(fence {tid})"
+            else:
+                s["fence"], s["holder"] = ev["fence"], actor
+                s["holders"].add(actor)
+        elif typ == "evidence":
+            if actor not in s["holders"]:
+                return f"BROKEN(evidence 非持有者 @seq {seq})"
+        elif typ == "engineering_done":
+            if not (s["holder"] == actor and ev["fence"] == s["fence"]):
+                return f"BROKEN(engineering_done 非持有者/舊 fence @seq {seq})"
+            s["ed"] = ev["commit"]
+        elif typ == "delivered":
+            if not (s["ed"] and ev["commit"] == s["ed"] and actor in (t.get("acceptors") or []) and actor not in s["holders"]):
+                return f"BROKEN(delivered 不合法：無工程完成/候選不符/非驗收者/施工者自驗 @seq {seq})"
+        elif typ in ("blocked", "unblock"):
+            pass
+        else:
+            return f"BROKEN(未知事件 {typ})"
     return "OK"
 
 
@@ -478,7 +551,8 @@ def cmd_claim(a, root) -> int:
         raise Refused("DEP_UNMET", f"相依任務未 DELIVERED：{i['dep_unmet']}")
     ttl = int(t.get("lease_seconds") or view.defaults.get("lease_seconds") or 3600)
     exp = iso(now() + dt.timedelta(seconds=ttl))
-    cp = _validate_checkpoint(view, {"branch": a.checkpoint_branch, "commit": a.checkpoint_commit}) if (a.checkpoint_branch or a.checkpoint_commit) else None
+    new_fence = s["fence"] if i["lease_active"] else s["fence"] + 1
+    cp = _validate_checkpoint(view, {"branch": a.checkpoint_branch, "commit": a.checkpoint_commit}, a.task, new_fence) if (a.checkpoint_branch or a.checkpoint_commit) else None
     if i["lease_active"]:
         if s["lease"]["holder"] != actor:
             raise Refused("LEASE_HELD", f"{a.task} 由 {s['lease']['holder']} 持有至 {s['lease']['expires_at']}（fence={s['fence']}）")
@@ -494,6 +568,7 @@ def cmd_resume(a, root) -> int:
     """唯讀：無舊對話也能接手。"""
     view = load_view(root)
     st = derive(view)
+    refresh_checkpoints(view, st)
     lv = live(view, st, now())
     tid = a.task
     if not tid:
@@ -519,9 +594,19 @@ def cmd_resume(a, root) -> int:
     return EXIT_OK
 
 
-def _run_cmd(root: Path, cmd: str, timeout: int) -> tuple[int, str]:
-    p = subprocess.run(shlex.split(cmd), cwd=root, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, (p.stdout + p.stderr)[-2000:]
+def _run_in_checkout(git: Git, rev: str, cmd: str, timeout: int) -> tuple[int, str]:
+    """證據指令在 **該 commit 的乾淨 checkout**（臨時 detached worktree）執行，指紋與執行對象同一個 rev；不用本機工作樹。"""
+    with tempfile.TemporaryDirectory() as td:
+        wt = os.path.join(td, "wt")
+        git.run("worktree", "add", "--detach", "--quiet", wt, rev)
+        try:
+            try:
+                p = subprocess.run(shlex.split(cmd), cwd=wt, capture_output=True, text=True, timeout=timeout, check=False)
+            except (OSError, subprocess.TimeoutExpired) as e:
+                return 127, f"{type(e).__name__}: {e}"
+            return p.returncode, (p.stdout + p.stderr)[-2000:]
+        finally:
+            git.run("worktree", "remove", "--force", wt, check=False)
 
 
 def _write_state_local(root: Path) -> int:
@@ -540,7 +625,7 @@ def _write_state_local(root: Path) -> int:
 def cmd_verify(a, root) -> int:
     if a.write_state:
         return _write_state_local(root)
-    view = load_view(root, require_fresh=bool(a.run))
+    view = load_view(root, require_fresh=bool(a.run or a.range))   # 閘門檢查在過期視圖上 fail closed
     st = derive(view)
     refresh_checkpoints(view, st)
     problems: list[str] = []
@@ -563,21 +648,22 @@ def cmd_verify(a, root) -> int:
             lv = live(view, st, now())[a.task]
             if not (lv["lease_active"] and s["lease"]["holder"] == actor and a.fence == s["fence"]):
                 raise Refused("NOT_HOLDER", f"verify --run 需持有有效租約且 --fence={s['fence']}（stale writer 拒收）")
+            if not s["checkpoint"]:
+                raise Refused("NO_CHECKPOINT", "verify --run 需先以 claim 登記已 push 的 checkpoint（證據只對特定 commit 成立）")
             ran = []
             for e in t.get("evidence", []) or []:
-                if e.get("kind", "cmd") != "cmd":
-                    continue
                 if ev[e["id"]] == "VALID" and not a.force:
                     ran.append({e["id"]: "SKIP(證據有效，不重驗)"})
                     continue
                 fp = fingerprint(view.git, _evidence_rev(view, s), e)
                 if "UNKNOWN" in fp.values():
                     raise Refused("FINGERPRINT_UNKNOWN", f"{e['id']} 指紋含 UNKNOWN（{fp}）；fail closed")
-                code, tail = _run_cmd(root, e["cmd"], int(e.get("timeout", 600)))
+                rev = _evidence_rev(view, s)
+                code, tail = _run_in_checkout(view.git, rev, e["cmd"], int(e.get("timeout", 600)))
                 if code != 0:
                     raise Refused("EVIDENCE_CMD_FAILED", f"{e['id']} exit={code}\n{tail}")
                 hours = e.get("max_age_hours")
-                rec = {"type": "evidence", "task": a.task, "actor": actor, "evidence_id": e["id"], "kind": "cmd", "fingerprint": fp, "head": _evidence_rev(view, s), "ref": e["cmd"], "expires_at": iso(now() + dt.timedelta(hours=hours)) if hours else None}
+                rec = {"type": "evidence", "task": a.task, "actor": actor, "evidence_id": e["id"], "kind": "cmd", "fingerprint": fp, "head": rev, "ref": e["cmd"], "expires_at": iso(now() + dt.timedelta(hours=hours)) if hours else None}
                 append_event(view, rec, actor)
                 view = load_view(root, require_fresh=True)
                 ran.append({e["id"]: "RECORDED"})
@@ -593,9 +679,10 @@ def cmd_verify(a, root) -> int:
 
 
 def _verify_range(view: View, st: dict, rng: str, require_trailers: bool) -> list[str]:
-    """合併強制邊界：失效持有者（fence 不符／租約已過期或已結束後的提交）一律拒收。"""
+    """合併邊界檢查（事後偵測；trailer 與提交時間皆由提交者填寫，惡意者可偽造 —— 見 RULES.md 第 5、10 條）。
+    每個帶 trailer 的非 merge commit：任務須存在且非 shadow、fence 須存在於租約史，且提交時間須落在該租約 [since, end]。"""
     probs = []
-    p = view.git.run("log", "--format=%H%x1f%ct%x1f%B%x1e", rng, check=False)
+    p = view.git.run("log", "--no-merges", "--format=%H%x1f%ct%x1f%B%x1e", rng, "--", check=False)
     if p.returncode != 0:
         return [f"RANGE_UNREADABLE: {rng}"]
     for rec in p.stdout.split("\x1e"):
@@ -621,13 +708,13 @@ def _verify_range(view: View, st: dict, rng: str, require_trailers: bool) -> lis
             probs.append(f"SHADOW_TASK_COMMIT {sha[:10]} {tid}")
             continue
         s = st["tasks"][tid]
-        if fence != s["fence"]:
-            probs.append(f"STALE_WRITER {sha[:10]} {tid} fence={fence} current={s['fence']}")
+        hist = [h for h in s["lease_history"] if h["fence"] == fence]
+        if not hist:
+            probs.append(f"UNKNOWN_FENCE {sha[:10]} {tid} fence={fence}")
             continue
-        lease = s["lease"]
-        limit = parse_iso(lease["closed_at"] or lease["expires_at"]) if lease else None
-        if limit is None or dt.datetime.fromtimestamp(int(ct), dt.timezone.utc) > limit:
-            probs.append(f"LEASE_NOT_VALID_AT_COMMIT {sha[:10]} {tid}")
+        when = dt.datetime.fromtimestamp(int(ct), dt.timezone.utc)
+        if not (parse_iso(hist[0]["since"]) <= when <= parse_iso(hist[0]["end"])):
+            probs.append(f"{'STALE_WRITER' if fence != s['fence'] else 'LEASE_NOT_VALID_AT_COMMIT'} {sha[:10]} {tid} fence={fence} current={s['fence']}")
     return probs
 
 
@@ -642,6 +729,12 @@ def cmd_complete(a, root) -> int:
     if a.blocked or a.unblock:
         if a.blocked and a.unblock:
             raise Refused("BAD_ARGS", "--blocked 與 --unblock 擇一")
+        owners = view.control.get("owners", []) or []
+        is_holder = i["lease_active"] and s["lease"]["holder"] == actor
+        if a.blocked and not (is_holder or actor in owners or actor in (t.get("acceptors") or [])):
+            raise Refused("NOT_AUTHORIZED", "標 BLOCKED 限：現任持有者／驗收者／control.owners")
+        if a.unblock and not (actor in owners or actor in (t.get("acceptors") or [])):
+            raise Refused("NOT_AUTHORIZED", "解除 BLOCKED 限：驗收者／control.owners（施工者不得自行解除）")
         if a.blocked:
             if s["blocked"]:
                 _emit({"noop": "already BLOCKED"}, a.json, lambda r: r["noop"])
@@ -663,10 +756,10 @@ def cmd_complete(a, root) -> int:
 
 
 def _complete_engineering(a, view, t, st, s, i, actor) -> int:
-    if s["delivered"]:
-        raise Refused("ALREADY_COMPLETE", f"{a.task} 已 DELIVERED")
+    if i["status"] == "DELIVERED":
+        raise Refused("ALREADY_COMPLETE", f"{a.task} 已 DELIVERED（證據仍有效；不重派）")
     cpd = {"branch": a.checkpoint_branch or (s["checkpoint"] or {}).get("branch"), "commit": a.checkpoint_commit or (s["checkpoint"] or {}).get("commit")}
-    cp = _validate_checkpoint(view, cpd)
+    cp = _validate_checkpoint(view, cpd, a.task, s["fence"])
     ed = s["engineering_done"]
     if ed and ed["commit"] == cp["commit"] and i["status"] == "ENGINEERING_DONE":
         _emit({"noop": "已 ENGINEERING_DONE 於同一候選（不重複寫入、不重派）"}, a.json, lambda r: r["noop"])
@@ -675,11 +768,15 @@ def _complete_engineering(a, view, t, st, s, i, actor) -> int:
         raise Refused("NOT_HOLDER", "需持有未過期租約（過期持有者拒收）")
     if a.fence != s["fence"]:
         raise Refused("STALE_FENCE", f"--fence={a.fence} ≠ 現行 {s['fence']}（失效持有者拒收）")
-    defs = {e["id"]: e for e in t.get("evidence", []) or []}
-    bad = {k: v for k, v in i["evidence"].items() if v != "VALID" and defs[k].get("kind", "cmd") == "cmd"}
-    if bad:
-        raise Refused("EVIDENCE_NOT_VALID", f"工程完成需所有 cmd 證據有效：{bad}（先 verify --run）")
-    append_event(view, {"type": "engineering_done", "task": a.task, "actor": actor, "fence": s["fence"], "commit": cp["commit"], "checkpoint": cp}, actor)
+    if t.get("mode") == "product" and not t.get("evidence"):
+        raise Refused("NO_EVIDENCE_DECLARED", "產品任務必須宣告至少一條 cmd 證據（fail closed）")
+    # 證據必須是對「這個候選 commit」實跑的（不接受跑在別的 commit 上的舊證據）；且當前（非舊候選）指紋仍有效
+    bad = {k: v for k, v in i["evidence"].items() if v != "VALID" and not v.startswith("STALE_CANDIDATE_")}
+    wrong = [k for k in i["evidence"] if s["evidence"].get(k, {}).get("head") != cp["commit"]]
+    if bad or wrong:
+        raise Refused("EVIDENCE_NOT_VALID", f"工程完成需所有證據對候選 {cp['commit'][:10]} 實跑且有效：{bad or ''} 非此候選：{wrong}（先 verify --run；證據 head 必須等於 checkpoint commit）")
+    fps = {k: s["evidence"][k]["fingerprint"] for k in i["evidence"]}
+    append_event(view, {"type": "engineering_done", "task": a.task, "actor": actor, "fence": s["fence"], "commit": cp["commit"], "checkpoint": cp, "fingerprints": fps}, actor)
     _emit({"engineering_done": a.task, "commit": cp["commit"], "note": "僅工程完成；產品完成須獨立驗收（complete --role acceptor）"}, a.json, lambda r: f"{r['engineering_done']} ENGINEERING_DONE @ {r['commit'][:10]} — {r['note']}")
     return EXIT_OK
 
@@ -702,10 +799,11 @@ def _complete_acceptance(a, root, view, t, st, s, i, actor) -> int:
         raise Refused("CANDIDATE_MISMATCH", "--accept-commit 必須等於工程完成的精確候選 SHA")
     if not a.evidence_ref:
         raise Refused("EVIDENCE_REF_REQUIRED", "--evidence-ref（驗收證據連結）必填")
+    _validate_checkpoint(view, {"branch": (s["checkpoint"] or {}).get("branch"), "commit": s["engineering_done"]["commit"]}, a.task, s["fence"])  # 驗收當下候選仍在遠端
     mode = t.get("mode", "trial")
     caps = capabilities(view, root)
     if mode == "product":
-        need = view.control.get("required_capabilities", ["merge_gate"])
+        need = sorted(set(view.control.get("required_capabilities", []) or []) | {"merge_gate"})   # merge_gate 不可被 TASKS 移除
         miss = [c for c in need if not str(caps.get(c, "")).startswith(("INSTALLED", "AVAILABLE"))]
         if miss:
             raise Refused("CAPABILITY_MISSING", f"產品任務 DELIVERED 需能力 {need}；缺：{miss}（fail closed）")

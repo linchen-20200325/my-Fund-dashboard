@@ -14,7 +14,7 @@
 
 ## 產品完成的定義（與工程完成分離）
 - **工程完成** ＝ 施工者在有效租約內，於已 push 的 checkpoint 上，所有 cmd 證據有效 → `ENGINEERING_DONE`。
-- **產品完成（DELIVERED）** ＝ 獨立驗收者（不在施工者之列）對**精確候選 SHA**給出證據連結 → 控制器才記 `DELIVERED`。施工者無任何指令可把自己標 DELIVERED。
+- **產品完成（DELIVERED）** ＝ 獨立驗收者（不在施工者之列）對**精確候選 SHA**給出證據連結 → 控制器才記 `DELIVERED`。正常使用路徑下，施工者沒有任何指令可把自己標 DELIVERED（`NOT_ACCEPTOR`／`SELF_ACCEPT`）；對抗式竄改帳本由重放驗證事後偵測，**預防需 GitHub 端設定（待 Decision Gate）**。
 - 「至少一項真基金功能交付」須由 Work 獨立驗收；**未驗收不得 PASS**。目前 UNKNOWN。
 
 ## 試行期不做的事

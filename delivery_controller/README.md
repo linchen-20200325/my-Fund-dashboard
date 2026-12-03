@@ -8,4 +8,4 @@ python3 delivery_controller/controller.py verify [TASK] [--run --actor X --fence
 python3 delivery_controller/controller.py complete TASK --actor X --fence N          # 工程完成
 python3 delivery_controller/controller.py complete TASK --actor W --role acceptor --accept-commit SHA --evidence-ref URL
 ```
-退出碼：0 成功／2 規則拒絕／3 CAS 衝突／4 不可用（fail closed）。詳見 RULES.md、ARCHITECTURE.md。測試：`python3 -m pytest delivery_controller/tests --noconftest -p no:cacheprovider`。
+測試時鐘覆寫：`DC_ALLOW_TEST_CLOCK=1 DC_NOW=...`（僅測試）。退出碼：0 成功／2 規則拒絕／3 CAS 衝突／4 不可用（fail closed）。詳見 RULES.md、ARCHITECTURE.md。測試：`python3 -m pytest delivery_controller/tests --noconftest -p no:cacheprovider`。

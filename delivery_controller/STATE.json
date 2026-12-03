@@ -4,7 +4,7 @@
     "controller_version": "1",
     "last_seq": 0,
     "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "tasks_sha256": "db98c577fe018dc7d71da4a7a04ec95024683a7c42ccc76e31209921edcfff85"
+    "tasks_sha256": "23060e04af60272f4540359e616141015ac91ab6fad9512f2727dd519a406f1e"
   },
   "tasks": {
     "CTRL-01": {
@@ -15,7 +15,8 @@
       "evidence": {},
       "fence": 0,
       "holders": [],
-      "lease": null
+      "lease": null,
+      "lease_history": []
     },
     "PROD-A-P6": {
       "blocked": null,
@@ -25,7 +26,8 @@
       "evidence": {},
       "fence": 0,
       "holders": [],
-      "lease": null
+      "lease": null,
+      "lease_history": []
     }
   }
 }
