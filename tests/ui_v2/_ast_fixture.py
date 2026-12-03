@@ -20,6 +20,7 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _HEAD = f"""
 import sys
 sys.path.insert(0, {str(_ROOT)!r})
+sys.path.insert(0, {str(_ROOT / "tests" / "fixtures")!r})
 import datetime
 from ui_v2 import active_gate
 from ui_v2_fixtures import alo as alo_fixtures
