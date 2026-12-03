@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """【FAKE】🤖 離線示範的測試夾具（原 `ui_v3/adapters/onebrain_demo.py`；No-Fake A4 搬入 tests/fixtures）。
 
-⛔ 只供測試：固定合成證據卡（`FAKE-*`）＋ `test_mode=True` admit 都只能出現在 tests/。產品樹（`ui_v3/`、`services/` 非 onebrain 核心）不得 import 本檔
+⛔ 只供測試：固定合成證據卡（`FAKE-*`）＋合成准入輔助（`admit_synthetic`；產品 API 無合成准入）都只能出現在 tests/。產品樹（`ui_v3/`、`services/` 非 onebrain 核心）不得 import 本檔
 （守衛：`tests/ui_v3/test_ui_v3_fixtures_are_fake_guard.py`；`tests/test_onebrain_offline_guard.py` 的 FAKE 隔離不再豁免任何 ui_v3 檔）。
 `view_from_bundle`（純組裝）已上移到產品 root `ui_v3/adapters/onebrain_bundle.py`；本檔只提供示範狀態設定（provider 替身／啟用旗標）與合成卡。
 """
@@ -48,14 +48,15 @@ DEMO_INPUT_VERSION = "demo-v1"
 
 
 def demo_bundle(state: str):
-    """示範狀態 → 同一份獲准證據包（`EvidenceBundle`）。**唯一**出現 `test_mode=True` 與合成卡的地方。未知狀態 → ValueError（不猜）。"""
+    """示範狀態 → 同一份獲准證據包（`EvidenceBundle`）。**唯一**建構合成卡並以測試輔助 `admit_synthetic` 准入的地方。未知狀態 → ValueError（不猜）。"""
     if state not in _CFG or state not in STATE_IDS:
         raise ValueError(f"未知示範狀態 {state!r}")
+    from _onebrain_fixtures import admit_synthetic  # tests/ 共用夾具載入器（合成准入只在測試；產品 API 沒有此能力）
     from services.onebrain import evidence_input as ei
 
     cfg = _CFG[state]
     # 狀態 3＝空證據包：不輸入任何卡（不補假缺口、不補「正常」結論）；三主題由 OneBrain 核心自己給「證據不足」
-    return ei.admit([] if cfg["empty"] else _cards(ei, cfg["rejected"]), test_mode=True)   # test_mode：合成權利才放行
+    return admit_synthetic([] if cfg["empty"] else _cards(ei, cfg["rejected"]))   # 合成權利只在測試輔助下放行
 
 
 def view_from_bundle(bundle, state: str) -> AiDemoView:

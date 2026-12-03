@@ -23,6 +23,7 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
+from _onebrain_fixtures import admit_synthetic  # noqa: E402  tests/ 共用測試夾具載入器（合成准入只在測試）
 from services.onebrain import evidence_input as ei  # noqa: E402  tests/ 為 FAKE 隔離守衛的豁免區
 from ui_v3.pages import ai  # noqa: E402
 from ui_v3.viewmodels import ai_demo as vm  # noqa: E402
@@ -75,13 +76,13 @@ def all_html(view) -> str:
 def rich_bundle():
     refused = ei.AdmittedCard(card_id="REJ-1", lens=(ei.LENS_RISK,), support_refs=({"metric": _SENTINEL, "note": "x"},),
                               rights={**_allowed(), "R4": ei.RightGrant(state="UNKNOWN")}, card_status="partial")
-    return ei.admit([_card("A-1", (ei.LENS_RISK, ei.LENS_TREND), notes=("近 7 日區間",), gaps=("window_short",)),
-                     _card("A-2", (ei.LENS_CASHFLOW,)), refused], test_mode=True)
+    return admit_synthetic([_card("A-1", (ei.LENS_RISK, ei.LENS_TREND), notes=("近 7 日區間",), gaps=("window_short",)),
+                     _card("A-2", (ei.LENS_CASHFLOW,)), refused])
 
 
 # ───────── 1｜空 bundle＝資料不足 ─────────
 def test_empty_bundle_is_insufficient_everywhere_and_never_normal():
-    b = ei.admit([], test_mode=True)
+    b = admit_synthetic([])
     assert b.approved == () and b.refused == () and b.data_gaps == ()
     view = view_from_bundle(b)
     assert [t.lens for t in view.topics] == list(vm.LENSES)
@@ -97,7 +98,7 @@ def test_empty_bundle_is_insufficient_everywhere_and_never_normal():
 
 
 def test_empty_bundle_missing_values_are_not_rendered_as_zero_evidence():
-    view = view_from_bundle(ei.admit([], test_mode=True))
+    view = view_from_bundle(admit_synthetic([]))
     html = all_html(view)
     assert ai._sym("undetermined") in html
     assert "window=0" not in html and "視窗 0" not in html                      # 缺視窗不得寫成 0
@@ -123,7 +124,7 @@ def test_global_gaps_are_shown_verbatim_in_order_and_once():
 def test_hostile_strings_never_become_markup():
     refused = ei.AdmittedCard(card_id=f"REJ{_HOSTILE}", lens=(ei.LENS_RISK,), support_refs=({"metric": "m", "note": "x"},),
                               rights={**_allowed(), "R3": ei.RightGrant(state="DENY")}, card_status="partial")
-    b = ei.admit([_card(f"OK{_HOSTILE}", (ei.LENS_RISK,), notes=(f"note {_HOSTILE}",), gaps=(f"gap{_HOSTILE}",)), refused], test_mode=True)
+    b = admit_synthetic([_card(f"OK{_HOSTILE}", (ei.LENS_RISK,), notes=(f"note {_HOSTILE}",), gaps=(f"gap{_HOSTILE}",)), refused])
     view = view_from_bundle(b)
     html = all_html(view)
     assert "<img" not in html and "onerror=alert(1)>" not in html
@@ -187,7 +188,7 @@ def _apptest(view_expr: str):
     return AppTest.from_string(script, default_timeout=60).run()
 
 
-@pytest.mark.parametrize("view_expr", ["T.view_from_bundle(T.ei.admit([], test_mode=True))", "T.view_from_bundle(T.rich_bundle())"])
+@pytest.mark.parametrize("view_expr", ["T.view_from_bundle(T.admit_synthetic([]))", "T.view_from_bundle(T.rich_bundle())"])
 def test_apptest_summary_detail_back_for_empty_and_rich_views(view_expr):
     at = _apptest(view_expr)
     assert not at.exception

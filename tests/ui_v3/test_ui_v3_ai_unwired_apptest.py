@@ -34,6 +34,7 @@ from ui_v3.adapters import onebrain_bundle as ob  # noqa: E402
 from ui_v3.pages import ai  # noqa: E402
 from ui_v3.viewmodels import ai_demo as vm  # noqa: E402
 from ui_v3.viewmodels import preview_wording as W  # noqa: E402
+from _onebrain_fixtures import admit_synthetic  # noqa: E402  tests/ 共用測試夾具載入器（合成准入只在測試）
 from ui_v3_fixtures import onebrain_demo  # noqa: E402  測試夾具（tests/fixtures；產品樹已無任何合成卡）
 
 _FORBIDDEN = re.compile(r"無異常|低風險|高風險|安全|正常|買進|賣出|加碼|減碼|持有|停損|(?<!行動)建議|保證|必漲|必跌|(?<!非)預測")
@@ -262,7 +263,7 @@ def _prov_card(card_id, refs, lens=("risk_defense",), rights=None, gaps=()):
 
 
 def _view_with(cards):
-    bundle = ei.admit(cards, test_mode=True)
+    bundle = admit_synthetic(cards)
     return ob.with_provenance(onebrain_demo.view_from_bundle(bundle, "0"), bundle), bundle
 
 
@@ -323,7 +324,7 @@ def test_rejected_card_content_and_fake_cards_never_leak_into_the_provenance_blo
 
 def test_with_provenance_refuses_a_view_from_a_different_bundle():
     view, _ = _view_with([_prov_card("C-1", ({"metric": "m", "note": "n"},))])
-    other = ei.admit([_prov_card("C-2", ({"metric": "a", "note": "x"}, {"metric": "b", "note": "y"}))], test_mode=True)
+    other = admit_synthetic([_prov_card("C-2", ({"metric": "a", "note": "x"}, {"metric": "b", "note": "y"}))])
     with pytest.raises(ValueError):
         ob.with_provenance(view, other)                                           # 證據項數量不同源 → Fail Loud
 
@@ -484,7 +485,7 @@ def test_counter_provenance_view_type_is_enforced_and_with_provenance_still_refu
         vm.TopicView(lens="risk_defense", conclusion="x", evidence_notes=(), contradiction_text="", data_gaps=(), n_cards=0, n_sources=0,
                      window_hours=None, ai_status="disabled", counter_provenance=("raw",))          # type: ignore[arg-type]
     view, _ = _view_with([_counter_card("C-1", _SUP, _CTR[:1])])
-    other = ei.admit([_counter_card("C-2", _SUP + _SUP, _CTR[:1])], test_mode=True)
+    other = admit_synthetic([_counter_card("C-2", _SUP + _SUP, _CTR[:1])])
     with pytest.raises(ValueError):
         ob.with_provenance(view, other)                                                          # 支持項數量不同源仍 Fail Loud
 
@@ -492,7 +493,7 @@ def test_counter_provenance_view_type_is_enforced_and_with_provenance_still_refu
 def test_real_ai_view_refuses_a_real_bundle_with_only_refused_cards_not_just_approved_ones(monkeypatch):
     # SF-P-4（P #7346145857）：`refused` 非空即 Fail Loud 的分支需要獨立負控——注入「無獲准、僅有拒收」的包（現況 real 恆空包，只能以 monkeypatch 注入）。
     rejected = _counter_card("C-REJ", _SUP, _CTR[:1], rights=dict(_allowed(), R4=ei.RightGrant(state="UNKNOWN")))
-    only_refused = ei.admit([rejected], test_mode=True)
+    only_refused = admit_synthetic([rejected])
     assert tuple(only_refused.approved) == () and len(only_refused.refused) == 1
     monkeypatch.setattr(ob, "_build", lambda key: only_refused)
     monkeypatch.setattr(ob, "_record_is_trustworthy", lambda record, key: False)                 # 不讓 session 內的舊記錄影響本案（每次都重建）
