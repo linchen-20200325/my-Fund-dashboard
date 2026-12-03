@@ -76,11 +76,6 @@ poc/fund_lookup_component_preview/fund_lookup_wording.py
 poc/fund_search_fixture_preview/app_fund_search_preview.py
 poc/fund_search_fixture_preview/fund_search_wording.py
 poc/nas_diag_preview/app_nas_diag_preview.py
-ui_v2/alo/page.py
-ui_v2/exp/page.py
-ui_v2/hld/page.py
-ui_v2/mkt/page.py
-ui_v2/set/page.py
 ui_v3/adapters/market_page.py
 ui_v3/adapters/onebrain_bundle.py
 ui_v3/pages/ai.py
@@ -349,12 +344,7 @@ ui_v3/viewmodels/preview_wording.py
 )
 LEGACY_CLOSURE_V2 = frozenset(
     """
-ui_v2/alo/fixtures.py
 ui_v2/app_preview.py
-ui_v2/exp/fixtures.py
-ui_v2/hld/fixtures.py
-ui_v2/mkt/fixtures.py
-ui_v2/set/fixtures.py
 """.split()
 )
 
