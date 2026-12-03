@@ -321,15 +321,18 @@ def live(view: View, st_all: dict, at: dt.datetime) -> dict:
             status = "DELIVERED" if ev_ok else "DELIVERED_EVIDENCE_STALE"
         elif st["engineering_done"]:
             status = "ENGINEERING_DONE" if ev_ok else "ENGINEERING_DONE_EVIDENCE_STALE"
-        elif st["blocked"]:
-            status = "BLOCKED"
         elif active:
             status = "LEASED"
         elif lease:
             status = "LEASE_EXPIRED"
         else:
             status = "OPEN"
-        out[tid] = {"status": status, "mode": mode, "lease_active": active, "evidence": ev, "dep_unmet": [], "fence": st["fence"]}
+        # BLOCKED 優先於一切完成／租約狀態（Work #7380174221 第 8 項）：完成旗標、STALE 證據與歷史原樣保留於 underlying，
+        # 但被阻塞期間不可派、不可領、不可完成／驗收、不放行相依任務；合法解除後回到 underlying 狀態（含應重驗的 STALE）。
+        underlying = status
+        if st["blocked"]:
+            status = "BLOCKED"
+        out[tid] = {"status": status, "underlying": underlying, "mode": mode, "lease_active": active, "evidence": ev, "dep_unmet": [], "fence": st["fence"]}
     for tid in view.order:
         deps = view.tasks[tid].get("depends_on", []) or []
         out[tid]["dep_unmet"] = [d for d in deps if not (d in out and out[d]["status"] == "DELIVERED")]
@@ -466,7 +469,7 @@ def cmd_status(a, root) -> int:
         "tip": view.tip, "branch": f"{view.remote}/{view.branch}", "view_stale": view.stale,
         "state_drift": drift, "ledger_integrity": integ, "capabilities": caps,
         "product_enabled": bool(view.control.get("product_enabled", False)),
-        "tasks": {tid: {"mode": lv[tid]["mode"], "status": lv[tid]["status"], "fence": lv[tid]["fence"], "holder": (st["tasks"][tid]["lease"] or {}).get("holder") if lv[tid]["lease_active"] else None, "evidence": lv[tid]["evidence"], "dep_unmet": lv[tid]["dep_unmet"]} for tid in view.order},
+        "tasks": {tid: {"mode": lv[tid]["mode"], "status": lv[tid]["status"], "underlying": lv[tid]["underlying"], "fence": lv[tid]["fence"], "holder": (st["tasks"][tid]["lease"] or {}).get("holder") if lv[tid]["lease_active"] else None, "evidence": lv[tid]["evidence"], "dep_unmet": lv[tid]["dep_unmet"]} for tid in view.order},
     }
     _emit(res, a.json, lambda r: "\n".join([f"tip={r['tip'][:10]} {r['branch']} stale={r['view_stale']} state_drift={r['state_drift']} ledger={r['ledger_integrity']}", *(f"  {k}: {v}" for k, v in r["capabilities"].items()), *(f"  [{v['mode']}] {tid}: {v['status']} fence={v['fence']} holder={v['holder']}" + (f" dep_unmet={v['dep_unmet']}" if v["dep_unmet"] else "") for tid, v in r["tasks"].items())]))
     return EXIT_OK
@@ -649,6 +652,8 @@ def cmd_verify(a, root) -> int:
             lv = live(view, st, now())[a.task]
             if not (lv["lease_active"] and s["lease"]["holder"] == actor and a.fence == s["fence"]):
                 raise Refused("NOT_HOLDER", f"verify --run 需持有有效租約且 --fence={s['fence']}（stale writer 拒收）")
+            if s["blocked"]:
+                raise Refused("BLOCKED", f"{a.task} BLOCKED：{s['blocked']['reason']}（先由有權者解除）")
             if not s["checkpoint"]:
                 raise Refused("NO_CHECKPOINT", "verify --run 需先以 claim 登記已 push 的 checkpoint（證據只對特定 commit 成立）")
             ran = []
@@ -759,6 +764,8 @@ def cmd_complete(a, root) -> int:
 
 
 def _complete_engineering(a, view, t, st, s, i, actor) -> int:
+    if s["blocked"]:
+        raise Refused("BLOCKED", f"{a.task} BLOCKED：{s['blocked']['reason']}（先由有權者解除）")
     if i["status"] == "DELIVERED":
         raise Refused("ALREADY_COMPLETE", f"{a.task} 已 DELIVERED（證據仍有效；不重派）")
     cpd = {"branch": a.checkpoint_branch or (s["checkpoint"] or {}).get("branch"), "commit": a.checkpoint_commit or (s["checkpoint"] or {}).get("commit")}

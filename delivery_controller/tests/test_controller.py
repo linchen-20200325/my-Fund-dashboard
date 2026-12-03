@@ -702,3 +702,50 @@ def test_evidence_run_on_branch_tip_cannot_certify_an_older_candidate(env):
     env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")   # 在 tip（v2）上記證據
     r = env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1", expect=2)[1]
     assert r["refused"] == "EVIDENCE_NOT_VALID"
+
+
+# ─────────── Work #7380174221 第 8 項：完成後證據失效 × 合法 BLOCKED ───────────
+def test_blocked_takes_precedence_over_completed_stale_task(env):
+    a, w, fresh = env.clone("A"), env.clone("W"), None
+    cp = _to_engineering_done(env, a)
+    env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x/1")
+    env.checkpoint(a, "work/ta", files={"spec.md": "s2\n"})                     # 規格變更 → 證據失效
+    env.run(a, "complete", "T-A", "--actor", "OWN", "--blocked", "規格待總管裁示")
+    fresh = env.clone("F")                                                       # 無記憶新 clone
+    _, st = env.run(fresh, "status")
+    ta = st["tasks"]["T-A"]
+    assert ta["status"] == "BLOCKED" and ta["underlying"] == "DELIVERED_EVIDENCE_STALE"
+    assert ta["evidence"]["E1"].startswith("STALE_spec")                          # 失效證據原樣保留，不洗白
+    _, nx = env.run(fresh, "next")
+    assert nx["next"] == "T-X"                                                   # 被阻塞者不派；無關任務照派；T-B 相依不放行
+    assert env.run(fresh, "claim", "T-A", "--actor", "bob", expect=2)[1]["refused"] == "BLOCKED"
+    assert env.run(fresh, "claim", "T-B", "--actor", "bob", expect=2)[1]["refused"] == "DEP_UNMET"
+    assert env.run(fresh, "complete", "T-A", "--actor", "alice", "--unblock", "自解", expect=2)[1]["refused"] == "NOT_AUTHORIZED"
+    assert env.run(fresh, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x", expect=2)[1]["refused"] == "NOT_READY"
+    env.run(fresh, "claim", "T-X", "--actor", "bob")
+    env.run(fresh, "complete", "T-A", "--actor", "OWN", "--unblock", "已裁示")   # 合法解除
+    _, st = env.run(fresh, "status")
+    assert st["tasks"]["T-A"]["status"] == "DELIVERED_EVIDENCE_STALE"            # 回到應重驗狀態
+    _, nx = env.run(fresh, "next")
+    assert nx["next"] == "T-A" and "重驗" in nx["action"]
+    _, c = env.run(fresh, "claim", "T-A", "--actor", "bob")
+    assert c["fence"] == 2
+
+
+def test_blocked_engineering_done_task_cannot_be_verified_completed_or_accepted(env):
+    a, w = env.clone("A"), env.clone("W")
+    cp = _to_engineering_done(env, a)
+    env.run(a, "complete", "T-A", "--actor", "W1", "--blocked", "驗收前發現資料權利疑義")      # 驗收者可標
+    _, st = env.run(w, "status")
+    assert st["tasks"]["T-A"]["status"] == "BLOCKED" and st["tasks"]["T-A"]["underlying"] == "ENGINEERING_DONE"
+    assert env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x", expect=2)[1]["refused"] == "NOT_READY"
+    _, nx = env.run(w, "next")
+    assert nx["next"] == "T-X"
+
+
+def test_blocked_holder_cannot_verify_or_complete_during_lease(env):
+    a = env.clone("A")
+    _engineer_to_done(env, a)                                                    # alice 持有有效租約＋checkpoint
+    env.run(a, "complete", "T-A", "--actor", "alice", "--blocked", "外部依賴")   # 持有者可標
+    assert env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "BLOCKED"
+    assert env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "BLOCKED"
