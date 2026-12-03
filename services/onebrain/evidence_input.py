@@ -263,16 +263,12 @@ def _routing_lens(card: AdmittedCard) -> tuple:
     return ()
 
 
-def admit(cards: Sequence[AdmittedCard], *, test_mode: bool = False) -> EvidenceBundle:
+def admit(cards: Sequence[AdmittedCard]) -> EvidenceBundle:
     """逐筆准入。R2／R3／R4 任一非 `ALLOWED`，或輸入自相矛盾 → 拒收（不丟例外、不洩漏內容）。
 
-    No-Fake（客戶 2026-12-03）：產品 API **沒有合成證據准入模式**——合成權利宣告（`RightGrant.synthetic`）一律拒收。
-    `test_mode` 只是為了相容既有呼叫（`test_mode=False`）而暫留的關鍵字，**只接受確切的 `False`**；任何其他值
-    （含 `True`）都 `ValueError`。產品側唯一呼叫端改為 `admit([])`（不帶關鍵字）後，該關鍵字即可刪除（待 UI 線 A 配合）。
-    測試需要合成准入時改用測試夾具目錄的 `synthetic_admit` 輔助（不屬產品程式碼）。
+    No-Fake（客戶 2026-12-03）：產品 API **沒有合成證據准入模式，也沒有任何模式參數**——合成權利宣告
+    （`RightGrant.synthetic`）一律拒收。測試需要合成准入時改用測試夾具目錄的 `synthetic_admit` 輔助（不屬產品程式碼）。
     """
-    if test_mode is not False:
-        raise ValueError("合成證據准入不屬產品 API：test_mode 只接受 False（測試請改用測試夾具輔助函式 synthetic_admit）")
     approved, refused = [], []
     for card in cards:
         if not isinstance(card, AdmittedCard):

@@ -108,11 +108,11 @@ def test_all_axes_allowed_is_approved_and_evidence_preserved_verbatim():
 
 def test_synthetic_allowed_is_refused_by_the_product_and_admitted_only_by_the_test_helper():
     c = card()
-    assert ei.admit([c], test_mode=False).approved == ()            # 產品：合成 ALLOWED＝UNKNOWN（沒有任何旗標能開）
+    assert ei.admit([c]).approved == ()            # 產品：合成 ALLOWED＝UNKNOWN（沒有任何旗標能開）
     assert ei.admit([c]).approved == ()
     assert len(admit_synthetic([c]).approved) == 1                  # 只有 tests/fixtures 的測試輔助能放行
     real = {a: ei.RightGrant(state="ALLOWED", basis_ref="DEC-REAL", scope=ei.RIGHT_AXES) for a in ei.RIGHT_AXES}
-    assert len(ei.admit([card(rights=real)], test_mode=False).approved) == 1   # 非合成且依據齊 → 可
+    assert len(ei.admit([card(rights=real)]).approved) == 1   # 非合成且依據齊 → 可
 
 
 def test_evidence_not_aliased_to_input():
@@ -369,17 +369,17 @@ def test_c1_mixed_valid_and_invalid_cards_do_not_block_each_other():
     assert b.refused[2].reason_codes == b.refused[3].reason_codes == (ei.REASON_INCONSISTENT,)
 
 
-@pytest.mark.parametrize("flag", [True, "false", "true", "False", "True", "", "0", "1", 0, 1, 2, 1.0, None, [], [1], object()])
-def test_c2_product_admit_accepts_only_literal_false_for_test_mode_and_never_admits_synthetic(flag):
-    # No-Fake：產品 API 沒有合成准入模式；`test_mode` 只接受確切的 False，其餘（含 True）一律 ValueError
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize("flag", [True, False, "false", "true", "False", "True", "", "0", "1", 0, 1, 2, 1.0, None, [], [1], object()])
+def test_c2_product_admit_has_no_mode_parameter_at_all(flag):
+    # No-Fake：產品 API 沒有任何合成准入模式／模式參數；`test_mode` 關鍵字已刪，任何值（含 False）一律 TypeError
+    with pytest.raises(TypeError):
         ei.admit([card()], test_mode=flag)
 
 
 def test_c2_product_never_admits_synthetic_and_effective_right_has_no_test_mode():
     assert ei.effective_right(_g(synthetic=True), "R4") is ei.RightState.UNKNOWN
     assert ei.admit([card()]).approved == ()
-    assert ei.admit([card()], test_mode=False).approved == ()
+    assert ei.admit([card()]).approved == ()
     import inspect as _inspect
     assert "test_mode" not in _inspect.signature(ei.effective_right).parameters
     with pytest.raises(TypeError):
@@ -1021,7 +1021,7 @@ def test_ai_off_entry_rejects_prebuilt_bundle_and_non_card_inputs(bad):
 
 
 def test_ai_off_entry_does_not_change_existing_defaults_or_contracts():
-    assert inspect.signature(ei.admit).parameters["test_mode"].default is False      # 暫留的相容關鍵字；只接受 False（待 A 改 admit([]) 後刪）
+    assert list(inspect.signature(ei.admit).parameters) == ["cards"]                   # 沒有任何模式參數（test_mode 已刪）
     assert inspect.signature(ei.briefs_for_all_lenses).parameters["enabled"].default is False
     b = admit_synthetic([card("DEMO")])                                 # 測試輔助下，synthetic 卡仍可用於下游行為測試
     assert ei.briefs_for_all_lenses(b)[ei.LENS_RISK].evidence
@@ -1142,7 +1142,7 @@ def _consume_bundle():
                     contradiction_search="not_found_in_window", data_gaps=("nav_missing",))   # 獲准但無支持證據
     syn = card("SYN-1", lens=(ei.LENS_RISK, ei.LENS_TREND),                                      # synthetic → 正式模式拒收
                support_refs=({"metric": "LEAK_METRIC", **PROV_OK},))
-    return ei.admit([ok1, ok2, syn], test_mode=False)
+    return ei.admit([ok1, ok2, syn])
 
 
 def test_briefing_is_built_from_the_one_bundle_without_admitting_again(monkeypatch):
