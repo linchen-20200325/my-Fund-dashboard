@@ -64,15 +64,15 @@ class RightGrant:
     inferred: bool = False
 
 
-def effective_right(grant: object, axis: str, *, test_mode: object = False) -> RightState:
+def effective_right(grant: object, axis: str) -> RightState:
     """把宣告折算成有效權利值（fail-closed：任何不確定、畸形或讀取例外都折成 UNKNOWN，不丟例外）。"""
     try:
-        return _effective_right(grant, axis, test_mode)
+        return _effective_right(grant, axis)
     except Exception:  # noqa: BLE001 — 權利檢查中的任何例外（含容器 __contains__／__iter__）一律 UNKNOWN
         return RightState.UNKNOWN
 
 
-def _effective_right(grant: object, axis: str, test_mode: object) -> RightState:
+def _effective_right(grant: object, axis: str) -> RightState:
     if not isinstance(grant, RightGrant):
         return RightState.UNKNOWN
     raw = grant.state.strip().upper() if isinstance(grant.state, str) else ""
@@ -95,8 +95,9 @@ def _effective_right(grant: object, axis: str, test_mode: object) -> RightState:
         return RightState.UNKNOWN
     if grant.expired is not False or grant.revoked is not False or grant.inferred is not False:
         return RightState.UNKNOWN
-    # 合成 ALLOWED 只在「明示布林 True」的測試模式有效；"false"／1／None／物件等非布林值一律不放行
-    if grant.synthetic is not False and test_mode is not True:
+    # No-Fake（客戶 2026-12-03）：合成權利宣告在產品 API **永遠不放行**（沒有任何測試模式／旗標可開）；
+    # 測試需要合成准入時只能走 tests/fixtures 的輔助函式（不屬產品程式碼）。
+    if grant.synthetic is not False:
         return RightState.UNKNOWN
     return RightState.ALLOWED
 
@@ -236,11 +237,11 @@ def _inconsistent(card: AdmittedCard) -> bool:
         return True
 
 
-def _card_right_states(card: AdmittedCard, test_mode: object) -> list:
+def _card_right_states(card: AdmittedCard) -> list:
     """逐軸折算權利；任何讀取例外（含 rights 對映的 get）→ 該卡三軸全 UNKNOWN（RJ3），不中斷批次。"""
     try:
         rights = card.rights if isinstance(card.rights, Mapping) else {}
-        return [(axis, effective_right(rights.get(axis), axis, test_mode=test_mode)) for axis in RIGHT_AXES]
+        return [(axis, effective_right(rights.get(axis), axis)) for axis in RIGHT_AXES]
     except Exception:  # noqa: BLE001
         return [(axis, RightState.UNKNOWN) for axis in RIGHT_AXES]
 
@@ -263,12 +264,20 @@ def _routing_lens(card: AdmittedCard) -> tuple:
 
 
 def admit(cards: Sequence[AdmittedCard], *, test_mode: bool = False) -> EvidenceBundle:
-    """逐筆准入。R2／R3／R4 任一非 `ALLOWED`，或輸入自相矛盾 → 拒收（不丟例外、不洩漏內容）。"""
+    """逐筆准入。R2／R3／R4 任一非 `ALLOWED`，或輸入自相矛盾 → 拒收（不丟例外、不洩漏內容）。
+
+    No-Fake（客戶 2026-12-03）：產品 API **沒有合成證據准入模式**——合成權利宣告（`RightGrant.synthetic`）一律拒收。
+    `test_mode` 只是為了相容既有呼叫（`test_mode=False`）而暫留的關鍵字，**只接受確切的 `False`**；任何其他值
+    （含 `True`）都 `ValueError`。產品側唯一呼叫端改為 `admit([])`（不帶關鍵字）後，該關鍵字即可刪除（待 UI 線 A 配合）。
+    測試需要合成准入時改用 `tests/fixtures/onebrain/synthetic_admit.py`（不屬產品程式碼）。
+    """
+    if test_mode is not False:
+        raise ValueError("合成證據准入不屬產品 API：test_mode 只接受 False（測試請用 tests/fixtures 的 synthetic_admit）")
     approved, refused = [], []
     for card in cards:
         if not isinstance(card, AdmittedCard):
             raise TypeError("cards 的每個元素必須是 AdmittedCard")
-        states = _card_right_states(card, test_mode)
+        states = _card_right_states(card)
         fixed_lens = _routing_lens(card)
         reasons = []
         gaps = []
@@ -498,7 +507,7 @@ def ai_off_briefs(cards: Sequence[AdmittedCard]) -> dict:
     """上游已准入卡 → 三主題確定性短解釋；**AI 永遠關閉**，不接 Provider。
 
     只有一個參數：`test_mode`／`enabled`／`provider`／任意 kwargs 都**無法**由呼叫端注入——
-    權利一律以正式模式（`test_mode=False`）折算，故 synthetic／UNKNOWN／DENY／撤回／到期／推論／
+    權利一律以正式模式折算（產品 API 無合成准入），故 synthetic／UNKNOWN／DENY／撤回／到期／推論／
     缺依據的授權宣告整卡拒收（reasons-only，不進 support）。回傳 `{lens: LensBrief}`，三主題共用同一份
     獲准證據；`ai_status` 恆為 `disabled`、`ai_text` 恆為空；缺證據時只會是「證據不足」，沒有任何「正常／無異常」。
 
@@ -507,7 +516,7 @@ def ai_off_briefs(cards: Sequence[AdmittedCard]) -> dict:
     """
     if isinstance(cards, (str, bytes, bytearray, Mapping, EvidenceBundle)) or not hasattr(cards, "__iter__"):
         raise TypeError("cards 必須是 AdmittedCard 的序列")
-    return briefs_for_all_lenses(admit(tuple(cards), test_mode=False), None, enabled=False)
+    return briefs_for_all_lenses(admit(tuple(cards)), None, enabled=False)
 
 
 # ═════════════ 證據來源／觀測日／取得日 只讀投影（C-OB-PROV-VIEW-1；隔離候選，無正式 caller） ═════════════
