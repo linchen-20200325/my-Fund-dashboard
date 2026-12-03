@@ -447,3 +447,42 @@ def test_unknown_exp_source_mode_fails_loud_instead_of_guessing_a_data_path(monk
     at = env.visit(env.session(_script("live")), "exp")
     assert at.exception and "EXP_SOURCE_MODE" in str(at.exception[0].message)
     assert 'data-state="result"' not in md(at) and 'data-block="lookup-result"' not in md(at)
+
+
+# ───────── M5（P #7377356258）：被入口攔截的原始輸入不得在頁內回顯（AppTest 層真負控）─────────
+_BLOCKED_RAW = ["US0378331005", "LU0000000000", "https://example.invalid/x", "<script>alert(1)</script>", "  US0378331005  "]
+
+
+def _echo_leaks(text: str, raw: str) -> bool:
+    """可見文字（含 HTML 跳脫形）裡是否出現被攔截的原始輸入。"""
+    import html as _h
+    needle = raw.strip()
+    return bool(needle) and (needle in text or _h.escape(needle) in text or _h.escape(needle, quote=False) in text)
+
+
+@pytest.mark.parametrize("raw", _BLOCKED_RAW)
+def test_apptest_blocked_input_is_never_echoed_anywhere_on_the_page(monkeypatch, raw):
+    assert adapter.screen_input(raw) is not None, "測試輸入必須是會被攔截的"
+    env, _ = _unwired_env(monkeypatch)
+    at = submit(env.visit(env.session(_script("unwired")), "exp"), raw)
+    assert not at.exception, at.exception
+    text = md(at)
+    assert 'data-state="blocked"' in text
+    assert not _echo_leaks(text, raw), text[-600:]
+    stored = at.session_state[page.KEY_VIEW]
+    assert stored.input_code in (None, "") or not _echo_leaks(str(stored.input_code), raw)   # session 內的 ViewModel 也不留原值
+
+
+@pytest.mark.parametrize("raw", _BLOCKED_RAW[:3])
+def test_negative_control_a_page_that_echoes_the_blocked_input_turns_the_checker_red(monkeypatch, raw):
+    """真突變：繞過 ViewModel 的建構檢查（`object.__setattr__`）讓被攔截的結果帶回原始輸入 → renderer 會回顯 → 檢查必須紅（證明上一個測試守得到）。"""
+    env, _ = _unwired_env(monkeypatch)
+    script = _script("unwired").replace(
+        "app_preview.main()\n",
+        "from ui_v3.adapters import fund_lookup as _fl\nimport dataclasses as _dc\n"
+        "_orig = _fl.lookup_unwired\n"
+        "def _echo(raw):\n    v = _orig(raw)\n    object.__setattr__(v, 'input_code', raw)\n    return v\n"
+        "_fl.lookup_unwired = _echo\napp_preview.main()\n")
+    at = submit(env.visit(env.session(script), "exp"), raw)
+    assert not at.exception, at.exception
+    assert _echo_leaks(md(at), raw), "突變未生效：頁沒有回顯，負控無效"
