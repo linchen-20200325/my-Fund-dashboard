@@ -59,6 +59,10 @@ _LIST = (
     _w("failed_source_cooling", "來源剛失敗，暫時冷卻中，請稍後再查"),
     _w("failed_loader_io_error", "取數連線失敗"),
     # PAGE_UNMATCHED（⬜ 無法判定 取規則表；下列是補充說明）
+    # 非 FAKE 安全分支（資料來源尚未接線；總管 #7302126041）：沒有查詢任何來源，不是取數失敗、不是查無基金；暫行字樣、待客戶定字
+    _w("page_unwired_banner", "資料來源尚未接線：目前只檢查輸入格式，不查詢任何來源、不顯示任何基金資料"),
+    _w("not_wired_impact", "資料來源尚未接線：這次沒有查詢任何來源，不顯示任何基金欄位"),
+    _w("not_wired_not_conclusion", "這不是取數失敗，也不是對基金身分或存在與否的結論"),
     _w("unmatched_impact", "頁面無法確認是這一檔，不顯示任何欄位"),
     _w("unmatched_unrecognized_page", "頁面格式無法辨識"),
     _w("unmatched_no_page", "找不到對應頁面"),

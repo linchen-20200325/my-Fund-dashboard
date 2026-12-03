@@ -139,6 +139,8 @@ def _state_parts(view: FundLookupView) -> tuple:
         return "result", W.pending("state_result"), [], "status"
     if s is LookupState.SOURCE_FAILED:
         return "failed", W.status("fetch_failed"), [W.pending("failed_impact"), W.pending(f"failed_{reason}"), W.pending("not_identity")], "alert"
+    if s is LookupState.NOT_WIRED:
+        return "not_wired", W.status("undetermined"), [W.pending("not_wired_impact"), W.pending("not_wired_not_conclusion")], "status"
     if s is LookupState.PAGE_UNMATCHED:
         return "unmatched", W.status("undetermined"), [W.pending("unmatched_impact"), W.pending(f"unmatched_{reason}"), W.pending("not_identity")], "status"
     if s is LookupState.BLOCKED:
@@ -250,9 +252,18 @@ def folds_html(nav: ExpNavView) -> str:
             f'<details class="fl-fold" data-fold="missing"><summary>{W.pending("fold_missing")}</summary><div class="uv3-note">{miss_html}</div></details>')
 
 
-def onebrain_slot_html() -> str:
-    """OneBrain 解釋槽：恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變。"""
-    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
+def onebrain_slot_html(onebrain_evidence: Optional[tuple] = None) -> str:
+    """OneBrain 解釋槽：AI 恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變。
+    示範模式可傳入**呼叫端預先組好的證據面** `(狀態, 已跳脫的 HTML)`（總管 #7296239651；由 `pages.onebrain_slot.evidence_parts(頁投影)` 產生，本檔不 import 它——
+    本檔的 import 白名單不變）；沒給＝原靜態槽，位元組不變。"""
+    if onebrain_evidence is None:
+        return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
+    if not (isinstance(onebrain_evidence, tuple) and len(onebrain_evidence) == 2 and all(isinstance(x, str) for x in onebrain_evidence)):
+        raise TypeError("onebrain_evidence 必須是 (狀態, HTML) 兩個字串的 tuple")
+    state, block = onebrain_evidence
+    if state not in ("available", "insufficient"):
+        raise ValueError(f"未知的證據面狀態 {state!r}")
+    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" data-evidence="{state}" role="note"><b>{W.pending("slot_title")}</b><br>{block}</div>')
 
 
 def lookup_card_html(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None) -> str:
@@ -304,6 +315,18 @@ def page_header_html(codes_hint: str) -> str:
             f'<div class="uv3-note" data-note="demo-codes">{W.pending("page_fake_hint", codes=codes_hint)}</div>')
 
 
+def unwired_header_html() -> str:
+    """非 FAKE 安全分支的頁頂：只說明「資料來源尚未接線」，沒有任何 FAKE 標示或示範代碼（這個分支不會出現 FAKE 資料）。純函式。"""
+    return f'<div class="uv3-note" data-block="page-unwired" role="note">{W.pending("page_unwired_banner")}</div>'
+
+
+def render_page_header_unwired() -> None:
+    import streamlit as st
+
+    st.title(W.text("page_title"), anchor=False)
+    st.markdown(unwired_header_html(), unsafe_allow_html=True)
+
+
 def render_page_header(codes_hint: str) -> None:
     import streamlit as st
 
@@ -328,9 +351,9 @@ def render_form() -> Optional[str]:
     return raw if submitted else None
 
 
-def render_card(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None) -> None:
+def render_card(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None, onebrain_evidence: Optional[tuple] = None) -> None:
     import streamlit as st
 
     st.markdown(lookup_card_html(view, fake=fake, nav=nav), unsafe_allow_html=True)
     if nav is not None and view.state is LookupState.RESULT:
-        st.markdown(onebrain_slot_html(), unsafe_allow_html=True)
+        st.markdown(onebrain_slot_html(onebrain_evidence), unsafe_allow_html=True)

@@ -262,11 +262,11 @@ def _mentions_page(node) -> bool:
 def test_the_page_is_mounted_only_as_the_sanctioned_local_fake_page_and_nothing_else_moved():
     """Gate-M 方案 2a（總管 #7073385776）：1326 時的『未掛載』斷言改為『只以唯一核可的方式掛載』——不是刪掉斷言。"""
     from ui_v3.shell import registry
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "set"]
-    assert {p.slug for p in registry.IA_PAGES if not p.registered} == {"ast", "ai"}
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]   # 2026-11-25：💼 離線示範（客戶方案甲）；2026-11-27：🤖 離線示範（CURRENT_PLAN r78）
+    assert {p.slug for p in registry.IA_PAGES if not p.registered} == set()
     # 掛載點只有 app_preview.py 的 `_render_exp`（函式內 import），共用殼層與導覽沒有任何引用
     tree = ast.parse((ROOT / "ui_v3" / "app_preview.py").read_text(encoding="utf-8"))
-    assert _functions_containing(tree, _mentions_page) == {"_render_exp"}
+    assert _functions_containing(tree, _mentions_page) == {"_render_exp", "_render_exp_unwired"}   # 非 FAKE 安全分支（總管 #7302126041）也是 🔍 頁的掛載點（無 fixtures）
     for rel in ("ui_v3/shell/registry.py", "ui_v3/shell/nav.py", "ui_v3/pages/chrome.py"):
         assert "exp_lookup" not in (ROOT / rel).read_text(encoding="utf-8"), rel
     poc = ROOT / "poc" / "fund_lookup_component_preview"

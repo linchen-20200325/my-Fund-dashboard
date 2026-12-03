@@ -24,21 +24,21 @@ def test_five_pages_in_ia_order():
     assert len({p.slug for p in IA_PAGES}) == 5 and len({p.title for p in IA_PAGES}) == 5
 
 
-def test_ai_page_is_never_registered_before_phase7():
+def test_ai_page_is_registered_only_as_offline_demo_before_phase7():
+    """CURRENT_PLAN r78（客戶 2026-11-27 逐字）：🤖 在 Phase 7 前只能以離線示範掛載（取代舊「恆未掛載」）；非示範掛載由建構子擋（見下方負控）。"""
     ai = [p for p in IA_PAGES if p.slug == registry.AI_SLUG]
-    assert len(ai) == 1 and ai[0].registered is False
-    assert ai[0].unregistered_reason == registry.REASON_PHASE7
-    assert all(p.slug != registry.AI_SLUG for p in registry.registered_pages())
+    assert len(ai) == 1 and ai[0].registered is True and ai[0].data_mode == registry.DATA_MODE_OFFLINE_DEMO
+    assert ai[0].unregistered_reason is None
 
 
-def test_only_market_search_and_settings_pages_are_registered_so_no_empty_shell():
-    """已核准＋已實作的只有 🌍（BL-0536）與 ⚙️（BL-0540 Phase 1A，客戶 2026-11-21 逐字裁示 #7056447977，僅本地 Preview、唯讀）；
-    其餘三頁（💼／🔍／🤖）沒有核准 → 不得掛載（不做空殼）。順序固定 mkt → set（IA 順序）。"""
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "set"]
-    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "exp", "set"]
+def test_all_five_pages_are_registered_and_only_assets_and_ai_are_offline_demo():
+    """已掛載＝🌍（BL-0536）、💼（2026-11-25 離線示範）、🔍（Gate-M 2a，FAKE）、🤖（CURRENT_PLAN r78 離線示範）、⚙️（BL-0540 Phase 1A）；
+    離線示範模式只有 💼 與 🤖；任何頁都沒有未說明原因的未掛載。順序固定＝IA 順序。"""
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]
+    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "ast", "exp", "ai", "set"]
+    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == ["ast", "ai"]
     for p in IA_PAGES:
-        if p.slug not in ("mkt", "exp", "set"):
-            assert p.registered is False and p.unregistered_reason is not None, p.slug
+        assert p.registered is True and p.unregistered_reason is None, p.slug
 
 
 def test_preview_not_ready_when_nothing_is_registered(monkeypatch):
@@ -61,9 +61,13 @@ def test_registered_pages_keep_ia_order_and_never_include_ai():
     assert tuple(p.slug for p in fake if p.registered) == ("mkt", "exp")
 
 
-def test_ai_slot_cannot_be_constructed_as_registered():
+def test_ai_slot_cannot_be_constructed_as_registered_unless_offline_demo():
+    """Phase 7 正式守衛保留：🤖 非示範（真資料／預設 real）掛載一律在建構時就擋；示範掛載可建構。"""
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", True)
+    with pytest.raises(ValueError):
+        PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_REAL)
+    assert PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_OFFLINE_DEMO).registered is True
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", False, registry.REASON_WIREFRAME_PENDING)
 

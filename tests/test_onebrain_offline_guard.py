@@ -462,8 +462,11 @@ def find_onebrain_refs(src: str, rel_posix: str | None = None) -> list[str]:
 
 
 def _is_exempt(rel_parts: tuple[str, ...]) -> bool:
-    """只豁免「repo 根的 tests/」與「services/onebrain/」；名稱相似者（tests_extra、ui/tests、onebrain2）不豁免。"""
-    return rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
+    """只豁免「repo 根的 tests/」「services/onebrain/」與**兩個精確單檔**：`ui_v3/adapters/onebrain_demo.py`（🤖 離線示範頁；CURRENT_PLAN r78 客戶限定授權的掛載範圍，
+    且該頁只吃本檔內固定合成資料）與 `ui_v3/adapters/onebrain_bundle.py`（唯一 composition root；總管 #7293575023，只准 evidence_input／page_slice 符號，
+    其餘 onebrain 模組由 `ui_v3_guard_lib.import_violations` 另擋）；名稱相似者（tests_extra、ui/tests、onebrain2、ui_v3/adapters/onebrain_demo2.py、ui_v3/onebrain_demo.py）不豁免。"""
+    return (rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
+            or rel_parts == ("ui_v3", "adapters", "onebrain_demo.py") or rel_parts == ("ui_v3", "adapters", "onebrain_bundle.py"))
 
 
 def scan_repo(root: pathlib.Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -636,6 +639,14 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "ui/tests/helper.py",
         "scripts/tests_helper.py",
         "tests_extra/a.py",
+        "ui_v3/adapters/onebrain_demo2.py",
+        "ui_v3/adapters/sub/onebrain_demo.py",
+        "ui_v3/adapters/onebrain_bundle2.py",
+        "ui_v3/adapters/x/onebrain_bundle.py",
+        "ui_v3/pages/onebrain_bundle.py",
+        "ui_v3/onebrain_bundle.py",
+        "ui_v3/onebrain_demo.py",
+        "ui_v3/pages/ai.py",
     ]
     for rel in flagged:
         _write(tmp_path, rel, bad)
@@ -645,6 +656,7 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "services/onebrain/sub/deeper.py",
         "tests/test_x.py",
         "tests/sub/test_y.py",
+        "ui_v3/adapters/onebrain_demo.py",
         ".git/hooks/h.py",
         "venv/lib/v.py",
         ".claude/worktrees/w1/app.py",
@@ -686,6 +698,12 @@ def test_exemption_predicate_is_exact():
     assert _is_exempt(("tests", "x.py"))
     assert _is_exempt(("tests", "a", "b.py"))
     assert _is_exempt(("services", "onebrain", "x.py"))
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_demo.py"))   # 🤖 離線示範頁的 adapter（唯一檔）
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_bundle.py"))   # 唯一 composition root（第二條精確單檔）
+    for similar in (("ui_v3", "adapters", "onebrain_bundle2.py"), ("ui_v3", "adapters", "x", "onebrain_bundle.py"), ("ui_v3", "pages", "onebrain_bundle.py"),
+                    ("ui_v3", "onebrain_bundle.py"), ("ui_v3", "adapters", "onebrain_bundle.pyc")):
+        assert not _is_exempt(similar), similar
+    assert not _is_exempt(("ui_v3", "adapters", "onebrain_demo2.py")) and not _is_exempt(("ui_v3", "adapters", "assets_page.py")) and not _is_exempt(("ui_v3", "pages", "ai.py"))
     assert not _is_exempt(("ui", "tests", "x.py"))
     assert not _is_exempt(("tests_extra", "x.py"))
     assert not _is_exempt(("services", "onebrain2", "x.py"))
