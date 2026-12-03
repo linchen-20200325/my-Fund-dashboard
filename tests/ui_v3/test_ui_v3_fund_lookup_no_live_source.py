@@ -433,7 +433,10 @@ def test_default_mode_is_unwired_and_the_fixture_exception_is_still_the_one_sanc
     import ui_v3_guard_lib as lib
     rel = "ui_v3/app_preview.py"
     tree = ast.parse(pathlib.Path(app_preview.__file__).read_text(encoding="utf-8"))
-    assert len(lib.sanctioned_fixture_imports(rel, tree)) == 0             # fixtures 例外已撤銷（No-Fake）：產品樹沒有任何 fixtures import
+    for gone in ("sanctioned_fixture_imports", "without_sanctioned_fixture_import", "is_sanctioned_fixture_import",
+                 "FIXTURE_EXCEPTION_REL", "FIXTURE_EXCEPTION_FUNC", "FIXTURE_EXCEPTION_MODULE"):
+        assert not hasattr(lib, gone), gone                                # fixtures 例外機制已整套撤除（No-Fake）：不得以存根或常數悄悄復活
+    assert not any(m.startswith("ui_v3.fixtures") for m in lib.imports_of(tree, "ui_v3"))   # 產品樹沒有任何 fixtures import
     assert lib.import_violations(rel, pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")) == []
 
 

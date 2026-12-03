@@ -96,3 +96,32 @@ def test_titles_match_ui_v2_preview_pages_verbatim():
         assert ours[slug] == title, (slug, ours[slug], title)
     # 相對順序一致（ui_v2 預覽少了 🤖）
     assert [s for s, _ in pages] == [p.slug for p in IA_PAGES if p.slug != registry.AI_SLUG]
+
+
+def test_unwired_mode_can_only_be_used_by_a_registered_page():
+    """No-Fake（G 同鏈收緊）：新增的 unwired 模式與 offline_demo 同規則——未掛載的頁沒有畫面可標示；不留「未掛載卻標 unwired」的組合。"""
+    with pytest.raises(ValueError):
+        registry.PageSlot("xx", "🧪 未掛載", False, registry.REASON_WIREFRAME_PENDING, data_mode=registry.DATA_MODE_UNWIRED)
+    ok = registry.PageSlot("xx", "🧪 已掛載", True, data_mode=registry.DATA_MODE_UNWIRED)
+    assert ok.registered and ok.data_mode == registry.DATA_MODE_UNWIRED
+
+
+def test_data_modes_are_a_closed_set():
+    """No-Fake（P M4：往 _DATA_MODES 加任意字串原本全綠）：模式集合封閉；新增任何模式必須同步改本斷言並經 G／總管裁示。"""
+    assert registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)
+    assert (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED) == ("real", "unwired")
+    assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO")
+    with pytest.raises(ValueError):
+        registry.PageSlot("xx", "🧪 任意模式", True, data_mode="anything")
+
+
+def test_unwired_onebrain_slot_is_static_and_carries_no_digits_or_evidence():
+    """No-Fake（P M7：在 OneBrain 槽寫死「風險 0 項」原本全綠）：未接線（無頁投影）的槽只能是靜態「未啟用」說明——可見文字沒有任何數字、沒有 data-evidence。"""
+    import re
+    from ui_v3.pages.onebrain_slot import onebrain_slot_html
+    html = onebrain_slot_html(None)
+    assert 'data-state="disabled"' in html and "data-evidence" not in html
+    visible = re.sub(r"<style.*?</style>", "", html, flags=re.S)
+    visible = re.sub(r"<[^>]+>", " ", visible)
+    assert not re.search(r"\d", visible), visible
+    assert re.search(r"\d", "風險 0 項")                                   # 負控：這個掃描抓得到被寫死的數值

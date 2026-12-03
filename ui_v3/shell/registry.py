@@ -44,6 +44,8 @@ class PageSlot:
     def __post_init__(self) -> None:
         if self.data_mode not in _DATA_MODES:
             raise ValueError(f"data_mode 必須 ∈ {_DATA_MODES}")
+        if self.data_mode == DATA_MODE_UNWIRED and not self.registered:
+            raise ValueError("「尚未接線」只能用於已掛載的頁（未掛載的頁沒有畫面可標示；收緊 unwired 新增模式的組合空間）")
         if not self.slug or not self.title:
             raise ValueError("slug 與 title 不得為空")
         if self.registered and self.unregistered_reason is not None:
