@@ -36,6 +36,9 @@ import market_stubs as ms
 from ui_v3.adapters import market_page as adapter
 adapter.load = lambda sources: (ms.view(us="error"), ms.table())
 from ui_v3 import app_preview
+app_preview.AST_SOURCE_MODE = 'offline_demo'
+app_preview.AI_SOURCE_MODE = 'offline_demo'
+app_preview.EXP_SOURCE_MODE = 'fake_preview'   # 舊 FAKE 路徑的測試：預設已是 unwired，必須明示
 app_preview.main()
 """
 

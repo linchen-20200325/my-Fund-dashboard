@@ -45,12 +45,12 @@ def test_nav_items_are_the_five_pages_in_ia_order_and_only_registered_are_availa
 def test_unregistered_pages_are_visible_but_never_available_and_ai_only_available_as_demo():
     items = {i.slug: i for i in nav.nav_items()}
     assert all(items[s].available is True for s in ("mkt", "ast", "exp", "ai", "set"))
-    assert [s for s, i in items.items() if i.demo] == ["ast", "ai"]   # 只有離線示範頁（💼、🤖）帶示範標示；其餘可進頁不是示範
+    assert [s for s, i in items.items() if i.demo] == []   # No-Fake：沒有任何頁是離線示範頁，導覽不帶「示範頁」標示（💼、🤖 是「尚未接線」頁，頁內如實說明）
     assert items["ai"].soon_key == "shell_nav_not_open"   # 未掛載時的標籤鍵仍是「尚未開放」（負控用）
     # 負控：在記憶體內把 💼 改回未掛載，導覽項跟著不可進、不是示範；🤖 仍然無法被建構成已掛載（登錄表建構時就擋）
     fake = tuple(PageSlot(p.slug, p.title, False, registry.REASON_WIREFRAME_PENDING) if p.slug == "ast" else p for p in IA_PAGES)
     assert {i.slug for i in nav.nav_items(fake) if i.available} == {"mkt", "exp", "ai", "set"}
-    assert [i.slug for i in nav.nav_items(fake) if i.demo] == ["ai"]
+    assert [i.slug for i in nav.nav_items(fake) if i.demo] == []
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", True)
 

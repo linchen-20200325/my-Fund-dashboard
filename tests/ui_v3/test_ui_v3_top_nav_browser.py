@@ -150,7 +150,7 @@ def test_mobile_top_nav_states_and_aria(base_and_browser):
     assert settings["href"] is not None and settings["ariaDisabled"] is None, ("⚙️ 是真連結", settings)
     assert exp["href"] is not None and exp["ariaDisabled"] is None, ("🔍 是真連結（本地 FAKE 頁）", exp)
     assert ast["href"] is not None and ast["ariaDisabled"] is None, ("💼 是真連結（離線示範頁），不是停用項", ast)
-    assert demo_markers == [{"text": "示範頁", "slug": "ast", "sibling": True, "aria": False}, {"text": "示範頁", "slug": "ai", "sibling": True, "aria": False}], ("只有 💼、🤖 帶『示範頁』標示（連結的同層兄弟、非 aria-disabled）", demo_markers)
+    assert demo_markers == [], ("只有 💼、🤖 帶『示範頁』標示（連結的同層兄弟、非 aria-disabled）", demo_markers)
     assert _SOON[_NAMES[1]] not in ast["text"], ("💼 不得冒充『開發中』", ast)
     # CURRENT_PLAN r78（客戶 2026-11-27）：🤖 以離線示範頁掛載＝可進的真連結、不是停用項、不冒充「尚未開放」
     assert ai["href"] is not None and ai["ariaDisabled"] is None, ("🤖 是真連結（離線示範頁）", ai)

@@ -427,8 +427,8 @@ def test_the_unwired_branch_source_has_no_fixture_import_or_loader_call():
     assert not ({"make_loader", "make_nav_loader", "lookup_fund", "load", "load_exp_nav"} & calls), calls
 
 
-def test_default_mode_is_unchanged_fake_preview_and_the_fixture_exception_is_still_the_one_sanctioned_import():
-    assert app_preview.EXP_SOURCE_MODE == app_preview.EXP_SOURCE_MODE_FAKE_PREVIEW == "fake_preview"
+def test_default_mode_is_unwired_and_the_fixture_exception_is_still_the_one_sanctioned_import_until_the_fake_path_is_removed():
+    assert app_preview.EXP_SOURCE_MODE == app_preview.EXP_SOURCE_MODE_UNWIRED == "unwired"      # No-Fake 硬規則：預設不再是 FAKE 預覽（總管 #7369931414 批准；限 preview）
     import ui_v3_guard_lib as lib
     rel = "ui_v3/app_preview.py"
     tree = ast.parse(pathlib.Path(app_preview.__file__).read_text(encoding="utf-8"))

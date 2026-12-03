@@ -62,10 +62,11 @@ def test_demo_wording_is_the_approved_text_verbatim_and_is_pending_not_formal():
     assert W.text("ast_demo_nav_marker") not in (W.text("shell_nav_soon"), W.text("shell_nav_not_open"))
 
 
-def test_registry_marks_only_assets_and_ai_as_offline_demo_and_rejects_bad_combinations():
-    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == ["ast", "ai"]   # 🤖：CURRENT_PLAN r78 限定授權
+def test_registry_marks_no_page_as_offline_demo_assets_and_ai_as_unwired_and_rejects_bad_combinations():
+    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == []             # No-Fake：沒有頁以離線示範掛載
+    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]
     with pytest.raises(ValueError):
-        registry.PageSlot("ai", "🤖 AI 投資總結", True)   # Phase 7 守衛：🤖 非示範掛載仍禁
+        registry.PageSlot("ai", "🤖 AI 投資總結", True)   # Phase 7 守衛：🤖 真實（real）掛載仍禁
     with pytest.raises(ValueError):
         registry.PageSlot("xx", "🧪 未掛載", False, registry.REASON_WIREFRAME_PENDING, data_mode=registry.DATA_MODE_OFFLINE_DEMO)
     with pytest.raises(ValueError):
@@ -74,7 +75,8 @@ def test_registry_marks_only_assets_and_ai_as_offline_demo_and_rejects_bad_combi
 
 def test_demo_marker_is_text_only_not_a_link_not_disabled_and_not_the_soon_label():
     from ui_v3.shell import nav
-    item = next(i for i in nav.nav_items() if i.slug == "ast")
+    import dataclasses
+    item = dataclasses.replace(next(i for i in nav.nav_items() if i.slug == "ast"), demo=True)      # 沒有任何頁再是示範頁：以記憶體內的示範項目守「標示本身」的呈現規則
     assert item.demo and item.available
     for where in ("side", "top"):
         html = chrome.demo_marker_html(item, where=where)
@@ -116,6 +118,9 @@ import market_stubs as ms
 from ui_v3.adapters import market_page as adapter
 adapter.load = lambda sources: (ms.view(), ms.table())
 from ui_v3 import app_preview
+app_preview.AST_SOURCE_MODE = 'offline_demo'
+app_preview.AI_SOURCE_MODE = 'offline_demo'
+app_preview.EXP_SOURCE_MODE = 'fake_preview'   # 舊示範路徑的測試：預設已是 unwired，必須明示
 app_preview.main()
 """
     app = tmp_path_factory.mktemp("uv3_ast_demo") / "app_ast_demo.py"
@@ -180,9 +185,9 @@ def test_demo_page_in_real_browser(base_and_browser, width):
         assert len(m["cells"]) == 5, m["cells"]
         assert all(c["w"] >= 48 and c["h"] >= 48 for c in m["cells"]), m["cells"]
         assert max(c["w"] for c in m["cells"]) - min(c["w"] for c in m["cells"]) <= 1.0, ("五格等寬", m["cells"])
-        assert m["demoMarkers"] == ["示範頁", "示範頁"], m["demoMarkers"]   # 💼、🤖 各一（導覽項旁；頁頂橫幅另計）
+        assert m["demoMarkers"] == [], m["demoMarkers"]   # No-Fake：導覽不再有任何「示範頁」標示（舊示範頁以明示模式腳本跑，頁頂橫幅另計）
     else:
-        assert m["demoMarkers"] == ["示範頁", "示範頁"], m["demoMarkers"]   # 💼、🤖 各一（導覽項旁；頁頂橫幅另計）
+        assert m["demoMarkers"] == [], m["demoMarkers"]   # No-Fake：導覽不再有任何「示範頁」標示（舊示範頁以明示模式腳本跑，頁頂橫幅另計）
 
 
 @pytest.mark.slow

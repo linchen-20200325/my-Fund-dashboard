@@ -24,19 +24,20 @@ def test_five_pages_in_ia_order():
     assert len({p.slug for p in IA_PAGES}) == 5 and len({p.title for p in IA_PAGES}) == 5
 
 
-def test_ai_page_is_registered_only_as_offline_demo_before_phase7():
+def test_ai_page_is_registered_only_as_unwired_before_phase7():
     """CURRENT_PLAN r78（客戶 2026-11-27 逐字）：🤖 在 Phase 7 前只能以離線示範掛載（取代舊「恆未掛載」）；非示範掛載由建構子擋（見下方負控）。"""
     ai = [p for p in IA_PAGES if p.slug == registry.AI_SLUG]
-    assert len(ai) == 1 and ai[0].registered is True and ai[0].data_mode == registry.DATA_MODE_OFFLINE_DEMO
+    assert len(ai) == 1 and ai[0].registered is True and ai[0].data_mode == registry.DATA_MODE_UNWIRED      # No-Fake：🤖 預設掛「尚未接線」，不是示範；真實（real）掛載仍被建構子擋
     assert ai[0].unregistered_reason is None
 
 
-def test_all_five_pages_are_registered_and_only_assets_and_ai_are_offline_demo():
+def test_all_five_pages_are_registered_and_no_page_is_offline_demo_only_assets_and_ai_are_unwired():
     """已掛載＝🌍（BL-0536）、💼（2026-11-25 離線示範）、🔍（Gate-M 2a，FAKE）、🤖（CURRENT_PLAN r78 離線示範）、⚙️（BL-0540 Phase 1A）；
     離線示範模式只有 💼 與 🤖；任何頁都沒有未說明原因的未掛載。順序固定＝IA 順序。"""
     assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]
     assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "ast", "exp", "ai", "set"]
-    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == ["ast", "ai"]
+    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == []             # No-Fake：沒有任何頁以離線示範掛載
+    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]       # 💼、🤖＝已掛載但資料來源尚未接線（如實空態）
     for p in IA_PAGES:
         assert p.registered is True and p.unregistered_reason is None, p.slug
 

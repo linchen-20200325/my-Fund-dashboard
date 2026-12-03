@@ -149,6 +149,15 @@ def _unwired(monkeypatch):
     return env, env.visit(env.session(_script("unwired")), "exp"), touched
 
 
+def test_the_default_exp_page_is_the_unwired_skeleton_with_no_fake(monkeypatch):
+    assert app_preview.EXP_SOURCE_MODE == "unwired"
+    env = Env(monkeypatch)
+    at = env.visit(env.session(), "exp")                          # 不傳任何模式：就是產品預設
+    assert not at.exception, at.exception
+    text = md(at)
+    assert NOT_LOADED_TEXT in _vis(text) and 'data-block="browse-state"' in text and 'data-tag="fake"' not in text and fake.FAKE_NAME not in text
+
+
 def test_unwired_page_shows_the_client_sentence_and_the_whole_skeleton_with_no_fund_data(monkeypatch):
     env, at, touched = _unwired(monkeypatch)
     assert not at.exception, at.exception
@@ -165,10 +174,9 @@ def test_unwired_page_shows_the_client_sentence_and_the_whole_skeleton_with_no_f
     assert all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)
 
 
-def test_default_fake_preview_does_not_get_the_browse_section(monkeypatch):
-    monkeypatch.setattr(app_preview, "EXP_SOURCE_MODE", app_preview.EXP_SOURCE_MODE_FAKE_PREVIEW)
+def test_the_legacy_fake_preview_path_does_not_get_the_browse_section(monkeypatch):
     env = Env(monkeypatch)
-    at = env.visit(env.session(), "exp")
+    at = env.visit(env.session(legacy_demo=True), "exp")          # 舊 FAKE 路徑必須明示（預設已是 unwired）
     assert not at.exception, at.exception
     text = md(at)
     assert 'data-block="browse-state"' not in text and NOT_LOADED_TEXT not in text and 'data-block="import-slot"' not in text

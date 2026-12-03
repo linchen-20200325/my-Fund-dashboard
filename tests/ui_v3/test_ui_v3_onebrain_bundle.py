@@ -270,9 +270,13 @@ def test_apptest_one_record_per_session_survives_reruns_and_state_switches():
     assert [k for k in at.session_state.filtered_state if k == ob.SESSION_KEY] == [ob.SESSION_KEY]
 
 
+#: 舊示範路徑的明示模式（預設已改 unwired＝No-Fake；以下測試守的是**舊示範 bundle 路徑**，所以必須明示；待舊路徑刪除時一併退役）。
+_LEGACY = ("import ui_v3.app_preview as _A\n_A.AST_SOURCE_MODE = 'offline_demo'\n_A.AI_SOURCE_MODE = 'offline_demo'\n_A.EXP_SOURCE_MODE = 'fake_preview'\n")
+
+
 # ───────── 實際 offline_demo caller（`app_preview._render_ai`）改走 root（總管 #7293575023）：沒有第二條可達的 UI bundle 路徑 ─────────
 def _render_ai_script() -> str:
-    return (f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3.app_preview import _render_ai\n_render_ai()\n")
+    return (f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n{_LEGACY}from ui_v3.app_preview import _render_ai\n_render_ai()\n")
 
 
 def test_the_real_offline_demo_caller_uses_the_root_and_no_ui_file_can_build_a_bundle_on_its_own():
@@ -515,7 +519,7 @@ def test_the_three_real_callers_obtain_their_slice_only_through_the_single_helpe
 
 
 def _helper_script(body: str) -> str:
-    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nimport streamlit as st\nfrom ui_v3 import app_preview as A\nfrom ui_v3.adapters import onebrain_bundle as ob\n{body}\n"
+    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n{_LEGACY}import streamlit as st\nfrom ui_v3 import app_preview as A\nfrom ui_v3.adapters import onebrain_bundle as ob\n{body}\n"
 
 
 def test_apptest_the_helper_serves_the_same_bundle_to_all_three_pages_and_follows_the_robot_state(monkeypatch):
@@ -550,7 +554,7 @@ def test_apptest_two_sessions_never_share_the_page_slices():
 
 def test_apptest_real_ast_page_renders_the_evidence_slot_and_follows_state_changes():
     from streamlit.testing.v1 import AppTest
-    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3.app_preview import _render_ast\n_render_ast()\n"
+    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n{_LEGACY}from ui_v3.app_preview import _render_ast\n_render_ast()\n"
     at = AppTest.from_string(script, default_timeout=90).run()
     assert not at.exception
     html = "".join(m.value for m in at.markdown)
@@ -566,7 +570,7 @@ def test_apptest_real_market_page_renders_exactly_one_slot_with_its_own_count_an
     from streamlit.testing.v1 import AppTest
     script = (f"import sys\nsys.path.insert(0, {str(_ROOT)!r}); sys.path.insert(0, {str(pathlib.Path(__file__).parent)!r})\n"
               "import market_stubs as ms\nfrom ui_v3.adapters import market_page as adapter\nadapter.load = lambda sources: (ms.view(), ms.table())\n"
-              "from ui_v3.app_preview import _render_mkt\n_render_mkt()\n")
+              + _LEGACY + "from ui_v3.app_preview import _render_mkt\n_render_mkt()\n")
     at = AppTest.from_string(script, default_timeout=90).run()
     assert not at.exception
     html = "".join(m.value for m in at.markdown)
@@ -579,7 +583,7 @@ def test_apptest_real_market_page_renders_exactly_one_slot_with_its_own_count_an
 
 def test_apptest_real_exp_page_shows_the_slot_only_in_the_nav_case_as_before():
     from streamlit.testing.v1 import AppTest
-    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3.app_preview import _render_exp\n_render_exp()\n"
+    script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n{_LEGACY}from ui_v3.app_preview import _render_exp\n_render_exp()\n"
     at = AppTest.from_string(script, default_timeout=90).run()
     assert not at.exception and 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)   # 尚未查詢＝沒有槽（原條件不變）
     at.text_input[0].set_value("FAKE-ZZC3A")

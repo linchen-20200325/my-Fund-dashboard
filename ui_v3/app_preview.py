@@ -108,10 +108,10 @@ def _render_set(pages: dict) -> None:
 # 💼 頁的資料來源模式（總管 #7303251368 F2；模組常數，**不是** widget、不讀環境變數／使用者輸入）：
 #   "offline_demo"＝現行離線示範（固定常數封包情境③；頁頂示範橫幅、頁尾示範標示）；
 #   "unwired"＝非 FAKE 安全分支：資料來源尚未接線，**沒有讀取任何持倉或設定**，明示「尚未接線」，不假裝「沒有 Active」或「讀取失敗」（正式入口 cutover 時採用）。
-# 預設維持 offline_demo（既有示範測試不變）；切成 unwired 是 cutover 候選的一行變更，需另有授權。
+# 預設＝unwired（No-Fake 硬規則 #7368586709；總管 #7369931414 批准，限本地 preview，非正式 entrypoint／cutover／deploy）；offline_demo 只剩舊示範路徑，待清除。
 AST_SOURCE_MODE_OFFLINE_DEMO = "offline_demo"
 AST_SOURCE_MODE_UNWIRED = "unwired"
-AST_SOURCE_MODE = AST_SOURCE_MODE_OFFLINE_DEMO
+AST_SOURCE_MODE = AST_SOURCE_MODE_UNWIRED
 
 
 def _render_ast_unwired() -> None:
@@ -154,10 +154,10 @@ def _render_ast() -> None:
 #   "offline_demo"＝現行離線示範（固定合成證據卡；示範橫幅、示範狀態單選、頁尾示範標示）；
 #   "unwired"＝非 FAKE 安全分支：資料來源尚未接線，唯一 session bundle 走 real 模式（現況＝空包），三主題確定性顯示「證據不足／尚未評估」，
 #     **不造卡、不帶合成證據、不給燈號、不說「無異常」、不觸發 AI**（正式入口 cutover 時採用）。
-# 預設維持 offline_demo（既有示範測試不變）；切成 unwired 是 cutover 候選的一行變更，需另有授權。
+# 預設＝unwired（No-Fake 硬規則 #7368586709；總管 #7369931414 批准，限本地 preview，非正式 entrypoint／cutover／deploy）；offline_demo 只剩舊示範路徑，待清除。
 AI_SOURCE_MODE_OFFLINE_DEMO = "offline_demo"
 AI_SOURCE_MODE_UNWIRED = "unwired"
-AI_SOURCE_MODE = AI_SOURCE_MODE_OFFLINE_DEMO
+AI_SOURCE_MODE = AI_SOURCE_MODE_UNWIRED
 
 
 def _render_ai_unwired() -> None:
@@ -197,10 +197,10 @@ def _render_ai() -> None:
 # 🔍 頁的資料來源模式（總管 #7302126041；模組常數，**不是** widget、不讀環境變數／使用者輸入）：
 #   "fake_preview"＝現行本地 FAKE 預覽（唯一例外 import `ui_v3.fixtures.exp_lookup_fake`，永久標示 FAKE）；
 #   "unwired"＝非 FAKE 安全分支：資料來源尚未接線，只做輸入檢查、明示「尚未接線」，不查詢、不顯示任何基金資料（正式入口 cutover 時採用）。
-# 預設維持 fake_preview（既有隔離 fixture 測試不變）；切成 unwired 是 cutover 候選的一行變更，需另有授權。
+# 預設＝unwired（No-Fake 硬規則 #7368586709；總管 #7369931414 批准，限本地 preview，非正式 entrypoint／cutover／deploy）；fake_preview 只剩舊 FAKE 路徑，待清除。
 EXP_SOURCE_MODE_FAKE_PREVIEW = "fake_preview"
 EXP_SOURCE_MODE_UNWIRED = "unwired"
-EXP_SOURCE_MODE = EXP_SOURCE_MODE_FAKE_PREVIEW
+EXP_SOURCE_MODE = EXP_SOURCE_MODE_UNWIRED
 
 
 def _render_exp_unwired() -> None:

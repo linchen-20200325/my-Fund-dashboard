@@ -155,7 +155,7 @@ def test_apptest_unwired_mode_has_no_demo_content_even_with_a_seeded_demo_sessio
     assert not at.exception, at.exception
     text = md(at)
     visible = _vis(text)
-    assert visible.count(_NAV_DEMO_LABEL) >= 1                                          # 殘留：導覽仍標「示範頁」（registry 靜態旗標；不是本頁內容）
+    assert visible.count(_NAV_DEMO_LABEL) == 0                                          # No-Fake：導覽不再有「示範頁」標示（registry 旗標已清除；總管 #7369931414）
     visible = visible.replace(_NAV_DEMO_LABEL, "")
     assert env.calls == 0                                                              # 沒取市場資料
     assert 'data-shell="unwired-note"' in text and 'data-unwired="1"' in text and 'data-shell="footer"' in text
@@ -183,8 +183,12 @@ def test_apptest_unwired_open_topic_and_back_flow_shows_zero_facts_not_scores(mo
     assert not at.exception and 'data-unwired="1"' in md(at)
 
 
-def test_apptest_default_mode_is_unchanged_offline_demo(monkeypatch):
-    assert app_preview.AI_SOURCE_MODE == app_preview.AI_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
+def test_default_modes_of_all_three_pages_are_unwired_no_fake():
+    assert (app_preview.AI_SOURCE_MODE, app_preview.AST_SOURCE_MODE, app_preview.EXP_SOURCE_MODE) == ("unwired", "unwired", "unwired")   # 總管 #7369931414 批准；限 preview
+
+
+def test_apptest_explicit_offline_demo_legacy_path_still_works_until_it_is_removed(monkeypatch):
+    assert app_preview.AI_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AI_SOURCE_MODE", app_preview.AI_SOURCE_MODE)
     at = _visit_ai(env, env.session(_script("offline_demo")))
@@ -205,7 +209,7 @@ def test_unknown_ai_source_mode_fails_loud_instead_of_guessing_a_path(monkeypatc
 
 
 def test_the_module_constant_is_restored_between_tests():
-    assert app_preview.AI_SOURCE_MODE == "offline_demo"
+    assert app_preview.AI_SOURCE_MODE == "unwired"
 
 
 # ───────── 4. 分支原始碼 ─────────
@@ -434,7 +438,7 @@ def test_apptest_blocked_slots_ignore_a_demo_bundle_already_in_the_session(monke
 def test_apptest_default_all_demo_keeps_the_shared_bundle_slices(monkeypatch):
     from streamlit.testing.v1 import AppTest
     _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({}, preseed=False), default_timeout=60).run()
+    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "AST_SOURCE_MODE": "offline_demo", "EXP_SOURCE_MODE": "fake_preview"}, preseed=False), default_timeout=60).run()
     assert not at.exception, at.exception
     counts = [len(v.approved) for v in at.session_state["_slices"].values()]
     assert counts == [1, 2, 1] and at.session_state["_rec"].mode == "demo"                     # 與 SF-O-11 之前相同（共用同一份示範 bundle）
@@ -443,7 +447,7 @@ def test_apptest_default_all_demo_keeps_the_shared_bundle_slices(monkeypatch):
 def test_apptest_mixed_ai_demo_with_ast_unwired_blocks_only_the_unwired_page(monkeypatch):
     from streamlit.testing.v1 import AppTest
     _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({"AST_SOURCE_MODE": "unwired"}, preseed=False), default_timeout=60).run()
+    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "offline_demo", "EXP_SOURCE_MODE": "fake_preview", "AST_SOURCE_MODE": "unwired"}, preseed=False), default_timeout=60).run()
     sl = at.session_state["_slices"]
     assert sl["ast"] is None and sl["mkt"] is not None and sl["exp"] is not None and len(sl["mkt"].approved) == 1
 
@@ -486,7 +490,7 @@ def test_apptest_all_unwired_pages_share_one_safe_no_evidence_state_across_navig
 def test_apptest_default_all_demo_cross_page_slots_still_show_the_shared_demo_evidence(monkeypatch):
     env = Env(monkeypatch)
     _restore_modes(monkeypatch)
-    at = env.session(_script_modes())
+    at = env.session(_script_modes(AI_SOURCE_MODE="offline_demo", AST_SOURCE_MODE="offline_demo", EXP_SOURCE_MODE="fake_preview"))
     text_mkt = md(env.visit(at, "mkt"))
     assert 'data-evidence="available"' in text_mkt and W.text("onebrain_slot_demo_tag") in text_mkt              # 示範模式：槽仍明示示範並顯示共用 bundle 的投影
     text_ai = md(env.visit(at, "ai"))

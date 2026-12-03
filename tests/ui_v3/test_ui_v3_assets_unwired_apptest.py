@@ -51,7 +51,8 @@ def _vis(html: str) -> str:
 
 def _script(mode: str) -> str:
     """AppTest 的 `from_file` 會把 app_preview.py 當全新腳本執行（模組常數改不到）；改用「import 模組、設常數、跑 main()」的腳本。"""
-    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3 import app_preview\napp_preview.AST_SOURCE_MODE = {mode!r}\napp_preview.main()\n"
+    ai = "app_preview.AI_SOURCE_MODE = 'offline_demo'\n" if mode == "offline_demo" else ""      # 舊示範槽需要 🤖 也是示範（預設已是 unwired，必須明示）
+    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3 import app_preview\napp_preview.AST_SOURCE_MODE = {mode!r}\n{ai}app_preview.main()\n"
 
 
 def _env(monkeypatch):
@@ -209,8 +210,12 @@ def test_apptest_unwired_slot_is_static_while_the_demo_slot_reads_the_session_bu
     assert static not in md(demo_at)
 
 
-def test_apptest_default_mode_is_unchanged_offline_demo(monkeypatch):
-    assert app_preview.AST_SOURCE_MODE == app_preview.AST_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
+def test_default_ast_mode_is_unwired_no_fake():
+    assert app_preview.AST_SOURCE_MODE == app_preview.AST_SOURCE_MODE_UNWIRED == "unwired"      # No-Fake 硬規則：預設不再是示範（總管 #7369931414 批准，限 preview）
+
+
+def test_apptest_explicit_offline_demo_legacy_path_still_works_until_it_is_removed(monkeypatch):
+    assert app_preview.AST_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", app_preview.AST_SOURCE_MODE)
     at = env.visit(env.session(_script("offline_demo")), "ast")

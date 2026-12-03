@@ -76,7 +76,7 @@ def check_exp_flow(env, monkeypatch=None) -> None:
     attempts: list = []
     if monkeypatch is not None:
         S.install_network_guard(monkeypatch, attempts)
-    at = env.visit(env.session(), "exp")
+    at = env.visit(env.session(legacy_demo=True), "exp")
     check_marks(at)                                                                         # 尚未查詢
     assert vm.SNAPSHOT_KEY not in at.session_state                                          # 沒有快照時不產生
     for code in ("FAKE-OK01", "FAKE-FAIL1", "FAKE-PAGE2", "   "):
@@ -92,7 +92,7 @@ def check_exp_flow(env, monkeypatch=None) -> None:
 
 def test_idle_page_marks_page_level_and_card_level_fake_without_market_status_bar(monkeypatch):
     env = Env(monkeypatch)
-    at = env.visit(env.session(), "exp")
+    at = env.visit(env.session(legacy_demo=True), "exp")
     check_marks(at)
     assert 'data-state="idle"' in md(at) and env.calls == 0
     assert all(code in md(at) for code in fake.DEMO_CODES)                                  # 示範代碼提示在頁上
@@ -103,7 +103,7 @@ def test_every_submitted_state_keeps_both_fake_marks_and_has_no_engineering_leak
     env = Env(monkeypatch)
     attempts: list = []
     S.install_network_guard(monkeypatch, attempts)
-    at = submit(env.visit(env.session(), "exp"), code)
+    at = submit(env.visit(env.session(legacy_demo=True), "exp"), code)
     check_marks(at)
     assert leaks(visible_text(at)) == [], (code, leaks(visible_text(at)))
     assert env.calls == 0 and attempts == []
@@ -112,7 +112,7 @@ def test_every_submitted_state_keeps_both_fake_marks_and_has_no_engineering_leak
 
 def test_result_card_shows_only_the_five_rows_and_a_fake_name(monkeypatch):
     env = Env(monkeypatch)
-    at = submit(env.visit(env.session(), "exp"), "FAKE-OK01")
+    at = submit(env.visit(env.session(legacy_demo=True), "exp"), "FAKE-OK01")
     text = md(at)
     for row in ("input-code", "name", "dividend-mode", "inception", "mgmt-fee"):
         assert f'data-row="{row}"' in text, row
@@ -123,14 +123,14 @@ def test_blocked_input_does_not_call_the_loader_and_is_not_echoed(monkeypatch):
     calls: list = []
     monkeypatch.setattr(fake, "make_loader", lambda: (lambda q: calls.append(q) or {}))
     env = Env(monkeypatch)
-    at = submit(env.visit(env.session(), "exp"), "https://example.invalid/secret-path")
+    at = submit(env.visit(env.session(legacy_demo=True), "exp"), "https://example.invalid/secret-path")
     check_marks(at)
     assert calls == [] and "secret-path" not in md(at)
 
 
 def test_market_snapshot_is_never_read_or_written_by_the_search_page(monkeypatch):
     env = Env(monkeypatch)
-    at = env.session()
+    at = env.session(legacy_demo=True)
     at = env.visit(at, "mkt")
     assert env.calls == 1
     before = at.session_state[vm.SNAPSHOT_KEY]
@@ -141,7 +141,7 @@ def test_market_snapshot_is_never_read_or_written_by_the_search_page(monkeypatch
     assert at.session_state[vm.SNAPSHOT_KEY] == before and env.calls == 1                  # 快照不變、沒有多取數
     at = env.visit(at, "set")
     rows_after = health_rows(at)
-    at2 = env.visit(env.session(), "mkt")                                                   # 對照組：另一個 session 只走 🌍→⚙️
+    at2 = env.visit(env.session(legacy_demo=True), "mkt")                                                   # 對照組：另一個 session 只走 🌍→⚙️
     at2 = env.visit(at2, "set")
     assert [r["html"] for r in rows_after] == [r["html"] for r in health_rows(at2)]
     at = env.visit(at, "mkt")
@@ -150,9 +150,9 @@ def test_market_snapshot_is_never_read_or_written_by_the_search_page(monkeypatch
 
 def test_sessions_do_not_leak_search_results_to_each_other(monkeypatch):
     env = Env(monkeypatch)
-    first = submit(env.visit(env.session(), "exp"), "FAKE-OK01")
+    first = submit(env.visit(env.session(legacy_demo=True), "exp"), "FAKE-OK01")
     assert page.KEY_VIEW in first.session_state
-    other = env.visit(env.session(), "exp")
+    other = env.visit(env.session(legacy_demo=True), "exp")
     assert page.KEY_VIEW not in other.session_state and 'data-state="idle"' in md(other)
 
 
@@ -162,7 +162,7 @@ def test_full_flow_invariants_hold_on_the_real_implementation(monkeypatch):
 
 def test_wrong_session_value_type_fails_loud_not_silently(monkeypatch):
     env = Env(monkeypatch)
-    at = env.session()
+    at = env.session(legacy_demo=True)
     at.session_state[page.KEY_VIEW] = "not a view"
     at = env.visit(at, "exp")
     assert at.exception
@@ -253,7 +253,7 @@ def test_legal_keys_are_accepted_and_the_root_key_is_exactly_the_one_root_uses(k
 def test_ob_bundle_is_the_only_extra_key_the_real_search_flow_writes_and_it_is_a_demo_root_record(monkeypatch):
     from ui_v3.adapters import onebrain_bundle as ob
     env = Env(monkeypatch)
-    at = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")                              # NAV 案例：槽會顯示
+    at = submit(env.visit(env.session(legacy_demo=True), "exp"), "FAKE-ZZC3A")                              # NAV 案例：槽會顯示
     extra = {k for k in exp_keys(at) if not k.startswith(("fl_", "FormSubmitter:fl_"))}
     assert extra == {_OB_ROOT_KEY}, extra
     record = at.session_state[_OB_ROOT_KEY]
@@ -263,7 +263,7 @@ def test_ob_bundle_is_the_only_extra_key_the_real_search_flow_writes_and_it_is_a
 
 def test_a_page_private_key_written_into_the_exp_session_is_still_caught_by_the_original_invariant(monkeypatch):
     env = Env(monkeypatch)
-    at = env.session()
+    at = env.session(legacy_demo=True)
     at.session_state["uv3_private"] = 1                                                      # 其他頁的私有鍵／任意新鍵混進 🔍 的 session
     at = submit(env.visit(at, "exp"), "FAKE-OK01")
     assert not all(exp_key_ok(k) for k in exp_keys(at)), exp_keys(at)                        # 原不變量仍會抓到（不是被例外放寬成全放行）
@@ -275,13 +275,13 @@ def test_a_page_private_key_written_into_the_exp_session_is_still_caught_by_the_
 def test_root_record_is_not_shared_across_sessions_and_a_forged_real_record_never_supplies_evidence_to_the_exp_slot(monkeypatch):
     from ui_v3.adapters import onebrain_bundle as ob
     env = Env(monkeypatch)
-    a = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")
-    b = submit(env.visit(env.session(), "exp"), "FAKE-ZZC3A")
+    a = submit(env.visit(env.session(legacy_demo=True), "exp"), "FAKE-ZZC3A")
+    b = submit(env.visit(env.session(legacy_demo=True), "exp"), "FAKE-ZZC3A")
     assert a.session_state[_OB_ROOT_KEY] is not b.session_state[_OB_ROOT_KEY]
     assert a.session_state[_OB_ROOT_KEY].bundle is not b.session_state[_OB_ROOT_KEY].bundle
     demo_bundle = a.session_state[_OB_ROOT_KEY].bundle
     forged = ob.SessionBundle("real", None, ob.REAL_VERSION, demo_bundle, content_key=ob.evidence_key(demo_bundle))   # real 記錄裡塞示範證據
-    c = env.session()
+    c = env.session(legacy_demo=True)
     c.session_state[_OB_ROOT_KEY] = forged
     c = submit(env.visit(c, "exp"), "FAKE-ZZC3A")
     rec = c.session_state[_OB_ROOT_KEY]

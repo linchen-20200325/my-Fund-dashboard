@@ -28,7 +28,8 @@ AI_SLUG = "ai"
 
 DATA_MODE_REAL = "real"                # 預設：頁面資料來自正式載入端（或尚未掛載）
 DATA_MODE_OFFLINE_DEMO = "offline_demo"  # 離線示範：固定常數封包、不取數；導覽與頁頂必須明示「示範」（與「開發中」「尚未開放」不同）
-_DATA_MODES = (DATA_MODE_REAL, DATA_MODE_OFFLINE_DEMO)
+DATA_MODE_UNWIRED = "unwired"          # 資料來源尚未接線：頁面如實顯示空態／尚未接線，沒有任何示範或假資料（No-Fake 硬規則 #7368586709；總管 #7369931414）
+_DATA_MODES = (DATA_MODE_REAL, DATA_MODE_OFFLINE_DEMO, DATA_MODE_UNWIRED)
 
 
 @dataclass(frozen=True)
@@ -52,8 +53,8 @@ class PageSlot:
             raise ValueError("已掛載的頁不得帶 unregistered_reason")
         if not self.registered and self.unregistered_reason not in _REASONS:
             raise ValueError(f"未掛載的頁必須帶 unregistered_reason ∈ {_REASONS}")
-        if self.slug == AI_SLUG and self.registered and self.data_mode != DATA_MODE_OFFLINE_DEMO:
-            raise ValueError("🤖 頁在 Phase 7（OneBrain Gate）前只能以離線示範（offline_demo）掛導覽；非示範掛載一律禁止（DEC-2026-10-29-07；客戶 r78 限定授權）")
+        if self.slug == AI_SLUG and self.registered and self.data_mode not in (DATA_MODE_OFFLINE_DEMO, DATA_MODE_UNWIRED):
+            raise ValueError("🤖 頁在 Phase 7（OneBrain Gate）前只能以離線示範（offline_demo）或尚未接線（unwired）掛導覽；真實（real）掛載一律禁止（DEC-2026-10-29-07；客戶 r78 限定授權）")
         if self.slug == AI_SLUG and not self.registered and self.unregistered_reason != REASON_PHASE7:
             raise ValueError("🤖 頁的未掛載原因必須是 Phase 7")
 
@@ -61,9 +62,9 @@ class PageSlot:
 # 頁序與頁名：80 第 7 節；與 ui_v2 預覽導覽的四頁逐字一致。
 IA_PAGES: Tuple[PageSlot, ...] = (
     PageSlot("mkt", "🌍 市場與趨勢", True),   # 2026-11-03：線框已核准（DEC-2026-11-03-01）、Preview rendering 實作（BL-0536）
-    PageSlot("ast", "💼 我的資產", True, data_mode=DATA_MODE_OFFLINE_DEMO),   # 2026-11-25：A-AST-MOUNT-FAKE-1（客戶 #7147974835 方案甲）——僅本地 Preview 的離線示範頁；不讀個人持倉、不取數；導覽與頁頂永久標示「示範」
+    PageSlot("ast", "💼 我的資產", True, data_mode=DATA_MODE_UNWIRED),   # 2026-11-25：A-AST-MOUNT-FAKE-1（客戶 #7147974835 方案甲）——僅本地 Preview 的離線示範頁；不讀個人持倉、不取數；導覽與頁頂永久標示「示範」
     PageSlot("exp", "🔍 找基金", True),   # 2026-11-22：Gate-M 方案 2a——僅本地 Preview 的 FAKE 頁（總管裁示 #1296 comment 7073385776）；不接任何真來源
-    PageSlot(AI_SLUG, "🤖 AI 投資總結", True, data_mode=DATA_MODE_OFFLINE_DEMO),   # CURRENT_PLAN r78（客戶 2026-11-27 逐字）：僅本地 Preview 的離線示範頁；AI 恆未啟用、不呼叫 Provider；Phase 7 正式守衛（非示範不得掛）保留
+    PageSlot(AI_SLUG, "🤖 AI 投資總結", True, data_mode=DATA_MODE_UNWIRED),   # CURRENT_PLAN r78（客戶 2026-11-27 逐字）：僅本地 Preview 的離線示範頁；AI 恆未啟用、不呼叫 Provider；Phase 7 正式守衛（非示範不得掛）保留
     PageSlot("set", "⚙️ 設定", True),   # 2026-11-21：BL-0540 Phase 1A 客戶裁示（#7056447977）——僅本地 Preview、唯讀市場與利率健康度；不是全站、不是搬遷
 )
 
