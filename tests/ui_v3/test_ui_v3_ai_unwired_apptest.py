@@ -120,8 +120,7 @@ def test_real_ai_view_source_has_no_card_construction_or_admit_or_test_mode():
     calls = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(fn) if isinstance(c, ast.Call)}
     assert not ({"admit", "AdmittedCard", "RightGrant", "demo_bundle", "build_view"} & calls), calls
     assert "test_mode" not in ast.unparse(fn)                                  # test_mode 不得出現在 real 路徑（合成卡只在 tests/fixtures）
-    assert not [k for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) for k in n.keywords
-                if k.arg == "test_mode" and not (isinstance(k.value, ast.Constant) and k.value.value is False)]   # 整檔只有 test_mode=False
+    assert not [k for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) for k in n.keywords if k.arg == "test_mode"]   # 整檔沒有任何 test_mode 關鍵字（`admit([])`）
 
 
 # ───────── 2. 呈現（純函式） ─────────

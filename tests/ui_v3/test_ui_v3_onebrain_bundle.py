@@ -115,21 +115,15 @@ def _calls(path: pathlib.Path, name: str):
     return [n for n in ast.walk(tree) if isinstance(n, ast.Call) and (getattr(n.func, "attr", None) == name or getattr(n.func, "id", None) == name)]
 
 
-def _test_mode_value(call: ast.Call):
-    kw = {k.arg: k.value for k in call.keywords}
-    return kw["test_mode"].value if isinstance(kw.get("test_mode"), ast.Constant) else "NOT_LITERAL"
-
-
-def test_the_product_tree_has_exactly_one_admit_call_site_with_test_mode_false_and_no_test_mode_true_or_synthetic_cards():
+def test_the_product_tree_has_exactly_one_admit_call_site_without_any_test_mode_keyword_and_no_synthetic_cards():
     files = sorted((_ROOT / "ui_v3").rglob("*.py"))
     sites = [(f.relative_to(_ROOT).as_posix(), c) for f in files for c in _calls(f, "admit")]
     assert [p for p, _ in sites] == ["ui_v3/adapters/onebrain_bundle.py"], sites
-    assert [_test_mode_value(c) for _, c in sites] == [False]
+    assert [[k.arg for k in c.keywords] for _, c in sites] == [[]]           # 唯一 caller 不傳任何關鍵字（`admit([])`）；合成准入不是產品 API
     for f in files:                                                          # 產品樹任何檔都不得有 `test_mode=True`、不得有 FAKE-C* 合成卡
         src = f.read_text(encoding="utf-8")
-        has_true = any(isinstance(n, ast.keyword) and n.arg == "test_mode" and isinstance(n.value, ast.Constant) and n.value.value is True
-                       for n in ast.walk(ast.parse(src)))
-        assert not has_true, f
+        has_kw = any(isinstance(n, ast.keyword) and n.arg == "test_mode" for n in ast.walk(ast.parse(src)))   # 任何值都不行
+        assert not has_kw, f
         assert "FAKE-C" not in src and "SYNTH-DEMO" not in src, f
     assert not (_ROOT / "ui_v3" / "adapters" / "onebrain_demo.py").exists()   # 夾具已搬走；產品樹不得再有同名檔
 

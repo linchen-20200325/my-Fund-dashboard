@@ -7,7 +7,7 @@
 
 1. `session_bundle(session_state, mode)`：session 內只存**一筆不可變記錄** `SessionBundle(mode, state_id, version, bundle, content_key)`，鍵名固定 `ob_bundle`。
    讀取時比對請求的 `(mode, state_id, version)` 與內容鍵（含拒收卡），real 另驗「包必為空」不變量；**任一不符就丟棄並重建，絕不沿用舊卡／偽造記錄**；不存多份、不快取。
-   唯一合法模式 `real`：`admit([], test_mode=False)`——現況沒有任何合法核證的證據 producer，所以永遠是空包（＝證據不足；這是正確的現況，不是缺陷）；
+   唯一合法模式 `real`：`admit([])`（不傳任何 `test_mode`；合成准入已不存在於產品 API）——現況沒有任何合法核證的證據 producer，所以永遠是空包（＝證據不足；這是正確的現況，不是缺陷）；
    版本固定 `"none"`，日後有合法 producer 才由其提供版本（本批不發明欄位）。**本檔不含 `test_mode=True`**。其他模式（含舊 `demo`）→ ValueError（不猜）。
 2. `view_from_bundle(bundle, state, *, provider=None, enabled=False)`：同一份 bundle → `AiDemoView` 的**純組裝**（不 admit、不造卡）；🤖 real 分支與測試夾具共用。
 3. `real_ai_view` / `with_provenance`：🤖 頁 real 分支的 view，與來源／日期欄位附加（只讀既有契約）。
@@ -46,7 +46,7 @@ def _request_key(mode: str) -> tuple:
 def _build(key: tuple):
     from services.onebrain import evidence_input as ei
 
-    return ei.admit([], test_mode=False)             # 無合法證據 → 空包（approved 0／refused 0）
+    return ei.admit([])                              # 無合法證據 → 空包（approved 0／refused 0）
 
 
 def _record_is_trustworthy(record: object, key: tuple) -> bool:
