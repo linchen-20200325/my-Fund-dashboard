@@ -2,7 +2,8 @@
 """市場總覽的 Streamlit 渲染層。
 
 本檔**只負責畫**：四狀態、欄數、文案模板、結論燈全部住在 logic.py，
-這裡一個判定也不做。色票住在 theme.py，假資料住在 fixtures.py。
+這裡一個判定也不做。色票住在 theme.py。
+沒有 `load_live`（資料來源未接線）時只畫共用空態（`ui_v2/unloaded.py`），沒有任何示範資料路徑。
 
 本檔不 import 舊 repo 任何模組，不發任何網路請求。
 """
@@ -16,7 +17,8 @@ from datetime import date, datetime, timezone
 import streamlit as st
 
 from .. import health, health_view, plain, presentation, presentation_view, readonly, sections, symbols
-from . import chart, fixtures, live, logic, market_section, overview, theme
+from ..unloaded import render_unloaded
+from . import chart, live, logic, market_section, overview, theme
 
 # 層 2／層 3 的斷點直接由 logic 那支**已被測試釘住**的純函式推出來，
 # 不在本檔另寫一份數字（同一個事實只准有一個真相源）。
@@ -404,7 +406,7 @@ def _field_picks(keys) -> list:
 
 
 def _on_save_mkt5_demo(keys) -> None:
-    """示範模式：勾選寫進 in-memory 的 user_setting 替身（同 `_on_save`）。"""
+    """未接 `save_live` 時：勾選寫進 in-memory 的 user_setting 替身（同 `_on_save`）；仍有 caller（`render` 的 `save_live is None` 分支）。"""
     store = st.session_state.setdefault("_user_setting", {})
     store["mkt_indicator_keys"] = sorted(_field_selected_keys(keys))
     store["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -843,27 +845,14 @@ def _render_status_detail(view: dict, light: dict, as_of=None) -> None:
 # ───────────────────────── 整頁 ─────────────────────────
 
 
-def _pick_dataset() -> tuple[str, dict]:
-    """情境用查詢參數挑，**不做成輸入欄** ——
-    `44` 1.1 節判準要求「沒有一列輸入欄帶非空的預設值」，
-    而一個情境下拉選單必然帶一個預設值。用 ?scenario=… 就不動到那張表。
-    """
-    datasets = fixtures.all_datasets()
-    name = dict(st.query_params).get("scenario") or "all_ok"
-    if name not in datasets:
-        name = "all_ok"
-    return name, datasets[name]
-
-
 @health_view.guard_page("mkt")   # 3-B 第二輪稽核回修可選 3：畫頁崩潰時總表不留上一筆正常記錄
 def render(*, load_live=None, save_live=None, settings_page=None, mask_error=None) -> None:
     """畫整頁。
 
-    load_live：選填的載入函式（無參數，回傳 {"dataset": 與 fixtures 情境同形, "notes": {...}}）。
-    不傳（None）時行為與加這個參數之前完全相同：照舊以 ?scenario= 挑 fixtures 情境。
-    傳入時（正式入口 app_mkt_live.py）改由它取得資料，這一條路徑不讀 fixtures，
-    並套用 live.apply_live_notes 的正式模式調整；頁首副標只印本頁的提問句 ——
-    情境名與示意字樣只屬於示範模式（這一處畫面差異客戶 2026-09-26 已核准）。
+    load_live：載入函式（無參數，回傳 {"dataset": {...}, "notes": {...}}）。
+    不傳（None）＝資料來源未接線 → 只畫共用空態（`ui_v2/unloaded.py`），不取數、不讀夾具、不寫狀態
+    （No-Fake 永久硬規則）；沒有示範資料路徑。傳入時（正式入口 app_mkt_live.py）由它取得資料，
+    並套用 live.apply_live_notes 的正式模式調整；頁首副標只印本頁的提問句。
 
     save_live：選填的寫入函式 `save_live(鍵, 值或 None, value_kind)`（`source.save_setting`；客戶 2026-10-13 裁示）。
     傳入時 MKT-4／MKT-5 的「存檔」寫進 `user_setting`；**正式結果（三張核心卡的比較、下方明細）只讀
@@ -872,12 +861,12 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
 
     settings_page：選填的 `st.Page`（Phase 3 P0-②；預覽入口 `ui_v2/app_preview.py` 傳設定與診斷那一頁）。
     正式模式頁首資料狀態行旁那一枚「前往設定與診斷」**只換頁**（`ui_v2/health_view.py::render_settings_link`）；
-    不傳（單頁入口）時只寫一行「完整資料狀態在『設定與診斷』頁」。示範模式不畫資料狀態行，傳了當場炸。
+    不傳（單頁入口）時只寫一行「完整資料狀態在『設定與診斷』頁」。沒有 `load_live` 就傳它是呼叫端的 bug，當場炸。
 
     mask_error：選填的遮蔽函式（字串 → 遮蔽後的字串；Phase 3 P1-⑤，正式入口傳 `source.mask_error`）。
     正式模式 `load_live()` 拋例外 → 不印 Traceback、也不吞（BL-0362）：整頁改畫錯誤畫面
     （`ui_v2/health_view.py::render_load_failure`），一般畫面只寫一句狀態加「前往設定與診斷」，
-    型別與遮蔽後的訊息原文收進設定與診斷頁的進階診斷；不傳遮蔽函式時只收型別。示範模式傳了當場炸。
+    型別與遮蔽後的訊息原文收進設定與診斷頁的進階診斷；不傳遮蔽函式時只收型別。沒有 `load_live` 就傳它是呼叫端的 bug，當場炸。
     """
     if load_live is None and save_live is not None:
         raise ValueError("save_live 要與 load_live 一起傳")
@@ -886,117 +875,100 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
     if load_live is None and mask_error is not None:
         raise ValueError("mask_error 要與 load_live 一起傳")
     st.markdown(f"<style>{_base_css()}{_grid_css()}</style>", unsafe_allow_html=True)
+    if load_live is None:
+        # 資料來源未接線：只畫標題、提問句與共用空態；不取數、不讀夾具、不寫狀態（No-Fake 永久硬規則）。
+        render_unloaded(title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS,
+                        title_class="mkt-page-title", sub_class="mkt-page-sub")
+        return
 
     live_input = None
-    quiet = details = {}   # 示範模式不收起、收合區不比照（BL-0250 批次 3-D：只改正式模式）
-    if load_live is None:
-        scenario_name, dataset = _pick_dataset()
-    else:
-        try:
-            live_input = load_live()
-        except Exception as exc:  # noqa: BLE001 —— 不是吞：整頁改畫錯誤畫面，原文進進階診斷並記 log（BL-0362）
-            health_view.render_load_failure(
-                "mkt", exc, mask_error, fetch_failed_text=logic.fetch_failed_text,
-                title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS,
-                title_class="mkt-page-title", sub_class="mkt-page-sub", tone_hex=theme.tone_hex,
-                settings_page=settings_page,
-            )
-            return
-        scenario_name, dataset = None, live_input["dataset"]
+    quiet = details = {}
+    try:
+        live_input = load_live()
+    except Exception as exc:  # noqa: BLE001 —— 不是吞：整頁改畫錯誤畫面，原文進進階診斷並記 log（BL-0362）
+        health_view.render_load_failure(
+            "mkt", exc, mask_error, fetch_failed_text=logic.fetch_failed_text,
+            title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS,
+            title_class="mkt-page-title", sub_class="mkt-page-sub", tone_hex=theme.tone_hex,
+            settings_page=settings_page,
+        )
+        return
+    dataset = live_input["dataset"]
 
-    if live_input is None:
-        # 示範模式：三張核心卡照舊由「套用」驅動（示範不是正式結果；客戶 2026-10-13 裁示的射程是正式結果）。
-        applied = st.session_state.get("_mkt_applied", {})
-        demo_store = st.session_state.get("_user_setting", {})
-        keys = logic.selectable_keys(dataset)
-        model = logic.build_page_model(
-            dataset,
-            # 驅動三張核心卡的是**已套用**的那一組
-            window_days=applied.get("window_days"),
-            baseline_date=_as_setting_value(applied.get("baseline_date")),
-            # 決定存檔能不能按的是**欄位當下**的值
-            field_window_days=_field_window_days(),
-            field_baseline_date=_field_baseline_date(),
-            # 指標清單：已存（in-memory 替身）的那一份驅動下方明細
-            selected_keys=demo_store.get("mkt_indicator_keys"),
-            field_selected_keys=_field_selected_keys(keys),
-        )
-        mkt4_click, mkt5_click = None, (_on_save_mkt5_demo, (keys,))
+    notes = live_input["notes"]
+    settings = notes.get("settings") or {}
+    available = notes.get("available_keys")
+    keys = logic.selectable_keys(dataset, available)
+    _seed_live_fields(settings, keys, notes.get("settings_error"))
+    # 客戶 2026-10-13 裁示：正式結果只讀**已存**設定（`load_live` 每次重跑重新讀 `user_setting`）；
+    # 輸入欄／勾選框**當下**的值只決定欄位怎麼畫、存檔能不能按，不進任何正式計算（分工寫在 live.build_live_model）。
+    model = live.build_live_model(
+        live_input,
+        field_window_days=_field_window_days(),
+        field_baseline_date=_field_baseline_date(),
+        field_selected_keys=_field_picks(keys),
+        save_wired=save_live is not None,
+        save_results=st.session_state.get(_SAVE_RESULTS_STATE),
+    )
+    if save_live is not None:
+        mkt4_click = (_on_save_mkt4_live, (save_live,))
+        never_saved = settings.get("indicator_keys") is None and not notes.get("settings_error")
+        mkt5_click = (_on_save_mkt5_live, (save_live, keys, never_saved))
     else:
-        notes = live_input["notes"]
-        settings = notes.get("settings") or {}
-        available = notes.get("available_keys")
-        keys = logic.selectable_keys(dataset, available)
-        _seed_live_fields(settings, keys, notes.get("settings_error"))
-        # 客戶 2026-10-13 裁示：正式結果只讀**已存**設定（`load_live` 每次重跑重新讀 `user_setting`）；
-        # 輸入欄／勾選框**當下**的值只決定欄位怎麼畫、存檔能不能按，不進任何正式計算（分工寫在 live.build_live_model）。
-        model = live.build_live_model(
-            live_input,
-            field_window_days=_field_window_days(),
-            field_baseline_date=_field_baseline_date(),
-            field_selected_keys=_field_picks(keys),
-            save_wired=save_live is not None,
-            save_results=st.session_state.get(_SAVE_RESULTS_STATE),
-        )
-        if save_live is not None:
-            mkt4_click = (_on_save_mkt4_live, (save_live,))
-            never_saved = settings.get("indicator_keys") is None and not notes.get("settings_error")
-            mkt5_click = (_on_save_mkt5_live, (save_live, keys, never_saved))
-        else:
-            mkt4_click, mkt5_click = (_on_save, ()), (_on_save_mkt5_demo, (keys,))
-        # Phase 3 P0-①（44 第七節第三小節之七其二）：一般畫面換成使用者語言；原文交給設定與診斷頁的進階診斷。
-        # 只換字：模型的判定、狀態、顏色、塊數、列數一個都不動（`ui_v2/plain.py`）。示範模式不經過這一步（BL-0367）。
-        # 客戶 2026-10-18 裁示 BL-0373（`DEC-2026-10-18-01`；44 第七節第三小節之九）：取數失敗而沒有任何觀測的鍵，`MKT-7` 那一列
-        # 掛「取數失敗」、四格 ⛔，不掛「資料未備」。要在 `plain` 把指標鍵換成中文名之前做（比對的是資料層 `errors` 的鍵）。
-        # BL-0250 批次 3-A（總管適用客戶 `DEC-2026-10-19-05` 第 2 點；44 第七節第三小節之十二其二第 4 條）：資料層記成某個鍵的失敗、
-        # 但成因是設定沒設（例「未設定 FRED_API_KEY」，`plain` 已知訊息表）的鍵，改說「⛔ 尚未設定：<哪一項>」、不掛「取數失敗」。
-        mark_fetch_failures(model, dataset)
-        model, raw, _status = plain.plain_model(model, page="mkt")
-        # Phase 3 ◆／◇ 小批（44 第七節第三小節之七其三、其四，之八其三 (c-2)）：偏離的黃燈改不著色 ◆、「⬜ 資料未備」改 ◇。
-        # 只換符號、顏色與那一句說明；判定、門檻、算法一個都不動（`ui_v2/symbols.py`）。示範模式不經過這一步。
-        symbols.apply(model)
-        # BL-0373（客戶 2026-10-18 裁示）：`MKT-6` 表上一筆觀測也沒有時，表尾那一句依成因改寫（全部失敗 ⛔；混合時另加一行 ⛔）。
-        sections.mark_mkt6_fetch_failed(model)
-        # 市場趨勢區段的系統錯誤原文（44 P0-①）：一般畫面只寫「⛔ 取數失敗」，原文併入同一份跨頁原始訊息。
-        market_view_for_raw = notes.get("market_view")
-        if market_view_for_raw is not None:
-            raw = list(raw) + market_section.raw_entries(market_view_for_raw)
-        plain.record_raw(st.session_state, "mkt", raw, datetime.now(timezone.utc))
-        # Phase 3 P0-②（44 第七節第三小節之七其二第 3、4 條）：同源錯誤只在頁首資料狀態行摘要一次；
-        # 核心卡的來源與新鮮度徽章移到 ④「證據／來源」。只改呈現：判定、狀態、顏色一個都不動（`ui_v2/health.py`）。
-        model, failures = health.dedupe_failures(model)
-        # 客戶 2026-10-19 裁示 G3（`DEC-2026-10-19-04`）：成因全部是「尚未設定」的塊，本頁自己擬的「取數失敗」字樣改寫成
-        # 「尚未設定：<哪一項>」（燈、展開區摘要；`ui_v2/health.py::relabel_unconfigured`）。判定與符號照舊。
-        health.relabel_unconfigured(model, failures)
-        unconfigured = plain.not_configured_state(notes.get("settings_error"))
-        if unconfigured:
-            # 同一件「設定試算表尚未設定」只用一種說法（`live.relabel_unconfigured_settings`）。
-            live.relabel_unconfigured_settings(
-                model, health.not_configured_reason(health.not_configured_name(unconfigured)))
-        cards = logic.codes_in_layer(model, 2)
-        # BL-0250 批次 3-B（44 第七節第三小節之十三其七）：本頁已畫出的 ⛔／◇／尚未設定逐項收下，給設定與診斷頁的各頁資料狀態總表。
-        # 只讀、不改：判定、符號、畫面字一個都不動（`ui_v2/health.py::collect_page_items`）。
-        # 3-B 稽核回修第 3 條：收集與記錄包在錯誤邊界裡（`health_view.collect_page_health`）；第 7 條：本頁「沒有異常」那幾列資料類寫市場指標。
-        health_cards = sections.health_cards(cards, "mkt")
-        collected = health_view.collect_page_health("mkt", model, failures, _status["fetch_events"], health_cards,
-                                                    normal_class=plain.TABLE_NAMES["market_indicator"])
-        # 核心卡的來源與新鮮度徽章拿下來；畫成黃的新鮮度徽章在卡上留「◷ <原字面>」。BL-0250 批次 3-C（G2；線框第六版第 7 節
-        # 第 2、7 列）：拿下來的那一份不再畫在 ④「核心卡的來源與新鮮度」—— 同一份已在總表明細（`normal_entries`，收集時讀）。
-        # ~~`provenance = health.move_card_provenance(...)` → `health_view.render_provenance(provenance)`~~（有意識的政策變更，
-        # 不是漏刪；`DEC-2026-10-21-01`）。
-        health.move_card_provenance(model, cards)
-        # BL-0250 批次 3-C（U9；44 第七節第三小節之十四）：頁首改畫主要原因＋另有，讀本頁剛記下的那一格（與總表同一份）。
-        # ~~`status_line = health.status_line(...)`~~（之七其二第 4 條的資料狀態行；有意識的政策變更，不是漏刪；`DEC-2026-10-21-01`）。
-        as_of = health.latest_date(dataset.get("rows"), "obs_date")
-        health_view.record_page_health("mkt", model, collected, health_cards, as_of=as_of)
-        # BL-0250 批次 3-D（新設計 B；44 第七節第三小節之十五）：整張卡主值全部讀不到 → 收起（卡名＋原因行）。在收集與記錄之後判定，
-        # 頁首與總表讀的那一份記錄不受影響；只決定怎麼畫，模型一個字都不動（`ui_v2/sections.py::quiet_cards`，經 `health_view.quiet_cards`）。
-        quiet = health_view.quiet_cards("mkt", model, collected)
-        # 客戶 2026-10-21 Q5 (b)（線框 1.4 規則 5；`DEC-2026-10-21-05`）：④ 主值全部讀不到、只有一種原因、沒有判讀證據的收合區比照。
-        details = health_view.quiet_details("mkt", model, collected)
-        # 新 B UI 第一階段唯讀（客戶 2026-10-26 裁示第 7 節；`DEC-2026-10-25-04` J-6）：MKT-4／MKT-5 的「存檔」不畫，
-        # 叫人存檔的說明一併改寫（`ui_v2/readonly.py`）。在收集與記錄之後做，判定與總表不受影響。
-        readonly.strip_write_controls(model)
+        mkt4_click, mkt5_click = (_on_save, ()), (_on_save_mkt5_demo, (keys,))
+    # Phase 3 P0-①（44 第七節第三小節之七其二）：一般畫面換成使用者語言；原文交給設定與診斷頁的進階診斷。
+    # 只換字：模型的判定、狀態、顏色、塊數、列數一個都不動（`ui_v2/plain.py`）。（BL-0367；示範模式已移除。）
+    # 客戶 2026-10-18 裁示 BL-0373（`DEC-2026-10-18-01`；44 第七節第三小節之九）：取數失敗而沒有任何觀測的鍵，`MKT-7` 那一列
+    # 掛「取數失敗」、四格 ⛔，不掛「資料未備」。要在 `plain` 把指標鍵換成中文名之前做（比對的是資料層 `errors` 的鍵）。
+    # BL-0250 批次 3-A（總管適用客戶 `DEC-2026-10-19-05` 第 2 點；44 第七節第三小節之十二其二第 4 條）：資料層記成某個鍵的失敗、
+    # 但成因是設定沒設（例「未設定 FRED_API_KEY」，`plain` 已知訊息表）的鍵，改說「⛔ 尚未設定：<哪一項>」、不掛「取數失敗」。
+    mark_fetch_failures(model, dataset)
+    model, raw, _status = plain.plain_model(model, page="mkt")
+    # Phase 3 ◆／◇ 小批（44 第七節第三小節之七其三、其四，之八其三 (c-2)）：偏離的黃燈改不著色 ◆、「⬜ 資料未備」改 ◇。
+    # 只換符號、顏色與那一句說明；判定、門檻、算法一個都不動（`ui_v2/symbols.py`）。示範模式不經過這一步。
+    symbols.apply(model)
+    # BL-0373（客戶 2026-10-18 裁示）：`MKT-6` 表上一筆觀測也沒有時，表尾那一句依成因改寫（全部失敗 ⛔；混合時另加一行 ⛔）。
+    sections.mark_mkt6_fetch_failed(model)
+    # 市場趨勢區段的系統錯誤原文（44 P0-①）：一般畫面只寫「⛔ 取數失敗」，原文併入同一份跨頁原始訊息。
+    market_view_for_raw = notes.get("market_view")
+    if market_view_for_raw is not None:
+        raw = list(raw) + market_section.raw_entries(market_view_for_raw)
+    plain.record_raw(st.session_state, "mkt", raw, datetime.now(timezone.utc))
+    # Phase 3 P0-②（44 第七節第三小節之七其二第 3、4 條）：同源錯誤只在頁首資料狀態行摘要一次；
+    # 核心卡的來源與新鮮度徽章移到 ④「證據／來源」。只改呈現：判定、狀態、顏色一個都不動（`ui_v2/health.py`）。
+    model, failures = health.dedupe_failures(model)
+    # 客戶 2026-10-19 裁示 G3（`DEC-2026-10-19-04`）：成因全部是「尚未設定」的塊，本頁自己擬的「取數失敗」字樣改寫成
+    # 「尚未設定：<哪一項>」（燈、展開區摘要；`ui_v2/health.py::relabel_unconfigured`）。判定與符號照舊。
+    health.relabel_unconfigured(model, failures)
+    unconfigured = plain.not_configured_state(notes.get("settings_error"))
+    if unconfigured:
+        # 同一件「設定試算表尚未設定」只用一種說法（`live.relabel_unconfigured_settings`）。
+        live.relabel_unconfigured_settings(
+            model, health.not_configured_reason(health.not_configured_name(unconfigured)))
+    cards = logic.codes_in_layer(model, 2)
+    # BL-0250 批次 3-B（44 第七節第三小節之十三其七）：本頁已畫出的 ⛔／◇／尚未設定逐項收下，給設定與診斷頁的各頁資料狀態總表。
+    # 只讀、不改：判定、符號、畫面字一個都不動（`ui_v2/health.py::collect_page_items`）。
+    # 3-B 稽核回修第 3 條：收集與記錄包在錯誤邊界裡（`health_view.collect_page_health`）；第 7 條：本頁「沒有異常」那幾列資料類寫市場指標。
+    health_cards = sections.health_cards(cards, "mkt")
+    collected = health_view.collect_page_health("mkt", model, failures, _status["fetch_events"], health_cards,
+                                                normal_class=plain.TABLE_NAMES["market_indicator"])
+    # 核心卡的來源與新鮮度徽章拿下來；畫成黃的新鮮度徽章在卡上留「◷ <原字面>」。BL-0250 批次 3-C（G2；線框第六版第 7 節
+    # 第 2、7 列）：拿下來的那一份不再畫在 ④「核心卡的來源與新鮮度」—— 同一份已在總表明細（`normal_entries`，收集時讀）。
+    # ~~`provenance = health.move_card_provenance(...)` → `health_view.render_provenance(provenance)`~~（有意識的政策變更，
+    # 不是漏刪；`DEC-2026-10-21-01`）。
+    health.move_card_provenance(model, cards)
+    # BL-0250 批次 3-C（U9；44 第七節第三小節之十四）：頁首改畫主要原因＋另有，讀本頁剛記下的那一格（與總表同一份）。
+    # ~~`status_line = health.status_line(...)`~~（之七其二第 4 條的資料狀態行；有意識的政策變更，不是漏刪；`DEC-2026-10-21-01`）。
+    as_of = health.latest_date(dataset.get("rows"), "obs_date")
+    health_view.record_page_health("mkt", model, collected, health_cards, as_of=as_of)
+    # BL-0250 批次 3-D（新設計 B；44 第七節第三小節之十五）：整張卡主值全部讀不到 → 收起（卡名＋原因行）。在收集與記錄之後判定，
+    # 頁首與總表讀的那一份記錄不受影響；只決定怎麼畫，模型一個字都不動（`ui_v2/sections.py::quiet_cards`，經 `health_view.quiet_cards`）。
+    quiet = health_view.quiet_cards("mkt", model, collected)
+    # 客戶 2026-10-21 Q5 (b)（線框 1.4 規則 5；`DEC-2026-10-21-05`）：④ 主值全部讀不到、只有一種原因、沒有判讀證據的收合區比照。
+    details = health_view.quiet_details("mkt", model, collected)
+    # 新 B UI 第一階段唯讀（客戶 2026-10-26 裁示第 7 節；`DEC-2026-10-25-04` J-6）：MKT-4／MKT-5 的「存檔」不畫，
+    # 叫人存檔的說明一併改寫（`ui_v2/readonly.py`）。在收集與記錄之後做，判定與總表不受影響。
+    readonly.strip_write_controls(model)
     plain_mode = live_input is not None
     # BL-0516 批 1：市場趨勢資料（唯讀 Data View；`notes["market_view"]` 沒給〔舊替身、示範模式〕就維持舊版面）。
     market_view = live_input["notes"].get("market_view") if plain_mode else None
@@ -1004,21 +976,14 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
 
     st.markdown(f'<div class="mkt-page-title">{_esc(model["title"])}</div>', unsafe_allow_html=True)
 
-    if load_live is None:
-        st.markdown(
-            f'<div class="mkt-page-sub">{_esc(model["answers"])}　·　'
-            f'資料為假資料（示意值）·　情境 {_esc(scenario_name)}</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            f'<div class="mkt-page-sub">{_esc(model["answers"])}</div>',
-            unsafe_allow_html=True,
-        )
-        # BL-0525 Batch C（D3）：新層級下頁首不畫「主要原因／另有／資料截至」——頁首只有 status chip＋一句資料事實，頁級日期不放；
-        # 總表（設定與診斷）那一格的記錄（`record_page_health`）照舊，只是這一頁不再把它畫成文字。
-        health_view.render_page_header("mkt", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page,
-                                       status_line=not new_layout)
+    st.markdown(
+        f'<div class="mkt-page-sub">{_esc(model["answers"])}</div>',
+        unsafe_allow_html=True,
+    )
+    # BL-0525 Batch C（D3）：新層級下頁首不畫「主要原因／另有／資料截至」——頁首只有 status chip＋一句資料事實，頁級日期不放；
+    # 總表（設定與診斷）那一格的記錄（`record_page_health`）照舊，只是這一頁不再把它畫成文字。
+    health_view.render_page_header("mkt", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page,
+                                   status_line=not new_layout)
 
     label1, label2, label3, label4 = (
         (plain.LABEL_LAYER1, plain.LABEL_LAYER2, plain.LABEL_LAYER3, plain.LABEL_LAYER4) if plain_mode
@@ -1075,9 +1040,3 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
     if plain_mode:
         st.markdown(f'<div class="mkt-footer">{_esc(" ".join(model["footer_lines"]))}</div>', unsafe_allow_html=True)
         return
-    footer = "　".join(_esc(line) for line in model["footer_lines"][:3])
-    st.markdown(
-        f'<div class="mkt-footer">{footer}<br/>{_esc(model["footer_lines"][3])}　'
-        f'{_badges_html(model["footer_badges"])}</div>',
-        unsafe_allow_html=True,
-    )
