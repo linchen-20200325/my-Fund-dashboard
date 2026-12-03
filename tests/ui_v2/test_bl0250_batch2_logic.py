@@ -22,11 +22,16 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
 from ui_v2 import plain  # noqa: E402
-from ui_v2.alo import fixtures as alo_fx, logic as alo_logic  # noqa: E402
-from ui_v2.exp import fixtures as exp_fx, live as exp_live, logic as exp_logic  # noqa: E402
-from ui_v2.hld import fixtures as hld_fx, logic as hld_logic  # noqa: E402
-from ui_v2.mkt import fixtures as mkt_fx, logic as mkt_logic  # noqa: E402
-from ui_v2.set import fixtures as set_fx, logic as set_logic  # noqa: E402
+from ui_v2.alo import logic as alo_logic  # noqa: E402
+from ui_v2_fixtures import alo as alo_fx  # noqa: E402
+from ui_v2.exp import live as exp_live, logic as exp_logic  # noqa: E402
+from ui_v2_fixtures import exp as exp_fx  # noqa: E402
+from ui_v2.hld import logic as hld_logic  # noqa: E402
+from ui_v2_fixtures import hld as hld_fx  # noqa: E402
+from ui_v2.mkt import logic as mkt_logic  # noqa: E402
+from ui_v2_fixtures import mkt as mkt_fx  # noqa: E402
+from ui_v2.set import logic as set_logic  # noqa: E402
+from ui_v2_fixtures import set as set_fx  # noqa: E402
 
 _MARK = re.compile(r"G[123]†")
 

@@ -272,18 +272,6 @@ def test_正式模式_每列不再畫兩組勾選框_改兩份多選清單(stub)
     assert compare.options == watch.options
 
 
-def test_示範模式照舊每列兩組勾選框_沒有多選清單_沒有列展開():
-    pytest.importorskip("streamlit")
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(str(_ROOT / "ui_v2" / "app_exp.py"), default_timeout=90)
-    at.query_params["scenario"] = "full"
-    _ok(at.run())
-    assert [c for c in at.checkbox if c.key and c.key.startswith("exp2_")]
-    assert not [m for m in at.multiselect if m.key and m.key.startswith("exp2live_")]
-    assert not any("<details" in e.value for e in at.markdown)
-
-
 def test_對照選滿3檔_說明行與上限句_並排對照依基金代碼(stub):
     at = _run()
     _ok(at.multiselect(key="exp2live_pick_compare").select("C03").select("A01").run())

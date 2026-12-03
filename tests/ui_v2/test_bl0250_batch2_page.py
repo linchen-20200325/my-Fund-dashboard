@@ -106,12 +106,3 @@ def test_ALO_說明行與欄名():
     assert "項目 當前值 最後修改時間" in joined
 
 
-def test_示範模式正控_照舊有標記與舊頁尾():
-    from streamlit.testing.v1 import AppTest
-
-    for app in ("app_mkt", "app_hld", "app_exp", "app_alo", "app_set"):
-        at = AppTest.from_file(str(_HERE.parents[1] / "ui_v2" / f"{app}.py"), default_timeout=90)
-        at.run()
-        assert not at.exception, (app, [e.value for e in at.exception])
-        joined = "\n".join(SCAN.screen_texts(at))
-        assert re.search(r"G[123]†", joined), app

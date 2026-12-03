@@ -38,6 +38,7 @@ pytestmark = pytest.mark.slow
 _HERE = pathlib.Path(__file__).resolve().parent
 _ROOT = _HERE.parents[1]
 _TESTS = _ROOT / "tests"
+_FIXTURES = _TESTS / "fixtures"
 sys.path.insert(0, str(_HERE))
 
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
@@ -51,11 +52,13 @@ import sys
 sys.path.insert(0, {str(_ROOT)!r})
 sys.path.insert(0, {str(_HERE)!r})
 sys.path.insert(0, {str(_TESTS)!r})
+sys.path.insert(0, {str(_FIXTURES)!r})   # `ui_v2_fixtures`（tests-only 夾具；子行程不吃 conftest 的 sys.path）
 """
 
 _SCRIPTS = {
     "mkt": _HEAD + """
-from ui_v2.mkt import fixtures, page
+from ui_v2.mkt import page
+from ui_v2_fixtures import mkt as fixtures
 _dataset = fixtures.dataset_all_ok()
 _notes = {"pending": {"leading_index": "ndc_no_release_date", "coincident_index": "ndc_no_release_date",
                       "fx_twd_per_usd": "fx_obs_date_rule"},
@@ -101,7 +104,8 @@ page.render(load_live=lambda: {"dataset": _dataset, "notes": _notes})
 """,
     "hld": _HEAD + """
 import datetime
-from ui_v2.hld import fixtures, logic, page
+from ui_v2.hld import logic, page
+from ui_v2_fixtures import hld as fixtures
 
 def _scrub(node):
     if isinstance(node, str):
@@ -132,7 +136,8 @@ STUB.STORE["exp_visible_columns"] = json.dumps(list(logic.COLUMN_ORDER))
 page.render(load_live=STUB.load_live, save_live=STUB.save_setting)
 """,
     "alo": _HEAD + """
-from ui_v2.alo import fixtures, page
+from ui_v2.alo import page
+from ui_v2_fixtures import alo as fixtures
 _dataset = fixtures.scenario("full")
 page.render(load_live=lambda: {"dataset": _dataset, "notes": {}})
 """,
@@ -355,14 +360,3 @@ def test_沒有程式碼區塊外露_1400寬stMain不橫捲_正式模式(live_pa
         tab.close()
 
 
-@pytest.mark.parametrize("name", _DEMO_PAGES)
-def test_沒有程式碼區塊外露_1400寬stMain不橫捲_示範模式(browser, name):
-    with _ui_v2_chromium.streamlit_server(_DEMO_APPS[name]) as base:
-        tab = browser.new_page(viewport=_WIDE)
-        try:
-            tab.goto(base + "/", wait_until="networkidle")
-            tab.wait_for_selector(_LAMP[name], timeout=60000)
-            tab.wait_for_timeout(1500)
-            _assert_no_code_block_and_no_hscroll(tab, name, "示範模式")
-        finally:
-            tab.close()

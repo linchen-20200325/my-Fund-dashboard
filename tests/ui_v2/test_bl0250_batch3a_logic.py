@@ -22,9 +22,9 @@ for _p in (_HERE, _HERE.parent, _HERE.parents[1]):
         sys.path.insert(0, str(_p))
 
 from ui_v2 import health, plain, sections  # noqa: E402
-from ui_v2.mkt import fixtures as mkt_fixtures  # noqa: E402
+from ui_v2_fixtures import mkt as mkt_fixtures  # noqa: E402
 from ui_v2.mkt import logic as mkt_logic  # noqa: E402
-from ui_v2.set import fixtures as set_fixtures  # noqa: E402
+from ui_v2_fixtures import set as set_fixtures  # noqa: E402
 from ui_v2.set import live as set_live  # noqa: E402
 from ui_v2.set import logic as set_logic  # noqa: E402
 

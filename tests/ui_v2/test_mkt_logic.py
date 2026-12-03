@@ -18,7 +18,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.mkt import fixtures, logic  # noqa: E402
+from ui_v2.mkt import logic  # noqa: E402
+from ui_v2_fixtures import mkt as fixtures  # noqa: E402
 # BL-0250 批次 3-B：產生處新增的標記鍵（`ui_v2/page_health.py::MARK_KEYS`）與 `_missing_cells` 同一類，摘要時略過；
 # 期望值一個都沒改（拿掉標記之後逐格仍與改動前相同）。
 from ui_v2.page_health import MARK_KEYS as _BATCH3B_MARKS  # noqa: E402
@@ -639,7 +640,7 @@ def test_本頁沒有任何一塊碰到基金代碼或持倉():
 
 
 def test_logic與fixtures都沒有import_streamlit或舊repo模組():
-    import ui_v2.mkt.fixtures as f
+    from ui_v2_fixtures import mkt as f
     import ui_v2.mkt.logic as g
     import ui_v2.mkt.theme as t
 
@@ -1055,9 +1056,8 @@ _44_ANCHORS = {
 _MY_FILES = (
     "ui_v2/mkt/logic.py",
     "ui_v2/mkt/page.py",
-    "ui_v2/mkt/fixtures.py",
+    "tests/fixtures/ui_v2_fixtures/mkt.py",
     "ui_v2/mkt/theme.py",
-    "ui_v2/app_mkt.py",
     "tests/ui_v2/test_mkt_logic.py",
     "tests/ui_v2/test_mkt_page.py",
 )
@@ -1157,9 +1157,9 @@ _NOT_A_44_QUOTE: dict = {}
 _QUOTE_SCAN_FILES = (
     "ui_v2/mkt/logic.py",
     "ui_v2/mkt/live.py",        # BL-0250 批次 3-A 同批稽核建議：正式模式那一檔同樣有引 44 的註解，一起掃（加入時實測不紅）
-    "ui_v2/mkt/fixtures.py",
+    "tests/fixtures/ui_v2_fixtures/mkt.py",
     "ui_v2/hld/logic.py",
-    "ui_v2/hld/fixtures.py",
+    "tests/fixtures/ui_v2_fixtures/hld.py",
 )
 
 # 下限：四個檔裡由「逐字」引進來、而且**真的對得上 `44`** 的引文筆數。

@@ -22,7 +22,8 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from ui_v2 import sections  # noqa: E402
-from ui_v2.set import fixtures, logic, theme  # noqa: E402
+from ui_v2.set import logic, theme  # noqa: E402
+from ui_v2_fixtures import set as fixtures  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _D44 = _ROOT / "docs" / "v2" / "44_fund_ui_ssot.md"
@@ -32,11 +33,10 @@ _APP = _ROOT / "ui_v2" / "app_set.py"
 # 本頁全部原始碼檔（逐字守衛、禁詞守衛、隔離守衛的母體都從這一份出發）。
 _ALL_SOURCE_FILES = (
     _SET_DIR / "__init__.py",
-    _SET_DIR / "fixtures.py",
+    _ROOT / "tests" / "fixtures" / "ui_v2_fixtures" / "set.py",
     _SET_DIR / "logic.py",
     _SET_DIR / "theme.py",
     _SET_DIR / "page.py",
-    _APP,
     # 2026-09-26：規格快照由 fixtures.py 搬到 spec.py（正式模式也要讀、而正式路徑不得 import fixtures），
     # 納入同一批守衛的母體。放在最後，`[:4]`（不 import streamlit 的那四個）不受影響。
     _SET_DIR / "spec.py",
@@ -118,22 +118,6 @@ def _forbidden_import(target: str) -> bool:
     return len(parts) >= 2 and parts[0] == "ui_v2" and parts[1] in _SISTER_PAGES
 
 
-def test_六個檔都沒有import舊repo或網路或姊妹頁():
-    """母體＝本頁全部原始碼檔（含 page.py 與 app_set.py；2026-09-26 起加 spec.py 與正式模式三檔，共十個）。
-    AST 換算成絕對模組名再判。唯一例外：source.py 可以 import `services.v2_tables` 的模組（正式資料來源）。"""
-    assert len(_ALL_SOURCE_FILES) == 10
-    seen = 0
-    for path in _ALL_SOURCE_FILES:
-        source = path.read_text(encoding="utf-8")
-        targets = _import_targets(source, _module_of(path), is_package=path.name == "__init__.py")
-        seen += len(targets)
-        bad = [raw for target, raw in targets if _forbidden_import(target)
-               and not (path == _LIVE_SOURCE and (target == "services.v2_tables"
-                                                  or target.startswith("services.v2_tables.")))]
-        assert not bad, (path.name, bad)
-    assert seen >= 10, seen
-
-
 def test_logic與fixtures與theme與init都沒有import_streamlit():
     for path in _ALL_SOURCE_FILES[:4]:
         targets = _import_targets(path.read_text(encoding="utf-8"), _module_of(path), is_package=path.name == "__init__.py")
@@ -161,7 +145,7 @@ def test_隔離掃描器本身會咬_負控():
 
 
 def test_fixtures不import_logic_假資料不依賴判定層():
-    source = (_SET_DIR / "fixtures.py").read_text(encoding="utf-8")
+    source = (_ROOT / "tests" / "fixtures" / "ui_v2_fixtures" / "set.py").read_text(encoding="utf-8")
     targets = _import_targets(source, "ui_v2.set.fixtures")
     # 2026-09-26：唯一准的是規格快照 spec.py（純 tuple、零 import，不是判定層）；logic／page 照舊不准。
     assert not [t for t, _r in targets if t.startswith("ui_v2") and not t.startswith("ui_v2.set.spec")], targets
@@ -459,10 +443,10 @@ def _source_forbidden_words():
     )
 
 
-def test_原始碼六個檔零禁詞_母體含page與app_set():
+def test_原始碼九個檔零禁詞_母體含page_不含已退役的app_set():
     """⛔ 交接檔 §8.1：姊妹頁的禁詞原始碼掃描漏過 page.py。本條的母體數目寫死（2026-09-26 加 spec.py 與正式模式三檔後為十個）。"""
-    assert len(_ALL_SOURCE_FILES) == 10
-    assert _SET_DIR / "page.py" in _ALL_SOURCE_FILES and _APP in _ALL_SOURCE_FILES
+    assert len(_ALL_SOURCE_FILES) == 9   # 示範入口 app_set.py 退役後少一檔（No-Fake；原 10，有意識的更正，不是漏刪；原名「六個檔…母體含page與app_set」）
+    assert _SET_DIR / "page.py" in _ALL_SOURCE_FILES and not _APP.exists()   # 示範入口已退役（No-Fake）
     hits = []
     for path in _ALL_SOURCE_FILES:
         body = _strip_forbidden_defs(path.read_text(encoding="utf-8"))

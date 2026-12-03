@@ -25,10 +25,13 @@ for _p in (_HERE, _HERE.parent, _ROOT):
         sys.path.insert(0, str(_p))
 
 from ui_v2 import health, page_health, plain, symbols  # noqa: E402
-from ui_v2.alo import fixtures as AF, logic as AL  # noqa: E402
+from ui_v2.alo import logic as AL  # noqa: E402
+from ui_v2_fixtures import alo as AF  # noqa: E402
 from ui_v2.exp import live as EXL  # noqa: E402
-from ui_v2.hld import fixtures as HF, logic as HL  # noqa: E402
-from ui_v2.mkt import fixtures as MF, logic as ML  # noqa: E402
+from ui_v2.hld import logic as HL  # noqa: E402
+from ui_v2_fixtures import hld as HF  # noqa: E402
+from ui_v2.mkt import logic as ML  # noqa: E402
+from ui_v2_fixtures import mkt as MF  # noqa: E402
 
 _D44 = _ROOT / "docs" / "v2" / "44_fund_ui_ssot.md"
 

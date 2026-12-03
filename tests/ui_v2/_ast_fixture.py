@@ -22,8 +22,9 @@ import sys
 sys.path.insert(0, {str(_ROOT)!r})
 import datetime
 from ui_v2 import active_gate
-from ui_v2.alo import fixtures as alo_fixtures
-from ui_v2.hld import fixtures as hld_fixtures, logic as hld_logic
+from ui_v2_fixtures import alo as alo_fixtures
+from ui_v2.hld import logic as hld_logic
+from ui_v2_fixtures import hld as hld_fixtures
 from ui_v2.asset import page
 
 def _scrub(node):

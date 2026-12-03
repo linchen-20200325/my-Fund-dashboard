@@ -17,9 +17,11 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
 from ui_v2 import presentation as P, sections  # noqa: E402
-from ui_v2.alo import fixtures as alo_fixtures, logic as alo_logic  # noqa: E402
+from ui_v2.alo import logic as alo_logic  # noqa: E402
+from ui_v2_fixtures import alo as alo_fixtures  # noqa: E402
 from ui_v2.asset import overview as OV  # noqa: E402
-from ui_v2.hld import fixtures as hld_fixtures, logic as hld_logic  # noqa: E402
+from ui_v2.hld import logic as hld_logic  # noqa: E402
+from ui_v2_fixtures import hld as hld_fixtures  # noqa: E402
 
 FORBIDDEN = ("加碼", "減碼", "買進", "賣出", "再平衡", "偏多", "偏空", "目標價", "建議", "應該")
 

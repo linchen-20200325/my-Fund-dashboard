@@ -26,7 +26,7 @@ from ui_v2 import health, page_health, plain, sections, symbols  # noqa: E402
 from ui_v2.alo import live as alo_live  # noqa: E402
 from ui_v2.alo import logic as alo_logic  # noqa: E402
 from ui_v2.hld import logic as hld_logic  # noqa: E402
-from ui_v2.mkt import fixtures as mkt_fixtures  # noqa: E402
+from ui_v2_fixtures import mkt as mkt_fixtures  # noqa: E402
 from ui_v2.mkt import live as mkt_live  # noqa: E402
 from ui_v2.mkt import logic as mkt_logic  # noqa: E402
 
@@ -113,7 +113,7 @@ def test_佔位徽章_真值照舊搬():
 
 
 def _alo_display(scenario):
-    from ui_v2.alo import fixtures as alo_fixtures
+    from ui_v2_fixtures import alo as alo_fixtures
 
     model = alo_live.apply_live_notes(alo_logic.build_page_model(alo_fixtures.scenario(scenario)))
     display, _raw, _status = plain.plain_model(model, page="alo")
@@ -172,7 +172,7 @@ def test_私有鍵底下的字不算():
 
 
 def test_ALO6_佔比與合計改百分比():
-    from ui_v2.alo import fixtures as alo_fixtures
+    from ui_v2_fixtures import alo as alo_fixtures
 
     model = alo_live.alo6_as_percent(alo_logic.build_page_model(alo_fixtures.scenario("full")))
     block = alo_logic.find_block(model, "ALO-6")
@@ -183,7 +183,7 @@ def test_ALO6_佔比與合計改百分比():
 
 
 def test_ALO6_示範模式照舊比率():
-    from ui_v2.alo import fixtures as alo_fixtures
+    from ui_v2_fixtures import alo as alo_fixtures
 
     block = alo_logic.find_block(alo_logic.build_page_model(alo_fixtures.scenario("full")), "ALO-6")
     assert "總體佔比合計 1" in block["footer_lines"]

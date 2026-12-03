@@ -17,7 +17,8 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
-from ui_v2.exp import fixtures, live  # noqa: E402
+from ui_v2.exp import live  # noqa: E402
+from ui_v2_fixtures import exp as fixtures  # noqa: E402
 
 source = pytest.importorskip("ui_v2.exp.source")  # 需要 L1 的相依（gspread、streamlit 等）
 

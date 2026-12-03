@@ -28,7 +28,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
 
 import _set_live_harness as harness  # noqa: E402
-from ui_v2.set import live, logic, page  # noqa: E402
+from ui_v2.set import live, page  # noqa: E402
 
 source = pytest.importorskip("ui_v2.set.source")
 
@@ -49,11 +49,6 @@ sys.path.insert(0, {str(_ROOT)!r})
 from ui_v2.set import page
 page.render()
 """
-
-
-class _FixturesThatBite:
-    def __getattr__(self, name):
-        raise RuntimeError(f"{_MARK}：{name}")
 
 
 def _run(script=_SCRIPT_LIVE):
@@ -102,7 +97,7 @@ def real(monkeypatch):
     monkeypatch.setattr(GR, "time", types.SimpleNamespace(sleep=lambda _s: None))
     monkeypatch.setattr(source, "st", types.SimpleNamespace(secrets=cfg, session_state={}))
     monkeypatch.setattr(source.market_indicator, "source_cooldowns", lambda: [])
-    monkeypatch.setattr(page, "fixtures", _FixturesThatBite())
+    assert not hasattr(page, "fixtures")   # No-Fake：產品頁已無 fixtures 屬性（比原「碰到就炸」更強）
     # 2026-10-13：FRED 三鍵接上後，cfg 裡的 FRED_API_KEY 會被「重新取數」交下去、真的去打 FRED
     # （slow lane 另設 FRED_API_KEY 環境變數）。本檔驗 VIX 那一條的畫面，FRED 三鍵在本檔改回 pending（只在測試內）。
     _mi = source.market_indicator
@@ -148,9 +143,16 @@ def test_正式模式_fixtures一碰就炸的情況下照樣渲染完成(real):
     assert "設定試算表：客戶的設定本" in text and _MARK not in text
 
 
-def test_正控_同一個替身之下示範模式必須炸(real):
+def test_正控_不傳載入函式只畫標準空態_不碰夾具(real):
+    """正控（No-Fake 重寫）：原「同一個替身之下示範模式一定會炸」的前提（page 有 fixtures、不傳載入函式走示範）已不存在。
+    現在不傳載入函式只畫標準空態：不例外、不讀任何夾具、沒有示意字樣、沒有數字。"""
     at = _run(_SCRIPT_DEMO)
-    assert at.exception and _MARK in at.exception[0].value
+    assert not at.exception, [e.value for e in at.exception]
+    blocks = [e.value for e in at.markdown]
+    assert any('data-block="ui-v2-unloaded"' in b for b in blocks), blocks
+    text = "\n".join(blocks)
+    assert "尚未載入合法真資料" in text and "示意" not in text and _MARK not in text
+    assert not hasattr(page, "fixtures")
 
 
 def test_只傳一部分注入函式_當場炸(real):
@@ -172,7 +174,7 @@ def test_草稿剪1_頁首只留提問句_示意字樣全拿掉(real):
     # 要擋的是示範模式那一段標籤，所以改成逐字比對 fixtures 的那一份（同 `test_alo_live_page.py` 的做法）。
     for demo in ("示意值", "本頁沒有後端", "\u3000·\u3000情境 "):
         assert demo not in text, demo
-    from ui_v2.set import fixtures as _demo           # 只有測試讀它；page 上的 fixtures 是會咬人的替身
+    from ui_v2_fixtures import set as _demo
     for label in _demo.SCENARIO_LABELS.values():
         assert label not in text, label
 
@@ -251,7 +253,6 @@ def test_重新取數_配息停用_市場指標按下後寫紀錄並畫結果行
     assert real.writes() == []
 
 
-
 def test_重新取數_淨值層按下後只記一筆fetch_log_SET1淨值列印時間與新句(real, monkeypatch):
     """客戶 2026-10-09 裁示 Q2～Q4 ＋ 53 §7 第 4 列：淨值層可按；按下後只記一筆 `淨值` 層 `fetch_log`、
     不寫任何其他分頁；重新整理後 SET-1 淨值列印時間並在下一行印新句。"""
@@ -301,17 +302,6 @@ def test_M11_SET版_取數失敗訊息與fetch_log逐字相同_SET2與SET6下一
 # ═══════════════════════ 示範模式回歸 ═══════════════════════
 
 
-def test_示範模式_沒有任何正式模式文案_示意字樣照舊():
-    from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(str(_ROOT / "ui_v2" / "app_set.py"), default_timeout=60)
-    at.run()
-    text = "\n".join(_rendered(at))
-    assert "資料為假資料" in text and "本頁沒有後端" in text
-    for line in (live.TEXT_LOG_SCOPE, live.TEXT_PENDING_DIVIDEND, live.TEXT_NAV_TIME_SCOPE, live.TEXT_SET5_NOTE,
-                 "設定試算表："):
-        assert line not in text, line
-
-
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 @pytest.fixture(autouse=True)
 def _dormant_write_path(monkeypatch):
@@ -326,3 +316,31 @@ def _dormant_write_path(monkeypatch):
     import _dormant_writes
 
     _dormant_writes.enable(monkeypatch)
+
+
+# ═══════════════ 紅線掃描（No-Fake 重寫：原示範入口 `app_set.py` 路徑已退役，改掃正式畫面）═══════════════
+# 原 `test_set_page.py` 的兩條紅線（現況守衛：渲染文字零方向詞零箭頭；按鈕標籤零禁詞）跑的是示範入口，
+# 入口退役後那兩條只剩「紅」或「空掃」兩種結局；紅線本身是產品要守的，所以改掃**正式畫面**（本檔的 `_SCRIPT_LIVE` 路徑）。
+# 有意識的搬移，不是漏刪：原兩條在 `test_set_page.py` 退役，本檔新增對應兩條。
+
+def test_現況守衛_正式畫面零方向詞零箭頭(real):
+    import _live_redline as rl
+    from ui_v2.set import logic as set_logic
+
+    at = _run()
+    assert not at.exception, [e.value for e in at.exception]
+    strings = rl.rendered_strings(at)
+    assert strings, "一句畫面文字也沒收到 —— 這一條會變成空掃"
+    assert set_logic.scan_forbidden(strings) == {}
+
+
+def test_正式畫面按鈕標籤零禁詞(real):
+    import _live_redline as rl
+    from ui_v2.set import logic as set_logic
+
+    at = _run()
+    labels = rl.button_labels(at)
+    assert labels, "一顆按鈕也沒有 —— 這一條會變成空掃"
+    for label in labels:
+        for word in set_logic.FORBIDDEN_BUTTON_WORDS:
+            assert word not in label, (label, word)

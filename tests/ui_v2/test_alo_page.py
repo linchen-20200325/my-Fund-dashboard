@@ -21,7 +21,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
 
-from ui_v2.alo import fixtures, logic, page  # noqa: E402
+from ui_v2.alo import page  # noqa: E402
+from ui_v2_fixtures import alo as fixtures  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # 同目錄的共用模組
 import _ui_v2_chromium  # noqa: E402  瀏覽器解析（CI 找不到要 fail）
@@ -89,132 +90,10 @@ def test_page只呼叫logic_自己不做判定():
         assert banned not in source, banned
 
 
-def test_進入點docstring列的情境集合等於fixtures那一份():
-    doc = _APP.read_text(encoding="utf-8")
-    listed = re.search(r"\?scenario=([a-z|]+)", doc).group(1).split("|")
-    assert tuple(listed) == fixtures.ALL_SCENARIO_NAMES
-    assert f"{len(fixtures.ALL_SCENARIO_NAMES)} 種情境" in doc
-
-
 # ───────────────────────── 渲染 ─────────────────────────
 
 
-def test_每一個情境與存檔失敗開關都渲染得出來而且不炸():
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in fixtures.SAVE_FAIL_CHOICES:
-            at = _run(name, save_failed=save_failed)
-            assert not at.exception, (name, save_failed, at.exception)
-
-
-def test_八塊的代號與標題都畫出來了():
-    joined = "".join(_rendered(_run("full")))
-    for code, title in logic.BLOCK_TITLES.items():
-        assert code in joined and title in joined, (code, title)
-
-
-def test_層3層4四塊是展開區_而且預設收合():
-    at = _run("full")
-    expanders = [e for e in at.expander if e.label.startswith("ALO-")]
-    assert [e.label.split("　")[0] for e in expanders] == ["ALO-4", "ALO-5", "ALO-6", "ALO-7"]
-    for element in expanders:
-        assert element.proto.expanded is False, element.label
-
-
-def test_現況守衛_目前B線v1沒有未授權方向性輸出_渲染文字零方向詞零箭頭_每一個情境():
-    """現況守衛（2026-10-15 客戶裁示 Phase 1.5 起）：目前 B 線 v1 沒有未授權方向性輸出 —— 實際渲染出來的文字對不上方向詞、語氣詞與箭頭。
-
-    這不是「方向性判斷永久封死」：日後經正式規格核准、證據足夠、新鮮度與出處合格的方向性輸出塊，
-    走帶證據的准入路徑進畫面（`44` 第七節第三小節之四），不是把字從字表裡拿掉。
-    箭頭照舊不准（不得偷偷取代尚未核准的方向性模型）。
-    """
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in fixtures.SAVE_FAIL_CHOICES:
-            strings = _rendered(_run(name, save_failed=save_failed))
-            assert strings
-            assert logic.scan_forbidden(strings) == {}, (name, save_failed)
-
-
-def test_渲染出來的按鈕標籤零禁詞():
-    for name in ("full", "first"):
-        labels = _button_labels(_run(name))
-        assert labels
-        for label in labels:
-            for word in logic.FORBIDDEN_BUTTON_WORDS:
-                assert word not in label, (name, label)
-
-
-def test_ALO4導覽鈕在畫面上持倉表空或不空都出現():
-    """`44` ALO-4 判準新兩步（2026-09-24 第二十一輪）：第一步空持倉時出現、第二步有持倉時同樣出現。
-    兩種都在畫面上驗（first＝空、full＝有資料），另逐情境掃：每一個情境畫面上都有那一枚（含 holding 取數失敗）。"""
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        labels = _button_labels(_run(name))
-        assert labels.count(logic.TEXT_GOTO_SHEETS) == 1, (name, labels)
-    for name in ("first", "full"):
-        at = _run(name)
-        assert logic.TEXT_GOTO_SHEETS in _button_labels(at), name
-        assert logic.TEXT_SHEETS_READONLY in "".join(_rendered(at)), name
-
-
-def test_目標合計那一行灰字只在合計不為一時畫出來():
-    assert any("目標合計 90%" in s for s in _rendered(_run("partial")))
-    assert not any("目標合計" in s for s in _rendered(_run("full")))
-
-
-def test_存檔寫入失敗的訊息原文畫在畫面上():
-    joined = "".join(_rendered(_run("full", save_failed=True)))
-    assert joined.count(fixtures.SAVE_FAIL_MESSAGE) == 3  # ALO-1、ALO-3、ALO-4 各一
-    assert fixtures.SAVE_FAIL_MESSAGE not in "".join(_rendered(_run("full")))
-
-
-def test_存檔寫入失敗框以禁止號開頭_畫面上不出現警告號配存檔失敗():
-    """客戶 2026-09-25 裁示：存檔寫入失敗 ⛔，⚠ 只留給黃燈。量的是渲染出來的失敗框本身。"""
-    rendered = _rendered(_run("full", save_failed=True))
-    boxes = [s for s in rendered if 'class="alo-errline"' in s]
-    assert len(boxes) == 3, boxes  # ALO-1、ALO-3、ALO-4 各一
-    for box in boxes:
-        assert f'role="alert">⛔ {logic.TEXT_SAVE_FAILED}：' in box, box
-    joined = "".join(rendered)
-    assert "⚠ " + logic.TEXT_SAVE_FAILED not in joined
-    assert "⚠ " + fixtures.SAVE_FAIL_MESSAGE not in joined
-
-
-def test_首次開啟沒有一個輸入欄帶非空值_基準二選一也沒有預選():
-    at = _run("first")
-    assert at.text_input, "一個輸入欄也沒有 —— 會變成空掃"
-    for element in at.text_input:
-        assert element.value in ("", None), element.label
-    assert at.radio and at.radio[0].value is None
-
-
-def test_匯出鈕在畫面上無列時停用且帶停用原因():
-    disabled = _run("notarget").get("download_button")
-    assert len(disabled) == 1
-    assert disabled[0].proto.disabled is True
-    assert disabled[0].proto.help == logic.TEXT_NO_EXPORT_ROWS
-    enabled = _run("full").get("download_button")
-    assert len(enabled) == 1 and enabled[0].proto.disabled is False
-
-
-def test_燈的狀態有圖示也有文字():
-    joined = "".join(_rendered(_run("full")))
-    assert 'aria-hidden="true">⚠</div>' in joined and "狀態：要多看一眼" in joined
-    # 取數失敗的燈用 ⛔（客戶 2026-09-24 裁示），不是 ⚠；黃燈仍是 ⚠。量的是燈的圖示格本身。
-    failed = "".join(m.value for m in _run("holdfail").markdown if "alo-lamp" in m.value)
-    assert 'aria-hidden="true">⛔</div>' in failed and "狀態：取數失敗" in failed
-    assert f"{fixtures.CORE} 與目標差 6.0 個百分點" in joined
-
-
 # ───────────────────────── 畫面層：示意行、取數失敗、ALO-4 的輸入元件 ─────────────────────────
-
-
-def test_頁首示意行與每一塊的示意行真的畫在畫面上():
-    at = _run("full")
-    strings = _rendered(at)
-    assert any(logic.PAGE_HINT_NOTE in s for s in strings)
-    model = logic.build_page_model(fixtures.scenario("full"))
-    expected = sum(logic.HINT_NOTE in b["detail_lines"] for b in model["blocks"])
-    assert expected >= 6
-    assert sum(logic.HINT_NOTE in s for s in strings) == expected
 
 
 _FAIL_TEXT = "⛔ 取數失敗：" + fixtures.FETCH_FAIL_MESSAGE
@@ -237,43 +116,6 @@ def _fail_count_by_block(at):
         if code.startswith("ALO-"):
             out[code] = text([m.value for m in exp.markdown]).count(_FAIL_TEXT)
     return out
-
-
-def test_取數失敗在畫面上逐塊畫出_每一塊有且只有應有的失敗框():
-    """稽核 N12：舊版只斷言總數 >= 4，page 漏畫 ALO-4 那一框照樣過。現在逐塊對回模型。"""
-    for name in ("holdfail", "fxfail", "settingfail", "policyfail", "full"):
-        model = logic.build_page_model(fixtures.scenario(name))
-        expected = {
-            b["code"]: int(any(_FAIL_TEXT in s for s in logic.collect_ui_strings(b))) for b in model["blocks"]
-        }
-        got = _fail_count_by_block(_run(name))
-        assert set(got) == set(expected), (name, sorted(got))
-        assert got == expected, (name, got, expected)
-
-
-_WIDGET_TYPES = (
-    "text_input", "number_input", "text_area", "selectbox", "multiselect", "checkbox",
-    "radio", "slider", "select_slider", "date_input", "time_input", "toggle", "color_picker",
-)
-
-
-def test_ALO4畫面上沒有任何可以改指派的輸入元件():
-    """`44` ALO-4 判準：在指派欄上按任何一處，值不變，畫面上也沒有任何可以改它的輸入元件。
-    在 AppTest 裡數 ALO-4 展開區內的每一種輸入元件與它的 key／label。"""
-    for name in ("full", "unbkt", "nobucket"):
-        at = _run(name)
-        block = [e for e in at.expander if e.label.startswith("ALO-4")]
-        assert len(block) == 1
-        exp = block[0]
-        counts = {kind: len(exp.get(kind)) for kind in _WIDGET_TYPES}
-        names = logic.setting_value(fixtures.scenario(name), "alo_bucket_names") or ()
-        assert counts.pop("radio") == 1 and counts.pop("text_input") == len(names), (name, counts)
-        assert not any(counts.values()), (name, counts)
-        assert exp.radio[0].label == "比重基準"
-        codes = {h["fund_code"] for h in fixtures.scenario(name)["holding"]}
-        for widget in exp.text_input:
-            assert widget.label.startswith("類別名稱 "), widget.label
-            assert not any(code in (widget.key or "") or code in widget.label for code in codes)
 
 
 # ───────────────────────── 畫面層：CSS 權重（靜態） ─────────────────────────
@@ -333,18 +175,6 @@ def _rgb(hex_color):
     return "rgb({}, {}, {})".format(*(int(hex_color[i : i + 2], 16) for i in (1, 3, 5)))
 
 
-def test_瀏覽器量到燈的黃字與狀態字與卡片標題真的是那個顏色(browser_page):
-    from ui_v2.alo import theme
-
-    browser, base = browser_page
-    tab = _open(browser, base, "full")
-    color = lambda sel: tab.eval_on_selector(sel, "e => getComputedStyle(e).color")  # noqa: E731
-    assert color(".alo-lamp-text") == _rgb(theme.STATE_WARN)
-    assert color(".alo-stword") == _rgb(theme.STATE_WARN)
-    assert color(".alo-card-title") == _rgb(theme.TEAL_DARK)
-    tab.close()
-
-
 _AUDIT_JS = """
 () => {
   const lum = c => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -378,25 +208,3 @@ _AUDIT_JS = """
 """
 
 
-def test_瀏覽器逐一量畫面上每一段文字的實際前景與背景對比(browser_page):
-    """稽核守衛 2：驗的是 page 實際畫出來的前景／背景組合，不只色票常數。停用中的控制項不在門檻內（WCAG 1.4.3 例外）。"""
-    browser, base = browser_page
-    for name in ("full", "first", "nofx", "holdfail", "settingfail", "partial"):
-        tab = _open(browser, base, name)
-        result = tab.evaluate(_AUDIT_JS)
-        tab.close()
-        assert result["checked"] >= 40, (name, result["checked"])
-        assert not result["failures"], (name, result["failures"][:8])
-
-
-def test_瀏覽器每一個情境都沒有例外_375寬沒有橫向捲動(browser_page):
-    browser, base = browser_page
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        tab = _open(browser, base, name, width=375)
-        assert tab.locator("[data-testid=stException]").count() == 0, name
-        widths = tab.evaluate(
-            "() => { const m = document.querySelector('[data-testid=stMain]') || document.documentElement;"
-            " return [m.scrollWidth, m.clientWidth, document.documentElement.scrollWidth, window.innerWidth]; }"
-        )
-        tab.close()
-        assert widths[0] <= widths[1] and widths[2] <= widths[3], (name, widths)
