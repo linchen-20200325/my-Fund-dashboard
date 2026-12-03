@@ -462,11 +462,12 @@ def find_onebrain_refs(src: str, rel_posix: str | None = None) -> list[str]:
 
 
 def _is_exempt(rel_parts: tuple[str, ...]) -> bool:
-    """只豁免「repo 根的 tests/」「services/onebrain/」與**兩個精確單檔**：`ui_v3/adapters/onebrain_demo.py`（🤖 離線示範頁；CURRENT_PLAN r78 客戶限定授權的掛載範圍，
-    且該頁只吃本檔內固定合成資料）與 `ui_v3/adapters/onebrain_bundle.py`（唯一 composition root；總管 #7293575023，只准 evidence_input／page_slice 符號，
-    其餘 onebrain 模組由 `ui_v3_guard_lib.import_violations` 另擋）；名稱相似者（tests_extra、ui/tests、onebrain2、ui_v3/adapters/onebrain_demo2.py、ui_v3/onebrain_demo.py）不豁免。"""
+    """只豁免「repo 根的 tests/」「services/onebrain/」與**一個精確單檔** `ui_v3/adapters/onebrain_bundle.py`（唯一 composition root；總管 #7293575023，
+    只准 evidence_input 符號，其餘 onebrain 模組由 `ui_v3_guard_lib.import_violations` 另擋）；名稱相似者（tests_extra、ui/tests、onebrain2、ui_v3/adapters/onebrain_demo2.py、ui_v3/onebrain_demo.py）不豁免。
+    ⛔ 原第二個精確單檔 `ui_v3/adapters/onebrain_demo.py`（🤖 離線示範頁 adapter）已於 No-Fake A4（總管 #7375300320）整檔移到 `tests/fixtures/ui_v3_fixtures/`（屬 tests/ 豁免區），
+    **不再豁免**；該路徑重新出現在產品樹＝違規（負控：`test_scan_repo_flags_violators…` 與 `test_exemption_predicate_is_exact`）。"""
     return (rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
-            or rel_parts == ("ui_v3", "adapters", "onebrain_demo.py") or rel_parts == ("ui_v3", "adapters", "onebrain_bundle.py"))
+            or rel_parts == ("ui_v3", "adapters", "onebrain_bundle.py"))
 
 
 def scan_repo(root: pathlib.Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -639,6 +640,7 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "ui/tests/helper.py",
         "scripts/tests_helper.py",
         "tests_extra/a.py",
+        "ui_v3/adapters/onebrain_demo.py",   # No-Fake A4：不再豁免（夾具已搬到 tests/fixtures）
         "ui_v3/adapters/onebrain_demo2.py",
         "ui_v3/adapters/sub/onebrain_demo.py",
         "ui_v3/adapters/onebrain_bundle2.py",
@@ -656,7 +658,7 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "services/onebrain/sub/deeper.py",
         "tests/test_x.py",
         "tests/sub/test_y.py",
-        "ui_v3/adapters/onebrain_demo.py",
+        "tests/fixtures/ui_v3_fixtures/onebrain_demo.py",
         ".git/hooks/h.py",
         "venv/lib/v.py",
         ".claude/worktrees/w1/app.py",
@@ -698,8 +700,9 @@ def test_exemption_predicate_is_exact():
     assert _is_exempt(("tests", "x.py"))
     assert _is_exempt(("tests", "a", "b.py"))
     assert _is_exempt(("services", "onebrain", "x.py"))
-    assert _is_exempt(("ui_v3", "adapters", "onebrain_demo.py"))   # 🤖 離線示範頁的 adapter（唯一檔）
-    assert _is_exempt(("ui_v3", "adapters", "onebrain_bundle.py"))   # 唯一 composition root（第二條精確單檔）
+    assert _is_exempt(("tests", "fixtures", "ui_v3_fixtures", "onebrain_demo.py"))   # 示範夾具現在屬 tests/ 豁免區
+    assert not _is_exempt(("ui_v3", "adapters", "onebrain_demo.py"))   # No-Fake A4：原精確單檔例外已移除
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_bundle.py"))   # 唯一 composition root（唯一的精確單檔）
     for similar in (("ui_v3", "adapters", "onebrain_bundle2.py"), ("ui_v3", "adapters", "x", "onebrain_bundle.py"), ("ui_v3", "pages", "onebrain_bundle.py"),
                     ("ui_v3", "onebrain_bundle.py"), ("ui_v3", "adapters", "onebrain_bundle.pyc")):
         assert not _is_exempt(similar), similar

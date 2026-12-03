@@ -37,39 +37,36 @@ def test_unknown_data_mode_and_non_demo_ai_mount_are_refused():
             PageSlot(registry.AI_SLUG, "🤖 AI 投資總結", True, **kwargs)
 
 
-@pytest.mark.parametrize("rel", ["ui_v3/adapters/assets_page.py", "ui_v3/adapters/onebrain_demo2.py", "ui_v3/adapters/sub/onebrain_demo.py",
+@pytest.mark.parametrize("rel", ["ui_v3/adapters/assets_page.py", "ui_v3/adapters/onebrain_demo.py", "ui_v3/adapters/onebrain_demo2.py", "ui_v3/adapters/sub/onebrain_demo.py",
                                  "ui_v3/onebrain_demo.py", "ui_v3/pages/ai.py", "ui_v3/viewmodels/ai_demo.py"])
-def test_only_the_single_exact_demo_adapter_may_import_the_onebrain_evidence_input(rel):
+def test_the_removed_demo_adapter_path_is_no_longer_exempt_and_only_the_root_may_import_the_onebrain_evidence_input(rel):
     src = "from services.onebrain import evidence_input\n"
-    assert lib.import_violations(rel, src), rel
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, src) == []                                   # 正向對照：精確路徑可
+    assert lib.import_violations(rel, src), rel                                                          # 含已移除的 onebrain_demo.py 精確路徑：一律違規（No-Fake A4）
+    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, src) == []                                   # 正向對照：唯一精確單檔（root）可
 
 
-# ───────── SF-P-3（P #7339718918；總管 #7341633469）：示範 adapter 的可匯入模組恰為兩項，不得含 `page_slice` 或其他 onebrain 子模組 ─────────
-# 示範 adapter（`onebrain_demo.py`，E2 精確路徑）只准 `services.onebrain`／`services.onebrain.evidence_input`；`page_slice` 是 **root**（`onebrain_bundle.py`，第二個精確單檔）專屬。
-# 以下負控讓「把 page_slice（或 provider 類模組）偷加進示範 adapter 的白名單」轉紅；**不擴任何白名單**。
+def test_the_demo_adapter_exemption_constants_are_gone_and_the_root_allowlist_is_exactly_two_modules():
+    assert not hasattr(lib, "ONEBRAIN_DEMO_ADAPTER") and not hasattr(lib, "ONEBRAIN_DEMO_MODULES")
+    assert tuple(lib.ONEBRAIN_ROOT_MODULES) == ("services.onebrain", "services.onebrain.evidence_input")   # page_slice 白名單隨示範槽移除而收緊
+    assert lib.ONEBRAIN_ROOT_ADAPTER == "ui_v3/adapters/onebrain_bundle.py"
+
 
 _OTHER_ONEBRAIN_SUBMODULES = ("page_slice", "fake_provider", "provider_interface", "provider_types")
 
 
-def test_the_demo_adapter_module_allowlist_is_exactly_the_two_approved_modules():
-    assert tuple(lib.ONEBRAIN_DEMO_MODULES) == ("services.onebrain", "services.onebrain.evidence_input")
-    assert not any(m.endswith(sub) or f".{sub}" in m for m in lib.ONEBRAIN_DEMO_MODULES for sub in _OTHER_ONEBRAIN_SUBMODULES)
-    assert lib.ONEBRAIN_DEMO_ADAPTER == "ui_v3/adapters/onebrain_demo.py"
-
-
 @pytest.mark.parametrize("sub", _OTHER_ONEBRAIN_SUBMODULES)
 @pytest.mark.parametrize("src_tpl", ["from services.onebrain import {sub}\n", "from services.onebrain.{sub} import something\n", "import services.onebrain.{sub}\n"])
-def test_the_demo_adapter_may_not_import_page_slice_or_any_other_onebrain_submodule(sub, src_tpl):
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, src_tpl.format(sub=sub)), (sub, src_tpl)
+def test_neither_the_root_nor_the_removed_demo_path_may_import_page_slice_or_any_other_onebrain_submodule(sub, src_tpl):
+    src = src_tpl.format(sub=sub)
+    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, src), (sub, src_tpl)                         # root 現在也不准 page_slice（收緊）
+    assert lib.import_violations("ui_v3/adapters/onebrain_demo.py", src), (sub, src_tpl)
 
 
-def test_page_slice_is_importable_only_by_the_root_and_the_root_still_cannot_import_provider_modules():
-    ok = "from services.onebrain.page_slice import project_pages\n"
-    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, ok) == []                                   # 正向對照：root 可
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, ok)                                          # 示範 adapter 不可
+def test_the_root_still_cannot_import_provider_modules_dynamic_imports_or_other_layers():
     for rel in ("ui_v3/adapters/assets_page.py", "ui_v3/pages/ai.py", "ui_v3/adapters/onebrain_bundle2.py"):
-        assert lib.import_violations(rel, ok), rel
+        assert lib.import_violations(rel, "from services.onebrain.page_slice import project_pages\n"), rel
     for sub in ("fake_provider", "provider_interface", "provider_types"):
         for src in (f"from services.onebrain.{sub} import x\n", f"import services.onebrain.{sub}\n", f"from services.onebrain import {sub}\n"):
             assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, src), (sub, src)
+    for bad in ("import importlib\n", "__import__('services.onebrain.fake_provider')\n", "from services.fund_service import x\n", "import requests\n"):
+        assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, bad), bad
