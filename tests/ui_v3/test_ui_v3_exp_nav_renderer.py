@@ -22,7 +22,7 @@ FIVE_ROWS = ["input-code", "name", "dividend-mode", "inception", "mgmt-fee"]
 def _card(code: str, *, with_nav: bool = True) -> str:
     view = lookup_fund(fake.make_loader(), code)
     nav = load_exp_nav(fake.make_nav_loader(), code) if with_nav else None
-    return R.lookup_card_html(view, fake=True, nav=nav)
+    return R.lookup_card_html(view, nav=nav)
 
 
 def _text(html: str) -> str:
@@ -68,14 +68,14 @@ def test_the_five_row_html_is_byte_identical_with_and_without_the_sibling(code):
 @pytest.mark.parametrize("code", ["FAKE-FAIL1", "FAKE-PAGE2", "FAKE-OK01", "FAKE-IOERR"])
 def test_states_without_a_sibling_render_exactly_as_before(code):
     view = lookup_fund(fake.make_loader(), code)
-    assert R.lookup_card_html(view, fake=True, nav=None) == R.lookup_card_html(view, fake=True)
+    assert R.lookup_card_html(view, nav=None) == R.lookup_card_html(view)
     assert 'data-block="nav"' not in _card(code)
 
 
 def test_a_non_result_state_ignores_a_supplied_sibling():
     view = lookup_fund(fake.make_loader(), "FAKE-FAIL1")
     nav = load_exp_nav(fake.make_nav_loader(), "FAKE-ZZ10B")
-    assert R.lookup_card_html(view, fake=True, nav=nav) == R.lookup_card_html(view, fake=True)
+    assert R.lookup_card_html(view, nav=nav) == R.lookup_card_html(view)
 
 
 # ───────────────────────── 扣下：無淨值數字、兩判定無法判定 ─────────────────────────
@@ -97,7 +97,7 @@ def test_conflict_card_lists_the_two_dates_for_t1_and_only_the_structure_for_t0(
     assert "2011-11-18" in html and "2020-02-03" in html and 'data-nav-display="withheld_conflict"' in html
     n = load_exp_nav(fake.make_nav_loader(), "FAKE-ZZC1")
     t0 = M.ExpNavView(M.NavSummaryView(**{**{f: getattr(n.nav, f) for f in n.nav.__dataclass_fields__}, "content_tier": "T0"}), n.judgement)
-    html0 = R.lookup_card_html(lookup_fund(fake.make_loader(), "FAKE-ZZC1"), fake=True, nav=t0)
+    html0 = R.lookup_card_html(lookup_fund(fake.make_loader(), "FAKE-ZZC1"), nav=t0)
     assert "2011-11-18" not in html0 and 'data-nav-display="withheld_conflict"' in html0
 
 
@@ -213,7 +213,7 @@ def test_the_renderer_does_not_compute_it_prints_the_source_layer_strings_verbat
     n = load_exp_nav(fake.make_nav_loader(), "FAKE-ZZC3A")
     custom = M.MetricView(M.MetricKind.FAIL_EVIDENCED, None, (("3 年平均年化", "7.01%"),))
     judgement = M.JudgementView(custom, n.judgement.eating_principal, n.judgement.dividend_status)
-    html = R.lookup_card_html(lookup_fund(fake.make_loader(), "FAKE-ZZC3A"), fake=True, nav=M.ExpNavView(n.nav, judgement))
+    html = R.lookup_card_html(lookup_fund(fake.make_loader(), "FAKE-ZZC3A"), nav=M.ExpNavView(n.nav, judgement))
     assert "7.01%" in html and "7.0%" not in html.replace("7.01%", "")
 
 

@@ -49,7 +49,7 @@ def _render_mkt() -> None:
     # 同一 session 的快照：只存**這次已產生**的逐列狀態（frozen），給 ⚙️ 唯讀讀取；st.session_state 每個使用者 session 各自一份，不進全域 cache。
     st.session_state[settings_health.SNAPSHOT_KEY] = settings_health.HealthSnapshot(tuple(model.statuses), status)
     chrome.render_status(status)   # Status Bar＋側欄資料狀態區＋更新資料 CTA（來源：既有 health）
-    mkt.render(model, None)   # OneBrain 槽恆走靜態「未啟用」（No-Fake：沒有任何示範證據來源）
+    mkt.render(model)   # OneBrain 槽恆走靜態「未啟用」（No-Fake：沒有任何示範證據來源）
     chrome.render_footer()
 
 
@@ -85,7 +85,7 @@ def _render_ast_unwired() -> None:
     from ui_v3.pages import assets, onebrain_slot
 
     assets.render(build_assets_page(unwired_envelope()))
-    onebrain_slot.render(None)
+    onebrain_slot.render()
 
 
 def _render_ast() -> None:
@@ -150,7 +150,7 @@ def _render_exp_unwired() -> None:
     view = st.session_state.get(page.KEY_VIEW, not_queried())
     if not isinstance(view, FundLookupView):
         raise TypeError(f"session 的查詢結果型別錯誤：{type(view).__name__}（不猜、不忽略）")
-    page.render_card(view, fake=False)
+    page.render_card(view)
 
 
 def _render_exp() -> None:

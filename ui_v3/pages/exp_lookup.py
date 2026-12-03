@@ -73,8 +73,6 @@ h1{{font-size:{page} !important;padding:.2rem 0 !important}}
 .uv3-note{{font-size:{caption};color:{text2};line-height:1.5;margin:.15rem 0;overflow-wrap:anywhere}}
 {theme.card_css(".uv3-card")}
 .fl-card{{box-sizing:border-box;max-width:100%;color:{text1};font-size:{body}}}
-.fl-page-fake{{border:1px dashed {border};border-radius:{radius};padding:{space1} {space2};margin:0 0 {space1} 0;font-weight:700;color:{text1}}}
-.fl-tag{{display:inline-block;box-sizing:border-box;max-width:100%;border:1px solid {grey['border']};background:{grey['background']};color:{grey['text']};border-radius:{radius};padding:2px 8px;font-size:{caption};margin-bottom:{space1}}}
 .fl-status{{margin:{space1} 0 {space2} 0;line-height:1.55;font-size:{body};font-weight:700;overflow-wrap:anywhere}}
 .uv3-st{{display:inline-block;box-sizing:border-box;max-width:100%;border:1px solid {border};border-radius:{radius};padding:1px 8px;white-space:normal}}
 .uv3-st-grey{{border-color:{grey['border']};background:{grey['background']};color:{grey['text']}}}
@@ -119,11 +117,10 @@ def isin_note_html() -> str:
     return f'<div class="uv3-note" data-block="isin-note">{W.pending("isin_note")}</div>'
 
 
-def idle_html(*, fake: bool = False) -> str:
-    """查詢前（尚未送出）：整張卡只顯示『尚未查詢』，沒有任何欄位列。`fake=True` 時卡首出『FAKE 模擬』標籤（卡級 FAKE 恆顯）。"""
-    tag = f'<span class="fl-tag" data-tag="fake">{W.pending("fake_tag")}</span>' if fake else ""
+def idle_html() -> str:
+    """查詢前（尚未送出）：整張卡只顯示『尚未查詢』，沒有任何欄位列。"""
     return (f'<div class="uv3-card fl-card" data-block="lookup-idle" data-state="idle" role="region" aria-labelledby="{ID_STATUS}">'
-            f'{tag}<div class="fl-status" id="{ID_STATUS}" data-row="idle" role="status">{W.pending("not_queried")}</div></div>')
+            f'<div class="fl-status" id="{ID_STATUS}" data-row="idle" role="status">{W.pending("not_queried")}</div></div>')
 
 
 def _dl_row(name: str, label_key: str, value_html: str, field_status: str) -> str:
@@ -262,30 +259,19 @@ def folds_html(nav: ExpNavView) -> str:
             f'<details class="fl-fold" data-fold="missing"><summary>{W.pending("fold_missing")}</summary><div class="uv3-note">{miss_html}</div></details>')
 
 
-def onebrain_slot_html(onebrain_evidence: Optional[tuple] = None) -> str:
-    """OneBrain 解釋槽：AI 恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變。
-    示範模式可傳入**呼叫端預先組好的證據面** `(狀態, 已跳脫的 HTML)`（總管 #7296239651；由 `pages.onebrain_slot.evidence_parts(頁投影)` 產生，本檔不 import 它——
-    本檔的 import 白名單不變）；沒給＝原靜態槽，位元組不變。"""
-    if onebrain_evidence is None:
-        return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
-    if not (isinstance(onebrain_evidence, tuple) and len(onebrain_evidence) == 2 and all(isinstance(x, str) for x in onebrain_evidence)):
-        raise TypeError("onebrain_evidence 必須是 (狀態, HTML) 兩個字串的 tuple")
-    state, block = onebrain_evidence
-    if state not in ("available", "insufficient"):
-        raise ValueError(f"未知的證據面狀態 {state!r}")
-    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" data-evidence="{state}" role="note"><b>{W.pending("slot_title")}</b><br>{block}</div>')
+def onebrain_slot_html() -> str:
+    """OneBrain 解釋槽：AI 恆「未啟用」。不是 AI 結論、不用 ActionSlot、不依任何權利旗標改變；不接受任何證據投影（No-Fake：示範證據分支已移除）。"""
+    return (f'<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" role="note"><b>{W.pending("slot_title")}</b><br>{W.pending("slot_body")}</div>')
 
 
-def lookup_card_html(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None) -> str:
-    """依 ViewModel 組結果卡。`fake=True` 時卡首先出一個『FAKE 模擬』標籤（必在任何欄位列之前）。`NOT_QUERIED` → 『尚未查詢』卡。"""
+def lookup_card_html(view: FundLookupView, *, nav: Optional[ExpNavView] = None) -> str:
+    """依 ViewModel 組結果卡（`NOT_QUERIED` → 『尚未查詢』卡）。產品路徑沒有任何 FAKE 標籤或示範內容（No-Fake）。"""
     if not isinstance(view, FundLookupView):
         raise TypeError("view must be a FundLookupView")
     if view.state is LookupState.NOT_QUERIED:
-        return idle_html(fake=fake)
+        return idle_html()
     name, status_html, extras, role = _state_parts(view)
     parts = []
-    if fake:
-        parts.append(f'<span class="fl-tag" data-tag="fake">{W.pending("fake_tag")}</span>')
     # 狀態列與可操作原因句放進同一個 live region 容器（role 在容器上），螢幕閱讀器一次讀完整段
     live = [f'<div class="fl-status" id="{ID_STATUS}" data-row="status" data-kind="state-line">{status_html}</div>']
     live += [f'<div class="uv3-note" data-note="extra">{x}</div>' for x in extras]
@@ -408,12 +394,6 @@ def import_slot_html(slot: B.LocalImportSlot) -> str:
 
 # ───────────────────────────── Streamlit 部分（widgets 與 session_state） ─────────────────────────────
 
-def page_header_html(codes_hint: str) -> str:
-    """頁級 FAKE 標示（每個狀態都在頁頂、永久可見）：標題下一條 FAKE 橫幅＋示範代碼提示。純函式。"""
-    return (f'<div class="uv3-note fl-page-fake" data-block="page-fake" role="note">{W.pending("page_fake_banner")}</div>'
-            f'<div class="uv3-note" data-note="demo-codes">{W.pending("page_fake_hint", codes=codes_hint)}</div>')
-
-
 def unwired_header_html() -> str:
     """非 FAKE 安全分支的頁頂：只說明「資料來源尚未接線」，沒有任何 FAKE 標示或示範代碼（這個分支不會出現 FAKE 資料）。純函式。"""
     return f'<div class="uv3-note" data-block="page-unwired" role="note">{W.pending("page_unwired_banner")}</div>'
@@ -424,13 +404,6 @@ def render_page_header_unwired() -> None:
 
     st.title(W.text("page_title"), anchor=False)
     st.markdown(unwired_header_html(), unsafe_allow_html=True)
-
-
-def render_page_header(codes_hint: str) -> None:
-    import streamlit as st
-
-    st.title(W.text("page_title"), anchor=False)
-    st.markdown(page_header_html(codes_hint), unsafe_allow_html=True)
 
 
 def render_css() -> None:
@@ -450,14 +423,13 @@ def render_form() -> Optional[str]:
     return raw if submitted else None
 
 
-def render_card(view: FundLookupView, *, fake: bool, nav: Optional[ExpNavView] = None, onebrain_evidence: Optional[tuple] = None) -> None:
+def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None) -> None:
     import streamlit as st
 
-    st.markdown(lookup_card_html(view, fake=fake, nav=nav), unsafe_allow_html=True)
+    st.markdown(lookup_card_html(view, nav=nav), unsafe_allow_html=True)
     if nav is not None and view.state is LookupState.RESULT:
-        st.markdown(onebrain_slot_html(onebrain_evidence), unsafe_allow_html=True)
-    if not fake:   # 非 FAKE 分支（尚未接線）才有「依條件篩選」正式骨架；FAKE 預覽的輸出一字不變
-        render_browse()
+        st.markdown(onebrain_slot_html(), unsafe_allow_html=True)
+    render_browse()   # 「依條件篩選」正式骨架（無假資料；來源未接線時為空態）
 
 
 # ───────────────────────────── 「依條件篩選」widgets（只暫存本次瀏覽的控件值；不取數、不讀檔、不寫持久層）─────────────────────────────

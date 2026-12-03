@@ -29,15 +29,11 @@ def _w(key: str, text: str) -> PendingWording:
 _LIST = (
     # 表單
     _w("page_title", "找一檔基金"),
-    # 頁級 FAKE 標示（Gate-M 方案 2a：頁級＋卡級永久可見；兩者皆暫行字樣，待客戶／設計者定字）
-    _w("page_fake_banner", "FAKE 模擬頁：以下全部是離線測試資料，沒有查詢任何真實來源"),
-    _w("page_fake_hint", "可輸入的 FAKE 示範代碼：{codes}"),
     _w("input_label", "MoneyDJ 基金代碼或 ISIN"),
     _w("isin_note", "ISIN：尚未啟用（目前沒有已核准的 ISIN 對照來源）"),
     _w("submit_label", "查詢"),
     # 結果卡共用
     _w("not_queried", "尚未查詢"),
-    _w("fake_tag", "FAKE 模擬"),
     _w("single_note", "單檔查詢結果（唯讀；不會加入選股池或任何清單）"),
     _w("not_identity", "這不是對基金身份的判斷"),
     # 五欄標籤（依客戶列出的順序）

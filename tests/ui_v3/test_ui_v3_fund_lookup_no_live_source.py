@@ -355,7 +355,7 @@ def test_adapter_still_imports_no_source_and_the_new_function_has_no_loader_para
 # ───────── renderer ─────────
 def test_not_wired_card_says_not_wired_shows_no_fields_no_fake_and_never_claims_not_found():
     v = adapter.lookup_unwired("ABC123")
-    html = page.lookup_card_html(v, fake=False)
+    html = page.lookup_card_html(v)
     text = _vis(html)
     assert 'data-state="not_wired"' in html and 'data-reason="not_wired"' in html
     assert W.text("not_wired_impact") in text and W.text("not_wired_not_conclusion") in text

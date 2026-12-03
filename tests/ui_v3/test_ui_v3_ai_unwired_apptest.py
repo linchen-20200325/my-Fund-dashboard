@@ -395,7 +395,7 @@ def _script_modes(**modes) -> str:
 def test_apptest_all_unwired_pages_share_one_safe_no_evidence_state_across_navigation(monkeypatch):
     env = Env(monkeypatch)
     _restore_modes(monkeypatch)
-    static = onebrain_slot.onebrain_slot_html(None)
+    static = onebrain_slot.onebrain_slot_html()
     at = env.session(_script_modes(AI_SOURCE_MODE="unwired", AST_SOURCE_MODE="unwired", EXP_SOURCE_MODE="unwired"))
     at.session_state["ob_bundle"] = _demo_record()                          # 先在 session 放一份示範形狀記錄（新 session 污染負控）
     seen = {}

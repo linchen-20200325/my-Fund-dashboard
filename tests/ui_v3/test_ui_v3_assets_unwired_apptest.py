@@ -193,7 +193,7 @@ def test_apptest_unwired_mode_page_flow_reads_nothing_shows_not_wired_and_static
     assert touched == [] and env.calls == 0                                                 # 沒讀、沒取數、沒用示範封包、沒取市場資料
     assert 'data-source-state="not_wired"' in text and _NOT_WIRED_TEXT in _vis(text)
     assert not any(k in W.PREVIEW_PENDING_WORDING for k in ("ast_demo_banner", "ast_demo_footer", "ast_demo_limit_note", "ast_demo_nav_marker"))   # 示範字樣鍵已移除
-    assert onebrain_slot.onebrain_slot_html(None) in text                                   # 靜態「未啟用」槽（逐字）
+    assert onebrain_slot.onebrain_slot_html() in text                                   # 靜態「未啟用」槽（逐字）
     assert "FAKE" not in text and "data-row=" not in text and "fetch_failed" not in text
     keys = set(at.session_state.filtered_state)
     assert keys <= {"ob_bundle", "pg"} or all(k in ("ob_bundle",) or not k.startswith(("assets", "ast_", "holding")) for k in keys), keys   # 不寫任何持倉／資產鍵
@@ -203,7 +203,7 @@ def test_apptest_unwired_slot_is_static_even_when_the_session_holds_a_demo_shape
     # 負控：同一個 session（內有示範形狀記錄）下，💼 的槽恆為靜態槽（位元組同預設）；槽不讀 session bundle，也沒有任何證據面。
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", app_preview.AST_SOURCE_MODE)
-    static = onebrain_slot.onebrain_slot_html(None)
+    static = onebrain_slot.onebrain_slot_html()
     wired_at = env.visit(_seeded_session(env, "unwired"), "ast")
     assert not wired_at.exception and static in md(wired_at) and "data-evidence" not in md(wired_at)
 

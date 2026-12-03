@@ -200,7 +200,7 @@ def _measure(browser, base, scenario, *, width, zoom=1, dsf=None, css=None):
         ctx.close()
 
 
-def _zoomed(base_and_pw, scenario, width, *, css=None, fake=False):
+def _zoomed(base_and_pw, scenario, width, *, css=None):
     base, _p, browser = base_and_pw
     before = _measure(browser, base, scenario, width=width)
     after = _measure(browser, base, scenario, width=width, zoom=_ZOOM, dsf=1 if fake else None, css=css)
@@ -339,7 +339,7 @@ def test_judge_flags_an_unchanged_existing_outline_as_missing_ring():
 
 def test_mutation_viewport_only_fake_zoom_is_flagged(base_and_pw):
     """只把視窗寬減半、不改繪製倍率（假縮放）→ 必報 zoom_dpr 與 zoom_pixels。"""
-    _before, after = _zoomed(base_and_pw, "normal", 1280, fake=True)
+    _before, after = _zoomed(base_and_pw, "normal", 1280)
     assert kinds(zoom_effect_violations(after["env"], after["css_w"], after["png_w"], 1280)) == {"zoom_dpr", "zoom_pixels"}, after
 
 

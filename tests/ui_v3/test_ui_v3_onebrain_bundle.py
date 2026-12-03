@@ -289,95 +289,37 @@ def _vis(html: str) -> str:
     return re.sub(r"<[^>]+>", " ", html)
 
 
-def _slices(state: str):
-    bundle = _demo(state)
-    return bundle, onebrain_demo.demo_slices(bundle)
-
-
-def test_the_static_slot_is_byte_identical_when_no_projection_is_given():
-    html = onebrain_slot.onebrain_slot_html()
-    assert html == onebrain_slot.onebrain_slot_html(None)
-    assert 'data-state="disabled"' in html and "data-evidence" not in html and "未啟用" in html
+def test_the_slot_is_static_only_and_has_no_projection_parameter_anywhere():
+    """No-Fake（A2b）：原「頁投影／獲准證據項數／缺口字樣」示範分支已整段移除。槽函式沒有任何參數；舊的證據分支符號與字樣鍵不存在；🔍 槽同樣無參數。"""
+    import inspect
     from ui_v3.pages import exp_lookup
-    assert "data-evidence" not in exp_lookup.onebrain_slot_html() and 'data-state="disabled"' in exp_lookup.onebrain_slot_html()
+    from ui_v3.viewmodels import preview_wording as PW
+    assert not inspect.signature(onebrain_slot.onebrain_slot_html).parameters and not inspect.signature(onebrain_slot.render).parameters
+    assert not inspect.signature(exp_lookup.onebrain_slot_html).parameters
+    assert "onebrain_evidence" not in inspect.signature(exp_lookup.render_card).parameters
+    assert not any(hasattr(onebrain_slot, n) for n in ("slice_summary", "evidence_parts", "_gap_code", "_GAP_KEYS"))
+    removed = ("demo_tag", "evidence_count", "insufficient", "gaps_title", "gap_rights", "gap_input", "gap_window", "gap_other", "ai_off")
+    assert not any(f"onebrain_slot_{k}" in PW.PREVIEW_PENDING_WORDING for k in removed)
+    for html in (onebrain_slot.onebrain_slot_html(), exp_lookup.onebrain_slot_html()):
+        assert 'data-state="disabled"' in html and 'role="note"' in html and "data-evidence" not in html and "未啟用" in _vis(html)
+        assert not re.search(r"\d", _vis(html)) and not _NO_NORMAL.search(_vis(html)) and not _RAW.search(html)
+        assert not re.search(r"<(a|button|input|form)\b", html)
 
 
-@pytest.mark.parametrize("slug", _SLUGS)
-def test_state_0_slot_shows_the_approved_count_of_that_page_from_the_shared_bundle_and_never_raw_codes(slug):
-    rec, sl = _slices("0")
-    html = onebrain_slot.onebrain_slot_html(sl[slug])
-    n = len(sl[slug].approved)
-    assert n >= 1 and 'data-state="disabled"' in html and 'data-evidence="available"' in html and 'role="note"' in html
-    assert f"{n} 項" in _vis(html) and "未啟用" in _vis(html) and "示範" in _vis(html)                   # 數字取自同一批獲准物件；示範標示不可省
-    assert not re.search(r"<(a|button|input|form)\b", html)
-    assert not _RAW.search(html) and not _NO_NORMAL.search(_vis(html))
-    assert {"FAKE-C1"} <= {a.card_id for a in sl[slug].approved}                                          # 該頁的證據確實來自 session bundle 內的卡
-
-
-def test_state_0_page_counts_follow_the_fixed_page_map_not_a_shared_total():
-    _, sl = _slices("0")
-    assert [len(sl[s].approved) for s in _SLUGS] == [1, 2, 1]                                             # market／assets／fund_search 各自的獲准數
-    counts = [re.search(r"(\d+) 項", _vis(onebrain_slot.onebrain_slot_html(sl[s]))).group(1) for s in _SLUGS]
-    assert counts == ["1", "2", "1"]
-
-
-def test_state_2_only_the_market_slot_mentions_the_refused_card_and_only_through_fixed_wording():
-    bundle, sl = _slices("2")
-    mkt = onebrain_slot.onebrain_slot_html(sl["mkt"])
-    assert 'data-evidence="available"' in mkt and W_text("onebrain_slot_gap_rights") in _vis(mkt).replace("  ", " ") or W_text("onebrain_slot_gap_rights") in mkt
-    for slug in ("ast", "exp"):
-        assert W_text("onebrain_slot_gap_rights") not in onebrain_slot.onebrain_slot_html(sl[slug]), slug
-    for slug in _SLUGS:
-        html = onebrain_slot.onebrain_slot_html(sl[slug])
-        assert not _RAW.search(html), slug                                                                # 卡號、原碼、拒收內容都不外露
-    assert [r.card_id for r in bundle.refused] == ["FAKE-C3"]
-
-
-@pytest.mark.parametrize("slug", _SLUGS)
-def test_state_3_and_real_slots_are_honest_insufficient_with_the_undetermined_symbol(slug):
-    from shared.ui_semantics import rules
-    for bundle in (_demo("3"), ob.session_bundle({}, "real").bundle):
-        sl = onebrain_demo.demo_slices(bundle)[slug]
-        html = onebrain_slot.onebrain_slot_html(sl)
-        assert 'data-evidence="insufficient"' in html and 'data-state="disabled"' in html
-        assert rules.ENTRIES["undetermined"].symbol in _vis(html) and W_text("onebrain_slot_insufficient") in _vis(html)
-        assert " 項" not in _vis(html) and not _NO_NORMAL.search(_vis(html)) and not _RAW.search(html)
-
-
-def test_unknown_gap_codes_never_reach_the_screen_and_a_non_slice_is_a_loud_type_error():
-    fake_item = types.SimpleNamespace(card_id="Z-1", data_gaps=("zzz_unknown_code", "nav_window_7d_only"))
-    fake = types.SimpleNamespace(approved=(fake_item,), reason_gaps=lambda lens: ("Z-2:another_unknown",) if lens == "cashflow" else ())
-    html = onebrain_slot.onebrain_slot_html(fake)
-    assert "zzz_unknown_code" not in html and "another_unknown" not in html and "Z-1" not in html and "Z-2" not in html
-    assert W_text("onebrain_slot_gap_other") in html and W_text("onebrain_slot_gap_window") in html
-    assert html.count(W_text("onebrain_slot_gap_other")) == 1                                              # 未知碼只歸一句，不逐碼列
-    for bad in (object(), "slice", 3, {"approved": ()}):
+def test_passing_any_projection_to_the_slot_is_a_loud_type_error():
+    from ui_v3.pages import exp_lookup
+    _, sl = ((_demo("0")), onebrain_demo.demo_slices(_demo("0")))
+    for bad in (sl["mkt"], object(), "slice", 3, ("available", "<b>x</b>")):
         with pytest.raises(TypeError):
             onebrain_slot.onebrain_slot_html(bad)
-
-
-def W_text(key: str) -> str:
-    from ui_v3.viewmodels import preview_wording as W
-    return W.text(key)
-
-
-def test_exp_page_does_not_import_the_slot_module_and_rejects_a_malformed_evidence_pair():
-    from ui_v3.pages import exp_lookup
-    tree = ast.parse((_ROOT / "ui_v3" / "pages" / "exp_lookup.py").read_text(encoding="utf-8"))
-    mods = {(n.module or "") if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-    assert not any("onebrain" in m for m in mods), mods                       # 🔍 的 import 白名單不變（原守衛：test_import_allowlists_hold_for_both_files）
-    for bad in ("x", ("available",), ("available", 3), ["available", "<b>"], ("weird", "<b>x</b>")):
-        with pytest.raises((TypeError, ValueError)):
+        with pytest.raises(TypeError):
             exp_lookup.onebrain_slot_html(bad)
 
 
-def test_exp_slot_keeps_its_own_frame_and_only_adds_the_evidence_block_when_given_a_slice():
-    from ui_v3.pages import exp_lookup
-    _, sl = _slices("0")
-    html = exp_lookup.onebrain_slot_html(onebrain_slot.evidence_parts(sl["exp"]))
-    assert html.startswith('<div class="fl-slot" data-block="onebrain-slot" data-state="disabled" data-evidence="available"')
-    assert f"{len(sl['exp'].approved)} 項" in _vis(html) and not _RAW.search(html)
-
+def test_exp_page_does_not_import_the_slot_module():
+    tree = ast.parse((_ROOT / "ui_v3" / "pages" / "exp_lookup.py").read_text(encoding="utf-8"))
+    mods = {(n.module or "") if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    assert not any("onebrain" in m for m in mods), mods                       # 🔍 的 import 白名單不變
 
 
 # ───────── 產品 caller：🌍／💼 的槽恆走靜態「未啟用」，🔍 沒有槽；沒有任何入口讀示範 bundle ─────────
@@ -389,10 +331,10 @@ def test_the_product_callers_pass_no_projection_to_the_slot_and_never_touch_the_
         assert not ({"session_bundle", "projection_or_none", "slice_for", "demo_bundle", "build_view", "view_from_bundle", "admit", "_onebrain_slice"} & used), name
     mkt_render = [c for c in ast.walk(fns["_render_mkt"]) if isinstance(c, ast.Call) and getattr(c.func, "attr", None) == "render"
                   and getattr(c.func.value, "id", None) == "mkt"]
-    assert len(mkt_render) == 1 and isinstance(mkt_render[0].args[1], ast.Constant) and mkt_render[0].args[1].value is None   # 🌍 槽參數恆為 None
+    assert len(mkt_render) == 1 and len(mkt_render[0].args) == 1 and not mkt_render[0].keywords   # 🌍 只傳 model；沒有任何槽投影參數
     slot_render = [c for c in ast.walk(fns["_render_ast_unwired"]) if isinstance(c, ast.Call) and getattr(c.func, "attr", None) == "render"
                    and getattr(c.func.value, "id", None) == "onebrain_slot"]
-    assert len(slot_render) == 1 and isinstance(slot_render[0].args[0], ast.Constant) and slot_render[0].args[0].value is None   # 💼 槽參數恆為 None
+    assert len(slot_render) == 1 and not slot_render[0].args and not slot_render[0].keywords   # 💼 槽恆無參數
 
 
 def test_apptest_ast_unwired_page_renders_exactly_one_static_slot_and_never_writes_the_bundle_record():

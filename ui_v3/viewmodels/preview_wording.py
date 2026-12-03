@@ -135,16 +135,6 @@ _LIST = (
     # 💼 離線示範頁（A-AST-MOUNT-FAKE-1；客戶 2026-11-25 方案甲）：四句為客戶已核准字樣（逐字），OneBrain 槽字樣為執行組暫擬
     # 🌍／💼 共用的 OneBrain 解釋槽（MK-1）：恆「未啟用」，不是 AI 結論
     _w("onebrain_slot_title", "OneBrain 解釋：未啟用", _SRC_EXEC),
-    # 🌍／💼／🔍 的解釋槽在示範模式讀同一個 session 證據包的頁投影（總管 #7296239651；全為執行組暫擬 PENDING，待客戶定字；不是正式版面／字樣批准）
-    _w("onebrain_slot_demo_tag", "示範：合成證據，非真實資料", _SRC_EXEC),
-    _w("onebrain_slot_evidence_count", "此頁獲准證據：{n} 項（只列證據，不是 AI 結論）", _SRC_EXEC),
-    _w("onebrain_slot_insufficient", "證據不足：此頁沒有任何獲准證據", _SRC_EXEC),
-    _w("onebrain_slot_gaps_title", "缺口", _SRC_EXEC),
-    _w("onebrain_slot_gap_rights", "有證據因權利未核證被拒收（內容不顯示）", _SRC_EXEC),
-    _w("onebrain_slot_gap_input", "有證據因輸入不一致被拒收（內容不顯示）", _SRC_EXEC),
-    _w("onebrain_slot_gap_window", "資料視窗只有近 7 日", _SRC_EXEC),
-    _w("onebrain_slot_gap_other", "另有未能顯示的缺口", _SRC_EXEC),
-    _w("onebrain_slot_ai_off", "AI 未啟用；證據與規則結果不依賴 AI。", _SRC_EXEC),
     _w("onebrain_slot_body", "此位置之後只會顯示有來源、有反面證據的短結論；目前不產生任何 AI 結論，本頁其他功能不受影響。", _SRC_EXEC),
     # 🤖 離線示範頁（CURRENT_PLAN r78；字樣全為執行組暫擬，待客戶定字；`⬜` 等狀態符號字首取規則表，不寫進暫時字樣）
     _w("ai_topic_risk_defense", "風險防禦", _SRC_EXEC),

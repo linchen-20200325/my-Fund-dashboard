@@ -119,7 +119,7 @@ def test_unwired_onebrain_slot_is_static_and_carries_no_digits_or_evidence():
     """No-Fake（P M7：在 OneBrain 槽寫死「風險 0 項」原本全綠）：未接線（無頁投影）的槽只能是靜態「未啟用」說明——可見文字沒有任何數字、沒有 data-evidence。"""
     import re
     from ui_v3.pages.onebrain_slot import onebrain_slot_html
-    html = onebrain_slot_html(None)
+    html = onebrain_slot_html()
     assert 'data-state="disabled"' in html and "data-evidence" not in html
     visible = re.sub(r"<style.*?</style>", "", html, flags=re.S)
     visible = re.sub(r"<[^>]+>", " ", visible)
