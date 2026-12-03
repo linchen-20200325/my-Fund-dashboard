@@ -525,12 +525,25 @@ def test_evidence_runs_in_clean_checkout_of_checkpoint_not_local_worktree(env):
     assert v["ran"] == [{"EW": "RECORDED"}]
 
 
-def test_evidence_must_be_for_the_exact_candidate(env):
+def test_evidence_bound_to_candidate_content_not_to_head_equality(env):
     a = env.clone("A")
     _engineer_to_done(env, a)
     env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")
-    cp_new = env.checkpoint(a, "work/ta", files={"unrelated.txt": "x"})        # 指紋不變，但 head 不同於已驗 commit
-    env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp_new)
+    # 候選 commit 往前走但未動受影響內容 → 證據對候選仍成立：不重驗、可完成（無 verify 死結）
+    cp_same = env.checkpoint(a, "work/ta", files={"unrelated.txt": "x"})
+    env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp_same)
+    _, v = env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")
+    assert v["ran"] == [{"E1": "SKIP(證據有效，不重驗)"}]
+    _, done = env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1")
+    assert done["commit"] == cp_same
+
+
+def test_evidence_for_old_content_cannot_complete_a_changed_candidate(env):
+    a = env.clone("A")
+    _engineer_to_done(env, a)
+    env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")
+    cp_changed = env.checkpoint(a, "work/ta", files={"src/code.txt": "changed\n"})
+    env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp_changed)
     assert env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1", expect=2)[1]["refused"] == "EVIDENCE_NOT_VALID"
 
 
@@ -639,3 +652,53 @@ def test_ledger_hash_chain_detects_rewritten_history(env):
     git(a, "add", "-A"); git(a, "commit", "-q", "-m", "rewrite"); git(a, "push", "-q", "origin", BR)
     _, v = env.run(a, "verify", expect=2)
     assert any("hash 鏈" in x for x in v["problems"])
+
+
+def test_range_ignores_controller_own_ledger_commits(env):
+    """N5：checkpoint 分支自 pilot tip 切出時，範圍會含控制器的 dc: commit（DC-Event／DC-Task、無 DC-Fence）→ 不得誤報。"""
+    a = env.clone("A")
+    base = git(a, "rev-parse", "HEAD")
+    env.run(a, "claim", "T-X", "--actor", "alice")                         # 產生 dc: commit
+    git(a, "pull", "-q", "origin", BR)
+    env.checkpoint(a, "work/own", files={"o": "1"}, task="T-X", fence=1)
+    git(a, "fetch", "-q", "origin")
+    _, v = env.run(a, "verify", "--range", f"{base}..origin/work/own", "--require-trailers")
+    assert v["problems"] == []
+
+
+def test_gate_script_copy_from_base_runs_outside_repo_with_cwd(env, tmp_path):
+    """N4：閘門執行取自 base 的 controller.py 副本（在 repo 外），以 cwd 定位 repo。"""
+    a = env.clone("A")
+    copy = tmp_path / "dc_from_base.py"
+    copy.write_text(git(a, "show", f"origin/{BR}:delivery_controller/controller.py"))
+    p = subprocess.run([sys.executable, str(copy), "verify", "--json"], cwd=a, capture_output=True, text=True, check=False)
+    assert p.returncode == 0, p.stderr
+    assert json.loads(p.stdout)["problems"] == []
+
+
+def test_ledger_replay_survives_later_acceptor_list_change_and_task_removal(env):
+    """N1：驗收後把驗收者移出名單／刪任務，歷史帳不得因此永久損壞（delivered 以事件當下快照判斷）。"""
+    a, w = env.clone("A"), env.clone("W")
+    cp = _to_engineering_done(env, a)
+    env.run(w, "complete", "T-A", "--actor", "W1", "--role", "acceptor", "--accept-commit", cp, "--evidence-ref", "https://x")
+    git(a, "pull", "-q", "origin", BR)
+    d = a / "delivery_controller"
+    t = (d / "TASKS.yaml").read_text().replace("acceptors: [W1]\n    evidence:\n      - id: E1", "acceptors: [W2]\n    evidence:\n      - id: E1", 1)
+    (d / "TASKS.yaml").write_text(t)
+    subprocess.run([sys.executable, str(d / "controller.py"), "verify", "--write-state"], check=True, capture_output=True)
+    git(a, "add", "-A"); git(a, "commit", "-q", "-m", "acceptors changed"); git(a, "push", "-q", "origin", BR)
+    _, v = env.run(a, "verify")
+    assert v["problems"] == []
+    env.run(a, "claim", "T-X", "--actor", "alice")           # 後續寫入仍可進行
+
+
+def test_evidence_run_on_branch_tip_cannot_certify_an_older_candidate(env):
+    """證據對 tip 內容有效，但宣告完成的候選是更早、內容不同的 commit → 拒（指紋須對候選 commit 成立）。"""
+    a = env.clone("A")
+    env.run(a, "claim", "T-A", "--actor", "alice")
+    cp_old = env.checkpoint(a, "work/ta")                                   # code v1
+    env.checkpoint(a, "work/ta", files={"src/code.txt": "v2\n"})            # tip：code v2
+    env.run(a, "claim", "T-A", "--actor", "alice", "--checkpoint-branch", "work/ta", "--checkpoint-commit", cp_old)
+    env.run(a, "verify", "T-A", "--run", "--actor", "alice", "--fence", "1")   # 在 tip（v2）上記證據
+    r = env.run(a, "complete", "T-A", "--actor", "alice", "--fence", "1", expect=2)[1]
+    assert r["refused"] == "EVIDENCE_NOT_VALID"

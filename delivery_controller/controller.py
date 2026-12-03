@@ -4,7 +4,7 @@
 六命令：status / next / claim / resume / verify / complete。
 權威：TASKS.yaml ＝ 唯一試行任務權威；LEDGER.jsonl ＝ 附加式事件；STATE.json ＝ 自動衍生（不可手改）。
 共享寫入：唯一路徑 ＝ Git 非強推 push（fast-forward 才成功）＝ CAS；衝突一律拒絕，不自動合併。
-所有「讀」皆以遠端分支 tip（fetch 後）為準，不信工作樹；工作樹僅為本機副本。
+任務／事件／狀態的讀取以遠端分支 tip（fetch 後）為準，能力偵測讀遠端 main；例外：`verify --write-state` 寫本機 STATE；fetch 失敗時以舊的本機遠端 ref 讀取並標 stale（寫入與閘門檢查 fail closed）。
 未具備的能力 fail closed（見 `capabilities()`）。本控制器**不**啟動任何其他 AI、不建服務。
 詳見 ARCHITECTURE.md / RULES.md。
 """
@@ -41,6 +41,7 @@ GATE_REF = "main"                      # 合併閘門 workflow 必須存在於�
 EXIT_OK, EXIT_REFUSED, EXIT_CONFLICT, EXIT_UNAVAILABLE = 0, 2, 3, 4
 CATEGORIES = ("code", "deps", "config", "spec")
 TRAILER_TASK = re.compile(r"^DC-Task:\s*(\S+)\s*$", re.M)
+TRAILER_EVENT = re.compile(r"^DC-Event:\s*\S+\s*$", re.M)
 TRAILER_FENCE = re.compile(r"^DC-Fence:\s*(\d+)\s*$", re.M)
 
 # 測試掛鉤：在 push 之前呼叫（模擬競爭）。正式路徑為 None。
@@ -97,7 +98,9 @@ class Git:
 
 
 def repo_root() -> Path:
-    p = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    p = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+    if p.returncode != 0:      # 合併閘門可能執行取自 base 的腳本副本（位於 repo 外）→ 改以 cwd 定位
+        p = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
     if p.returncode != 0:
         raise Refused("NOT_A_GIT_REPO", "controller.py 必須位於 git repo 內", EXIT_UNAVAILABLE)
     return Path(p.stdout.strip())
@@ -391,7 +394,7 @@ def append_event(view: View, ev: dict, actor: str) -> dict:
     p = view.git.run("push", "--quiet", view.remote, f"{commit}:refs/heads/{view.branch}", check=False)  # 無 --force
     if p.returncode != 0:
         err = p.stderr.strip()
-        if "non-fast-forward" in err or "fetch first" in err:
+        if "non-fast-forward" in err or "fetch first" in err or "cannot lock ref" in err or "failed to update ref" in err:
             raise Refused("CONFLICT", f"遠端 tip 已前進（CAS 失敗，零變更）；請重新讀取後重試。{err.splitlines()[-1] if err else ''}", EXIT_CONFLICT)
         raise Refused("CAS_UNAVAILABLE", f"push 失敗（fail closed）：{err}", EXIT_UNAVAILABLE)
     view.git.run("fetch", "--quiet", view.remote, f"+refs/heads/{view.branch}:refs/remotes/{view.remote}/{view.branch}", check=False)
@@ -482,9 +485,6 @@ def _ledger_integrity(view: View) -> str:
             return f"BROKEN(hash 鏈 @seq {ev['seq']})"
         prev, seq = sha256(line), ev["seq"]
         tid, typ, actor = ev.get("task"), ev.get("type"), ev.get("actor")
-        if tid not in view.tasks:
-            return f"BROKEN(unknown task {tid})"
-        t = view.tasks[tid]
         s = st.setdefault(tid, {"fence": 0, "holder": None, "holders": set(), "ed": None})
         if typ == "claim":
             if ev["renew"]:
@@ -503,7 +503,8 @@ def _ledger_integrity(view: View) -> str:
                 return f"BROKEN(engineering_done 非持有者/舊 fence @seq {seq})"
             s["ed"] = ev["commit"]
         elif typ == "delivered":
-            if not (s["ed"] and ev["commit"] == s["ed"] and actor in (t.get("acceptors") or []) and actor not in s["holders"]):
+            # 以事件當下快照的 acceptors 判斷（之後改 TASKS／移除任務不會讓歷史帳永久損壞）
+            if not (s["ed"] and ev["commit"] == s["ed"] and actor in (ev.get("acceptors") or []) and actor not in s["holders"]):
                 return f"BROKEN(delivered 不合法：無工程完成/候選不符/非驗收者/施工者自驗 @seq {seq})"
         elif typ in ("blocked", "unblock"):
             pass
@@ -691,6 +692,8 @@ def _verify_range(view: View, st: dict, rng: str, require_trailers: bool) -> lis
             continue
         sha, ct, body = rec.split("\x1f", 2)
         sha = sha.strip()
+        if TRAILER_EVENT.search(body):
+            continue          # 控制器自己的 ledger commit（DC-Event）不屬施工提交
         tm, fm = TRAILER_TASK.search(body), TRAILER_FENCE.search(body)
         if not tm and not fm:
             if require_trailers:
@@ -772,10 +775,16 @@ def _complete_engineering(a, view, t, st, s, i, actor) -> int:
         raise Refused("NO_EVIDENCE_DECLARED", "產品任務必須宣告至少一條 cmd 證據（fail closed）")
     # 證據必須是對「這個候選 commit」實跑的（不接受跑在別的 commit 上的舊證據）；且當前（非舊候選）指紋仍有效
     bad = {k: v for k, v in i["evidence"].items() if v != "VALID" and not v.startswith("STALE_CANDIDATE_")}
-    wrong = [k for k in i["evidence"] if s["evidence"].get(k, {}).get("head") != cp["commit"]]
+    defs = {e["id"]: e for e in t.get("evidence", []) or []}
+    fps, wrong = {}, []
+    for k in i["evidence"]:
+        fp_c = fingerprint(view.git, cp["commit"], defs[k])          # 候選 commit 上受影響內容的指紋
+        rec_fp = (s["evidence"].get(k) or {}).get("fingerprint")
+        if "UNKNOWN" in fp_c.values() or rec_fp != fp_c:
+            wrong.append(k)
+        fps[k] = fp_c
     if bad or wrong:
-        raise Refused("EVIDENCE_NOT_VALID", f"工程完成需所有證據對候選 {cp['commit'][:10]} 實跑且有效：{bad or ''} 非此候選：{wrong}（先 verify --run；證據 head 必須等於 checkpoint commit）")
-    fps = {k: s["evidence"][k]["fingerprint"] for k in i["evidence"]}
+        raise Refused("EVIDENCE_NOT_VALID", f"工程完成需證據對候選 {cp['commit'][:10]} 受影響內容有效：{bad or ''} 與候選指紋不符：{wrong}（先 verify --run [--force]）")
     append_event(view, {"type": "engineering_done", "task": a.task, "actor": actor, "fence": s["fence"], "commit": cp["commit"], "checkpoint": cp, "fingerprints": fps}, actor)
     _emit({"engineering_done": a.task, "commit": cp["commit"], "note": "僅工程完成；產品完成須獨立驗收（complete --role acceptor）"}, a.json, lambda r: f"{r['engineering_done']} ENGINEERING_DONE @ {r['commit'][:10]} — {r['note']}")
     return EXIT_OK
@@ -807,7 +816,7 @@ def _complete_acceptance(a, root, view, t, st, s, i, actor) -> int:
         miss = [c for c in need if not str(caps.get(c, "")).startswith(("INSTALLED", "AVAILABLE"))]
         if miss:
             raise Refused("CAPABILITY_MISSING", f"產品任務 DELIVERED 需能力 {need}；缺：{miss}（fail closed）")
-    append_event(view, {"type": "delivered", "task": a.task, "actor": actor, "commit": s["engineering_done"]["commit"], "ref": a.evidence_ref}, actor)
+    append_event(view, {"type": "delivered", "task": a.task, "actor": actor, "commit": s["engineering_done"]["commit"], "ref": a.evidence_ref, "acceptors": sorted(acceptors)}, actor)
     _emit({"delivered": a.task, "commit": s["engineering_done"]["commit"]}, a.json, lambda r: f"{r['delivered']} DELIVERED @ {r['commit'][:10]}")
     return EXIT_OK
 
