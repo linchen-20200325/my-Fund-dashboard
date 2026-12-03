@@ -53,12 +53,7 @@ poc/fund_search_fixture_preview/fund_search_wording.py
 poc/nas_diag_preview/README.md
 poc/nas_diag_preview/app_nas_diag_preview.py
 poc/nas_diag_preview/nas_diag_fake_inputs.py
-ui_v2/alo/fixtures.py
 ui_v2/app_preview.py
-ui_v2/exp/fixtures.py
-ui_v2/hld/fixtures.py
-ui_v2/mkt/fixtures.py
-ui_v2/set/fixtures.py
 ui_v3/app_preview.py
 ui_v3/viewmodels/ai_demo.py
 ui_v3/viewmodels/assets_preview_wording.py
