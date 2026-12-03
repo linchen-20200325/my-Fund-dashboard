@@ -348,5 +348,3 @@ def test_承重測試一條都不准無聲消失():
     missing = [name for name in _LOAD_BEARING if name not in here]
     assert not missing, f"這幾條承重測試不見了：{missing}"
     assert len(here) >= 10, len(here)   # 原 28；示範入口退役後本檔剩 10 條（有意識的更正，不是漏刪）
-
-

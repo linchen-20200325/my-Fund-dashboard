@@ -204,5 +204,3 @@ def _boom_load(monkeypatch, slug, calls=None):
         boom.__module__ = source.__name__
         monkeypatch.setattr(source, "load_live", boom)
         monkeypatch.setattr(source, "mask_error", lambda s: s.replace(_SECRET, _MASK))
-
-

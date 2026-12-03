@@ -358,5 +358,3 @@ def test_沒有程式碼區塊外露_1400寬stMain不橫捲_正式模式(live_pa
         _assert_no_code_block_and_no_hscroll(tab, name, "正式模式")
     finally:
         tab.close()
-
-

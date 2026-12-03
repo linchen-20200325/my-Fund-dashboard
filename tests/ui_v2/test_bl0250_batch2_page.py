@@ -104,5 +104,3 @@ def test_ALO_說明行與欄名():
     assert "目標在這裡輸入" not in joined
     assert "以下依序" not in joined
     assert "項目 當前值 最後修改時間" in joined
-
-

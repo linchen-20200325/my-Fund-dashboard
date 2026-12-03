@@ -201,5 +201,3 @@ _AUDIT_JS = """
   return {checked: n, failures: out};
 }
 """
-
-
