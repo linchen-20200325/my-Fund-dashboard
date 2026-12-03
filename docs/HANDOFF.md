@@ -19,6 +19,20 @@
 > - **已完成**：見 §1 與 `docs/BACKLOG.md` 檔尾索引；近期新增 B1-1（#1221，merge `7893eabf`）、B1-2／B1-3（#1222，merge `195de856`），範圍見 §3「GATE」列。**未完成**：BL-0545 等合法輸入（§2）；其餘待決項見 §3。 **2026-11-21 補（登記，不新增授權；導航快照，須重查 GitHub）**：本批 8 支已合併 PR——#1309 `c5c54c3b`（🌍 標題錨點 Tab 17→10，Preview-only）、#1308 `4f7dc4b6`（⚙️／🔍 就緒度矩陣，docs-only 設計文件）、#1311 `4b1329a0`／#1312 `c3698a53`（單碼入口對照與不觸發真實三源，離線測試）、#1307 `8eecf313`／#1310 `0b9ea2ba`／#1313 `8a77c452`（資產離線反控制、Complete Evidence 不變性、配息不得誤推；測試）、#1314 `41647fdb`（市場來源分離負控＋`LOCAL_PREVIEW_VERIFIED`，合成 fixture）；main 觀測基準 `41647fdb`。**不得升格**：docs-only／測試合併 ≠ 已核准／已掛載／驗收完成；C-13 **未修**（known-gap／strict xfail）；Cloud／真機 NOT VERIFIED；#1309–#1314 的 main push CI 未逐一讀取，不得當 PASS。**仍 HOLD**：雙線色票、⚙️ 分階段、💼 掛載 Q1、D2 S7 四項客戶 Gate；BL-0545（BLOCKED）／BL-0527／D2 Gate 不變。**待確認**：OneBrain 邊界回歸測試在本機 held 分支 `held/onebrain-regression-8a61cbef`（未推送），授權邊界待確認、未納入。殘留 Nit 清單與逐 PR 細目見 `docs/BACKLOG.md` 檔尾 2026-11-21 索引。
 > - **Decision Gate**：§3 各列所列 Gate 未裁示者待客戶裁示（BL-0545 待外部輸入；D8 客戶已裁維持關閉；BL-0530 research-only），登記不構成動工授權。另依客戶本批授權單（未另立 DEC，repo 內無逐字存檔）：BL-0538 不延伸授權修改 `CLAUDE.md`；本批只核准 B1；B2、B3、`CLAUDE.md` 封存或瘦身、Digest、OneBrain、Phase 7、FX Gate 均未授權、不得擅自開始（見 §3「GATE」列）。**Stop Gate**：BL-0545 為外部輸入驅動（使用者暫不提供輸入）；遇上位明文衝突即停止、不擅改；本檔未登記其他進行中的 Stop Gate（以即時 GitHub 與 BACKLOG 為準）。 **BL-0549 六項已由 `DEC-2026-11-13-05`（要點轉述）裁示**：(i)(iv)(v)(vi)＝採 A／維持現狀；(iii)＝不授權測試、本 session 唯讀確認為 `auto`，其餘 NOT VERIFIED；~~(ii)＝有條件授權，**`.claude/settings.json` 施工尚未發生**（另案獨立 PR）。~~ → 已被下句取代。**Batch 3 結論維持原樣**：Agent 定義已完成但有限度、A/B 無節省證據、零記憶驗收 FAIL，不得宣稱六項品質補強全部完成。~~`.claude/settings.json` deny 已進入獨立 PR 施工，尚未 merge~~ → ~~現況：settings.json deny 已進入獨立 PR #1234（Draft→待 CI／QA），尚未 merge~~ → 已被取代：(ii) 已由 #1234 合併（`df099db7`）；仍須 main CI 後驗；效力邊界如下：`.claude/settings.json` 僅 `permissions.deny` 8 條 Read 規則，只降低 Claude 檔案工具誤讀風險，不宣稱完整資安隔離（Bash `grep -r` 與 python `open` 可繞過）；Project／多 repo cloud session 官方文件載明不套用，本專案實際生效 NOT VERIFIED；`~/.streamlit` 規則效果 NOT VERIFIED；可能過擋 `.env.example`（現 repo 無此檔）（evidence：`docs/evidence/quality_batch3_settings_deny_2026_11_13.md`）。BL-0545 仍是唯一全域 NEXT。本段為單組作者同步，尚待非作者獨立 QA。
 > - **下一個唯一工作點**：§2（BL-0545）。**下一批建議 Model／Effort**：取得合法輸入後的 Phase 1 唯讀探針執行＝Sonnet 5.5／Medium；純 HANDOFF／BACKLOG／DECISIONS 機械同步＝Haiku 5.5／Low（`PROJECT_RULES.md` §5.1 表；總管讀法，可被客戶推翻）。
+## 永久持續施工原則（客戶 2026-12-03 指令；工程主責登錄於本接續入口，避免依賴對話記憶）
+
+> 本節是**工作方式**，不新增授權、不降任何 Gate、不改任何 HOLD；授權與裁示一律以 #1296 現行總管裁示為準。控制器（`pilot/delivery-controller`）正式切換前，沿用原 SSOT 與既有授權，不得雙重寫入。
+
+最高目標：New UI2 五頁＋全站唯一 OneBrain＋Real Data First＋Streamlit Cloud 正式交付。每次啟動後：
+
+1. LIVE 讀取 #1296（唯一正式權威）與最新總管裁示，再依本檔 §0 重新核查 GitHub。
+2. 自主取得合法未完成任務；UI、Data、OneBrain 在權限與依賴允許下最大化平行施工，可用子 Agent、測試、整合並保存成果。
+3. 每完成一項即接續下一項合法任務；等待 CI、Work 驗收或局部 HOLD 期間，改做其他合法產品施工，不無故停工。
+4. 同一根因兩輪無改善即熔斷，切換其他合法任務。
+5. 只有全部合法任務皆阻塞、需要必要授權、受執行環境或額度限制，或產品已正式交付時，才結束本次施工。
+6. 所有成果、證據、阻塞與中斷恢復資訊直接回存 GitHub（#1296／PR），不留在對話。
+7. 禁止：重工、假資料、降 Gate、越權、管理工具無限開發。
+
 ## 0. 無記憶恢復順序（必須重新核查）
 
 1. **只查基金 repo** `linchen-20200325/my-Fund-dashboard`：`main` 完整 SHA、最近 commits、已 merged PR（讀 `merged`、`merge_commit_sha`）；不要拿今天的 main SHA 不同判斷歷史 PR 沒合併。
