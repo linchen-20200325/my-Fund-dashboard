@@ -6,7 +6,7 @@
 2. 畫面**只**說「資料來源尚未接線」：不是「沒有 Active」、不是「讀取失敗」、不是「沒有持倉」、沒有任何 0／件數／金額／持倉列／設定值／示範標示；
 3. 與市值基準 blocked（`not_read`）是兩件事：原因碼與畫面字不同；封包自相矛盾（not_wired 與其他欄位混用）一律 `ValueError`；
 4. OneBrain 槽恆走靜態「未啟用」預設（即使 session 內已有示範 bundle）：不顯示任何合成證據；
-5. 預設模式 `offline_demo` 不變（示範橫幅／頁尾仍在）；未知模式 Fail Loud，不退回任何取數路徑。
+5. 唯一合法模式是 `unwired`（`offline_demo`、示範橫幅／頁尾、`assets_demo_envelope` 已於 No-Fake A3 移除；明給 `offline_demo`＝未知模式 Fail Loud，不退回任何取數路徑）。
 ⚠️ AppTest 不載入瀏覽器 CSS；390／1280 版面見瀏覽器實測（NOT 本檔）。這不是 Cloud／真機驗證（NOT VERIFIED）。
 """
 from __future__ import annotations
@@ -51,8 +51,7 @@ def _vis(html: str) -> str:
 
 def _script(mode: str) -> str:
     """AppTest 的 `from_file` 會把 app_preview.py 當全新腳本執行（模組常數改不到）；改用「import 模組、設常數、跑 main()」的腳本。"""
-    ai = "app_preview.AI_SOURCE_MODE = 'offline_demo'\n" if mode == "offline_demo" else ""      # 舊示範槽需要 🤖 也是示範（預設已是 unwired，必須明示）
-    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3 import app_preview\napp_preview.AST_SOURCE_MODE = {mode!r}\n{ai}app_preview.main()\n"
+    return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3 import app_preview\napp_preview.AST_SOURCE_MODE = {mode!r}\napp_preview.main()\n"
 
 
 def _env(monkeypatch):
@@ -62,8 +61,8 @@ def _env(monkeypatch):
     import ui_v3.adapters.assets_source as source
     monkeypatch.setattr(source, "load", lambda *a, **k: touched.append("load") or (_ for _ in ()).throw(AssertionError("load called")))
     monkeypatch.setattr(source, "l2_reads", lambda *a, **k: touched.append("l2_reads") or (_ for _ in ()).throw(AssertionError("l2_reads called")))
-    import ui_v3.adapters.assets_demo_envelope as demo_env
-    monkeypatch.setattr(demo_env, "demo_envelope", lambda: touched.append("demo_envelope") or (_ for _ in ()).throw(AssertionError("demo used")))
+    import importlib.util
+    assert importlib.util.find_spec("ui_v3.adapters.assets_demo_envelope") is None      # 示範封包模組已不存在（不是被攔截，是根本沒有）
     return Env(monkeypatch), touched
 
 
@@ -180,7 +179,9 @@ def test_vm_rejects_not_wired_misuse():
 
 def _seeded_session(env, mode):
     at = env.session(_script(mode))
-    at.session_state["ob_bundle"] = ob.session_bundle({}, "demo", "0")                     # session 內已有示範 bundle：unwired 仍不得顯示
+    from ui_v3_fixtures import onebrain_demo
+    bundle = onebrain_demo.demo_bundle("0")                                                 # session 內已有示範形狀記錄（夾具）：unwired 仍不得顯示
+    at.session_state["ob_bundle"] = ob.SessionBundle("demo", "0", onebrain_demo.DEMO_INPUT_VERSION, bundle, content_key=ob.evidence_key(bundle))
     return at
 
 
@@ -191,38 +192,34 @@ def test_apptest_unwired_mode_page_flow_reads_nothing_shows_not_wired_and_static
     text = md(at)
     assert touched == [] and env.calls == 0                                                 # 沒讀、沒取數、沒用示範封包、沒取市場資料
     assert 'data-source-state="not_wired"' in text and _NOT_WIRED_TEXT in _vis(text)
-    assert W.text("ast_demo_banner") not in text and W.text("ast_demo_footer") not in text and W.text("ast_demo_limit_note") not in text
+    assert not any(k in W.PREVIEW_PENDING_WORDING for k in ("ast_demo_banner", "ast_demo_footer", "ast_demo_limit_note", "ast_demo_nav_marker"))   # 示範字樣鍵已移除
     assert onebrain_slot.onebrain_slot_html(None) in text                                   # 靜態「未啟用」槽（逐字）
     assert "FAKE" not in text and "data-row=" not in text and "fetch_failed" not in text
     keys = set(at.session_state.filtered_state)
     assert keys <= {"ob_bundle", "pg"} or all(k in ("ob_bundle",) or not k.startswith(("assets", "ast_", "holding")) for k in keys), keys   # 不寫任何持倉／資產鍵
 
 
-def test_apptest_unwired_slot_is_static_while_the_demo_slot_reads_the_session_bundle(monkeypatch):
-    # 負控：同一個 session（內有示範 bundle）在 offline_demo 模式的槽**不是**靜態槽；unwired 模式的槽恆為靜態槽。兩者不同＝「unwired 忽略 session bundle」可被偵測。
+def test_apptest_unwired_slot_is_static_even_when_the_session_holds_a_demo_shaped_record(monkeypatch):
+    # 負控：同一個 session（內有示範形狀記錄）下，💼 的槽恆為靜態槽（位元組同預設）；槽不讀 session bundle，也沒有任何證據面。
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", app_preview.AST_SOURCE_MODE)
     static = onebrain_slot.onebrain_slot_html(None)
-    demo_at = env.visit(_seeded_session(env, "offline_demo"), "ast")
     wired_at = env.visit(_seeded_session(env, "unwired"), "ast")
-    assert not demo_at.exception and not wired_at.exception
-    assert static in md(wired_at)
-    assert static not in md(demo_at)
+    assert not wired_at.exception and static in md(wired_at) and "data-evidence" not in md(wired_at)
 
 
 def test_default_ast_mode_is_unwired_no_fake():
     assert app_preview.AST_SOURCE_MODE == app_preview.AST_SOURCE_MODE_UNWIRED == "unwired"      # No-Fake 硬規則：預設不再是示範（總管 #7369931414 批准，限 preview）
 
 
-def test_apptest_explicit_offline_demo_legacy_path_still_works_until_it_is_removed(monkeypatch):
-    assert app_preview.AST_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
+def test_the_ast_offline_demo_mode_is_removed_and_an_explicit_request_fails_loud(monkeypatch):
+    assert not hasattr(app_preview, "AST_SOURCE_MODE_OFFLINE_DEMO")
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", app_preview.AST_SOURCE_MODE)
     at = env.visit(env.session(_script("offline_demo")), "ast")
-    assert not at.exception
+    assert at.exception and "AST_SOURCE_MODE" in str(at.exception[0].message)
     text = md(at)
-    assert W.text("ast_demo_banner") in text and W.text("ast_demo_footer") in text and 'data-source-state="not_read"' in text
-    assert _NOT_WIRED_TEXT not in text
+    assert 'data-shell="demo-banner"' not in text and 'data-source-state=' not in text and _NOT_WIRED_TEXT not in text
 
 
 def test_unknown_ast_source_mode_fails_loud_instead_of_guessing_a_data_path(monkeypatch):

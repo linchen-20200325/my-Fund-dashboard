@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""🤖 AI 投資總結頁的**離線示範** renderer（CURRENT_PLAN r78；客戶 2026-11-27 逐字：限定以 `offline_demo` 掛載至 UI2 共用導覽）。
+"""🤖 AI 投資總結頁 renderer（unwired；No-Fake：沒有示範橫幅、沒有示範狀態選擇、沒有合成證據）。
 
-⛔ 這不是 Phase 7、不是 AI 結論、不是真實資料。頁只吃 `viewmodels.ai_demo.AiDemoView`（由 `adapters/onebrain_demo.py` 用 OneBrain 證據輸入器組出的固定合成示意）；
+⛔ 這不是 Phase 7、不是 AI 結論、不是真實資料。頁只吃 `viewmodels.ai_demo.AiDemoView`（由 `adapters/onebrain_bundle.py` 的 real 模式組出：現況＝空證據包→「證據不足」）；
 本檔不 import `services`、不取數、不呼叫任何 Provider、不產生任何 AI 文字。
 - 三主題（風險防禦／現金流／趨勢觀察）共用同一份獲准證據，只是不同視圖；被拒收的卡只顯示固定原因碼。
 - 「AI 未啟用／失敗」時證據、反證、缺口與可信邊界照常顯示（確定性視圖不依賴 AI）。
@@ -19,10 +19,9 @@ from ui_v3.pages import chrome
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
 from ui_v3.viewmodels import ai_demo as _vm
-from ui_v3.viewmodels.ai_demo import LENSES, STATE_IDS, STATE_UNWIRED, AiDemoView, TopicView
+from ui_v3.viewmodels.ai_demo import LENSES, STATE_UNWIRED, AiDemoView, TopicView
 
 PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "ai")
-KEY_STATE = "ai_demo_state"      # session 內保存的示範狀態（STATE_IDS 之一）
 KEY_TOPIC = "ai_demo_topic"      # None＝總結；否則為 LENSES 之一
 TOPIC_KEYS = {"risk_defense": "ai_topic_risk_defense", "cashflow": "ai_topic_cashflow", "trend_watch": "ai_topic_trend_watch"}
 _AI_STATUS_KEYS = {"disabled": "ai_status_disabled", "error": "ai_status_error", "no_evidence": "ai_status_no_evidence",
@@ -39,14 +38,6 @@ def chip_html(topic: TopicView) -> str:
     if topic.has_evidence:
         return f'<span class="uv3-ai-chip" data-concl="partial">{W.pending_span("ai_chip_partial")}</span>'
     return f'<span class="uv3-ai-chip" data-concl="insufficient">{escape(_sym("undetermined"))} {W.pending_span("ai_chip_insufficient")}</span>'
-
-
-def banner_html() -> str:
-    return f'<div class="uv3-demo-banner" role="note" data-shell="demo-banner">{W.pending_span("ai_demo_banner")}</div>'
-
-
-def footer_html() -> str:
-    return f'<div class="uv3-footer" data-shell="footer">{W.pending_span("ai_demo_footer")}</div>'
 
 
 def unwired_span(key: str) -> str:
@@ -159,21 +150,6 @@ def _css() -> str:
 </style>"""
 
 
-def render_header() -> str:
-    """頁頭（示範橫幅、標題、限制說明）＋示範狀態選擇；回傳目前狀態（STATE_IDS 之一）。狀態另存一份（widget 自己的 key 離開本頁後會被 Streamlit 丟掉）。"""
-    import streamlit as st
-
-    st.markdown(_css(), unsafe_allow_html=True)
-    st.markdown(banner_html(), unsafe_allow_html=True)
-    st.title(PAGE_TITLE, anchor=False)
-    st.markdown(f'<div class="uv3-demo-note" data-shell="demo-note">{W.pending_span("ai_demo_limit_note")}</div>', unsafe_allow_html=True)
-    saved = st.session_state.get(KEY_STATE, STATE_IDS[0])
-    state = st.radio(W.text("ai_state_legend"), STATE_IDS, index=STATE_IDS.index(saved) if saved in STATE_IDS else 0,
-                     key=KEY_STATE + "_widget", format_func=lambda s: W.text(f"ai_state_{s}"))
-    st.session_state[KEY_STATE] = state
-    return state
-
-
 def render_header_unwired() -> None:
     """非 FAKE 安全分支的頁頭：標題＋「資料來源尚未接線」說明。**沒有示範橫幅、沒有示範狀態選擇、不讀也不寫示範狀態鍵**。"""
     import streamlit as st
@@ -203,11 +179,8 @@ def render_body(view: AiDemoView) -> None:
     if topic is not None and topic not in LENSES:
         st.session_state[KEY_TOPIC] = topic = None
     if topic is None:
-        if view.state == STATE_UNWIRED:   # 沒有示範狀態、沒有指紋（空包沒有獲准證據）：只陳述尚未接線
-            st.markdown(f'<p class="uv3-note" data-view="summary" data-unwired="1">{unwired_span("unwired_summary")}</p>', unsafe_allow_html=True)
-        else:
-            st.markdown(f'<p class="uv3-note" data-view="summary" data-fp="{escape(view.fingerprint)}">'
-                        f'{escape(W.text("ai_summary_line", state=W.text(f"ai_state_{view.state}"), fp=view.fingerprint))}</p>', unsafe_allow_html=True)
+        # No-Fake：沒有示範狀態標籤、沒有指紋行；一律只陳述「資料來源尚未接線」（現況沒有任何合法證據 producer）
+        st.markdown(f'<p class="uv3-note" data-view="summary" data-unwired="1">{unwired_span("unwired_summary")}</p>', unsafe_allow_html=True)
         for t in view.topics:
             st.markdown(summary_card_html(t), unsafe_allow_html=True)
             st.button(W.text("ai_open_topic", topic=W.text(TOPIC_KEYS[t.lens])), key=f"ai_open_{t.lens}", width="stretch",
@@ -217,4 +190,4 @@ def render_body(view: AiDemoView) -> None:
     else:
         st.button(W.text("ai_back"), key="ai_back", width="stretch", on_click=_back)
         st.markdown(detail_html(view, view.topic(topic)), unsafe_allow_html=True)
-    st.markdown(unwired_footer_html() if view.state == STATE_UNWIRED else footer_html(), unsafe_allow_html=True)
+    st.markdown(unwired_footer_html(), unsafe_allow_html=True)   # No-Fake：沒有示範頁尾；一律是「尚未接線」頁尾

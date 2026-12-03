@@ -66,7 +66,7 @@ def view_from_bundle(bundle, *, state="0", provider=None, enabled=False) -> vm.A
 
 
 def all_html(view) -> str:
-    out = ai.banner_html() + ai.footer_html() + ai.refused_html(view) + ai.global_gaps_html(view)
+    out = ai.unwired_note_html() + ai.unwired_footer_html() + ai.refused_html(view) + ai.global_gaps_html(view)
     for t in view.topics:
         out += ai.summary_card_html(t) + ai.detail_html(view, t)
     return out
@@ -214,13 +214,14 @@ def test_apptest_invalid_topic_session_value_falls_back_to_summary():
     assert not at.exception and at.session_state[ai.KEY_TOPIC] is None and len(at.button) == 3
 
 
-def test_apptest_header_always_carries_demo_banner_note_and_no_ai_title_is_fixed():
+def test_apptest_header_is_the_unwired_header_with_no_demo_banner_no_state_radio_and_fixed_title():
     from streamlit.testing.v1 import AppTest
-    body = "from ui_v3.pages import ai\nai.render_header()\n"
+    body = "from ui_v3.pages import ai\nai.render_header_unwired()\n"
     at = AppTest.from_string(_script(body), default_timeout=60).run()
     assert not at.exception
     assert [t.value for t in at.title] == ["🤖 AI 投資總結"]
     html = "".join(m.value for m in at.markdown)
-    assert 'data-shell="demo-banner"' in html and 'data-shell="demo-note"' in html
-    assert [r.value for r in at.radio] == ["0"]                                 # 預設狀態 0；四個示範狀態可選（第四個＝空證據包，SF-C-PAGE-2）
-    assert list(at.radio[0].options) == [W.text(f"ai_state_{s}") for s in vm.STATE_IDS]
+    assert 'data-shell="unwired-note"' in html
+    assert 'data-shell="demo-banner"' not in html and 'data-shell="demo-note"' not in html   # No-Fake：沒有示範橫幅
+    assert len(at.radio) == 0                                                  # 沒有示範狀態單選
+    assert not hasattr(ai, "render_header") and not hasattr(ai, "banner_html") and not hasattr(ai, "footer_html") and not hasattr(ai, "KEY_STATE")

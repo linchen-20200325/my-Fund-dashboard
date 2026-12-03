@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
-"""🤖 離線示範頁的 adapter（CURRENT_PLAN r78）：固定合成證據卡 → `services.onebrain.evidence_input`（#1341）→ `AiDemoView`。
+"""【FAKE】🤖 離線示範的測試夾具（原 `ui_v3/adapters/onebrain_demo.py`；No-Fake A4 搬入 tests/fixtures）。
 
-⛔ 只有本檔取得 `services.onebrain`（`ui_v3` import 守衛：只有 adapters/ 可以；`tests/test_onebrain_offline_guard.py` 的 FAKE 隔離只對本檔精確豁免）。
-- 全為固定合成資料（`FAKE-*`）；不取數、不讀個人資料、不呼叫任何 Provider、不產生任何 AI 文字；「AI 啟用但失敗」＝本檔的測試替身（只會 raise）。
-- 三主題共用同一份獲准證據；權利任一軸非 ALLOWED 的卡整筆拒收，view model 只帶固定原因碼（內容不進輸出）。
-- `services.onebrain` 只在函式內 import（「import ui_v3 不得載入舊樹」守衛）。
+⛔ 只供測試：固定合成證據卡（`FAKE-*`）＋ `test_mode=True` admit 都只能出現在 tests/。產品樹（`ui_v3/`、`services/` 非 onebrain 核心）不得 import 本檔
+（守衛：`tests/ui_v3/test_ui_v3_fixtures_are_fake_guard.py`；`tests/test_onebrain_offline_guard.py` 的 FAKE 隔離不再豁免任何 ui_v3 檔）。
+`view_from_bundle`（純組裝）已上移到產品 root `ui_v3/adapters/onebrain_bundle.py`；本檔只提供示範狀態設定（provider 替身／啟用旗標）與合成卡。
 """
 from __future__ import annotations
 
-from ui_v3.viewmodels.ai_demo import EMPTY_FINGERPRINT, LENSES, STATE_IDS, AiDemoView, RefusedCard, TopicView
+FAKE_FIXTURE = True   # 模組層明示（tests/ui_v3/test_ui_v3_fixtures_are_fake_guard.py：每個夾具模組都必須宣告）
 
-__all__ = ("DEMO_INPUT_VERSION", "build_view", "demo_bundle", "view_from_bundle")
+from ui_v3.adapters import onebrain_bundle
+from ui_v3.viewmodels.ai_demo import STATE_IDS, AiDemoView
+
+__all__ = ("DEMO_INPUT_VERSION", "PAGE_MAP", "SLUG_TO_PAGE", "build_view", "demo_bundle", "demo_slices", "view_from_bundle")
 
 _CFG = {"0": dict(rejected=False, enabled=False, empty=False), "1": dict(rejected=False, enabled=True, empty=False),
         "2": dict(rejected=True, enabled=False, empty=False), "3": dict(rejected=False, enabled=False, empty=True)}
@@ -57,30 +59,34 @@ def demo_bundle(state: str):
 
 
 def view_from_bundle(bundle, state: str) -> AiDemoView:
-    """同一份 bundle ＋ 示範狀態 → `AiDemoView`（純組裝；不 admit、不造卡）。未知狀態 → ValueError。"""
+    """同一份 bundle ＋ 示範狀態 → `AiDemoView`（示範狀態只決定 provider 替身／啟用旗標；組裝走產品 root 的純函式）。未知狀態 → ValueError。"""
     if state not in _CFG or state not in STATE_IDS:
         raise ValueError(f"未知示範狀態 {state!r}")
-    import hashlib
-
-    from services.onebrain import evidence_input as ei
-
-    if tuple(ei.LENSES) != LENSES:
-        raise RuntimeError("三主題代碼與 OneBrain 核心不一致")
     cfg = _CFG[state]
     provider = _FailingStubProvider() if cfg["enabled"] else None
-    briefs = {lens: ei.brief_for_lens(bundle, lens, provider, enabled=cfg["enabled"]) for lens in LENSES}
-    parts = [repr((a.card_id, a.support_refs, a.contradicting_evidence_refs, a.contradiction_search, a.data_gaps,
-                   sorted(a.credibility_boundary.items()))) for a in bundle.approved]
-    fingerprint = hashlib.sha256("|".join(parts).encode()).hexdigest()[:12] if bundle.approved else EMPTY_FINGERPRINT
-    topics = tuple(TopicView(
-        lens=lens, conclusion=b.conclusion, evidence_notes=tuple(str(r.get("note", "")) for r in b.evidence),
-        contradiction_text="；".join(b.contradiction_summary), data_gaps=tuple(b.data_gaps),
-        n_cards=b.credibility_boundary["n_cards"], n_sources=b.credibility_boundary["n_sources"],
-        window_hours=b.credibility_boundary["window_hours"], ai_status=b.ai_status) for lens, b in briefs.items())
-    return AiDemoView(state=state, fingerprint=fingerprint, topics=topics,
-                      refused=tuple(RefusedCard(r.card_id, tuple(r.reason_codes)) for r in bundle.refused), global_gaps=tuple(bundle.data_gaps))
+    return onebrain_bundle.view_from_bundle(bundle, state, provider=provider, enabled=cfg["enabled"])
 
 
 def build_view(state: str) -> AiDemoView:
     """示範狀態 → `AiDemoView`（相容入口：`view_from_bundle(demo_bundle(state), state)`）。未知狀態 → ValueError（不猜）。"""
     return view_from_bundle(demo_bundle(state), state)
+
+
+# 示範用「卡→頁」固定對照（原 onebrain_bundle._PAGE_MAP；示範暫定，不是契約）：三頁各至少一筆獲准證據；被拒收卡 FAKE-C3 只以固定缺口碼出現在 market。
+PAGE_MAP = (
+    ("FAKE-C1", ("market", "assets", "fund_search")),
+    ("FAKE-C2", ("assets",)),
+    ("FAKE-C3", ("market",)),
+)
+SLUG_TO_PAGE = (("mkt", "market"), ("ast", "assets"), ("exp", "fund_search"))
+
+
+def demo_slices(bundle, page_map=PAGE_MAP) -> dict:
+    """測試用：示範 bundle → `{slug: PageSlice|None}`（原產品 root 的 projection_or_none／slice_for；產品已無任何呼叫者）。畸形配置／bundle → 全 None。"""
+    from services.onebrain.page_slice import PageMapError, project_pages
+
+    try:
+        projection = project_pages(bundle, {k: v for k, v in page_map})
+    except (PageMapError, TypeError):
+        return {slug: None for slug, _ in SLUG_TO_PAGE}
+    return {slug: projection.page(page) for slug, page in SLUG_TO_PAGE}
