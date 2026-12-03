@@ -1,0 +1,31 @@
+{
+  "_do_not_edit": "衍生檔：由 controller.py 依 TASKS.yaml ＋ LEDGER.jsonl 產生；手改會被 verify 判為 STATE_DRIFT。",
+  "derived_from": {
+    "controller_version": "1",
+    "last_seq": 0,
+    "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tasks_sha256": "db98c577fe018dc7d71da4a7a04ec95024683a7c42ccc76e31209921edcfff85"
+  },
+  "tasks": {
+    "CTRL-01": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null
+    },
+    "PROD-A-P6": {
+      "blocked": null,
+      "checkpoint": null,
+      "delivered": null,
+      "engineering_done": null,
+      "evidence": {},
+      "fence": 0,
+      "holders": [],
+      "lease": null
+    }
+  }
+}

@@ -1,0 +1,47 @@
+# 測試專用夾具（trial 任務；不含任何真產品資料）
+version: 1
+control: {remote: origin, branch: pilot/delivery-controller, product_enabled: false, required_capabilities: [merge_gate]}
+defaults: {lease_seconds: 3600}
+tasks:
+  - id: T-A
+    title: trial A
+    mode: trial
+    acceptors: [W1]
+    evidence:
+      - id: E1
+        kind: cmd
+        cmd: "python3 -c \"import sys; sys.exit(0)\""
+        max_age_hours: 24
+        fingerprint: {code: [src], deps: [deps.txt], config: [config.txt], spec: [spec.md]}
+  - id: T-B
+    title: trial B（相依 T-A）
+    mode: trial
+    depends_on: [T-A]
+    acceptors: [W1]
+  - id: T-X
+    title: trial X（獨立）
+    mode: trial
+    acceptors: [W1]
+  - id: T-NOACC
+    title: 無驗收名單 → fail closed
+    mode: trial
+  - id: T-FAIL
+    title: 證據命令必敗
+    mode: trial
+    evidence:
+      - id: EF
+        kind: cmd
+        cmd: "python3 -c \"import sys; sys.exit(3)\""
+        fingerprint: {code: [src], deps: [deps.txt], config: [config.txt], spec: [spec.md]}
+  - id: T-S
+    title: shadow（唯讀）
+    mode: shadow
+  - id: T-P
+    title: product（未切換）
+    mode: product
+    acceptors: [W1]
+    evidence:
+      - id: EP
+        kind: cmd
+        cmd: "python3 -c \"import sys; sys.exit(0)\""
+        fingerprint: {code: [src], deps: [deps.txt], config: [config.txt], spec: [spec.md]}

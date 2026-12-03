@@ -1,0 +1,53 @@
+# TASKS.yaml — 試行期唯一任務權威（#1296 暫為唯一「正式」任務狀態；本檔不產生第二正式來源）。
+# 規則見 RULES.md。mode：
+#   shadow  = 影子映射現役 #1296 切片，控制器唯讀、禁止 claim/complete（禁止雙寫）
+#   trial   = 僅測試任務（fixtures），不得放真產品
+#   product = 切換後才可控制（control.product_enabled=true ＋ Work 獨立驗收通過＋人工切換）
+# 未核欄位一律標 UNKNOWN，不推測。連結為原始規格／授權／證據的精確錨點。
+version: 1
+control:
+  remote: origin
+  branch: pilot/delivery-controller
+  product_enabled: false          # 切換前永遠 false；由總管在 Work 驗收通過後以人工 commit 切換
+  required_capabilities: [merge_gate]   # 產品任務 DELIVERED 前必須具備（fail closed）
+defaults:
+  lease_seconds: 3600
+tasks:
+  - id: CTRL-01
+    title: 最小施工控制器（delivery_controller/ 隔離目錄）
+    mode: shadow
+    authority_links:
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7378154265   # 客戶核准＋CTRL-01 派工
+    acceptance:
+      - Work 獨立驗收項目見 #7378154265「Work 獨立驗收」段（無舊對話啟動／強制中斷恢復／競爭 claim／過期租約舊 writer 拒收／完成不重派／證據有效不重驗與變更失效／局部 BLOCKED／施工者不能自標 DELIVERED／至少一項真基金功能交付）
+    acceptors: [Work]
+    unknown:
+      - 候選 SHA（待推送後填入 #1296 回存）
+      - Work 實際驗收結果（UNKNOWN；未驗收不得 PASS）
+  - id: PROD-A-P6
+    title: A p6 空備份拒收保護（ui/helpers/io/json_backup.py::restore_from_json_bytes ＋ tests/test_json_backup_empty_guard.py）
+    mode: shadow
+    authority_links:
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377721150   # 總管第十四輪裁示：空備份安全阻斷（含授權範圍與限制）
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377838986   # A p6 作者回存（diff＋9 測試＋突變＋未驗清單）
+      - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377666227   # P 發現空 JSON 範本可在非空 session 清空資料
+    depends_on_unmerged_chain:        # p6 的 diff 基準樹 3388bc1e 於 main 不存在；須先有候選分支
+      base_tree: 3388bc1e (p5)
+      chain: [5cec44aa, e764bbb4 (p1), ceea7807 (p2), 76a36e1c (p3), 0b930319 (p4), 3388bc1e (p5), 62ab0efb (p6)]
+      chain_links:
+        - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377642175
+        - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377642704
+        - https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7377653136
+    acceptance:
+      - 空範本／零基金備份在目前任一基金／帳本／方案有資料時拒收，session 全狀態不變，不 invalidate_snapshot，不成功訊息
+      - 合法非空備份仍可還原；零基金但含帳本或方案視為合法內容（殘餘語意待總管裁示，見 #7377838986「區分」）
+      - 作者自報：新測 9 條、相關舊測 166 passed、突變 6 failed→還原 9 passed（未正式驗證）
+    unknown:
+      - 候選分支名／可 push 的 checkpoint commit（UNKNOWN；現僅 diff 回存於留言，未見 repo 分支）
+      - P 獨立整合結果、O 受影響成品驗證、D（UNKNOWN）
+      - 成功還原路徑 UI AppTest、真實瀏覽器實操（作者自陳未驗）
+    authority_roles: {writer: A, integration: P, product_check: O, delivery: D}   # 沿用原權限／責任，不另派第二 writer
+    acceptors: [Work]
+    shadow_note: >
+      CTRL-01 初期只讀映射；不發第二次真任務、不雙寫。工程主責核實可安全接管的 checkpoint 後，
+      以同一候選推進正式 QA/合併/成品驗收；若 p6 已完成則改取下一個既有合法未完成產品切片。
