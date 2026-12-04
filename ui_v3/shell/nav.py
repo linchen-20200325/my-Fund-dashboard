@@ -85,6 +85,8 @@ def shell_css() -> str:
 [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]{{min-height:{touch}px}}
 /* 鍵盤焦點：桌機側欄沿用手機頁首同一組可見焦點（2px 實線、currentColor）；只在 :focus-visible，不改 hover／active、尺寸、色票 */
 [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:focus-visible{{outline:2px solid currentColor;outline-offset:-3px}}
+/* 鍵盤焦點：可捲動主內容區（stMain，tabindex=0）原本聚焦後無任何外觀變化；沿用同一組 2px 實線、currentColor 內縮環，只在 :focus-visible，outline 不佔版面、不改尺寸／色票 */
+section[data-testid="stMain"]:focus-visible{{outline:2px solid currentColor;outline-offset:-3px}}
 .uv3-onebrain-slot{{font-size:{caption};line-height:1.5;color:{text2};border:1px dashed {text2};border-radius:8px;padding:.5rem .75rem;margin:.75rem 0}}
 .uv3-demo-note{{font-size:{caption};line-height:1.5;color:{text2};margin:.25rem 0 .75rem 0}}
 /* Top／Status Bar：極薄一行（Shell 的一部分，不是頁級狀態 chip）。視覺批 2：非主導覽的輔助字 12→13px（type.caption）；Status Bar 行高固定 18px（＝原 12px×1.5），首屏露出量不變 */
