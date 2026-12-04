@@ -73,6 +73,18 @@ def restore_from_json_bytes(raw: bytes,
         return {"ok": False, "n_funds": 0, "n_ledgers": 0,
                 "error": "格式錯誤（須含 portfolio_funds 欄位）"}
 
+    # 空備份保護：備份完全不含基金／帳本／方案（例如空表頭範本），而目前 session 任一項有資料
+    # → 拒收並保留全部 session 狀態。「空集合」不是「清空授權」；要清空請走明確的清除入口。
+    # 備份含帳本或方案（零基金但有非基金資料）屬合法內容，不在此列。
+    _in_funds = _data.get("portfolio_funds") or []
+    _in_led = _data.get("t7_ledgers") or {}
+    _in_scn = _data.get("t7_scenarios") or []
+    if not (_in_funds or _in_led or _in_scn) and (
+            ss.get("portfolio_funds") or ss.get("t7_ledgers") or ss.get("t7_scenarios")):
+        return {"ok": False, "n_funds": 0, "n_ledgers": 0,
+                "error": "備份檔內沒有任何基金、帳本或方案（0 檔／0 筆／0 個），"
+                         "而目前已有資料；為避免整批被清空，已拒收，目前資料未變動。"}
+
     _restored_funds = []
     for _f in _data.get("portfolio_funds", []) or []:
         _f.update({"loaded": False, "load_error": None})
