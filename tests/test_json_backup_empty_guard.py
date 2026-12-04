@@ -71,6 +71,17 @@ def test_零基金但含方案的備份_屬合法非基金資料_不被誤拒():
     assert r["ok"] is True and ss["t7_scenarios"] == ["N1"]
 
 
+def test_零基金但含帳本的備份_維持現行_不被拒收():
+    """已知風險（DEC-2026-12-04-01 登記、不處置）：零基金但含帳本的備份不屬本保護範圍，
+    維持現行行為——不拒收、照常整批取代基金清單。釘住此行為，避免日後把帳本誤當成空。
+    帳本內容刻意用無法解析的合成條目，對應最壞情形（還原後基金與帳本皆為空）。"""
+    ss = _ss_with(portfolio_funds=[{"code": "OLD"}], t7_scenarios=["S1"])
+    payload = dict(_EMPTY, t7_ledgers={"P1::TESTX1": "not-a-ledger"})
+    r = restore_from_json_bytes(_raw(payload), ss)
+    assert r["ok"] is True and r["error"] is None
+    assert ss["portfolio_funds"] == [] and ss["t7_scenarios"] == []
+    assert "_t7_auto_restore_done" not in ss       # 確實走完還原，而非被保護擋下
+
 def test_真負控_拿掉保護_空備份會清空現有資料(monkeypatch):
     """守衛真的在擋：把保護條件弱化後，同一輸入必須變成清空（本測試自證負控可轉紅）。"""
     import ui.helpers.io.json_backup as m
