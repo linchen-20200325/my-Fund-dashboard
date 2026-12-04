@@ -11,13 +11,15 @@
 3. `PENDING_RULING`（待 GPT 裁決，**暫列類**）：出處 #1296 comment 7426933290（NOTE-LEAK-1364）N1–N6、N11、N12。
    ⚠️ **裁決並改字後，必須把對應列從這裡刪掉**——有 `render_required=True` 的列，字樣一消失本守衛就會紅（「過期白名單」檢查），
    這是刻意的：逼著裁決後清單同步，不讓暫列類變成永久豁免。
+   **靜態放行綁「位置＋整句」（`Entry.locs`，見 `LOCS`）**：同一句出現在未登記的字樣表／鍵＝仍然判外露；過期檢查逐一檢查已登記位置
+   （#1296 NOTE-LEAK-GUARD-SF2）。
 4. `PENDING_RULING_TERMS`：不在 `FORBIDDEN` 內、但屬待裁決用語的詞（「尚未接線」「PREVIEW」「已核准的」）。只准出現在 `PENDING_RULING`
    的整句裡——**凍結現狀、不讓這些用語擴散到新句子**。
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional, Tuple
 
 #: (名稱, regex, 正控樣本, 負控樣本)。正控＝必須命中；負控＝必須不命中（防詞表寬到誤傷正常字樣）。
@@ -67,6 +69,7 @@ class Entry:
     where: str = "ui_v3"               # "ui_v3"（字樣表／規則表）或 "ui_v2"（原始碼字串常數）
     source_text: Optional[str] = None  # where="ui_v2" 時：原始碼字串常數裡的寫法（畫面經 `ui_v2/plain.py` 換字後與原始碼不同）
     rendered_regex: Optional[str] = None  # 畫面上句子夾著動態內容時用（優先於 sentence 做移除與「畫面上找得到」的比對）
+    locs: Tuple[Tuple[str, str], ...] = ()  # 靜態放行**綁位置**（由下方 `LOCS` 填入）：where="ui_v3"＝(表名 `模組.表`, 鍵)；where="ui_v2"＝(檔案路徑, 函式名)
 
     @property
     def static_text(self) -> str:
@@ -123,3 +126,34 @@ PENDING_RULING: Tuple[Entry, ...] = (
 
 #: 字樣太短、做子字串移除會誤傷的白名單句（只允許整句等於表內文字時放行，不做畫面子字串移除）。
 SHORT_EXACT_ONLY = frozenset({"N11"})
+
+
+#: 每一列白名單登記的**位置**（靜態放行與過期檢查都只認這裡）。ui_v3＝(`模組.公開表名`, 鍵)；ui_v2＝(檔案, 函式)。
+#: 新增／搬移字樣所在的表或鍵時，必須同步改這裡——這是刻意的：同一句話換了地方就是新的一筆，要重新被看見。
+LOCS = {
+    "N7": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "browse_not_loaded"),),
+    "N8": (("assets_page.ASSETS_PENDING_WORDING", "limit_no_fx_conversion"),),
+    "N9a": (("rules.ENTRIES", "threshold_pending"),),
+    "N9b": (("rules.APPROVED_WORDING", "shell_preview_tip"),),
+    "N9c": (("rules.APPROVED_WORDING", "shell_refresh_unavailable"),),
+    "N9d": (("rules.APPROVED_WORDING", "shell_preview_tag"),),
+    "U1": (("ui_v2/exp/logic.py", "_build_exp4"),),
+    "N1-a20": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a20_labels_note"),),
+    "N1-a50": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a50_labels_note"),),
+    "N1-a60": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a60_labels_note"),),
+    "N2": (("preview_wording.PREVIEW_PENDING_WORDING", "preview_banner"),),
+    "N3": (("preview_wording.PREVIEW_PENDING_WORDING", "ai_no_ai_note"),),
+    "N4": (("ai_demo.UNWIRED_WORDING", "unwired_footer"),),
+    "N5-a00": (("assets_page.ASSETS_PENDING_WORDING", "a00_not_wired"),),
+    "N5-ai-note": (("ai_demo.UNWIRED_WORDING", "unwired_note"),),
+    "N5-ai-summary": (("ai_demo.UNWIRED_WORDING", "unwired_summary"),),
+    "N5-ai-gap": (("ai_demo.UNWIRED_WORDING", "unwired_gap"),),
+    "N5-exp-banner": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "page_unwired_banner"),),
+    "N5-exp-impact": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "not_wired_impact"),),
+    "N6": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "isin_note"),),
+    "N11": (("nas_diag_wording.NAS_DIAG_WORDING", "pending_notice"),),
+    "N12": (("preview_wording.PREVIEW_PENDING_WORDING", "health_cov_pending_ruling"),),
+}
+
+MAINTAINED = tuple(replace(e, locs=LOCS.get(e.id, ())) for e in MAINTAINED)
+PENDING_RULING = tuple(replace(e, locs=LOCS.get(e.id, ())) for e in PENDING_RULING)

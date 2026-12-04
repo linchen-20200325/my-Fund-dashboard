@@ -91,30 +91,57 @@ def test_內省真的收到字樣表_不是空掃():
 
 
 def test_字樣表沒有新的內部字樣外露():
-    leaks = [(t, k, x[:60], C.find_table_leaks(x)) for t, k, x in _ENTRIES if C.find_table_leaks(x)]
+    leaks = [(t, k, x[:60], C.find_table_leaks(t, k, x)) for t, k, x in _ENTRIES if C.find_table_leaks(t, k, x)]
     assert leaks == [], leaks
 
 
-def test_負控_在字樣表塞一句HOLD或DEC或source_c字樣_必紅():
+def test_負控_在字樣表塞一句HOLD或DEC_必紅():
     for sample in ("建議 HOLD", "依 DEC-1", "見 #1234"):
-        assert C.find_table_leaks(sample) != []
-    # 同一句若剛好等於白名單整句 → 放行（正控：白名單沒有把檢查整個關掉）
-    assert C.find_table_leaks(next(e for e in T.PENDING_RULING if e.id == "N2").static_text) == []
-    assert C.find_table_leaks(next(e for e in T.PENDING_RULING if e.id == "N2").static_text + "。") != []
+        assert C.find_table_leaks("preview_wording.PREVIEW_PENDING_WORDING", "x_new", sample) != []
 
 
-def test_白名單每一列都對得回字樣表或原始碼_沒有過期():
-    table_texts = {x for _t, _k, x in _ENTRIES}
-    ui_v2_consts = set(C.source_constants(_ROOT / "ui_v2" / "exp" / "logic.py"))
-    stale = []
-    for e in T.MAINTAINED + T.PENDING_RULING:
-        if e.where == "ui_v2":
-            ok = any((e.source_text or e.sentence) in c for c in ui_v2_consts)
-        else:
-            ok = e.static_text in table_texts
-        if not ok:
-            stale.append((e.id, e.static_text[:50]))
-    assert stale == [], f"白名單過期（字樣已改或已刪；裁決後請把該列移除）：{stale}"
+def test_白名單綁位置_登記位置放行_同句出現在別的位置照樣判外露():
+    """SF-2：放行＝整句相同**且**(表, 鍵) 是登記位置。"""
+    n11 = next(e for e in T.PENDING_RULING if e.id == "N11")
+    (table, key), = n11.locs
+    assert C.find_table_leaks(table, key, n11.static_text) == []                                # 登記位置：放行
+    assert C.find_table_leaks("preview_wording.PREVIEW_PENDING_WORDING", "dup_key", n11.static_text) != []   # 另一張表新增同句：外露
+    assert C.find_table_leaks(table, "another_key", n11.static_text) != []                      # 同一張表、別的鍵：外露
+    assert C.find_table_leaks(table, key, n11.static_text + "。") != []                         # 同位置但改了字：外露
+
+
+def test_白名單每一列都登記了位置():
+    assert [e.id for e in T.MAINTAINED + T.PENDING_RULING if not e.locs] == []
+    assert set(T.LOCS) == {e.id for e in T.MAINTAINED + T.PENDING_RULING}, "LOCS 與白名單列不一一對應"
+
+
+def test_白名單每一個登記位置都對得回現在的字樣_沒有過期():
+    stale = C.stale_locations(_ROWS)
+    assert stale == [], f"白名單過期（位置已不存在或字已改；裁決後請把該列移除）：{stale}"
+
+
+def test_負控_原列改字但另一列殘留同句_過期檢查必紅():
+    """假保活：原位置改字，同一句卻還留在另一張表——舊做法（看全表）會綠，現在逐位置檢查必紅。"""
+    n11 = next(e for e in T.PENDING_RULING if e.id == "N11")
+    (table, key), = n11.locs
+    rows = [r for r in _ROWS if (r[0], r[1]) != (table, key)]
+    rows.append((table, key, "已改成新的說法", None, None))                                   # 原位置：已裁決改字
+    rows.append(("preview_wording.PREVIEW_PENDING_WORDING", "dup_key", n11.static_text, None, None))   # 同句殘留在別處
+    assert any(e_id == "N11" for e_id, _ in C.stale_locations(rows)), "過期檢查被殘留的同句騙過（假保活）"
+    # 位置整個被刪也算過期
+    rows2 = [r for r in _ROWS if (r[0], r[1]) != (table, key)]
+    assert any(e_id == "N11" for e_id, _ in C.stale_locations(rows2))
+
+
+def test_ui_v2白名單綁函式_函式內找不到原句就過期():
+    u1 = next(e for e in T.MAINTAINED if e.id == "U1")
+    assert C.stale_locations(_ROWS, entries=(u1,)) == []
+    assert C.stale_locations(_ROWS, entries=(u1,), ui_v2_consts=lambda path, func: ["別的句子"]) != []
+
+
+def test_私有清單沒有公開表漏掉的孤兒():
+    """靜態掃描只看公開表；`_LIST` 之類私有清單的每一列都必須已在公開表裡，否則那一列掃不到。"""
+    assert C.private_orphans() == []
 
 
 # ═════════ 3. source／note 欄不得上畫面 ═════════

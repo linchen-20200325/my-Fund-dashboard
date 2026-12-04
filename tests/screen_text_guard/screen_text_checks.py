@@ -43,13 +43,33 @@ def find_leaks(text: str, *, maintained=T.MAINTAINED, pending=T.PENDING_RULING, 
     return hits
 
 
-def find_table_leaks(text: str, *, maintained=T.MAINTAINED, pending=T.PENDING_RULING, forbidden=_FORBIDDEN, pending_terms=_PENDING_TERMS) -> List[str]:
-    """字樣表的單一文字：整句等於白名單的 `static_text` 才放行（靜態表是一句一格，不做子字串移除）。"""
-    if text in {e.static_text for e in tuple(maintained) + tuple(pending)}:
-        return []
+def find_table_leaks(table: str, key: str, text: str, *, maintained=T.MAINTAINED, pending=T.PENDING_RULING, forbidden=_FORBIDDEN, pending_terms=_PENDING_TERMS) -> List[str]:
+    """字樣表的單一格：**整句等於白名單 `static_text`、且 (表, 鍵) 是該列登記的位置**才放行（SF-2：同一句出現在未登記位置＝照樣判外露）。"""
+    for e in tuple(maintained) + tuple(pending):
+        if e.static_text == text and (table, key) in e.locs:
+            return []
     hits = [n for n, rx in forbidden if rx.search(text)]
     hits += [n for n, rx in pending_terms if rx.search(text)]
     return hits
+
+
+def stale_locations(rows, entries=T.MAINTAINED + T.PENDING_RULING, ui_v2_consts=None) -> List[tuple]:
+    """逐一檢查每一列**已登記的位置**（不看全表）：該位置現在的文字必須等於 `static_text`；位置不存在、或已改字＝過期。
+    `ui_v3` 列看 (表, 鍵)；`ui_v2` 列看 (檔案, 函式) 內的字串常數。`locs` 為空的列＝登記不完整，也算過期。"""
+    where = {(table, key): text for table, key, text, _s, _n in rows}
+    stale = []
+    for e in entries:
+        if not e.locs:
+            stale.append((e.id, "未登記位置"))
+            continue
+        for loc in e.locs:
+            if e.where == "ui_v2":
+                consts = ui_v2_consts(*loc) if ui_v2_consts else function_constants(ROOT / loc[0], loc[1])
+                if not any((e.source_text or e.sentence) in c for c in consts):
+                    stale.append((e.id, loc))
+            elif where.get(loc) != e.static_text:
+                stale.append((e.id, loc))
+    return stale
 
 
 def check_controls(terms=T.FORBIDDEN, required=T.REQUIRED_FORBIDDEN_NAMES) -> None:
@@ -69,7 +89,7 @@ def _wording_like(obj) -> bool:
     return all(hasattr(obj, a) for a in ("key", "text", "source"))
 
 
-def collect_wording():
+def collect_wording(*, include_private=False):
     """回傳 (表名, key, text, source_or_None, note_or_None) 清單：`ui_v3.viewmodels.*` 內所有 PendingWording 型表／`*WORDING*` 字串表／UNLOADED_TEXT，
     加上 `shared.ui_semantics.rules` 的規則表（`.text`／`.wording`、`.source`、`.note`）。"""
     import ui_v3.viewmodels as vm
@@ -79,8 +99,8 @@ def collect_wording():
     for m in pkgutil.iter_modules(vm.__path__):
         mod = importlib.import_module(f"ui_v3.viewmodels.{m.name}")
         for name, value in vars(mod).items():
-            if name.startswith("__"):
-                continue
+            if name.startswith("__") or (name.startswith("_") and not include_private):
+                continue   # 私有原始清單（`_LIST` 等）由公開表 `_index(...)` 建出，位置只登記公開表；孤兒檢查見 `private_orphans`
             if isinstance(value, Mapping):
                 for k, x in value.items():
                     if _wording_like(x):
@@ -99,6 +119,22 @@ def collect_wording():
             for key, x in value.items():
                 out.append((f"rules.{name}", key, x.wording, x.source, getattr(x, "note", None)))
     return [r for r in out if isinstance(r[2], str)]   # `wording=None`（刻意不寫字的規則列）沒有畫面文字
+
+
+def private_orphans():
+    """私有清單裡、但公開表沒有同 (鍵, 文字) 的列（＝掃描會漏的東西）。正常為空。"""
+    public = {(k, x) for _t, k, x, *_ in collect_wording()}
+    return [(t, k, x[:40]) for t, k, x, *_ in collect_wording(include_private=True) if (k, x) not in public]
+
+
+def function_constants(path: pathlib.Path, func: str) -> List[str]:
+    """`path` 內名為 `func` 的函式裡所有字串常數（找不到函式回空 list）。"""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == func:
+            out.extend(c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str))
+    return out
 
 
 def dedupe_texts(rows) -> List[tuple]:
