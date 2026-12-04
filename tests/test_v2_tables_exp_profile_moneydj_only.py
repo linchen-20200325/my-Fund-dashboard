@@ -57,6 +57,9 @@ def spies(monkeypatch):
     # 兩條路徑都置換：模組公開屬性（`dp.*`）＋ `DECLARED_CACHED_FUNCTIONS` 在 import 時已捕獲的 tuple 內容
     monkeypatch.setattr(dp, "fetch_tdcc_listing", sp.tdcc_fn)
     monkeypatch.setattr(dp, "fetch_fundclear_declared_ccy", sp.fundclear_fn)
+    # 私有未包裝函式（SF-5）：直呼它們同樣繞過公開屬性與 DECLARED_CACHED_FUNCTIONS，故一併置換並計數
+    monkeypatch.setattr(dp, "_fetch_tdcc_listing_cached", sp.tdcc_fn)
+    monkeypatch.setattr(dp, "_fetch_fundclear_declared_ccy_cached", sp.fundclear_fn)
     monkeypatch.setattr(EP, "DECLARED_CACHED_FUNCTIONS", (EP.DECLARED_CACHED_FUNCTIONS[0], sp.tdcc_fn, sp.fundclear_fn))
     yield sp
     if sp.expect_untouched:
@@ -154,6 +157,9 @@ def test_spies_are_wired_where_an_implementation_would_look_and_the_three_source
     EP.DECLARED_CACHED_FUNCTIONS[1]("k")
     EP.DECLARED_CACHED_FUNCTIONS[2]("k")
     assert (spies.tdcc, spies.fundclear) == (2, 2)
+    dp._fetch_tdcc_listing_cached("k")                                            # 私有路徑的感度：直呼也會計數
+    dp._fetch_fundclear_declared_ccy_cached("k")
+    assert (spies.tdcc, spies.fundclear) == (3, 3)
     spies.tdcc = spies.fundclear = 0
     monkeypatch.setattr(EP, "DECLARED_CACHED_FUNCTIONS", (lambda k: mdj_ok(),) + tuple(EP.DECLARED_CACHED_FUNCTIONS[1:]))
     EP.build_profiles(_keys(CODE), now=NOW)
