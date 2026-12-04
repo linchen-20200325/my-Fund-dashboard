@@ -64,15 +64,15 @@ class RightGrant:
     inferred: bool = False
 
 
-def effective_right(grant: object, axis: str, *, test_mode: object = False) -> RightState:
+def effective_right(grant: object, axis: str) -> RightState:
     """把宣告折算成有效權利值（fail-closed：任何不確定、畸形或讀取例外都折成 UNKNOWN，不丟例外）。"""
     try:
-        return _effective_right(grant, axis, test_mode)
+        return _effective_right(grant, axis)
     except Exception:  # noqa: BLE001 — 權利檢查中的任何例外（含容器 __contains__／__iter__）一律 UNKNOWN
         return RightState.UNKNOWN
 
 
-def _effective_right(grant: object, axis: str, test_mode: object) -> RightState:
+def _effective_right(grant: object, axis: str) -> RightState:
     if not isinstance(grant, RightGrant):
         return RightState.UNKNOWN
     raw = grant.state.strip().upper() if isinstance(grant.state, str) else ""
@@ -95,8 +95,9 @@ def _effective_right(grant: object, axis: str, test_mode: object) -> RightState:
         return RightState.UNKNOWN
     if grant.expired is not False or grant.revoked is not False or grant.inferred is not False:
         return RightState.UNKNOWN
-    # 合成 ALLOWED 只在「明示布林 True」的測試模式有效；"false"／1／None／物件等非布林值一律不放行
-    if grant.synthetic is not False and test_mode is not True:
+    # No-Fake（客戶 2026-12-03）：合成權利宣告在產品 API **永遠不放行**（沒有任何測試模式／旗標可開）；
+    # 測試需要合成准入時只能走測試夾具目錄的輔助函式（不屬產品程式碼）。
+    if grant.synthetic is not False:
         return RightState.UNKNOWN
     return RightState.ALLOWED
 
@@ -236,11 +237,11 @@ def _inconsistent(card: AdmittedCard) -> bool:
         return True
 
 
-def _card_right_states(card: AdmittedCard, test_mode: object) -> list:
+def _card_right_states(card: AdmittedCard) -> list:
     """逐軸折算權利；任何讀取例外（含 rights 對映的 get）→ 該卡三軸全 UNKNOWN（RJ3），不中斷批次。"""
     try:
         rights = card.rights if isinstance(card.rights, Mapping) else {}
-        return [(axis, effective_right(rights.get(axis), axis, test_mode=test_mode)) for axis in RIGHT_AXES]
+        return [(axis, effective_right(rights.get(axis), axis)) for axis in RIGHT_AXES]
     except Exception:  # noqa: BLE001
         return [(axis, RightState.UNKNOWN) for axis in RIGHT_AXES]
 
@@ -262,13 +263,17 @@ def _routing_lens(card: AdmittedCard) -> tuple:
     return ()
 
 
-def admit(cards: Sequence[AdmittedCard], *, test_mode: bool = False) -> EvidenceBundle:
-    """逐筆准入。R2／R3／R4 任一非 `ALLOWED`，或輸入自相矛盾 → 拒收（不丟例外、不洩漏內容）。"""
+def admit(cards: Sequence[AdmittedCard]) -> EvidenceBundle:
+    """逐筆准入。R2／R3／R4 任一非 `ALLOWED`，或輸入自相矛盾 → 拒收（不丟例外、不洩漏內容）。
+
+    No-Fake（客戶 2026-12-03）：產品 API **沒有合成證據准入模式，也沒有任何模式參數**——合成權利宣告
+    （`RightGrant.synthetic`）一律拒收。測試需要合成准入時改用測試夾具目錄的 `synthetic_admit` 輔助（不屬產品程式碼）。
+    """
     approved, refused = [], []
     for card in cards:
         if not isinstance(card, AdmittedCard):
             raise TypeError("cards 的每個元素必須是 AdmittedCard")
-        states = _card_right_states(card, test_mode)
+        states = _card_right_states(card)
         fixed_lens = _routing_lens(card)
         reasons = []
         gaps = []
@@ -491,3 +496,129 @@ def briefs_for_all_lenses(bundle: EvidenceBundle, provider: Optional[AnalysisPro
                           enabled: bool = False, **explain_kwargs) -> dict:
     """三主題共用同一份 `bundle`；每個主題各自一份短解釋（Provider 至多各呼叫一次）。"""
     return {lens: brief_for_lens(bundle, lens, provider, enabled=enabled, **explain_kwargs) for lens in LENSES}
+
+
+# ═════════════ AI-off 確定性摘要入口（C-OB-AIOFF-ENTRY-1；隔離候選，無正式 caller） ═════════════
+def ai_off_briefs(cards: Sequence[AdmittedCard]) -> dict:
+    """上游已准入卡 → 三主題確定性短解釋；**AI 永遠關閉**，不接 Provider。
+
+    只有一個參數：`test_mode`／`enabled`／`provider`／任意 kwargs 都**無法**由呼叫端注入——
+    權利一律以正式模式折算（產品 API 無合成准入），故 synthetic／UNKNOWN／DENY／撤回／到期／推論／
+    缺依據的授權宣告整卡拒收（reasons-only，不進 support）。回傳 `{lens: LensBrief}`，三主題共用同一份
+    獲准證據；`ai_status` 恆為 `disabled`、`ai_text` 恆為空；缺證據時只會是「證據不足」，沒有任何「正常／無異常」。
+
+    注意：`admit()` 只檢查**傳入的宣告**，不代表宣告本身是可信的 attestation；本入口不新增任何權利來源。
+    輸入必須是 `AdmittedCard` 序列（不收預建的 `EvidenceBundle`、字串、映射）。
+    """
+    if isinstance(cards, (str, bytes, bytearray, Mapping, EvidenceBundle)) or not hasattr(cards, "__iter__"):
+        raise TypeError("cards 必須是 AdmittedCard 的序列")
+    return briefs_for_all_lenses(admit(tuple(cards)), None, enabled=False)
+
+
+# ═════════════ 證據來源／觀測日／取得日 只讀投影（C-OB-PROV-VIEW-1；隔離候選，無正式 caller） ═════════════
+# 沿用既有 L1 provenance 慣例（`source`／`as_of`／`fetched_at`）與 `support_refs` 自由 dict；**不新增 schema、
+# 不新增權利、不是 attestation**：只把「證據項自帶的宣告」原樣讀出並嚴格驗格式，缺／壞一律如實標記，**不補、不猜、不修**。
+PROVENANCE_FIELDS = ("source", "as_of", "fetched_at")
+_DIGITS = "0123456789"
+
+
+def _all_digits(s: str) -> bool:
+    return bool(s) and all(c in _DIGITS for c in s)  # 僅 ASCII 0-9（str.isdigit 會放行全形／其他文字數字）
+
+
+def _is_iso_date(s: str) -> bool:
+    if len(s) != 10 or s[4] != "-" or s[7] != "-" or not (_all_digits(s[:4]) and _all_digits(s[5:7]) and _all_digits(s[8:])):
+        return False
+    y, m, d = int(s[:4]), int(s[5:7]), int(s[8:])
+    if y < 1 or not 1 <= m <= 12:
+        return False
+    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    dim = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[m - 1]
+    return 1 <= d <= dim
+
+
+def _is_iso_datetime_with_tz(s: str) -> bool:
+    """`YYYY-MM-DDTHH:MM:SS[.fff]` ＋**必須**明示時區（`Z` 或 `±HH:MM`）；無時區不修復、一律視為壞值。"""
+    if len(s) < 20 or s[10] != "T" or not _is_iso_date(s[:10]):
+        return False
+    rest = s[11:]
+    if rest.endswith("Z"):
+        body = rest[:-1]
+    elif len(rest) > 6 and rest[-6] in "+-" and rest[-3] == ":":
+        tz = rest[-5:]
+        if not (_all_digits(tz[:2]) and _all_digits(tz[3:]) and int(tz[:2]) <= 23 and int(tz[3:]) <= 59):
+            return False
+        body = rest[:-6]
+    else:
+        return False
+    clock, _, frac = body.partition(".")
+    if len(clock) != 8 or clock[2] != ":" or clock[5] != ":":
+        return False
+    hh, mm, ss = clock[:2], clock[3:5], clock[6:]
+    if not (_all_digits(hh) and _all_digits(mm) and _all_digits(ss)) or int(hh) > 23 or int(mm) > 59 or int(ss) > 59:
+        return False
+    return "." not in body or (_all_digits(frac) and len(frac) <= 9)
+
+
+def _valid_source(v: object) -> bool:
+    return type(v) is str and bool(v.strip())
+
+
+_PROVENANCE_CHECKS = {"source": _valid_source,
+                      "as_of": lambda v: type(v) is str and _is_iso_date(v),
+                      "fetched_at": lambda v: type(v) is str and _is_iso_datetime_with_tz(v)}
+
+
+@dataclass(frozen=True)
+class EvidenceProvenance:
+    """單一支持證據項的來源／觀測日／取得日。值要嘛是原字串、要嘛是 `None`（≠ 0、≠ 空字串）。
+
+    `missing`＝證據項根本沒帶該欄；`invalid`＝帶了但型別／格式不合（值不採用、不修復）。兩者互斥。
+    """
+
+    lens: str
+    ref_index: int
+    metric: str
+    source: Optional[str]
+    as_of: Optional[str]
+    fetched_at: Optional[str]
+    missing: tuple
+    invalid: tuple
+
+
+def _provenance_rows(lens: str, refs: tuple) -> tuple:
+    rows = []
+    for i, ref in enumerate(refs):
+        src = ref if isinstance(ref, Mapping) else {}
+        values, missing, invalid = {}, [], []
+        for name in PROVENANCE_FIELDS:
+            if name not in src:
+                values[name] = None
+                missing.append(name)
+            elif _PROVENANCE_CHECKS[name](src[name]):
+                values[name] = src[name]
+            else:
+                values[name] = None
+                invalid.append(name)
+        metric = src.get("metric") if isinstance(src.get("metric"), str) else ""
+        rows.append(EvidenceProvenance(lens=lens, ref_index=i, metric=metric, missing=tuple(missing),
+                                       invalid=tuple(invalid), **values))
+    return tuple(rows)
+
+
+def evidence_provenance(brief: LensBrief) -> tuple:
+    """`LensBrief.evidence` 的逐項 provenance 只讀投影（純函式；不改 brief、不讀拒收內容、不判新鮮度／好壞）。"""
+    if not isinstance(brief, LensBrief):
+        raise TypeError("brief 必須是 LensBrief")
+    return _provenance_rows(brief.lens, brief.evidence)
+
+
+def counter_evidence_provenance(brief: LensBrief) -> tuple:
+    """`LensBrief.counter_evidence`（反證）的逐項 provenance 只讀投影；規則與 `evidence_provenance` 完全相同。
+
+    `ref_index` 是該項在 `brief.counter_evidence` 內的位置（不是 `brief.evidence`）。反證項沒帶來源／日期＝如實缺值，
+    不借用支持證據的欄位、不補、不猜；本函式不重新准入、不建立第二個 bundle、不判新鮮度。
+    """
+    if not isinstance(brief, LensBrief):
+        raise TypeError("brief 必須是 LensBrief")
+    return _provenance_rows(brief.lens, brief.counter_evidence)

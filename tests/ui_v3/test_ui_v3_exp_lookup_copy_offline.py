@@ -53,7 +53,7 @@ def conflict_view():
 
 @pytest.mark.parametrize("label", list(views()))
 def test_every_state_renders_offline_with_a_status_region_and_no_engineering_leak(label):
-    html = R.lookup_card_html(views()[label], fake=True)
+    html = R.lookup_card_html(views()[label])
     assert R.ID_STATUS in html and html.strip()
     for token in POISON_TOKENS:
         assert token not in html, (label, token)
@@ -62,12 +62,12 @@ def test_every_state_renders_offline_with_a_status_region_and_no_engineering_lea
 
 def test_idle_and_isin_note_render_and_conflict_is_shown_as_conflict_not_a_value():
     assert R.idle_html().strip() and R.isin_note_html().strip()
-    html = R.lookup_card_html(conflict_view(), fake=True)
+    html = R.lookup_card_html(conflict_view())
     assert "FAKE 範例" in html and html.count('data-field-status="conflict"') == 2
 
 
 def test_missing_is_explicit_never_zero_and_never_the_formal_missing_text():
-    html = R.lookup_card_html(views()["result_missing"], fake=False)
+    html = R.lookup_card_html(views()["result_missing"])
     formal = rules.entry("missing").wording
     assert formal not in html and "◇" not in html
     assert ">0<" not in html and "0%" not in html
@@ -75,19 +75,19 @@ def test_missing_is_explicit_never_zero_and_never_the_formal_missing_text():
 
 def test_failed_and_unmatched_states_do_not_claim_the_fund_does_not_exist():
     for key in ("failed", "cooling", "unmatched", "rejected", "io_error"):
-        text = re.sub(r"<[^>]*>", "", R.lookup_card_html(views()[key], fake=False))
+        text = re.sub(r"<[^>]*>", "", R.lookup_card_html(views()[key]))
         assert "不存在" not in text and "查無" not in text, key
 
 
 def test_failed_and_unmatched_do_not_render_result_fields():
     for key in ("failed", "unmatched", "rejected", "blocked_empty", "blocked_url"):
-        assert R.lookup_card_html(views()[key], fake=False).count("data-field-status") <= 1, key      # 至多只有「輸入代碼」那一列
+        assert R.lookup_card_html(views()[key]).count("data-field-status") <= 1, key      # 至多只有「輸入代碼」那一列
 
 
 def test_untrusted_text_is_escaped():
     bad = FundLookupView(LookupState.RESULT, "X", None, ProfileFields(FieldView(FieldStatus.VALUE, "<script>alert(1)</script>"),
                          FieldView(FieldStatus.MISSING), FieldView(FieldStatus.MISSING), FieldView(FieldStatus.MISSING)))
-    html = R.lookup_card_html(bad, fake=True)
+    html = R.lookup_card_html(bad)
     assert "<script>" not in html and "&lt;script&gt;" in html
     assert R.safe("<b>") == "&lt;b&gt;"
 
@@ -98,16 +98,25 @@ def test_css_uses_tokens_only_and_keeps_48px_targets_and_focus_ring():
     assert "48px" in css and ":focus-visible" in css
 
 
-def test_the_fake_flag_changes_the_output_so_real_and_fake_are_never_confused():
-    v = views()["result"]
-    assert R.lookup_card_html(v, fake=True) != R.lookup_card_html(v, fake=False)
+def test_product_renderer_has_no_fake_flag_tag_or_page_banner():
+    """No-Fake（總管 A2b）：產品 renderer 沒有 `fake` 參數、沒有「FAKE 模擬」標籤與頁級 FAKE 橫幅／示範代碼提示；字樣表也沒有對應鍵。"""
+    import inspect
+    for fn in (R.lookup_card_html, R.idle_html, R.render_card):
+        assert "fake" not in inspect.signature(fn).parameters, fn.__name__
+    assert not hasattr(R, "page_header_html") and not hasattr(R, "render_page_header")
+    for v in views().values():
+        h = R.lookup_card_html(v)
+        assert 'data-tag="fake"' not in h and "FAKE 模擬" not in h
+    assert 'data-tag="fake"' not in R.idle_html() and "fl-page-fake" not in R.CSS and ".fl-tag" not in R.CSS
+    for k in ("fake_tag", "page_fake_banner", "page_fake_hint"):
+        assert k not in W.FUND_LOOKUP_PENDING, k
 
 
 def test_rendering_makes_no_network_attempt_and_loader_not_called_for_blocked_inputs(monkeypatch):
     attempts: list = []
     S.install_network_guard(monkeypatch, attempts)
     for v in views().values():
-        R.lookup_card_html(v, fake=True)
+        R.lookup_card_html(v)
     assert attempts == []
 
 
@@ -143,7 +152,7 @@ def test_unknown_wording_key_is_an_error_not_a_guess():
 
 # ───────────────────────── 隔離守衛（AST） ─────────────────────────
 
-PAGE_ALLOWED = ("ui_v3.design", "ui_v3.viewmodels.fund_lookup", "ui_v3.viewmodels.exp_nav", "ui_v3.viewmodels.exp_lookup_wording", "html", "typing", "__future__")
+PAGE_ALLOWED = ("ui_v3.design", "ui_v3.viewmodels.fund_lookup", "ui_v3.viewmodels.exp_nav", "ui_v3.viewmodels.exp_lookup_wording", "ui_v3.viewmodels.exp_browse", "ui_v3.viewmodels.unloaded", "html", "typing", "__future__")
 WORD_ALLOWED = ("shared.ui_semantics", "ui_v3.viewmodels.preview_wording", "html", "types", "typing", "__future__")
 
 
@@ -259,14 +268,14 @@ def _mentions_page(node) -> bool:
     return any("exp_lookup" in n and "exp_lookup_fake" not in n for n in names)
 
 
-def test_the_page_is_mounted_only_as_the_sanctioned_local_fake_page_and_nothing_else_moved():
+def test_the_page_is_mounted_only_through_the_unwired_branch_and_nothing_else_moved():
     """Gate-M 方案 2a（總管 #7073385776）：1326 時的『未掛載』斷言改為『只以唯一核可的方式掛載』——不是刪掉斷言。"""
     from ui_v3.shell import registry
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "set"]
-    assert {p.slug for p in registry.IA_PAGES if not p.registered} == {"ast", "ai"}
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]   # 2026-11-25：💼 離線示範（客戶方案甲）；2026-11-27：🤖 離線示範（CURRENT_PLAN r78）
+    assert {p.slug for p in registry.IA_PAGES if not p.registered} == set()
     # 掛載點只有 app_preview.py 的 `_render_exp`（函式內 import），共用殼層與導覽沒有任何引用
     tree = ast.parse((ROOT / "ui_v3" / "app_preview.py").read_text(encoding="utf-8"))
-    assert _functions_containing(tree, _mentions_page) == {"_render_exp"}
+    assert _functions_containing(tree, _mentions_page) == {"_render_exp_unwired"}   # No-Fake：FAKE 分支已移除，唯一掛載點是 unwired 分支（`_render_exp` 只做模式檢查再轉呼叫）
     for rel in ("ui_v3/shell/registry.py", "ui_v3/shell/nav.py", "ui_v3/pages/chrome.py"):
         assert "exp_lookup" not in (ROOT / rel).read_text(encoding="utf-8"), rel
     poc = ROOT / "poc" / "fund_lookup_component_preview"
@@ -302,14 +311,14 @@ def _load(src: str):
 
 def _check_renderer(ns) -> None:
     f = ns["lookup_card_html"]
-    miss = f(views()["result_missing"], fake=False)
+    miss = f(views()["result_missing"])
     assert ">0<" not in miss and "◇" not in miss
-    assert f(views()["failed"], fake=False).count("data-field-status") <= 1
-    assert "不存在" not in re.sub(r"<[^>]*>", "", f(views()["unmatched"], fake=False))
+    assert f(views()["failed"]).count("data-field-status") <= 1
+    assert "不存在" not in re.sub(r"<[^>]*>", "", f(views()["unmatched"]))
     bad = FundLookupView(LookupState.RESULT, "X", None, ProfileFields(FieldView(FieldStatus.VALUE, "<script>"), FieldView(FieldStatus.MISSING),
                          FieldView(FieldStatus.MISSING), FieldView(FieldStatus.MISSING)))
-    assert "<script>" not in f(bad, fake=True)
-    assert f(views()["result"], fake=True) != f(views()["result"], fake=False)
+    assert "<script>" not in f(bad)
+    assert 'data-tag="fake"' not in f(views()["result"]) and "FAKE 模擬" not in f(views()["result"])
     assert "48px" in ns["CSS"] and ":focus-visible" in ns["CSS"]
 
 
@@ -321,7 +330,7 @@ def test_unmutated_renderer_passes_the_checker():
     ("no_escape", "escape(str(value), quote=True)", "str(value)"),
     ("drop_48px", "48px", "20px"),
     ("drop_focus_ring", ":focus-visible", ":hover"),
-    ("always_fake_tag", "    if fake:\n", "    if True:\n"),
+    ("injected_fake_tag", "    parts = []\n", "    parts = ['<span data-tag=\"fake\">FAKE 模擬</span>']\n"),
     ("failed_shows_fields", "if view.state is LookupState.RESULT:\n        f = view.fields", "if True:\n        f = view.fields or _MUT_FIELDS"),
 ])
 def test_renderer_mutations_are_caught(name, old, new):

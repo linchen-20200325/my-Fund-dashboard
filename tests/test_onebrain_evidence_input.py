@@ -1,7 +1,7 @@
 """C-OB-EVIDENCE-OFFLINE-1：離線證據輸入器測試（services/onebrain/evidence_input.py）。
 
 授權：#1296 comment 7132782309。全部離線、合成；每個測試前以 autouse 守衛封鎖 socket（零外連）。
-不 import 任何 services.health／ui_v3／真 Provider；只用 FakeProvider 與測試內自訂 Provider。
+不 import 任何 services.health／ui_v3／真 Provider；只用 tests/fixtures 的 FakeProvider 與測試內自訂 Provider。
 """
 
 from __future__ import annotations
@@ -12,9 +12,12 @@ import socket
 import pytest
 
 from services.onebrain import evidence_input as ei
-from services.onebrain.fake_provider import FakeProvider, FakeScenario
+from _onebrain_fixtures import admit_synthetic, effective_right_synthetic, load_fake_provider
 from services.onebrain.provider_interface import AnalysisProvider
 from services.onebrain.provider_types import ProviderOutcome, ProviderResponse
+
+_fp = load_fake_provider()                     # 以明確檔案路徑載入 tests/fixtures/onebrain/fake_provider.py
+FakeProvider, FakeScenario = _fp.FakeProvider, _fp.FakeScenario
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +76,7 @@ BAD_GRANTS = {
 @pytest.mark.parametrize("name", sorted(BAD_GRANTS))
 def test_any_axis_not_allowed_refuses_whole_card_without_leaking(axis, name):
     c = card(rights=grants(**{axis: BAD_GRANTS[name]}))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.approved == () and len(b.refused) == 1
     r = b.refused[0]
     assert ei.REASON_RJ3 in r.reason_codes and "rights_unverified" in r.data_gaps
@@ -84,15 +87,15 @@ def test_any_axis_not_allowed_refuses_whole_card_without_leaking(axis, name):
 
 
 def test_missing_rights_mapping_or_axis_is_refused():
-    assert ei.admit([card(rights={})], test_mode=True).approved == ()
+    assert admit_synthetic([card(rights={})]).approved == ()
     only_two = {k: v for k, v in grants().items() if k != "R4"}
-    b = ei.admit([card(rights=only_two)], test_mode=True)
+    b = admit_synthetic([card(rights=only_two)])
     assert b.approved == () and dict(b.refused[0].rights_detail)["R4"] == "UNKNOWN"
 
 
 def test_all_axes_allowed_is_approved_and_evidence_preserved_verbatim():
     c = card()
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert len(b.approved) == 1 and b.refused == ()
     a = b.approved[0]
     assert a.support_refs == c.support_refs and type(a.support_refs[0]["metric"]) is str
@@ -103,18 +106,19 @@ def test_all_axes_allowed_is_approved_and_evidence_preserved_verbatim():
     assert a.credibility_boundary == {"n_sources": 2, "window_hours": 72, "not_forecast": True}
 
 
-def test_synthetic_allowed_only_valid_in_test_mode():
+def test_synthetic_allowed_is_refused_by_the_product_and_admitted_only_by_the_test_helper():
     c = card()
-    assert ei.admit([c], test_mode=False).approved == ()            # 非測試模式：合成 ALLOWED＝UNKNOWN
-    assert len(ei.admit([c], test_mode=True).approved) == 1
+    assert ei.admit([c]).approved == ()            # 產品：合成 ALLOWED＝UNKNOWN（沒有任何旗標能開）
+    assert ei.admit([c]).approved == ()
+    assert len(admit_synthetic([c]).approved) == 1                  # 只有 tests/fixtures 的測試輔助能放行
     real = {a: ei.RightGrant(state="ALLOWED", basis_ref="DEC-REAL", scope=ei.RIGHT_AXES) for a in ei.RIGHT_AXES}
-    assert len(ei.admit([card(rights=real)], test_mode=False).approved) == 1   # 非合成且依據齊 → 可
+    assert len(ei.admit([card(rights=real)]).approved) == 1   # 非合成且依據齊 → 可
 
 
 def test_evidence_not_aliased_to_input():
     refs = [{"metric": "m1", "status": "computed"}]
     c = card(support_refs=tuple(refs))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     refs[0]["status"] = "mutated"
     assert b.approved[0].support_refs[0]["status"] == "computed"
 
@@ -123,18 +127,18 @@ def test_evidence_not_aliased_to_input():
 def test_metric_both_supported_and_rejected_is_refused():
     c = card(support_refs=({"metric": "m", "status": "computed"},),
              rejected_metrics=({"metric": "m", "reason_codes": ["RJ1:input_conflict"]},))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.approved == () and ei.REASON_INCONSISTENT in b.refused[0].reason_codes
 
 
 @pytest.mark.parametrize("key", sorted(ei._FORBIDDEN_EVIDENCE_KEYS))
 def test_forbidden_conclusion_keys_in_evidence_are_refused(key):
     c = card(support_refs=({"metric": "m", key: "x"},))
-    assert ei.admit([c], test_mode=True).approved == ()
+    assert admit_synthetic([c]).approved == ()
 
 
 def test_non_mapping_evidence_item_is_refused():
-    assert ei.admit([card(support_refs=("raw string",))], test_mode=True).approved == ()
+    assert admit_synthetic([card(support_refs=("raw string",))]).approved == ()
 
 
 def test_invalid_card_construction_raises():
@@ -153,14 +157,14 @@ def test_invalid_card_construction_raises():
 # ───────── 三主題共用同一份證據；缺值／反證保留 ─────────
 def test_three_lenses_share_the_same_approved_evidence():
     c = card(lens=(ei.LENS_RISK, ei.LENS_CASHFLOW, ei.LENS_TREND))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     views = [b.by_lens(x) for x in ei.LENSES]
     assert all(len(v) == 1 for v in views)
     assert views[0][0] is views[1][0] is views[2][0]                # 同一物件，不複製、不改寫
 
 
 def test_lens_view_only_contains_cards_tagged_with_that_lens():
-    b = ei.admit([card("A", lens=(ei.LENS_RISK,)), card("B", lens=(ei.LENS_CASHFLOW,))], test_mode=True)
+    b = admit_synthetic([card("A", lens=(ei.LENS_RISK,)), card("B", lens=(ei.LENS_CASHFLOW,))])
     assert [a.card_id for a in b.by_lens(ei.LENS_RISK)] == ["A"]
     assert [a.card_id for a in b.by_lens(ei.LENS_CASHFLOW)] == ["B"]
     assert b.by_lens(ei.LENS_TREND) == ()
@@ -171,24 +175,24 @@ def test_lens_view_only_contains_cards_tagged_with_that_lens():
 @pytest.mark.parametrize("state", ei.CONTRADICTION_STATES)
 def test_contradiction_states_preserved_and_not_normalised(state):
     refs = ({"type": "source", "idx": 2},) if state == "found" else ()
-    b = ei.admit([card(contradicting_evidence_refs=refs, contradiction_search=state)], test_mode=True)
+    b = admit_synthetic([card(contradicting_evidence_refs=refs, contradiction_search=state)])
     a = b.approved[0]
     assert a.contradiction_search == state and list(a.contradicting_evidence_refs) == list(refs)
 
 
 def test_missing_data_is_never_reported_as_ok():
     # 全拒收／無支持證據 → status 只會是 insufficient；沒有 ok／normal 這類值
-    assert ei.admit([], test_mode=True).status == "insufficient"
-    assert ei.admit([card(rights=grants(R4=BAD_GRANTS["deny"]))], test_mode=True).status == "insufficient"
+    assert admit_synthetic([]).status == "insufficient"
+    assert admit_synthetic([card(rights=grants(R4=BAD_GRANTS["deny"]))]).status == "insufficient"
     no_support = card(support_refs=(), contradiction_search="not_searched", card_status="insufficient")
-    b = ei.admit([no_support], test_mode=True)
+    b = admit_synthetic([no_support])
     assert b.status == "insufficient" and len(b.approved) == 1      # 缺口仍可被看見
-    assert ei.admit([card()], test_mode=True).status == "partial"
+    assert admit_synthetic([card()]).status == "partial"
     assert {"ok", "normal", "safe"} & {s for s in ("partial", "insufficient")} == set()
 
 
 def test_data_gaps_aggregate_with_card_scope_and_refused_gaps_visible():
-    b = ei.admit([card("A", data_gaps=("g1",)), card("B", rights=grants(R3=BAD_GRANTS["unknown"]))], test_mode=True)
+    b = admit_synthetic([card("A", data_gaps=("g1",)), card("B", rights=grants(R3=BAD_GRANTS["unknown"]))])
     assert "A:g1" in b.data_gaps and "B:rights_unverified" in b.data_gaps
 
 
@@ -215,7 +219,7 @@ class SpyProvider(AnalysisProvider):
 
 
 def _bundle():
-    return ei.admit([card()], test_mode=True)
+    return admit_synthetic([card()])
 
 
 def test_disabled_or_missing_provider_never_calls_provider():
@@ -228,10 +232,10 @@ def test_disabled_or_missing_provider_never_calls_provider():
 
 def test_no_evidence_means_provider_not_called():
     spy = SpyProvider()
-    b = ei.admit([card(rights=grants(R4=BAD_GRANTS["unknown"]))], test_mode=True)   # 全拒收
+    b = admit_synthetic([card(rights=grants(R4=BAD_GRANTS["unknown"]))])   # 全拒收
     r = ei.explain(b, ei.LENS_RISK, spy, enabled=True)
     assert spy.calls == 0 and r.status is ei.ExplainStatus.NO_EVIDENCE and r.evidence == ()
-    b2 = ei.admit([card(support_refs=(), card_status="insufficient")], test_mode=True)  # 有缺口但無支持證據
+    b2 = admit_synthetic([card(support_refs=(), card_status="insufficient")])  # 有缺口但無支持證據
     assert ei.explain(b2, ei.LENS_RISK, spy, enabled=True).status is ei.ExplainStatus.NO_EVIDENCE and spy.calls == 0
 
 
@@ -239,7 +243,7 @@ def test_provider_only_receives_approved_evidence_never_refused_content():
     good = card("GOOD", support_refs=({"metric": "m_good", "status": "computed"},))
     bad = card("BAD", rights=grants(R4=BAD_GRANTS["deny"]), support_refs=({"metric": "m_bad", "status": "computed"},))
     spy = SpyProvider()
-    ei.explain(ei.admit([good, bad], test_mode=True), ei.LENS_RISK, spy, enabled=True)
+    ei.explain(admit_synthetic([good, bad]), ei.LENS_RISK, spy, enabled=True)
     assert "m_good" in spy.last.input_text and "m_bad" not in spy.last.input_text and "BAD" not in spy.last.input_text
 
 
@@ -331,7 +335,7 @@ def test_c1_scope_list_and_set_forms_still_valid_positive_control():
                                          ("rejected_metrics", ({"metric": ["x"]},)),
                                          ("support_refs", 5)])
 def test_c1_malformed_evidence_with_allowed_rights_is_refused_not_raised(field, value):
-    b = ei.admit([card(**{field: value})], test_mode=True)
+    b = admit_synthetic([card(**{field: value})])
     assert b.approved == () and len(b.refused) == 1
     assert b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,)
     assert "wrong-shape" not in repr(b)
@@ -339,14 +343,14 @@ def test_c1_malformed_evidence_with_allowed_rights_is_refused_not_raised(field, 
 
 def test_c1_deny_with_none_support_refs_returns_rj3_only_and_no_leak():
     c = card(rights=grants(R4=BAD_GRANTS["deny"]), support_refs=None, contradicting_evidence_refs=None)
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.approved == () and b.refused[0].reason_codes == (ei.REASON_RJ3,)    # 只回固定 RJ3，不夾 input_inconsistent
     assert b.refused[0].data_gaps == ("rights_unverified",)
 
 
 def test_c1_rights_failure_with_malformed_refs_is_rj3_only():
     c = card(rights=grants(R3=BAD_GRANTS["unknown"]), support_refs=({"metric": ["wrong-shape"]},))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.refused[0].reason_codes == (ei.REASON_RJ3,) and "wrong-shape" not in repr(b)
 
 
@@ -357,7 +361,7 @@ def test_c1_mixed_valid_and_invalid_cards_do_not_block_each_other():
            card("B3", support_refs=({"metric": ["wrong-shape"]},)),
            card("B4", data_gaps=None)]
     good2 = card("G2", lens=(ei.LENS_TREND,))
-    b = ei.admit([good1, *bad, good2], test_mode=True)
+    b = admit_synthetic([good1, *bad, good2])
     assert [a.card_id for a in b.approved] == ["G1", "G2"]
     assert [r.card_id for r in b.refused] == ["B1", "B2", "B3", "B4"]
     assert b.by_lens(ei.LENS_TREND)[0].card_id == "G2"
@@ -365,20 +369,39 @@ def test_c1_mixed_valid_and_invalid_cards_do_not_block_each_other():
     assert b.refused[2].reason_codes == b.refused[3].reason_codes == (ei.REASON_INCONSISTENT,)
 
 
-@pytest.mark.parametrize("flag", ["false", "true", "False", "True", "", "0", "1", 0, 1, 2, 1.0, None, [], [1], object()])
-def test_c2_test_mode_only_explicit_bool_true_enables_synthetic(flag):
-    assert ei.effective_right(_g(synthetic=True), "R4", test_mode=flag) is ei.RightState.UNKNOWN
-    assert ei.admit([card()], test_mode=flag).approved == ()
+@pytest.mark.parametrize("flag", [True, False, "false", "true", "False", "True", "", "0", "1", 0, 1, 2, 1.0, None, [], [1], object()])
+def test_c2_product_admit_has_no_mode_parameter_at_all(flag):
+    # No-Fake：產品 API 沒有任何合成准入模式／模式參數；`test_mode` 關鍵字已刪，任何值（含 False）一律 TypeError
+    with pytest.raises(TypeError):
+        ei.admit([card()], test_mode=flag)
 
 
-def test_c2_explicit_bool_true_positive_and_false_negative_controls():
-    assert ei.effective_right(_g(synthetic=True), "R4", test_mode=True) is ei.RightState.ALLOWED
-    assert len(ei.admit([card()], test_mode=True).approved) == 1
-    assert ei.effective_right(_g(synthetic=True), "R4", test_mode=False) is ei.RightState.UNKNOWN
+def test_c2_product_never_admits_synthetic_and_effective_right_has_no_test_mode():
+    assert ei.effective_right(_g(synthetic=True), "R4") is ei.RightState.UNKNOWN
+    assert ei.admit([card()]).approved == ()
+    assert ei.admit([card()]).approved == ()
+    import inspect as _inspect
+    assert "test_mode" not in _inspect.signature(ei.effective_right).parameters
+    with pytest.raises(TypeError):
+        ei.effective_right(_g(synthetic=True), "R4", test_mode=True)           # 已無此參數
 
 
-def test_c2_non_synthetic_real_grant_is_unaffected_by_test_mode_value():
-    assert len(ei.admit([card(rights=_real_rights())], test_mode="false").approved) == 1
+def test_c2_test_only_helper_is_the_only_way_to_admit_synthetic_and_it_restores_the_product_afterwards():
+    assert effective_right_synthetic(_g(synthetic=True), "R4") is ei.RightState.ALLOWED
+    assert len(admit_synthetic([card()]).approved) == 1
+    assert ei.effective_right(_g(synthetic=True), "R4") is ei.RightState.UNKNOWN   # 離開輔助即還原
+    assert ei.admit([card()]).approved == ()
+    original = ei._effective_right
+    with pytest.raises(RuntimeError):
+        import _onebrain_fixtures as _fx
+        with _fx.load_synthetic_admit().synthetic_rights_allowed():
+            raise RuntimeError("boom")
+    assert ei._effective_right is original                                          # 例外離開也必須還原
+
+
+def test_c2_non_synthetic_real_grant_is_unaffected_by_the_helper_and_by_default_admit():
+    assert len(ei.admit([card(rights=_real_rights())]).approved) == 1
+    assert len(admit_synthetic([card(rights=_real_rights())]).approved) == 1
 
 
 class _ExplodingMapping(dict):
@@ -389,7 +412,7 @@ class _ExplodingMapping(dict):
 def test_c1_unexpected_exception_while_inspecting_evidence_fails_closed_without_leak():
     good = card("OK")
     bad = card("BOOM", support_refs=(_ExplodingMapping(metric="m"),))
-    b = ei.admit([bad, good], test_mode=True)
+    b = admit_synthetic([bad, good])
     assert [a.card_id for a in b.approved] == ["OK"]
     assert b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,) and "boom-detail" not in repr(b)
 
@@ -463,7 +486,7 @@ class _ReadTracker(dict):
                                    _LyingContainsList(["R2"]), _LyingContainsList([None])])
 def test_c1b_scope_fully_validated_all_elements_str_and_exceptions_fold_to_unknown(scope):
     assert ei.effective_right(_g(scope=scope), "R4") is ei.RightState.UNKNOWN
-    b = ei.admit([card("A"), card("B", rights={**_real_rights(), "R4": _g(scope=scope)}), card("C")], test_mode=True)
+    b = admit_synthetic([card("A"), card("B", rights={**_real_rights(), "R4": _g(scope=scope)}), card("C")])
     assert [a.card_id for a in b.approved] == ["A", "C"]
     assert b.refused[0].card_id == "B" and b.refused[0].reason_codes == (ei.REASON_RJ3,)
     assert "detail-should-not-leak" not in repr(b)
@@ -478,7 +501,7 @@ def test_c1b_clean_scope_positive_controls_still_allowed():
 def test_c1b_grant_with_exploding_state_or_rights_get_folds_to_rj3_and_batch_continues():
     bad_state = card("S", rights={**_real_rights(), "R2": _g(state=_BadStr("ALLOWED"))})
     bad_get = card("G", rights=_RaisingGetMapping(_real_rights()))
-    b = ei.admit([card("A"), bad_state, bad_get, card("Z")], test_mode=True)
+    b = admit_synthetic([card("A"), bad_state, bad_get, card("Z")])
     assert [a.card_id for a in b.approved] == ["A", "Z"]
     assert [r.reason_codes for r in b.refused] == [(ei.REASON_RJ3,), (ei.REASON_RJ3,)]
     assert "detail-should-not-leak" not in repr(b)
@@ -492,7 +515,7 @@ def test_c1b_grant_with_exploding_state_or_rights_get_folds_to_rj3_and_batch_con
     lambda: card("X", data_gaps=(_BadStrObj(),)),
 ])
 def test_c1b_snapshot_failure_after_rights_pass_is_per_card_input_inconsistent(make):
-    b = ei.admit([card("A"), make(), card("Z", lens=(ei.LENS_TREND,))], test_mode=True)
+    b = admit_synthetic([card("A"), make(), card("Z", lens=(ei.LENS_TREND,))])
     assert [a.card_id for a in b.approved] == ["A", "Z"]                 # 畸形卡前後的合法卡仍獲准
     assert [r.card_id for r in b.refused] == ["X"]
     r = b.refused[0]
@@ -507,7 +530,7 @@ def test_c1b_rights_denied_or_unknown_never_reads_evidence_content(bad_right):
     tr = _ReadTracker(metric="m")
     c = card("T", rights=grants(R4=BAD_GRANTS[bad_right]), support_refs=(tr,),
              contradicting_evidence_refs=(_ReadTracker(a=1),), credibility_boundary=_ReadTracker(n=1))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.refused[0].reason_codes == (ei.REASON_RJ3,)                # 既有 RJ3-only 順序
     assert _ReadTracker.reads == 0                                       # 完全沒讀證據內容
 
@@ -515,7 +538,7 @@ def test_c1b_rights_denied_or_unknown_never_reads_evidence_content(bad_right):
 def test_c1b_all_cards_malformed_returns_empty_bundle_not_exception():
     cards = [card("B1", rights={**_real_rights(), "R4": _g(scope=None)}),
              card("B2", support_refs=({"metric": "m", "n": _ExplodingItemsDict(a=1)},))]
-    b = ei.admit(cards, test_mode=True)
+    b = admit_synthetic(cards)
     assert b.approved == () and len(b.refused) == 2 and b.status == "insufficient"
 
 
@@ -552,7 +575,7 @@ class _PlainStrSub(str):
 def test_c1c_scope_elements_must_be_exact_builtin_str(elem):
     assert ei.effective_right(_g(scope=(elem,)), "R4") is ei.RightState.UNKNOWN
     assert ei.effective_right(_g(scope=[elem, "R4"]), "R4") is ei.RightState.UNKNOWN
-    b = ei.admit([card("A"), card("B", rights={**_real_rights(), "R4": _g(scope=(elem,))}), card("C")], test_mode=True)
+    b = admit_synthetic([card("A"), card("B", rights={**_real_rights(), "R4": _g(scope=(elem,))}), card("C")])
     assert [a.card_id for a in b.approved] == ["A", "C"]
     assert b.refused[0].card_id == "B" and b.refused[0].reason_codes == (ei.REASON_RJ3,)
 
@@ -560,7 +583,7 @@ def test_c1c_scope_elements_must_be_exact_builtin_str(elem):
 def test_c1c_exact_str_scope_positive_and_rj3_only_controls_preserved():
     assert ei.effective_right(_g(scope=("R2", "R3", "R4")), "R4") is ei.RightState.ALLOWED
     assert ei.effective_right(_g(scope=("unrelated",)), "R4") is ei.RightState.UNKNOWN
-    b = ei.admit([card("D", rights=grants(R4=BAD_GRANTS["deny"]), support_refs=None)], test_mode=True)
+    b = admit_synthetic([card("D", rights=grants(R4=BAD_GRANTS["deny"]), support_refs=None)])
     assert b.refused[0].reason_codes == (ei.REASON_RJ3,)
 
 
@@ -577,7 +600,7 @@ def _shared_bundle():
     trend = card("T", lens=(ei.LENS_TREND,), contradicting_evidence_refs=(), contradiction_search="not_found_in_window",
                  data_gaps=("no_fund_mapping",), credibility_boundary={"n_sources": 2, "window_hours": 48, "not_forecast": False})
     refused = card("REF", lens=(ei.LENS_RISK,), rights=grants(R4=BAD_GRANTS["deny"]))
-    return ei.admit([risk_cash, trend, refused], test_mode=True)
+    return admit_synthetic([risk_cash, trend, refused])
 
 
 def test_brief_has_conclusion_evidence_counter_gaps_boundary_for_each_lens_from_same_bundle():
@@ -598,11 +621,11 @@ def test_brief_has_conclusion_evidence_counter_gaps_boundary_for_each_lens_from_
 
 
 def test_brief_without_any_approved_support_is_insufficient_never_ok():
-    b = ei.admit([card("X", rights=grants(R3=BAD_GRANTS["unknown"]))], test_mode=True)
+    b = admit_synthetic([card("X", rights=grants(R3=BAD_GRANTS["unknown"]))])
     for lens in ei.LENSES:
         br = ei.brief_for_lens(b, lens)
         assert br.conclusion == ei.CONCLUSION_INSUFFICIENT and br.evidence == () and br.counter_evidence == ()
-    only_gap = ei.admit([card("G", support_refs=(), card_status="insufficient", data_gaps=("g1",))], test_mode=True)
+    only_gap = admit_synthetic([card("G", support_refs=(), card_status="insufficient", data_gaps=("g1",))])
     br = ei.brief_for_lens(only_gap, ei.LENS_RISK)
     assert br.conclusion == ei.CONCLUSION_INSUFFICIENT and "G:g1" in br.data_gaps          # 缺口仍可見
 
@@ -645,7 +668,7 @@ def test_provider_called_at_most_once_per_lens_and_only_with_evidence():
     ei.briefs_for_all_lenses(_shared_bundle(), spy, enabled=True)
     assert spy.calls == 3
     spy2 = SpyProvider()
-    ei.briefs_for_all_lenses(ei.admit([], test_mode=True), spy2, enabled=True)
+    ei.briefs_for_all_lenses(admit_synthetic([]), spy2, enabled=True)
     assert spy2.calls == 0
 
 
@@ -660,7 +683,7 @@ def _mixed_bundle():
     bad_rights = card("BAD", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW), rights=grants(R4=BAD_GRANTS["deny"]),
                       support_refs=({"metric": "secret-metric-name", "status": "computed"},))
     bad_shape = card("SHAPE", lens=(ei.LENS_TREND,), support_refs=({"metric": ["wrong-shape"]},))
-    return ei.admit([good, bad_rights, bad_shape], test_mode=True)
+    return admit_synthetic([good, bad_rights, bad_shape])
 
 
 def test_brief_keeps_fixed_refusal_gaps_per_lens_in_mixed_batch():
@@ -675,8 +698,8 @@ def test_brief_keeps_fixed_refusal_gaps_per_lens_in_mixed_batch():
 
 
 def test_brief_keeps_refusal_gaps_when_every_card_is_refused():
-    b = ei.admit([card("B1", lens=(ei.LENS_RISK,), rights=grants(R3=BAD_GRANTS["unknown"])),
-                  card("B2", lens=(ei.LENS_TREND,), support_refs=None)], test_mode=True)
+    b = admit_synthetic([card("B1", lens=(ei.LENS_RISK,), rights=grants(R3=BAD_GRANTS["unknown"])),
+                  card("B2", lens=(ei.LENS_TREND,), support_refs=None)])
     assert b.approved == ()
     risk, cash, trend = (ei.brief_for_lens(b, x) for x in (ei.LENS_RISK, ei.LENS_CASHFLOW, ei.LENS_TREND))
     assert risk.data_gaps == ("B1:rights_unverified",) and trend.data_gaps == ("B2:input_inconsistent",)
@@ -687,7 +710,7 @@ def test_brief_keeps_refusal_gaps_when_every_card_is_refused():
 
 def test_refusal_gaps_in_brief_never_call_provider_or_add_support():
     spy = SpyProvider()
-    b = ei.admit([card("B1", lens=(ei.LENS_RISK,), rights=grants(R4=BAD_GRANTS["deny"]))], test_mode=True)
+    b = admit_synthetic([card("B1", lens=(ei.LENS_RISK,), rights=grants(R4=BAD_GRANTS["deny"]))])
     br = ei.brief_for_lens(b, ei.LENS_RISK, spy, enabled=True)
     assert spy.calls == 0 and br.ai_status == "no_evidence" and br.data_gaps == ("B1:rights_unverified",)
 
@@ -695,13 +718,13 @@ def test_refusal_gaps_in_brief_never_call_provider_or_add_support():
 def test_refused_evidence_carries_lens_routing_without_reading_evidence():
     _ReadTracker.reads = 0
     c = card("T", lens=(ei.LENS_CASHFLOW,), rights=grants(R4=BAD_GRANTS["deny"]), support_refs=(_ReadTracker(metric="m"),))
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.refused[0].lens == (ei.LENS_CASHFLOW,) and _ReadTracker.reads == 0
 
 
 def test_snapshot_failure_refusal_also_routes_fixed_gap_to_its_lens_only():
     bad = card("SNAP", lens=(ei.LENS_CASHFLOW,), support_refs=({"metric": "m", "nested": _ExplodingItemsDict(a=1)},))
-    b = ei.admit([card("OK", lens=(ei.LENS_RISK,)), bad], test_mode=True)
+    b = admit_synthetic([card("OK", lens=(ei.LENS_RISK,)), bad])
     assert b.refused[0].lens == (ei.LENS_CASHFLOW,)
     assert ei.brief_for_lens(b, ei.LENS_CASHFLOW).data_gaps == ("SNAP:input_inconsistent",)
     assert "SNAP:input_inconsistent" not in ei.brief_for_lens(b, ei.LENS_RISK).data_gaps
@@ -723,7 +746,7 @@ def test_rights_refusal_lens_is_frozen_at_validation_even_if_original_list_is_mu
     lens_list = [ei.LENS_RISK]
     c = card("MUT", lens=lens_list, rights=grants(R4=BAD_GRANTS["deny"]))
     lens_list[:] = [ei.LENS_TREND]                                  # 建構後改動原 list
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.refused[0].lens == (ei.LENS_RISK,)
     assert ei.brief_for_lens(b, ei.LENS_TREND).data_gaps == ()      # 不跨主題漏到趨勢
     assert ei.brief_for_lens(b, ei.LENS_RISK).data_gaps == ("MUT:rights_unverified",)
@@ -733,7 +756,7 @@ def test_snapshot_failure_refusal_lens_is_frozen_too():
     lens_list = [ei.LENS_CASHFLOW]
     c = card("MUT2", lens=lens_list, support_refs=({"metric": "m", "nested": _ExplodingItemsDict(a=1)},))
     lens_list[:] = [ei.LENS_TREND]
-    b = ei.admit([c], test_mode=True)
+    b = admit_synthetic([c])
     assert b.refused[0].lens == (ei.LENS_CASHFLOW,)
     assert ei.brief_for_lens(b, ei.LENS_TREND).data_gaps == ()
 
@@ -748,7 +771,7 @@ def test_lens_iterable_that_raises_after_construction_does_not_break_batch(bad_c
     c = card("BOOM", lens=lens_list, **kw)
     _IterOnceThenRaise.armed = True
     try:
-        b = ei.admit([c, card("AFTER", lens=(ei.LENS_TREND,))], test_mode=True)   # 不丟 RuntimeError
+        b = admit_synthetic([c, card("AFTER", lens=(ei.LENS_TREND,))])   # 不丟 RuntimeError
     finally:
         _IterOnceThenRaise.armed = False
     assert {a.card_id for a in b.approved} >= {"AFTER"}                            # 後續合法卡繼續處理
@@ -797,7 +820,7 @@ def test_subclass_cannot_reroute_refusal_gap_by_returning_other_lens_after_const
     elif kind == "snapshot":
         extra["support_refs"] = ({"metric": "m", "nested": _ExplodingItemsDict(a=1)},)
     c = _spoofed(_kwargs("SPOOF", (ei.LENS_RISK,), **extra), spoof)
-    b = ei.admit([c, card("AFTER", lens=(ei.LENS_TREND,))], test_mode=True)
+    b = admit_synthetic([c, card("AFTER", lens=(ei.LENS_TREND,))])
     assert {a.card_id for a in b.approved} >= {"AFTER"}                       # 後續合法卡照常處理
     trend = ei.brief_for_lens(b, ei.LENS_TREND)
     assert all(not g.startswith("SPOOF") for g in trend.data_gaps)            # 趨勢不出現被騙來的拒收缺口
@@ -811,7 +834,7 @@ def test_subclass_cannot_reroute_refusal_gap_by_returning_other_lens_after_const
 def test_card_whose_fixed_lens_was_tampered_after_construction_is_never_approved(bad):
     c = card("TAMPER", lens=(ei.LENS_RISK,))
     object.__setattr__(c, "lens", bad)                                          # 繞過 frozen 的惡意改動
-    b = ei.admit([c, card("AFTER", lens=(ei.LENS_TREND,))], test_mode=True)
+    b = admit_synthetic([c, card("AFTER", lens=(ei.LENS_TREND,))])
     assert [a.card_id for a in b.approved] == ["AFTER"]                          # 無合法固定主題者不獲准
     assert b.refused[0].card_id == "TAMPER" and b.refused[0].data_gaps == ("input_inconsistent",)
     assert b.refused[0].lens == ()
@@ -839,7 +862,7 @@ def test_dict_descriptor_subclass_cannot_reroute_to_another_valid_lens(kind):
     c = _DictSpoofBase(**_kwargs("DESC", (ei.LENS_RISK,), **_extra_for(kind)))
     assert c.lens == (ei.LENS_RISK,)
     assert ei._routing_lens(c) == (ei.LENS_RISK,)                               # 不經 __dict__ 描述器
-    b = ei.admit([c, card("AFTER", lens=(ei.LENS_TREND,))], test_mode=True)
+    b = admit_synthetic([c, card("AFTER", lens=(ei.LENS_TREND,))])
     trend = ei.brief_for_lens(b, ei.LENS_TREND)
     assert all(not g.startswith("DESC") for g in trend.data_gaps)               # 趨勢無被騙來的缺口
     if kind == "approved":
@@ -864,3 +887,342 @@ def test_subclass_property_named_lens_cannot_be_used_to_construct_a_spoofed_card
 
     with pytest.raises(Exception):                                               # 建構即失敗（拒絕），不產生可冒名的卡
         _PropLens(**_kwargs("PROP", (ei.LENS_RISK,)))
+
+
+# ───────── AI-off 確定性摘要入口 ai_off_briefs（C-OB-AIOFF-ENTRY-1；隔離候選）─────────
+import inspect  # noqa: E402
+
+
+def real_grants(**over):
+    """非合成、依據齊全的 ALLOWED 宣告（正式模式下唯一可獲准者）。"""
+    base = {a: ei.RightGrant(state="ALLOWED", basis_ref="DEC-REAL-1", scope=("R2", "R3", "R4"))
+            for a in ei.RIGHT_AXES}
+    base.update(over)
+    return base
+
+
+def real_card(card_id="R-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW), **kw):
+    return card(card_id, lens=lens, rights=real_grants(), **kw)
+
+
+def test_ai_off_entry_signature_is_exactly_one_param_no_injection_surface():
+    params = list(inspect.signature(ei.ai_off_briefs).parameters.values())
+    assert [p.name for p in params] == ["cards"]
+    assert params[0].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+
+
+@pytest.mark.parametrize("kw", [{"test_mode": True}, {"enabled": True}, {"provider": FakeProvider()},
+                                {"model": "x"}, {"request_id": "x"}, {"timeout_seconds": 1.0}])
+def test_ai_off_entry_rejects_any_injected_keyword(kw):
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs([real_card()], **kw)
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs([real_card()], None, True)                              # 也沒有第二個位置參數
+
+
+def test_ai_off_entry_always_calls_explain_with_no_provider_and_disabled(monkeypatch):
+    calls = []
+    real_explain = ei.explain
+
+    def spy(bundle, lens, provider=None, **kw):
+        calls.append((provider, kw.get("enabled", False), tuple(sorted(kw))))
+        return real_explain(bundle, lens, provider, **kw)
+
+    monkeypatch.setattr(ei, "explain", spy)
+    ei.ai_off_briefs([real_card()])
+    assert len(calls) == 3 and all(p is None and en is False and keys == ("enabled",) for p, en, keys in calls)
+
+
+def test_ai_off_entry_approves_real_rights_and_reuses_same_admitted_objects_across_lenses():
+    out = ei.ai_off_briefs([real_card("R-1"), real_card("R-2", lens=(ei.LENS_TREND,))])
+    assert tuple(out) == ei.LENSES
+    for b in out.values():
+        assert b.ai_status == "disabled" and b.ai_text == "" and b.ai_is_fake is False
+        assert b.conclusion == ei.CONCLUSION_PARTIAL
+    ref_sets = {k: v.evidence for k, v in out.items()}
+    assert ref_sets[ei.LENS_RISK] == ref_sets[ei.LENS_CASHFLOW]                  # 同一份證據、不同視圖
+    assert out[ei.LENS_TREND].evidence == real_card("R-2").support_refs
+    assert out[ei.LENS_RISK].counter_evidence == ({"type": "source", "idx": 1},)
+    assert out[ei.LENS_RISK].contradiction_summary == (ei.CONTRADICTION_TEXT["found"],)
+    assert out[ei.LENS_RISK].credibility_boundary["not_forecast"] is True
+
+
+def test_ai_off_entry_refuses_synthetic_allowed_which_only_the_test_helper_could_approve():
+    c = card("SYN")                                                              # grants() 為 synthetic=True
+    assert admit_synthetic([c]).approved                                # 對照：測試輔助能放行
+    out = ei.ai_off_briefs([c])
+    for b in out.values():
+        assert b.evidence == () and b.conclusion == ei.CONCLUSION_INSUFFICIENT
+        assert b.data_gaps in ((), ("SYN:rights_unverified",))
+    assert out[ei.LENS_RISK].data_gaps == ("SYN:rights_unverified",)
+    assert out[ei.LENS_TREND].data_gaps == ()                                    # 拒收缺口只留在該卡的主題
+
+
+@pytest.mark.parametrize("axis", ei.RIGHT_AXES)
+@pytest.mark.parametrize("name", sorted(BAD_GRANTS))
+def test_ai_off_entry_any_bad_axis_refuses_card_and_support_never_leaks(axis, name):
+    c = card("BAD", rights=real_grants(**{axis: BAD_GRANTS[name]}))
+    out = ei.ai_off_briefs([c])
+    dump = repr(out)
+    for b in out.values():
+        assert b.evidence == () and b.counter_evidence == () and b.conclusion == ei.CONCLUSION_INSUFFICIENT
+    assert "check_333_principle" not in dump and "x_metric" not in dump
+    assert out[ei.LENS_RISK].data_gaps == ("BAD:rights_unverified",)
+
+
+def test_ai_off_entry_mixed_batch_only_approved_cards_support_refused_reasons_only():
+    good = real_card("GOOD", lens=(ei.LENS_RISK,),
+                     support_refs=({"metric": "good_metric", "status": "computed"},))
+    bad = card("BAD", lens=(ei.LENS_RISK,),
+               support_refs=({"metric": "leaky_metric", "status": "computed"},))   # synthetic → 拒收
+    revoked = card("REV", lens=(ei.LENS_RISK,), rights=real_grants(R3=ei.RightGrant(
+        state="ALLOWED", basis_ref="D", scope=("R2", "R3", "R4"), revoked=True)),
+        support_refs=({"metric": "revoked_metric", "status": "computed"},))
+    out = ei.ai_off_briefs([good, bad, revoked])
+    risk = out[ei.LENS_RISK]
+    assert risk.evidence == ({"metric": "good_metric", "status": "computed"},)
+    assert "BAD:rights_unverified" in risk.data_gaps and "REV:rights_unverified" in risk.data_gaps
+    dump = repr(out)
+    assert "leaky_metric" not in dump and "revoked_metric" not in dump
+    assert out[ei.LENS_CASHFLOW].evidence == () and out[ei.LENS_CASHFLOW].conclusion == ei.CONCLUSION_INSUFFICIENT
+
+
+def test_ai_off_entry_empty_input_is_insufficient_never_normal():
+    for empty in ([], (), iter(())):
+        out = ei.ai_off_briefs(empty)
+        for b in out.values():
+            assert b.conclusion == ei.CONCLUSION_INSUFFICIENT and b.evidence == () and b.data_gaps == ()
+            assert b.ai_status == "disabled" and b.ai_text == ""
+            joined = b.conclusion + "".join(b.contradiction_summary)
+            assert not any(w in joined for w in ("正常", "無異常", "低風險", "安全"))
+            assert b.credibility_boundary["n_cards"] == 0
+
+
+def test_ai_off_entry_conclusion_is_only_one_of_two_fixed_sentences_and_text_is_never_ai():
+    out = ei.ai_off_briefs([real_card("A"), card("SYN")])
+    for b in out.values():
+        assert b.conclusion in (ei.CONCLUSION_PARTIAL, ei.CONCLUSION_INSUFFICIENT)
+        assert b.ai_text == "" and b.ai_status == "disabled" and b.ai_is_fake is False
+
+
+def test_ai_off_entry_accepts_generator_and_freezes_input_snapshot():
+    cards = [real_card("A", lens=(ei.LENS_RISK,))]
+    out = ei.ai_off_briefs(c for c in cards)
+    cards.append(real_card("LATE", lens=(ei.LENS_RISK,)))                        # 事後改動輸入不影響已回傳結果
+    assert [r for r in out[ei.LENS_RISK].evidence] == list(real_card("A").support_refs)
+
+
+@pytest.mark.parametrize("bad", [None, "cards", "", b"", b"cards", 7, {}, {"a": 1}, ei.admit([]),
+                                 ei.admit([real_card()]), [object()], [{"card_id": "x"}], [None],
+                                 [ei.admit([real_card()]).approved[0]]])
+def test_ai_off_entry_rejects_prebuilt_bundle_and_non_card_inputs(bad):
+    with pytest.raises(TypeError):
+        ei.ai_off_briefs(bad)
+
+
+def test_ai_off_entry_does_not_change_existing_defaults_or_contracts():
+    assert list(inspect.signature(ei.admit).parameters) == ["cards"]                   # 沒有任何模式參數（test_mode 已刪）
+    assert inspect.signature(ei.briefs_for_all_lenses).parameters["enabled"].default is False
+    b = admit_synthetic([card("DEMO")])                                 # 測試輔助下，synthetic 卡仍可用於下游行為測試
+    assert ei.briefs_for_all_lenses(b)[ei.LENS_RISK].evidence
+
+
+# ───────── 證據來源／觀測日／取得日 只讀投影 evidence_provenance（C-OB-PROV-VIEW-1；隔離候選）─────────
+PROV_OK = {"source": "TDCC:11641", "as_of": "2026-11-28", "fetched_at": "2026-12-01T10:00:00Z"}
+
+
+def _brief_with(*refs, lens=ei.LENS_RISK):
+    c = real_card("P-1", lens=(lens,), support_refs=tuple(refs))
+    return ei.ai_off_briefs([c])[lens]
+
+
+def test_provenance_full_valid_ref_is_read_back_verbatim():
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m1", **PROV_OK}))
+    assert (row.lens, row.ref_index, row.metric) == (ei.LENS_RISK, 0, "m1")
+    assert (row.source, row.as_of, row.fetched_at) == ("TDCC:11641", "2026-11-28", "2026-12-01T10:00:00Z")
+    assert row.missing == () and row.invalid == ()
+
+
+def test_provenance_missing_fields_are_none_and_listed_never_zero_or_empty():
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m1", "source": "S"}))
+    assert row.source == "S" and row.as_of is None and row.fetched_at is None
+    assert row.missing == ("as_of", "fetched_at") and row.invalid == ()
+    (bare,) = ei.evidence_provenance(_brief_with({"metric": "m2"}))
+    assert (bare.source, bare.as_of, bare.fetched_at) == (None, None, None)
+    assert bare.missing == ei.PROVENANCE_FIELDS
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("source", ""), ("source", "   "), ("source", None), ("source", 0), ("source", ["S"]),
+    ("as_of", "2026-02-30"), ("as_of", "2026-13-01"), ("as_of", "2023-02-29"), ("as_of", "2026-12-1"),
+    ("as_of", "2026/12/01"), ("as_of", "2026-12-01T00:00:00Z"), ("as_of", 20261201), ("as_of", None),
+    ("as_of", "２０２６-１２-０１"), ("as_of", "0000-01-01"),
+    ("fetched_at", "2026-12-01T10:00:00"), ("fetched_at", "2026-12-01 10:00:00Z"), ("fetched_at", "2026-12-01"),
+    ("fetched_at", "2026-12-01T24:00:00Z"), ("fetched_at", "2026-12-01T10:60:00Z"), ("fetched_at", "2026-12-01T10:00:00+24:00"),
+    ("fetched_at", "2026-12-01T10:00:00.Z"), ("fetched_at", "2026-12-01T10:00:00.1234567890Z"),
+    ("fetched_at", "2026-12-01T10:00:00.123"), ("fetched_at", "2026-12-01T10:00:00+0800"), ("fetched_at", "2026-12-01T10:00:00 +08:00"),
+    ("fetched_at", 0), ("fetched_at", True), ("fetched_at", None),
+])
+def test_provenance_malformed_value_is_dropped_and_flagged_invalid_not_repaired(field, bad):
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m", **{**PROV_OK, field: bad}}))
+    assert getattr(row, field) is None and field in row.invalid and field not in row.missing
+    for other in ei.PROVENANCE_FIELDS:
+        if other != field:
+            assert getattr(row, other) == PROV_OK[other]
+
+
+@pytest.mark.parametrize("good", ["2026-12-01T10:00:00Z", "2026-12-01T10:00:00+08:00", "2026-12-01T10:00:00.123456-05:30",
+                                  "2026-12-01T23:59:59.999999999+00:00"])
+def test_provenance_accepts_explicit_tz_iso_datetimes(good):
+    (row,) = ei.evidence_provenance(_brief_with({"metric": "m", **PROV_OK, "fetched_at": good}))
+    assert row.fetched_at == good and row.invalid == ()
+
+
+def test_provenance_leap_day_and_str_subclass_and_non_mapping_ref():
+    class _S(str):
+        def strip(self):  # 子類說謊也不採用（只認確切 str）
+            return "x"
+
+    (a, b) = ei.evidence_provenance(_brief_with(
+        {"metric": "leap", **PROV_OK, "as_of": "2024-02-29"},
+        {"metric": "sub", **PROV_OK, "source": _S("S")}))
+    assert a.as_of == "2024-02-29" and a.invalid == ()
+    assert b.source is None and b.invalid == ("source",)
+    # 非 Mapping 證據項不可能經 admit 獲准；直接建構 LensBrief 驗證投影本身 fail-safe（全缺，不拋例外）
+    base = _brief_with({"metric": "x"})
+    import dataclasses
+
+    odd = dataclasses.replace(base, evidence=(("not", "a", "mapping"), 7, None))
+    for c in ei.evidence_provenance(odd):
+        assert (c.metric, c.source, c.as_of, c.fetched_at) == ("", None, None, None) and c.missing == ei.PROVENANCE_FIELDS
+
+
+def test_provenance_rows_follow_evidence_order_and_empty_or_refused_yields_nothing():
+    rows = ei.evidence_provenance(_brief_with({"metric": "a"}, {"metric": "b"}, {"metric": "c"}))
+    assert [(r.ref_index, r.metric) for r in rows] == [(0, "a"), (1, "b"), (2, "c")]
+    assert ei.evidence_provenance(ei.ai_off_briefs([])[ei.LENS_RISK]) == ()
+    syn = card("SYN", lens=(ei.LENS_RISK,), support_refs=({"metric": "leak", **PROV_OK},))
+    out = ei.ai_off_briefs([syn])
+    assert all(ei.evidence_provenance(b) == () for b in out.values())            # 被拒卡的宣告完全不出現
+
+
+def test_provenance_does_not_judge_freshness_or_alter_brief():
+    brief = _brief_with({"metric": "old", **PROV_OK, "as_of": "1999-01-01"}, {"metric": "future", **PROV_OK, "as_of": "2999-01-01"})
+    before = repr(brief)
+    rows = ei.evidence_provenance(brief)
+    assert [r.as_of for r in rows] == ["1999-01-01", "2999-01-01"] and all(r.invalid == () for r in rows)
+    assert repr(brief) == before
+    assert not hasattr(rows[0], "fresh") and not hasattr(rows[0], "stale")
+
+
+@pytest.mark.parametrize("bad", [None, {}, [], "brief", ei.admit([]), ei.ai_off_briefs([]), real_card()])
+def test_provenance_requires_a_lens_brief(bad):
+    with pytest.raises(TypeError):
+        ei.evidence_provenance(bad)
+
+
+# ───────── 三主題投資簡報：只讀唯一既有 EvidenceBundle 的消費示例（C-OB-BRIEFING-CONSUME-1；隔離候選）─────────
+# 消費契約（A 可直接照此組裝，**不需**新增 API）：對「已准入的同一個 bundle」呼叫
+#   briefs_for_all_lenses(bundle, None, enabled=False)  → 支持／反證／缺口／可信邊界／AI-off
+#   evidence_provenance(brief) / counter_evidence_provenance(brief) → 支持／反證各自的 source／as_of／fetched_at
+# 不再次 admit、不建立第二個 bundle、不收 Provider／Runtime、不新增版本語意或公式。
+def _briefing(bundle):
+    briefs = ei.briefs_for_all_lenses(bundle, None, enabled=False)
+    return {lens: (b, ei.evidence_provenance(b), ei.counter_evidence_provenance(b)) for lens, b in briefs.items()}
+
+
+def _consume_bundle():
+    ok1 = real_card("OK-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW),
+                    support_refs=({"metric": "m_a", **PROV_OK}, {"metric": "m_b", "source": "TDCC:11641"}),
+                    contradicting_evidence_refs=({"metric": "c_a", "source": "MoneyDJ", "as_of": "2026-11-26",
+                                                  "fetched_at": "2026-12-01T09:00:00+08:00"},
+                                                 {"metric": "c_b"}),
+                    contradiction_search="found", data_gaps=("window_short",))
+    ok2 = real_card("OK-2", lens=(ei.LENS_TREND,), support_refs=(), contradicting_evidence_refs=(),
+                    contradiction_search="not_found_in_window", data_gaps=("nav_missing",))   # 獲准但無支持證據
+    syn = card("SYN-1", lens=(ei.LENS_RISK, ei.LENS_TREND),                                      # synthetic → 正式模式拒收
+               support_refs=({"metric": "LEAK_METRIC", **PROV_OK},))
+    return ei.admit([ok1, ok2, syn])
+
+
+def test_briefing_is_built_from_the_one_bundle_without_admitting_again(monkeypatch):
+    bundle = _consume_bundle()
+
+    def boom(*a, **k):
+        raise AssertionError("consumption path must not admit again")
+
+    monkeypatch.setattr(ei, "admit", boom)
+    out = _briefing(bundle)                                                                      # 不觸發任何 admit
+    assert tuple(out) == ei.LENSES
+    risk, cash = out[ei.LENS_RISK][0], out[ei.LENS_CASHFLOW][0]
+    assert risk.evidence[0] is bundle.approved[0].support_refs[0]                                # 同一個物件：沒有第二份拷貝／第二個 bundle
+    assert risk.evidence[0] is cash.evidence[0] and risk.counter_evidence[0] is cash.counter_evidence[0]
+    assert risk.counter_evidence[0] is bundle.approved[0].contradicting_evidence_refs[0]
+
+
+def test_briefing_carries_support_counter_gaps_and_ai_off_for_all_three_lenses():
+    out = _briefing(_consume_bundle())
+    risk, cash, trend = (out[k][0] for k in ei.LENSES)
+    assert [r["metric"] for r in risk.evidence] == ["m_a", "m_b"] == [r["metric"] for r in cash.evidence]
+    assert [r["metric"] for r in risk.counter_evidence] == ["c_a", "c_b"]
+    assert risk.contradiction_summary == (ei.CONTRADICTION_TEXT["found"],)
+    assert risk.data_gaps == ("OK-1:window_short", "SYN-1:rights_unverified")                    # 獲准缺口＋拒收固定碼（reasons-only）
+    assert trend.evidence == () and trend.conclusion == ei.CONCLUSION_INSUFFICIENT               # 無支持＝證據不足，不是安全
+    assert trend.data_gaps == ("OK-2:nav_missing", "SYN-1:rights_unverified")
+    for b, _, _ in out.values():
+        assert b.ai_status == "disabled" and b.ai_text == "" and b.ai_is_fake is False
+    assert "LEAK_METRIC" not in repr(out)                                                        # 被拒內容零洩漏
+
+
+def test_briefing_provenance_separates_observation_and_retrieval_dates_per_side():
+    _, sup, cnt = _briefing(_consume_bundle())[ei.LENS_RISK]
+    a, b = sup
+    assert (a.source, a.as_of, a.fetched_at) == ("TDCC:11641", "2026-11-28", "2026-12-01T10:00:00Z") and not a.missing
+    assert (b.source, b.as_of, b.fetched_at) == ("TDCC:11641", None, None) and b.missing == ("as_of", "fetched_at")
+    c1, c2 = cnt
+    assert (c1.source, c1.as_of, c1.fetched_at) == ("MoneyDJ", "2026-11-26", "2026-12-01T09:00:00+08:00")
+    assert c1.as_of != c1.fetched_at and c1.metric == "c_a" and c1.ref_index == 0
+    assert (c2.source, c2.as_of, c2.fetched_at) == (None, None, None) and c2.missing == ei.PROVENANCE_FIELDS and c2.ref_index == 1
+
+
+def test_briefing_counter_provenance_never_borrows_from_support_and_is_empty_without_counter():
+    out = _briefing(_consume_bundle())
+    for lens in (ei.LENS_TREND,):                                                                # 無反證的主題
+        assert out[lens][2] == () and out[lens][1] == ()
+    cash_sup, cash_cnt = out[ei.LENS_CASHFLOW][1], out[ei.LENS_CASHFLOW][2]
+    assert all(r.metric.startswith("m_") for r in cash_sup) and all(r.metric.startswith("c_") for r in cash_cnt)
+    c2 = out[ei.LENS_RISK][2][1]
+    assert c2.source is None and c2.as_of is None                                                # c_b 沒帶＝缺值，不抄 m_a／m_b
+
+
+def test_counter_provenance_rejects_non_brief_and_leaves_support_projection_unchanged():
+    for bad in (None, {}, "brief", ei.admit([]), real_card()):
+        with pytest.raises(TypeError):
+            ei.counter_evidence_provenance(bad)
+    b = ei.briefs_for_all_lenses(_consume_bundle())[ei.LENS_RISK]
+    assert ei.evidence_provenance(b) == ei.evidence_provenance(b) and len(ei.evidence_provenance(b)) == 2
+    assert len(ei.counter_evidence_provenance(b)) == 2
+
+
+@pytest.mark.parametrize("field,bad", [("source", ""), ("as_of", "2026-02-30"), ("fetched_at", "2026-12-01T10:00:00"),
+                                       ("as_of", 20261201), ("fetched_at", None)])
+def test_counter_provenance_flags_malformed_values_invalid_not_repaired(field, bad):
+    c = real_card("CB", lens=(ei.LENS_RISK,), contradicting_evidence_refs=({"metric": "c", **PROV_OK, field: bad},))
+    row = ei.counter_evidence_provenance(ei.briefs_for_all_lenses(ei.admit([c]))[ei.LENS_RISK])[0]
+    assert getattr(row, field) is None and field in row.invalid and field not in row.missing
+
+
+def test_briefing_unknown_is_never_turned_into_safe_and_empty_bundle_is_insufficient():
+    out = _briefing(ei.admit([]))
+    for b, sup, cnt in out.values():
+        assert b.conclusion == ei.CONCLUSION_INSUFFICIENT and b.evidence == () and b.counter_evidence == ()
+        assert sup == () and cnt == () and b.credibility_boundary["n_cards"] == 0
+        assert b.contradiction_states == () and b.contradiction_summary == ()                    # 沒搜尋＝沒有狀態，不是「未發現反證」
+        joined = b.conclusion + "".join(b.contradiction_summary)
+        assert not any(w in joined for w in ("正常", "無異常", "低風險", "安全"))
+
+
+def test_briefing_provenance_rows_carry_their_own_lens_on_both_sides():
+    for lens, (brief, sup, cnt) in _briefing(_consume_bundle()).items():
+        assert brief.lens == lens
+        assert all(r.lens == lens for r in sup + cnt)

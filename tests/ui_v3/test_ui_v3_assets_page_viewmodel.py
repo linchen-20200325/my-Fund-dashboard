@@ -318,7 +318,7 @@ def test_no_rows_source_states_can_never_have_rows_or_an_entry(state):
 def test_a00_status_key_follows_the_state_and_only_uses_approved_keys():
     assert {s: vm.a00_status_key_of(s) for s in vm.SOURCE_STATES} == {
         "complete": None, "partial": None, "not_selected": None, "complete_no_rows": None,
-        "read_failed": "fetch_failed", "undetermined": "undetermined", "not_read": "undetermined"}
+        "read_failed": "fetch_failed", "undetermined": "undetermined", "not_read": "undetermined", "not_wired": None}
     for state in vm.SOURCE_STATES:
         key = vm.a00_status_key_of(state)
         assert key is None or (key in vm.APPROVED_STATUS_KEYS and key in rules.ENTRIES)

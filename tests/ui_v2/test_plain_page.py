@@ -195,15 +195,6 @@ _DEMO = {
 }
 
 
-@pytest.mark.parametrize("page", sorted(_DEMO))
-def test_正控_示範模式照舊有塊代號與層字樣_沒有進階診斷(page):
-    at = _run(SCAN._HEAD + _DEMO[page])
-    names = {h[0] for h in _hits(SCAN.screen_texts(at), PATTERNS)}
-    assert {"塊代號", "層字樣"} <= names, names
-    assert plain.ADVANCED_DIAG_TITLE not in [e.label for e in at.expander]
-    assert plain.RAW_STATE not in at.session_state
-
-
 @pytest.mark.parametrize("page", ["mkt", "hld", "exp", "alo", "set"])
 def test_正式模式塊代號只在data_block屬性(page):
     at = _run(SCAN.SCRIPTS[page]["正常"])

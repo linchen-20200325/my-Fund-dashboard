@@ -20,7 +20,8 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.exp import fixtures, logic, theme  # noqa: E402
+from ui_v2.exp import logic, theme  # noqa: E402
+from ui_v2_fixtures import exp as fixtures  # noqa: E402
 # BL-0250 批次 3-B：產生處新增的標記鍵（`ui_v2/page_health.py::MARK_KEYS`）與 `_missing_cells` 同一類，摘要時略過；
 # 期望值一個都沒改（拿掉標記之後逐格仍與改動前相同）。
 from ui_v2.page_health import MARK_KEYS as _BATCH3B_MARKS  # noqa: E402
@@ -166,10 +167,9 @@ def test_44還是凍結的那一份():
 
 _QUOTE_SCAN_FILES = (
     "ui_v2/exp/logic.py",
-    "ui_v2/exp/fixtures.py",
+    "tests/fixtures/ui_v2_fixtures/exp.py",
     "ui_v2/exp/theme.py",
     "ui_v2/exp/page.py",
-    "ui_v2/app_exp.py",
 )
 
 # 「逐字」與它引進來的那個 `「` 之間，允許夾哪些字。
@@ -2756,8 +2756,8 @@ def test_無呼叫者登記表與現況一致_既不漏登也不過期():
     import re as _re
     sources = {
         rel: (_ROOT / rel).read_text(encoding="utf-8")
-        for rel in ("ui_v2/exp/logic.py", "ui_v2/exp/fixtures.py",
-                    "ui_v2/exp/page.py", "ui_v2/exp/theme.py", "ui_v2/app_exp.py")
+        for rel in ("ui_v2/exp/logic.py", "tests/fixtures/ui_v2_fixtures/exp.py",
+                    "ui_v2/exp/page.py", "ui_v2/exp/theme.py")
     }
     blob = "\n".join(sources.values())
 

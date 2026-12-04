@@ -2,14 +2,14 @@
 
 授權依據：`DEC-2026-11-20-01`（客戶本人逐字確認）。本檔把下列「不得」從文件宣稱變成 CI 紅燈：
 
-A. **套件邊界**：`services/onebrain/` 恰為 5 檔、`tests/test_onebrain_*.py` 恰為 4 檔
+A. **套件邊界**：`services/onebrain/` 恰為 5 檔、`tests/test_onebrain_*.py` 恰為 5 檔
    （白名單；多一個即超範圍，需重新取得授權才能改本檔）。
 B. **離線保證（比 L2 通用白名單更窄）**：套件內只准 import
    `__future__` / `abc` / `dataclasses` / `enum` / `typing` 與絕對 `services.onebrain…` 自引；
    禁相對 import；禁用名稱／屬性（os、sys、socket、http、urllib、requests、httpx、subprocess、
    logging、time、random、uuid、datetime、pathlib、open、eval、exec、環境變數存取、input …）；
    無金鑰樣式字串常數。全部用 AST，不用 grep。
-C. **FAKE 隔離**：掃全 repo `*.py`，除 `services/onebrain/` 與 `tests/` 外，任何檔以任何形式
+C. **FAKE 隔離**：掃全 repo `*.py`，除 `services/onebrain/` 的 5 個精確檔與 `tests/` 外，任何檔以任何形式
    取得 `services.onebrain` 即紅。涵蓋 `import …`、`from … import …`、
    `from services import onebrain`、`import services` 後的屬性存取、`getattr(services, …)`、
    `importlib.import_module` / `__import__` / `sys.modules[…]` 的字串常數形式、與相對 import
@@ -62,8 +62,8 @@ EXPECTED_PKG_FILES = frozenset(
         "services/onebrain/__init__.py",
         "services/onebrain/provider_types.py",
         "services/onebrain/provider_interface.py",
-        "services/onebrain/fake_provider.py",
         "services/onebrain/evidence_input.py",
+        "services/onebrain/page_slice.py",
     }
 )
 EXPECTED_TEST_FILES = frozenset(
@@ -72,6 +72,7 @@ EXPECTED_TEST_FILES = frozenset(
         "tests/test_onebrain_fake_provider.py",
         "tests/test_onebrain_offline_guard.py",
         "tests/test_onebrain_evidence_input.py",
+        "tests/test_onebrain_page_slice.py",
     }
 )
 
@@ -81,7 +82,7 @@ def _rel(p: pathlib.Path) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# A. 套件邊界（白名單恰為 9 檔）
+# A. 套件邊界（白名單：套件 5 檔、測試 5 檔；FakeProvider 已移出產品樹，見 D）
 # ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -93,7 +94,7 @@ def test_package_contains_exactly_the_five_authorised_files():
     assert {_rel(p) for p in _pkg_py_files()} == EXPECTED_PKG_FILES
 
 
-def test_onebrain_tests_are_exactly_the_four_authorised_files():
+def test_onebrain_tests_are_exactly_the_five_authorised_files():
     found = {_rel(p) for p in TESTS_DIR.rglob("test_onebrain_*.py")}
     assert found == EXPECTED_TEST_FILES
 
@@ -460,8 +461,12 @@ def find_onebrain_refs(src: str, rel_posix: str | None = None) -> list[str]:
 
 
 def _is_exempt(rel_parts: tuple[str, ...]) -> bool:
-    """只豁免「repo 根的 tests/」與「services/onebrain/」；名稱相似者（tests_extra、ui/tests、onebrain2）不豁免。"""
-    return rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
+    """只豁免「repo 根的 tests/」「`EXPECTED_PKG_FILES` 的 5 個精確套件檔（No-Fake：不再豁免整個 services/onebrain/ 目錄樹）」與**一個精確單檔** `ui_v3/adapters/onebrain_bundle.py`（唯一 composition root；總管 #7293575023，
+    只准 evidence_input 符號，其餘 onebrain 模組由 `ui_v3_guard_lib.import_violations` 另擋）；名稱相似者（tests_extra、ui/tests、onebrain2、ui_v3/adapters/onebrain_demo2.py、ui_v3/onebrain_demo.py）不豁免。
+    ⛔ 原第二個精確單檔 `ui_v3/adapters/onebrain_demo.py`（🤖 離線示範頁 adapter）已於 No-Fake A4（總管 #7375300320）整檔移到 `tests/fixtures/ui_v3_fixtures/`（屬 tests/ 豁免區），
+    **不再豁免**；該路徑重新出現在產品樹＝違規（負控：`test_scan_repo_flags_violators…` 與 `test_exemption_predicate_is_exact`）。"""
+    return (rel_parts[:1] == ("tests",) or "/".join(rel_parts) in EXPECTED_PKG_FILES
+            or rel_parts == ("ui_v3", "adapters", "onebrain_bundle.py"))
 
 
 def scan_repo(root: pathlib.Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -631,18 +636,31 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "services/other.py",
         "services/onebrain2/a.py",
         "services/onebrain_extra.py",
+        "services/onebrain/" + "fake" + "_provider.py",        # No-Fake：目錄豁免已收緊為 5 個精確檔，其他檔（含已移出的假 Provider 舊路徑）一律照掃
+        "services/onebrain/sub/deeper.py",
+        "services/onebrain/new_module.py",
         "ui/tests/helper.py",
         "scripts/tests_helper.py",
         "tests_extra/a.py",
+        "ui_v3/adapters/onebrain_demo.py",   # No-Fake A4：不再豁免（夾具已搬到 tests/fixtures）
+        "ui_v3/adapters/onebrain_demo2.py",
+        "ui_v3/adapters/sub/onebrain_demo.py",
+        "ui_v3/adapters/onebrain_bundle2.py",
+        "ui_v3/adapters/x/onebrain_bundle.py",
+        "ui_v3/pages/onebrain_bundle.py",
+        "ui_v3/onebrain_bundle.py",
+        "ui_v3/onebrain_demo.py",
+        "ui_v3/pages/ai.py",
     ]
     for rel in flagged:
         _write(tmp_path, rel, bad)
     # 不應被抓到（豁免區與非掃描區）
     exempt = [
-        "services/onebrain/fake_provider.py",
-        "services/onebrain/sub/deeper.py",
+        "services/onebrain/evidence_input.py",
+        "services/onebrain/page_slice.py",
         "tests/test_x.py",
         "tests/sub/test_y.py",
+        "tests/fixtures/ui_v3_fixtures/onebrain_demo.py",
         ".git/hooks/h.py",
         "venv/lib/v.py",
         ".claude/worktrees/w1/app.py",
@@ -683,9 +701,164 @@ def test_scan_repo_with_no_violations_is_clean(tmp_path):
 def test_exemption_predicate_is_exact():
     assert _is_exempt(("tests", "x.py"))
     assert _is_exempt(("tests", "a", "b.py"))
-    assert _is_exempt(("services", "onebrain", "x.py"))
+    for pkg_file in sorted(EXPECTED_PKG_FILES):
+        assert _is_exempt(tuple(pkg_file.split("/"))), pkg_file                      # 5 個精確套件檔
+    assert not _is_exempt(("services", "onebrain", "x.py"))                           # 目錄樹不再整棵豁免
+    assert not _is_exempt(("services", "onebrain", "fake" + "_provider.py"))
+    assert not _is_exempt(("services", "onebrain", "sub", "deeper.py"))
+    assert _is_exempt(("tests", "fixtures", "ui_v3_fixtures", "onebrain_demo.py"))   # 示範夾具現在屬 tests/ 豁免區
+    assert not _is_exempt(("ui_v3", "adapters", "onebrain_demo.py"))   # No-Fake A4：原精確單檔例外已移除
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_bundle.py"))   # 唯一 composition root（唯一的精確單檔）
+    for similar in (("ui_v3", "adapters", "onebrain_bundle2.py"), ("ui_v3", "adapters", "x", "onebrain_bundle.py"), ("ui_v3", "pages", "onebrain_bundle.py"),
+                    ("ui_v3", "onebrain_bundle.py"), ("ui_v3", "adapters", "onebrain_bundle.pyc")):
+        assert not _is_exempt(similar), similar
+    assert not _is_exempt(("ui_v3", "adapters", "onebrain_demo2.py")) and not _is_exempt(("ui_v3", "adapters", "assets_page.py")) and not _is_exempt(("ui_v3", "pages", "ai.py"))
     assert not _is_exempt(("ui", "tests", "x.py"))
     assert not _is_exempt(("tests_extra", "x.py"))
     assert not _is_exempt(("services", "onebrain2", "x.py"))
     assert not _is_exempt(("services", "x.py"))
     assert not _is_exempt(("app.py",))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# D. No-Fake Hard Rule（客戶 2026-12-03；SSOT #7368586709）：產品樹零假 Provider／假證據；測試替身只在 tests/fixtures
+# ═══════════════════════════════════════════════════════════════════════════
+# 1. `services/onebrain/` 內不得出現含 fake／mock／stub／demo／dummy／simulat 的識別字，也不得有含 "FAKE" 的非 docstring 字串常數；
+#    協定欄位（`is_fake`／`ai_is_fake`＝回應是否為假輸出的標記；`synthetic`＝合成權利宣告，正式模式一律拒收）以精確名稱白名單放行。
+# 2. 全 repo `tests/` 以外的 `.py` 不得引用 FakeProvider／FakeScenario／fake_provider，也不得 import `fixtures.onebrain*`／`tests.fixtures*`
+#    （測試夾具不得進產品打包、不得被產品預設值引用）。
+_NO_FAKE_NAME = re.compile(r"(?i)fake|mock|stub|demo|dummy|simulat")
+_PROTOCOL_NAMES = frozenset({"is_fake", "ai_is_fake", "synthetic"})
+_FAKE_SYMBOLS = frozenset({"FakeProvider", "FakeScenario", "fake_provider"})
+_FIXTURE_IMPORT_ROOTS = ("fixtures.onebrain", "tests.fixtures")
+
+
+def _docstring_ids(tree: ast.AST) -> set[int]:
+    out: set[int] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.body:
+            first = n.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                out.add(id(first.value))
+    return out
+
+
+def scan_no_fake_package_source(src: str) -> list[str]:
+    tree = ast.parse(src)
+    docs = _docstring_ids(tree)
+    hits: set[str] = set()
+    for n in ast.walk(tree):
+        for label in ("id", "attr", "arg", "name"):
+            nm = getattr(n, label, None)
+            if isinstance(nm, str) and _NO_FAKE_NAME.search(nm) and nm not in _PROTOCOL_NAMES:
+                hits.add(f"identifier {nm}")
+        if isinstance(n, ast.keyword) and n.arg and _NO_FAKE_NAME.search(n.arg) and n.arg not in _PROTOCOL_NAMES:
+            hits.add(f"keyword {n.arg}")
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and "FAKE" in n.value:
+            hits.add("string constant containing FAKE")
+    return sorted(hits)
+
+
+def find_fake_references(src: str) -> list[str]:
+    """產品檔（tests/ 以外）對假 Provider／測試夾具的任何引用形式（識別字、屬性、import、動態 import 的字串常數）。"""
+    tree = ast.parse(src)
+    hits: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and n.id in _FAKE_SYMBOLS:
+            hits.add(f"name {n.id}")
+        elif isinstance(n, ast.Attribute) and n.attr in _FAKE_SYMBOLS:
+            hits.add(f"attr {n.attr}")
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name.startswith(_FIXTURE_IMPORT_ROOTS) or any(seg in _FAKE_SYMBOLS for seg in a.name.split(".")):
+                    hits.add(f"import {a.name}")
+        elif isinstance(n, ast.ImportFrom):
+            mod = n.module or ""
+            if mod.startswith(_FIXTURE_IMPORT_ROOTS) or any(seg in _FAKE_SYMBOLS for seg in mod.split(".")):
+                hits.add(f"from {mod}")
+            if any(a.name in _FAKE_SYMBOLS for a in n.names):
+                hits.add(f"from {mod} import fake symbol")
+        elif isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+            fn = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+            val = n.args[0].value
+            if fn in ("import_module", "__import__") and (val.startswith(_FIXTURE_IMPORT_ROOTS) or any(seg in _FAKE_SYMBOLS for seg in val.split("."))):
+                hits.add(f"dynamic import {val}")
+    return sorted(hits)
+
+
+def scan_repo_for_fake_references(root: pathlib.Path) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel_dir = pathlib.Path(dirpath).relative_to(root)
+        if rel_dir.parts[:2] == (".claude", "worktrees") or rel_dir.parts[:1] == ("tests",):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames if d not in _EXCLUDED_DIR_NAMES]
+        for fn in filenames:
+            if not fn.endswith(".py"):
+                continue
+            rel = (rel_dir / fn).as_posix()
+            try:
+                refs = find_fake_references((root / rel).read_text(encoding="utf-8"))
+            except (SyntaxError, UnicodeDecodeError, ValueError) as exc:
+                out[rel] = [f"UNPARSEABLE ({type(exc).__name__})"]
+                continue
+            if refs:
+                out[rel] = refs
+    return out
+
+
+def test_no_fake_provider_lives_in_the_product_tree():
+    assert not (PKG_DIR / ("fake" + "_provider.py")).exists()
+    assert not list(PKG_DIR.rglob("*fake*")), "services/onebrain 內不得有任何 fake 檔案"
+
+
+def test_onebrain_package_has_no_fake_identifiers_or_fake_strings():
+    bad = {}
+    for p in _pkg_py_files():
+        v = scan_no_fake_package_source(p.read_text(encoding="utf-8"))
+        if v:
+            bad[_rel(p)] = v
+    assert bad == {}, bad
+
+
+def test_no_product_file_references_fake_provider_or_test_fixtures():
+    bad = scan_repo_for_fake_references(ROOT)
+    assert bad == {}, "\n".join(f"  {k}: {v}" for k, v in sorted(bad.items()))
+
+
+def test_the_fake_provider_fixture_exists_only_under_tests_fixtures():
+    found = sorted(_rel(p) for p in ROOT.rglob("fake_provider.py") if ".git" not in p.parts and ".claude" not in p.parts)
+    assert found == ["tests/fixtures/onebrain/fake_provider.py"], found
+
+
+def test_no_fake_scan_mutants_are_caught_and_controls_are_not_flagged():
+    cls = "Fake" + "Provider"
+    mod = "fake" + "_provider"
+    for label, src in {
+        "class_def_in_package": f"class {cls}:\n    pass\n",
+        "function_name_in_package": "def make_demo():\n    return 1\n",
+        "mock_variable": "mock_value = 1\n",
+        "fake_string": "x = 'FAKE｜data'\n",
+        "kw_arg": "f(simulated=True)\n",
+    }.items():
+        assert scan_no_fake_package_source(src), label
+    assert scan_no_fake_package_source('"""FAKE 說明只在 docstring"""\nx = obj.is_fake\ny = Q(ai_is_fake=False, synthetic=False)\n') == []
+    for label, src in {
+        "from_import": f"from services.onebrain.{mod} import {cls}\n",
+        "import_as": f"import services.onebrain.{mod} as m\n",
+        "name": f"x = {cls}()\n",
+        "attr": f"import m\nx = m.{cls}\n",
+        "fixtures_import": "from fixtures.onebrain." + mod + " import X\n",
+        "tests_fixtures_import": "import tests.fixtures.onebrain\n",
+        "dynamic": f"import importlib\nimportlib.import_module('fixtures.onebrain.{mod}')\n",
+    }.items():
+        assert find_fake_references(src), label
+    assert find_fake_references("import os\nfrom services.onebrain import evidence_input\n") == []
+
+
+def test_repo_fake_reference_scan_is_not_vacuous(tmp_path):
+    _write(tmp_path, "ui/a.py", "from fixtures.onebrain." + "fake" + "_provider import X\n")
+    _write(tmp_path, "tests/b.py", "from fixtures.onebrain." + "fake" + "_provider import X\n")   # tests/ 豁免
+    _write(tmp_path, "ui/ok.py", "import os\n")
+    assert set(scan_repo_for_fake_references(tmp_path)) == {"ui/a.py"}

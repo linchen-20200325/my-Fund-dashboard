@@ -2,16 +2,15 @@
 """設定與診斷的 Streamlit 渲染層。
 
 本檔**只負責畫**：狀態、欄數、文案、結論燈、新鮮度、型別判定全部住在 logic.py，
-這裡一個判定也不做。色票與對比住在 theme.py，假資料住在 fixtures.py。
+這裡一個判定也不做。色票與對比住在 theme.py。
 
 本檔不 import 舊 repo 任何模組，不發任何網路請求，**不寫任何色碼字面值**
 （每一個顏色都從 theme 取 —— 那一份每一組都算過對比）。
 
-注意：示範模式（`ui_v2/app_set.py`，不傳入載入函式）的「存檔」「重新取數」兩種按鈕畫得出來、按得下去，
-   但**沒有後端**：按下去不寫任何東西（SET-GAP-無後端）。
+注意：本頁已無任何示範資料路徑（No-Fake 永久硬規則）。沒傳 `load_live`（資料來源未接線）時只畫標題、提問句與共用空態
+   （`ui_v2/unloaded.py::render_unloaded`），不取數、不讀夾具、不寫狀態。
 正式模式（`ui_v2/app_set_live.py`）由呼叫端注入三個函式（`render(load_live=, save_live=, refetch_live=)`），
    按鈕才真的存檔、取數；正式模式才有的文案與停用原因全部住在 `live.py`，本檔只畫。
-   **不注入時，本檔走的路徑與加入注入參數之前逐字相同。**
 """
 
 from __future__ import annotations
@@ -22,7 +21,8 @@ import re
 import streamlit as st
 
 from .. import health_view, page_health, plain, readonly, sections, symbols
-from . import fixtures, live, logic, theme
+from ..unloaded import render_unloaded
+from . import live, logic, theme
 
 _MAX_PROBE_WIDTH = 2000
 
@@ -248,16 +248,6 @@ def _card_head(block: dict, plain_mode: bool = False) -> None:
     )
 
 
-def _buttons(buttons, prefix: str) -> None:
-    for index, button in enumerate(buttons or ()):
-        st.button(
-            button["label"],
-            key=f"{prefix}_btn_{index}",
-            disabled=not button["_enabled"],
-            help=button["disabled_reason"] or None,
-        )
-
-
 # ───────────────────────── 層 1 ─────────────────────────
 
 
@@ -293,13 +283,10 @@ def _render_set1(block: dict, key: str, ctx=None) -> None:
             ]
         )
     _html(_table(block["column_labels"], rows))
-    if ctx is None:
-        _placeholders(block["fail_nodes"])
-    else:
-        # BL-0250 批次 3-D（新設計 B 的設定與診斷那一半；線框 6.2；44 第七節第三小節之十五）：正式模式表格照留三列，
-        # 只拿掉表格下面與表內某一列逐字重複的那一行失敗句（`sections.set1_duplicate_fail_nodes`）；卡不收起。示範模式照舊。
-        duplicates = [id(node) for node in sections.set1_duplicate_fail_nodes(block)]
-        _placeholders([node for node in block["fail_nodes"] if id(node) not in duplicates])
+    # BL-0250 批次 3-D（新設計 B 的設定與診斷那一半；線框 6.2；44 第七節第三小節之十五）：正式模式表格照留三列，
+    # 只拿掉表格下面與表內某一列逐字重複的那一行失敗句（`sections.set1_duplicate_fail_nodes`）；卡不收起。
+    duplicates = [id(node) for node in sections.set1_duplicate_fail_nodes(block)]
+    _placeholders([node for node in block["fail_nodes"] if id(node) not in duplicates])
     _tone_lines(block.get("live_lines"))  # 正式模式才有（★9）
     _lines(block["limit_lines"], "set-line")
     _lines([block["answers"]] + block["detail_lines"])
@@ -367,10 +354,7 @@ def _render_set4(block: dict, key: str, ctx=None) -> None:
             if field["fail_lines"]:
                 _failbox(field["fail_lines"])
         _tone_lines(block.get("live_lines"))  # 正式模式才有（★9）
-        if ctx is None:
-            _buttons(block["buttons"], f"{key}_set4")
-        else:
-            _live_save(block, key, ctx)
+        _live_save(block, key, ctx)
         _lines(block["detail_lines"])
 
 
@@ -400,11 +384,7 @@ def _render_set5(block: dict, key: str, ctx=None) -> None:
             key=f"{key}_set5_tier",
             horizontal=True,
         )
-        if ctx is None:
-            # 停用與否由 logic 依單選的當下值判定；本檔不自己判。
-            _buttons([logic.set5_button(picked)], f"{key}_set5")
-        else:
-            _live_refetch(picked, key, ctx)
+        _live_refetch(picked, key, ctx)
         _lines(block["detail_lines"])
 
 
@@ -616,23 +596,6 @@ def _render_moved(code: str, block: dict, key: str, ctx) -> None:
 # ───────────────────────── 整頁 ─────────────────────────
 
 
-def _query(name):
-    try:
-        return dict(st.query_params).get(name)
-    except Exception:
-        return None
-
-
-def _pick_scenario() -> str:
-    """情境用查詢參數挑，不做成輸入欄（`44` 1.1 節判準：輸入欄不帶非空預設值）。"""
-    name = _query("scenario")
-    return name if name in fixtures.ALL_SCENARIO_NAMES else "ok"
-
-
-def _pick_save_failed() -> bool:
-    return _query("savefail") == "1"
-
-
 _RENDERERS = {
     "SET-1": _render_set1,
     "SET-2": _render_set2,
@@ -647,9 +610,8 @@ _RENDERERS = {
 def render(*, load_live=None, save_live=None, refetch_live=None, mask_error=None, pages=None, login_live=None, picker_live=None) -> None:
     """畫整頁。
 
-    三個參數都不傳（None）時行為與加這些參數之前完全相同：照舊以 ?scenario= 挑 fixtures 情境。
-    傳入時（正式入口 app_set_live.py）改由 `load_live()` 取得資料，這一條路徑不讀 fixtures，
-    並套用 `live.apply_live_notes` 的正式模式調整；「存檔」呼叫 `save_live(鍵, 值, value_kind)`，
+    不傳 `load_live`（None，資料來源未接線）時只畫標題、提問句與共用空態（`render_unloaded`），不取數、不讀夾具、不寫狀態。
+    傳入時（正式入口 app_set_live.py）由 `load_live()` 取得資料，並套用 `live.apply_live_notes` 的正式模式調整；「存檔」呼叫 `save_live(鍵, 值, value_kind)`，
     「重新取數」呼叫 `refetch_live(層級)`。頁首副標只印本頁的提問句（草稿 ✂1）。
     三個函式要一起傳：只傳其中一部分就是呼叫端的 bug，當場炸。
 
@@ -657,10 +619,10 @@ def render(*, load_live=None, save_live=None, refetch_live=None, mask_error=None
     正式模式 `load_live()` 拋例外 → 不印 Traceback、也不吞（BL-0362）：整頁改畫錯誤畫面
     （`ui_v2/health_view.py::render_load_failure`；本頁就是設定與診斷，不掛「前往設定與診斷」），
     型別與遮蔽後的訊息原文收進進階診斷、並在同一頁畫出那一枚進階診斷；不傳遮蔽函式時只收型別。
-    示範模式傳了當場炸。
+    呼叫端 bug：沒傳 `load_live` 卻傳了它，當場炸。
 
     pages：選填 `{頁 slug: st.Page}`（BL-0250 批次 3-B；預覽入口 `ui_v2/app_preview.py` 傳四頁），給各頁資料狀態總表每列的
-    「前往該頁」（只換頁）。單頁入口不傳 → 總表照畫，只寫一句沒有換頁連結。示範模式傳了當場炸。
+    「前往該頁」（只換頁）。單頁入口不傳 → 總表照畫，只寫一句沒有換頁連結。沒傳 `load_live` 卻傳了它當場炸。
     """
     _html(f"<style>{_base_css()}{_grid_css()}</style>")
 
@@ -676,11 +638,8 @@ def render(*, load_live=None, save_live=None, refetch_live=None, mask_error=None
             raise ValueError("login_live 要與 load_live 一起傳")
         if picker_live is not None:
             raise ValueError("picker_live 要與 load_live 一起傳")
-        scenario = _pick_scenario()
-        save_failed = _pick_save_failed()
-        model = logic.build_page_model(fixtures.scenario_with(scenario, save_failed=save_failed))
-        # 輸入欄的 key 帶情境與開關：換情境時不沿用上一個情境留在 session 裡的值。
-        key = f"{scenario}_{int(save_failed)}"
+        render_unloaded(title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="set-title", sub_class="set-sub")
+        return
     else:
         if save_live is None or refetch_live is None:
             raise ValueError("正式模式要同時傳 load_live、save_live、refetch_live")
@@ -727,14 +686,7 @@ def render(*, load_live=None, save_live=None, refetch_live=None, mask_error=None
         key = "live"
 
     _html(f'<div class="set-title">{_esc(model["title"])}</div>')
-    if ctx is None:
-        label = fixtures.SCENARIO_LABELS[scenario] + ("　·　存檔寫入失敗" if save_failed else "")
-        _html(
-            f'<div class="set-sub">{_esc(model["answers"])}　·　{_esc(model["hint_note"])}'
-            f"　·　情境 {_esc(label)}</div>"
-        )
-    else:
-        _html(f'<div class="set-sub">{_esc(model["answers"])}</div>')  # 草稿 ✂1：只留提問句
+    _html(f'<div class="set-sub">{_esc(model["answers"])}</div>')  # 草稿 ✂1：只留提問句
 
     plain_mode = ctx is not None
     label1, label2, label3, label4 = (

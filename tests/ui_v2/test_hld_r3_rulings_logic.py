@@ -23,7 +23,8 @@ _ROOT = _HERE.parents[1]
 sys.path.insert(0, str(_ROOT))
 sys.path.insert(0, str(_HERE))
 
-from ui_v2.hld import fixtures, live, logic  # noqa: E402
+from ui_v2.hld import live, logic  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 import test_hld_live_assemble as A  # noqa: E402  —— 沿用組裝測試的合格輸入（`_kwargs`）與常數
 

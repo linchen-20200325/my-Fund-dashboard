@@ -415,7 +415,7 @@ def test_指標對照_Q1美國聯邦基金利率_Q2台灣國發會():
 
 def test_指標對照與ui_v2假資料的鍵集合相同():
     """鍵名以 mkt fixtures 的六鍵＋第七鍵為準（49 §2.1）；L2 不得 import ui_v2，所以在測試裡比。"""
-    from ui_v2.mkt import fixtures
+    from ui_v2_fixtures import mkt as fixtures
     assert set(mi.INDICATOR_SPECS) == set(fixtures.SIX_KEYS) | {fixtures.EXTRA_KEY}
 
 

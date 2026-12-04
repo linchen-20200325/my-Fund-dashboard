@@ -27,7 +27,8 @@ for _p in (_HERE, _HERE.parent, _ROOT):
         sys.path.insert(0, str(_p))
 
 from ui_v2 import health, page_health as PH, plain, sections, symbols  # noqa: E402
-from ui_v2.alo import fixtures as AF, logic as AL  # noqa: E402
+from ui_v2.alo import logic as AL  # noqa: E402
+from ui_v2_fixtures import alo as AF  # noqa: E402
 
 _D44 = _ROOT / "docs" / "v2" / "44_fund_ui_ssot.md"
 _SETTING = set(PH.SETTING_KEYS)

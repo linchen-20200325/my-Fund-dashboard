@@ -21,7 +21,8 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 sys.path.insert(0, str(_ROOT / "tests"))
 
-from ui_v2.set import fixtures, live, logic  # noqa: E402
+from ui_v2.set import live, logic  # noqa: E402
+from ui_v2_fixtures import set as fixtures  # noqa: E402
 
 source = pytest.importorskip("ui_v2.set.source")  # 需要 L1 的相依（pandas、streamlit 等）
 

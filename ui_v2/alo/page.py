@@ -2,21 +2,17 @@
 """資產配置的 Streamlit 渲染層。
 
 本檔**只負責畫**：狀態、欄數、文案、結論燈、差距與試算全部住在 logic.py，
-這裡一個判定也不做。色票與對比住在 theme.py，假資料住在 fixtures.py。
+這裡一個判定也不做。色票與對比住在 theme.py。
 
 本檔不 import 舊 repo 任何模組，不發任何網路請求，**不寫任何色碼字面值**
 （每一個顏色都從 theme 取 —— 那一份每一組都算過對比）。
 
-⚠️ 本頁的「存檔」「新增假設」「前往 Sheets 維護持倉」三種按鈕畫得出來、按得下去，
-   但**本頁沒有後端**：按下去不寫任何東西、也不離開本頁（ALO-GAP-導覽目的地）。
-   這是一個用假資料畫的頁面，不是接上資料的成品。
-
-正式模式（`ui_v2/app_alo_live.py`）由呼叫端注入載入函式與寫入函式（`render(load_live=, save_live=)`），
-資料改由 `ui_v2/alo/source.py` 從 L2 取得；正式模式才有的調整（不印示意字樣、尚未接上的寫入端按鈕停用、
+資料由呼叫端注入載入函式與寫入函式（`render(load_live=, save_live=)`，正式入口 `ui_v2/app_alo_live.py`），
+資料改由 `ui_v2/alo/source.py` 從 L2 取得；正式模式的調整（不印示意字樣、尚未接上的寫入端按鈕停用、
 存檔要寫什麼與成敗怎麼記）全部住在 `live.py`，本檔只畫、只在按鈕上掛 callback。
-2026-10-09 起正式模式的 ALO-1／ALO-4「存檔」真的寫入（上面那段「本頁沒有後端」只對示範模式成立）；
-ALO-3 的存檔客戶仍未授權，照舊停用。不傳 `load_live`／`save_live` 時（示範入口 `ui_v2/app_alo.py`、
-既有測試）行為與加這兩個參數之前**逐字相同**。
+2026-10-09 起正式模式的 ALO-1／ALO-4「存檔」真的寫入；ALO-3 的存檔客戶仍未授權，照舊停用。
+不傳 `load_live`（None）時沒有任何示範資料路徑：只畫標題、提問句與共用空態（`ui_v2/unloaded.py`），
+不取數、不讀夾具、不寫狀態（No-Fake 永久硬規則）。
 """
 
 from __future__ import annotations
@@ -29,7 +25,8 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from .. import active_gate, health, health_view, plain, presentation_view, readonly, sections, symbols
-from . import fixtures, live, logic, theme
+from ..unloaded import render_unloaded
+from . import live, logic, theme
 
 _log = logging.getLogger(__name__)
 
@@ -568,22 +565,6 @@ def _render_alo7(block: dict, scenario: str, ctx=None, *, plain_mode: bool = Fal
 # ───────────────────────── 整頁 ─────────────────────────
 
 
-def _pick_scenario() -> str:
-    """情境用查詢參數挑，不做成輸入欄（`44` 1.1 節判準：輸入欄不帶非空預設值）。"""
-    try:
-        name = dict(st.query_params).get("scenario")
-    except Exception:
-        name = None
-    return name if name in fixtures.ALL_SCENARIO_NAMES else "full"
-
-
-def _pick_save_failed() -> bool:
-    try:
-        return dict(st.query_params).get("savefail") == "1"
-    except Exception:
-        return False
-
-
 _RENDERERS = {
     "ALO-1": _render_alo1,
     "ALO-2": _render_alo2,
@@ -759,11 +740,10 @@ def prepare_live(*, load_live, save_live=None) -> dict:
 def render(*, load_live=None, save_live=None, mask_error=None, settings_page=None) -> None:
     """畫整頁。
 
-    load_live：選填的載入函式（無參數，回傳 `{"dataset": 與 fixtures 情境同形, "notes": {...}}`）。
-    不傳（None）時行為與加這個參數之前完全相同：照舊以 `?scenario=` 挑 fixtures 情境。
-    傳入時（正式入口 `ui_v2/app_alo_live.py`）改由它取得資料，這一條路徑不讀 fixtures，
-    並套用 `live.apply_live_notes` 的正式模式調整；頁首副標只印本頁的提問句 ——
-    情境名與示意字樣只屬於示範模式（`49` §3.4 第 5、6 項）。
+    load_live：選填的載入函式（無參數，回傳 `{"dataset": 與 logic 資料集同形, "notes": {...}}`）。
+    不傳（None）時只畫標題、提問句與共用空態（`ui_v2/unloaded.py::render_unloaded`），不取數、不讀夾具、不寫狀態。
+    傳入時（正式入口 `ui_v2/app_alo_live.py`）由它取得資料，並套用 `live.apply_live_notes` 的正式模式調整；
+    頁首副標只印本頁的提問句。
 
     save_live：選填的寫入函式 `save_live(鍵, 值或 None, value_kind)`（`source.save_setting`），
     只在正式模式有意義。傳入時 ALO-1／ALO-4 的「存檔」掛 callback 真的寫入；不傳時正式模式的
@@ -775,57 +755,41 @@ def render(*, load_live=None, save_live=None, mask_error=None, settings_page=Non
 
     settings_page：選填的 `st.Page`（Phase 3 P0-②；預覽入口傳設定與診斷那一頁）。正式模式頁首資料狀態行旁
     那一枚「前往設定與診斷」**只換頁**（`ui_v2/health_view.py::render_settings_link`）；不傳時只寫一行說明。
-    示範模式不畫資料狀態行，傳了當場炸。
+    沒有 `load_live` 時不畫資料狀態行，傳了當場炸。
     """
     if load_live is None and settings_page is not None:
         raise ValueError("settings_page 只給正式模式（要與 load_live 一起傳）")
     if load_live is None and mask_error is not None:
         raise ValueError("mask_error 要與 load_live 一起傳")
+    if load_live is None and save_live is not None:
+        raise ValueError("save_live 要與 load_live 一起傳")
     _html(f"<style>{_base_css()}{_grid_css(layer3_three=load_live is not None)}</style>")
-
-    ctx = None
-    quiet = details = {}   # 示範模式不收起、收合區不比照（BL-0250 批次 3-D：只改正式模式）
     if load_live is None:
-        if save_live is not None:
-            raise ValueError("save_live 要與 load_live 一起傳")
-        scenario = _pick_scenario()
-        save_failed = _pick_save_failed()
-        model = logic.build_page_model(fixtures.scenario_with(scenario, save_failed=save_failed))
-        # 輸入欄的 key 前綴：示範模式帶情境名（換情境時不沿用上一個情境留在 session 裡的值）。
-        key = scenario
-    else:
-        try:
-            prep = prepare_live(load_live=load_live, save_live=save_live)
-        except active_gate.NoActiveSource:
-            # 批 3b-4（J-13）：沒有 Active Sheet ＝ 明確的第三種狀態「⬜ 尚未選定持倉資料來源」＋前往設定；不是錯誤、不是空持倉。
-            active_gate.render_no_active(
-                "alo", title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="alo-title",
-                sub_class="alo-sub", tone_hex=theme.tone_hex, settings_page=settings_page)
-            return
-        except LiveFailed as failed:   # 不是吞：整頁改畫同一個錯誤畫面，原文進進階診斷並記 log（BL-0362）
-            _render_live_error(failed.exc, mask_error, settings_page)
-            return
-        model, ctx, quiet, details = prep["model"], prep["ctx"], prep["quiet"], prep["details"]
-        attention, as_of, key = prep["attention"], prep["as_of"], prep["key"]
-    plain_mode = load_live is not None
+        render_unloaded(title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="alo-title", sub_class="alo-sub")
+        return
+
+    try:
+        prep = prepare_live(load_live=load_live, save_live=save_live)
+    except active_gate.NoActiveSource:
+        # 批 3b-4（J-13）：沒有 Active Sheet ＝ 明確的第三種狀態「⬜ 尚未選定持倉資料來源」＋前往設定；不是錯誤、不是空持倉。
+        active_gate.render_no_active(
+            "alo", title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="alo-title",
+            sub_class="alo-sub", tone_hex=theme.tone_hex, settings_page=settings_page)
+        return
+    except LiveFailed as failed:   # 不是吞：整頁改畫同一個錯誤畫面，原文進進階診斷並記 log（BL-0362）
+        _render_live_error(failed.exc, mask_error, settings_page)
+        return
+    model, ctx, quiet, details = prep["model"], prep["ctx"], prep["quiet"], prep["details"]
+    attention, as_of, key = prep["attention"], prep["as_of"], prep["key"]
+    plain_mode = True
 
     _html(f'<div class="alo-title">{_esc(model["title"])}</div>')
-    if load_live is None:
-        label = fixtures.SCENARIO_LABELS[scenario] + ("　·　存檔寫入失敗" if save_failed else "")
-        _html(
-            f'<div class="alo-sub">{_esc(model["answers"])}　·　{_esc(model["hint_note"])}'
-            f"　·　情境 {_esc(label)}</div>"
-        )
-    else:
-        _html(f'<div class="alo-sub">{_esc(model["answers"])}</div>')
-        health_view.render_page_header("alo", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page)
+    _html(f'<div class="alo-sub">{_esc(model["answers"])}</div>')
+    health_view.render_page_header("alo", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page)
     # ALO-GAP-灰字落點：照 ALO-1 規則欄現行字面「頁面頂端」。
     _lines(model["top_lines"], "alo-topline")
 
-    label1, label2, label3, label4 = (
-        (plain.LABEL_LAYER1, plain.LABEL_LAYER2, plain.LABEL_LAYER3, plain.LABEL_LAYER4) if plain_mode
-        else ("層 1　結論", "層 2　核心卡", "層 3　操作（預設收合）", "層 4　佐證（預設收合）")
-    )
+    label1, label2, label3, label4 = plain.LABEL_LAYER1, plain.LABEL_LAYER2, plain.LABEL_LAYER3, plain.LABEL_LAYER4
     _html(f'<div class="alo-layer-label">{label1}</div>')
     _render_alo0(logic.find_block(model, "ALO-0"), plain_mode=plain_mode)
 
@@ -839,10 +803,8 @@ def render(*, load_live=None, save_live=None, mask_error=None, settings_page=Non
                     block = logic.find_block(model, code)
                     with st.expander(sections.alo3_entry_title(block), expanded=False):
                         _RENDERERS[code](block, key, ctx, plain_mode=plain_mode, quiet=quiet.get(code))
-                elif plain_mode:
-                    _RENDERERS[code](logic.find_block(model, code), key, ctx, plain_mode=True, quiet=quiet.get(code))
                 else:
-                    _RENDERERS[code](logic.find_block(model, code), key, ctx, plain_mode=plain_mode)
+                    _RENDERERS[code](logic.find_block(model, code), key, ctx, plain_mode=True, quiet=quiet.get(code))
 
     if plain_mode:
         # ③需要注意：`ALO-2` 已算出的帶外類別；沒有就整段不畫。
@@ -872,12 +834,4 @@ def render(*, load_live=None, save_live=None, mask_error=None, settings_page=Non
             _RENDERERS[code](logic.find_block(model, code), key, ctx, plain_mode=plain_mode)
 
     # BL-0250 批次 2（44 第七節第三小節之十一 U1／U2）：正式模式頁尾只畫一句指路句，不加「本頁不負責什麼：」、不掛紅線標記徽章。
-    if plain_mode:
-        _html(f'<div class="alo-footer">{_esc(" ".join(model["footer_lines"]))}</div>')
-        return
-    footer = "　".join(_esc(line) for line in model["footer_lines"])
-    badges = "".join(
-        f'<span class="alo-badge" style="--alo-tone:{_tone(b["_tone"])}">{_esc(b["text"])}</span>'
-        for b in model["footer_badges"]
-    )
-    _html(f'<div class="alo-footer">本頁不負責什麼：{footer}<br/>{badges}</div>')
+    _html(f'<div class="alo-footer">{_esc(" ".join(model["footer_lines"]))}</div>')

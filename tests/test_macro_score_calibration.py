@@ -6,6 +6,18 @@ import pytest
 from services.calibration import macro_score as msc
 
 
+def _synthetic_demo(*args, **kwargs):
+    """合成資料夾具只住 tests/fixtures/，以路徑載入（該目錄非套件）；產品程式不得引用。"""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parent / "fixtures" / "macro_score_synthetic.py"
+    spec = importlib.util.spec_from_file_location("_macro_score_synthetic_fixture", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.generate_synthetic_demo(*args, **kwargs)
+
+
 # ════════════════════════════════════════════════════════════
 # Per-factor scorer 邊界
 # ════════════════════════════════════════════════════════════
@@ -106,7 +118,7 @@ def test_classify_phase_custom_thresholds():
 # Synthetic demo + phase_accuracy
 # ════════════════════════════════════════════════════════════
 def test_generate_synthetic_demo_shape():
-    df, spx = msc.generate_synthetic_demo(n_months=60)
+    df, spx = _synthetic_demo(n_months=60)
     assert len(df) == 60
     assert len(spx) == 60
     assert "PMI" in df.columns
@@ -114,7 +126,7 @@ def test_generate_synthetic_demo_shape():
 
 def test_synthetic_score_full_range():
     """合成 60 月應涵蓋 Peak / Expansion / Recovery / Recession 全 4 位階（壓力事件設計）。"""
-    df, _ = msc.generate_synthetic_demo(n_months=60)
+    df, _ = _synthetic_demo(n_months=60)
     score = msc.compute_historical_score(df)
     phases = score.apply(msc.classify_phase).unique()
     assert "Recession" in phases or "Recovery" in phases, \
