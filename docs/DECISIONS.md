@@ -4162,6 +4162,23 @@
 | evidence／source | #1296 comments：`#7410281927`（客戶裁示紀錄）、`#7410227596`（GPT 產品裁決）、`#7383860195`（DG-2 方案表）；#1362 head `b4198f994e5a485f99df1a3261616c426750382d`。 |
 | provenance | 要點轉述（轉達人：Claude 總管2；客戶原話僅「核准前三項建議」）。本筆由單一 writer 整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 
+### DEC-2026-12-04-02｜F3 Q4＝O2：「只取 MoneyDJ」L2 單來源建構函式之**契約範圍**核准（#1365）——**不等於資料權利准入**
+
+> **位置說明**：本筆接在 `DEC-2026-12-04-01` 之後（第四節最末）。**編號依落盤日**：`DEC-2026-12-04-02` 於 main `cf851572` 之 `docs/**`、`PROJECT_RULES.md` 實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；本筆只登記已發生的事實，**不新增產品定義**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-04（Asia/Taipei）；**客戶**——於對話中明示「核准前三項建議」，其第 2 項（F3 Q4–Q6）之 Q4 即本筆；紀錄 #1296 [`#7410281927`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7410281927)（Claude 總管2 轉存，2026-12-04T11:34:44Z）。**寫入者未親見客戶對話本身；「核准前三項建議」以外無逐字。** |
+| 決策內容摘要 | 客戶核准 F3 Q4＝**O2**：新增 L2 單來源建構函式，只取 MoneyDJ 基本資料；`#7410281927` 原註明「MoneyDJ-only 契約範圍；**不等於**資料權利准入」。 |
+| 契約原文依據（逐字摘自 repo 檔） | `docs/evidence/gate_d_path_b_contract_package_2026_11_18.md` O2 列：「新增 L2 單來源建構函式（例如「只取 MoneyDJ 基本資料四格」）」「新函式重用同檔既有的 `_fund_name_cell`／`_inception_cell`／`_dividend_cell`／`_bound`（目前皆為私有）；不產出 `ccy`／`declared`；`fetcher` 可注入（單一可呼叫物）」；其「需要的新契約或授權」欄載明「新 DEC＋獨立稽核」。`docs/evidence/gate_d_path_b_min_contract_scope_2026_11_19.md` A6：欄位值採信 MoneyDJ 基本資料頁「**僅基金名稱、配息方式、成立日期三格**」。 |
+| 已發生事實（實作＝PR #1365） | Draft PR [#1365](https://github.com/linchen-20200325/my-Fund-dashboard/pull/1365)（head `7815831b`（登記時 head；現行以 PR 為準），分支 `claude/f3-o2-moneydj-only-profiles`）：`services/v2_tables/exp_profile.py::build_moneydj_profiles`；`docs/v2/49_data_integration_plan.md` (ac) 條；`tests/test_v2_tables_exp_profile_moneydj_only.py`。輸出無 `declared` 鍵；`ccy` 格恆為缺值（reason＝「此建構函式不產出幣別（O2：只取 MoneyDJ，未請求其他來源）」）；三格為基金名稱、配息方式、成立日期；TDCC／FundClear 零呼叫（測試以計數 spy 驗證）；`build_profiles` 與既有行為零改動。 |
+| 獨立稽核紀錄 | 非作者 P：#1296 [`#7415938998`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7415938998)（FAIL 條件式，MF 2／SF 4）→ 修正交件 [`#7416580339`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416580339) → 差額複驗 [`#7416725226`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416725226)（**PASS｜MF 0｜SF 2**）；SF-5（私有函式 spy）由 C 補測，SF-6 即本筆。P 的稽核等級為 data semantics（`DEC-2026-10-16-05`）；本筆為治理文件，**尚待另一組非作者治理 QA**。 |
+| 不授權（皆不授權） | **不等於資料權利准入**：MoneyDJ 來源的權利、TLS、NAS 安全仍屬 G／BL-0551；**不產出 `ccy`／`declared`**；**無 caller、未接線**（`ui_v3/adapters/fund_lookup.py` 等 F3 落地在 #1364 檔界內，另依原 Gate）；不取任何真實資料；不放行任何既有具名 Gate；**所有 HOLD 維持**（真查詢仍待 G 權利結論與 BL-0551；央行 7232、Cloud 證據、Q5 c 字樣皆仍未核准——見 `#7410281927`「未核准／仍保留」）；不核准 #1365 的 Ready／merge（依原 Gate 另提）；Q5、Q6 不在本筆。 |
+| 與既有 DEC 的關係 | 不 supersede、不 amend 任何既有 DEC。承 `DEC-2026-11-19-02`（區分欄 3：五欄正式契約須再過最小 Decision Gate）與 `DEC-2026-11-19-06`（A6 候選逐字條款）；兩筆原文一字不動，其未核准之處不因本筆改變。 |
+| 是否可逆／影響範圍 | 可逆（純文件登記；程式可由後續 commit 撤回）。影響僅限 #1365 的三檔與本檔。 |
+| evidence／source | #1296 comments：`#7410281927`（客戶裁示紀錄）、`#7395261448`（F3 Q4–Q6 Decision Gate 卡）、`#7415938998`、`#7416580339`、`#7416725226`；契約包 O2 列與 A6（上列兩檔，以 main 上版本為準）；PR #1365。P 稽核列示之 R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False 等 HOLD 為 P 所述，**本筆未重驗**。 |
+| provenance | 客戶裁示為**要點轉述**（轉達人：Claude 總管2；客戶原話僅「核准前三項建議」）；稽核結論引自 P 的 GitHub 留言，**本筆未重核其測試數字**。本筆由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）

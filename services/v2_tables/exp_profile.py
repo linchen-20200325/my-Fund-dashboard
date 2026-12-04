@@ -580,3 +580,78 @@ def build_profiles(key_results, *, fetchers=None, now=None) -> dict:
         out["rows"].append(_row(code, cells, _row_fetched_at(cells, results)))
     out["table_wide_failed"] = fetched_any and all_failed
     return out
+
+
+# ───────────────────────── 只取 MoneyDJ 的建構函式（F3 Q4＝O2；離線候選）─────────────────────────
+#: `build_moneydj_profiles` 實際請求的來源（封閉、單一）。TDCC／FundClear **不請求、不偽造、不填狀態**。
+MONEYDJ_ONLY_SOURCES: tuple[str, ...] = ("MoneyDJ",)
+
+#: O2 契約（`docs/evidence/gate_d_path_b_contract_package_2026_11_18.md` O2 列；`…min_contract_scope_2026_11_19.md` A6）：
+#: MoneyDJ 值僅三格——基金名稱／配息方式／成立日期（`fund_name`／`dividend_policy`／`inception_on`）。
+#: 不產出 `ccy`／`declared`；第五格 `mgmt_fee_rate_pct` 不是 MoneyDJ 欄位，恆缺值。
+MONEYDJ_CELL_FIELDS: tuple[str, ...] = ("fund_name", "dividend_policy", "inception_on")
+
+#: `ccy` 格在本建構函式恆為缺值（`value=None`、`not_ready`），以此具名文字說明原因（不是 ⬜ 資料未備的一般缺值，也不是取數失敗）。
+TEXT_MONEYDJ_ONLY_NO_CCY = "此建構函式不產出幣別（O2：只取 MoneyDJ，未請求其他來源）"
+
+
+def _check_moneydj_fetcher(fetcher):
+    if fetcher is None:
+        return dp.fetch_moneydj_basic_fields
+    if not callable(fetcher):
+        raise ValueError(f"fetcher 須為可呼叫物（收到 {fetcher!r}；本函式只取 MoneyDJ，不收 fetchers 字典）")
+    return fetcher
+
+
+def build_moneydj_profiles(key_results, *, fetcher=None, now=None) -> dict:
+    """`build_profiles` 的「只取 MoneyDJ」版本（F3 Q4＝O2；客戶 2026-12-04 核准的是**契約範圍**，不是資料權利）。
+
+    只呼叫 MoneyDJ L1 一次／檔（`fetcher(full_key)`；預設 `declared_profile.fetch_moneydj_basic_fields`），**不呼叫、不偽造、
+    不填入** TDCC／FundClear 的狀態：`source_status[代碼]` 只有 `"MoneyDJ"` 一個鍵，回傳另帶 `requested_sources == ("MoneyDJ",)`
+    明示其餘來源「未請求」。重用本檔既有的 `_fund_name_cell`／`_inception_cell`／`_dividend_cell`／`_bound`，
+    三格（名稱、配息方式、成立日期）與 `fetched_at`、`⬜／⛔` 語意、`mgmt_fee_rate_pct` 恆缺值皆與 `build_profiles` 的 MoneyDJ 部分逐位相同。
+
+    **不產出 `ccy`／`declared`**（O2 契約）：回傳**沒有** `declared` 鍵；為了維持 `fund_profile` 列的欄位結構，
+    `cells[代碼]["ccy"]` 恆為缺值格（`value=None`、`status=not_ready`、`reason=TEXT_MONEYDJ_ONLY_NO_CCY`），列的 `ccy` 因此為 None。
+    ok 的格 `reason` 為 None。
+
+    ⛔ 不放行任何資料權利：MoneyDJ 來源的權利／TLS／NAS 安全仍屬 G／BL-0551；本函式無 caller、不接畫面、不取數。
+    """
+    entries = _key_results_list(key_results)
+    fn = _check_moneydj_fetcher(fetcher)
+    today = taiwan_today(now)
+    out = {"rows": [], "cells": {}, "source_status": {}, "table_wide_failed": False,
+           "requested_sources": MONEYDJ_ONLY_SOURCES}
+    fetched_any = False
+    all_failed = True
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise TypeError(f"key_results 的每一筆須為 dict（收到 {type(entry).__name__}）")
+        code = entry.get("input")
+        if not isinstance(code, str):
+            raise TypeError(f"fund_code（key_results 的 input）須為字串（收到 {type(code).__name__}：{code!r}）")
+        if code in out["cells"]:
+            continue
+        if entry.get("ok") is not True:
+            reason = TEXT_KEY_FAILED.format(reason=entry.get("error"))
+            cells = {f: _cell(reason=reason) for f in CELL_FIELDS}
+            out["cells"][code] = cells
+            out["source_status"][code] = {}
+            out["rows"].append(_row(code, cells, None))
+            continue
+        mdj = _call(fn, entry.get("full_key"), _L1_STATUSES["MoneyDJ"])
+        fetched_any = True
+        if mdj.get("status") != dp.STATUS_FAILED:
+            all_failed = False
+        cells = {
+            "fund_name": _fund_name_cell(mdj),
+            "ccy": _cell(reason=TEXT_MONEYDJ_ONLY_NO_CCY),
+            "inception_on": _inception_cell(mdj, today),
+            "dividend_policy": _dividend_cell(mdj),
+            "mgmt_fee_rate_pct": _cell(reason=TEXT_MGMT_FEE),
+        }
+        out["cells"][code] = cells
+        out["source_status"][code] = {"MoneyDJ": _status_entry(mdj)}
+        out["rows"].append(_row(code, cells, _row_fetched_at(cells, {"MoneyDJ": mdj})))
+    out["table_wide_failed"] = fetched_any and all_failed
+    return out
