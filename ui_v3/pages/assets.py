@@ -28,6 +28,7 @@ from html import escape
 from shared.ui_semantics import rules
 from ui_v3.design import theme
 from ui_v3.shell import nav
+from ui_v3.pages.unloaded_note import unloaded_note_html
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import assets_page as vm
 from ui_v3.viewmodels import assets_preview_wording as AW
@@ -109,6 +110,8 @@ def source_state_html(source_state: str) -> str:
         return _pending("a00_not_selected")
     if source_state == vm.SRC_COMPLETE_NO_ROWS:
         return _pending("a00_complete") + " " + _pending("a00_complete_no_rows")
+    if source_state == vm.SRC_NOT_WIRED:   # 沒有讀取：不是未登入、不是讀取失敗、不是沒有持倉
+        return _pending("a00_not_wired")
     if source_state == vm.SRC_READ_FAILED:
         return _status("fetch_failed")
     if source_state in (vm.SRC_UNDETERMINED, vm.SRC_NOT_READ):   # 未讀取（市值基準被擋）也不得聲稱來源已讀完
@@ -117,8 +120,10 @@ def source_state_html(source_state: str) -> str:
 
 
 def a00_html(a00: vm.A00Status) -> str:
+    # 只有「來源尚未接線」才加標準提示（客戶核准 G5）；未選定／讀取失敗／無法判定／完整無持倉各自的字樣不變、不加。
+    unloaded = unloaded_note_html(import_note=True) if a00.source_state == vm.SRC_NOT_WIRED else ""
     return (f'<div class="uv3-card" data-block="a00" data-first-screen="a00" data-source-state="{escape(a00.source_state)}">'
-            f'<span class="uv3-label">{_label("a00_label")}</span>{source_state_html(a00.source_state)}</div>')
+            f'<span class="uv3-label">{_label("a00_label")}</span>{source_state_html(a00.source_state)}{unloaded}</div>')
 
 
 # ───────────────────────────── A10 ─────────────────────────────
@@ -127,7 +132,7 @@ def _same_as_source_html(source_state: str) -> str:
     """原因＝引用來源狀態：與 A00 同一句（complete_no_rows 只重複第二句，不重複展開）。"""
     if source_state == vm.SRC_COMPLETE_NO_ROWS:
         return _pending("a00_complete_no_rows")
-    if source_state in (vm.SRC_NOT_SELECTED, vm.SRC_READ_FAILED, vm.SRC_UNDETERMINED):
+    if source_state in (vm.SRC_NOT_SELECTED, vm.SRC_READ_FAILED, vm.SRC_UNDETERMINED, vm.SRC_NOT_WIRED):
         return source_state_html(source_state)
     raise ValueError(f"source_state {source_state!r} cannot reference its own status as a cause")
 
@@ -155,6 +160,8 @@ def _basis_html(a10: vm.A10Card) -> str:
         return _status("user_param_unset")
     if state == "read_failed":
         return _status("fetch_failed")
+    if state == vm.SETTING_NOT_WIRED:   # 設定根本沒讀：誠實缺值，不是「已設定」也不是「未設定」
+        return _missing()
     return _status("undetermined")   # invalid／broken_row
 
 
@@ -245,7 +252,7 @@ def _a60_effective_state(a60: vm.A60Evidence, source_state: str) -> str:
         return "partial" if ((tabs or 0) > 0 or (rows or 0) > 0) else "undetermined"
     if source_state == vm.SRC_COMPLETE_NO_ROWS:
         return "complete_no_rows" if both_zero else "undetermined"
-    if source_state in (vm.SRC_COMPLETE, vm.SRC_NOT_SELECTED, vm.SRC_NOT_READ, vm.SRC_UNDETERMINED):
+    if source_state in (vm.SRC_COMPLETE, vm.SRC_NOT_SELECTED, vm.SRC_NOT_READ, vm.SRC_NOT_WIRED, vm.SRC_UNDETERMINED):
         return "undetermined"
     raise ValueError(f"unknown source_state {source_state!r}")
 

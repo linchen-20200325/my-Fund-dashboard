@@ -307,7 +307,8 @@ def test_母體不是空的_而且涵蓋每一頁與兩個新檔():
     assert len(files) >= 31, len(files)  # 五頁 × 六檔 ＋ ui_v2/__init__.py（量測日 2026-09-26）
     for page in _PAGES:
         assert f"ui_v2/{page}/page.py" in rels, page
-        assert f"ui_v2/app_{page}.py" in rels, page
+        assert f"ui_v2/app_{page}_live.py" in rels, page  # 正式 live 入口必在母體
+        assert f"ui_v2/app_{page}.py" not in rels, page  # 非 live 示範入口已退役，不得復活
     assert "ui_v2/mkt/source.py" in rels
     assert "ui_v2/app_mkt_live.py" in rels
     total = sum(len(imports_of(ast.parse(p.read_text(encoding="utf-8")), _package_of(p)))

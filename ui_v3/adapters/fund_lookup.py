@@ -53,6 +53,7 @@ from ui_v3.viewmodels.fund_lookup import (
     REASON_LOADER_IO_ERROR,
     REASON_NAME_UNCONFIRMED,
     REASON_NO_PAGE,
+    REASON_NOT_WIRED,
     REASON_SOURCE_COOLING,
     REASON_SOURCE_FAILED,
     REASON_SOURCE_NOT_LISTED,
@@ -73,7 +74,7 @@ from ui_v3.viewmodels.fund_lookup import (
 
 __all__ = ("L2_CELL_OK", "L2_CELL_NOT_READY", "L2_CELL_FETCH_FAILED", "L2_CELL_INCONSISTENT", "L2_SOURCE_OK", "L2_SOURCE_NOT_LISTED",
            "L2_SOURCE_FAILED", "L2_SOURCE_UNRECOGNIZED", "L2_SOURCE_NOT_FOUND", "L2_READ_CELL_FIELDS", "L2_PURE_CODE_PATTERN",
-           "LookupContractError", "LookupSourceError", "screen_input", "adapt_profile_result", "lookup_fund", "not_queried")
+           "LookupContractError", "LookupSourceError", "screen_input", "adapt_profile_result", "lookup_fund", "lookup_unwired", "not_queried")
 
 # ＝ `services.v2_tables.exp_profile.STATUS_*`（儲存格狀態；測試以 AST 對照 L2 原始碼鎖死）。
 L2_CELL_OK = "ok"
@@ -229,3 +230,24 @@ def lookup_fund(loader: Callable[[str], object], raw_input: object) -> FundLooku
         _LOG.warning("fund lookup loader raised %s", type(exc).__name__)
         return FundLookupView(LookupState.SOURCE_FAILED, raw_input, REASON_LOADER_IO_ERROR, None)    # type: ignore[arg-type]
     return adapt_profile_result(raw_input, query_text, result)                         # type: ignore[arg-type]
+
+
+class _NotWired(Exception):
+    """內部訊號：入口攔截放行、而且來源尚未接線（不外洩、不被當成取數失敗）。"""
+
+
+def _unwired_loader(query_text: str) -> object:
+    raise _NotWired
+
+
+def lookup_unwired(raw_input: object) -> FundLookupView:
+    """非 FAKE 安全分支（總管 #7302126041）：資料來源**尚未接線**時的查詢。**沒有可注入的 loader、不查詢任何來源、不讀環境變數／secrets／網路、不顯示任何基金欄位。**
+
+    入口攔截與 `lookup_fund` **同一份程式**（直接呼叫它，放進一個一碰就丟私有訊號的占位 loader）：命中攔截 → `BLOCKED`（原因與回顯規則逐字相同、占位 loader 沒被呼叫）；
+    放行 → 占位 loader 被呼叫並丟 `_NotWired` → `NOT_WIRED`（`not_wired`）：只表示「這次沒有查詢任何來源」，**不是取數失敗、不是查無基金、不是對基金身分的任何結論**；永遠不會是 `RESULT`。
+    非字串 → `LookupContractError`（與 `lookup_fund` 相同，程式錯誤不轉狀態）。
+    """
+    try:
+        return lookup_fund(_unwired_loader, raw_input)
+    except _NotWired:
+        return FundLookupView(LookupState.NOT_WIRED, raw_input, REASON_NOT_WIRED, None)   # type: ignore[arg-type] — 放行者必為通過攔截的字串

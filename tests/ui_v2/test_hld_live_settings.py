@@ -17,7 +17,8 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
-from ui_v2.hld import fixtures, live, logic  # noqa: E402
+from ui_v2.hld import live, logic  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 _KINDS = {"hld_window_start": "date", "hld_window_end": "date", "hld_deviation_rules": "rules"}
 _RULES = [

@@ -306,7 +306,7 @@ def test_不適用未設定與分不清的格_logic沒有記():
              ("SET-3", "kind_text"), ("SET-3", "time_text")}
     for key, model in _all_models().items():
         assert not (_marks(model) & never), key
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import logic as A
 
     # 基準未選 ＝ 不適用：ALO-6 的基準值與兩個佔比格不記。
@@ -319,7 +319,7 @@ def test_不適用未設定與分不清的格_logic沒有記():
 
 
 def test_資產配置_資料未備那幾支有記():
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import logic as A
 
     model = A.build_page_model(AF.scenario("nofx"))
@@ -347,7 +347,7 @@ def test_資產配置_資料未備那幾支有記():
 
 
 def test_市場總覽_無觀測的鍵與空格有記():
-    from ui_v2.mkt import fixtures as MF
+    from ui_v2_fixtures import mkt as MF
     from ui_v2.mkt import logic as M
 
     found7 = found6 = False
@@ -369,7 +369,7 @@ def test_市場總覽_無觀測的鍵與空格有記():
 
 
 def test_持倉體檢單檔展開_保單查不到記_類別留空不記():
-    from ui_v2.hld import fixtures as HF
+    from ui_v2_fixtures import hld as HF
     from ui_v2.hld import logic as H
 
     args = copy.deepcopy(HF.scenario("full"))
@@ -390,7 +390,7 @@ def test_持倉體檢單檔展開_保單查不到記_類別留空不記():
 
 
 def test_設定與診斷_無紀錄的列有記_讀取失敗的列不記():
-    from ui_v2.set import fixtures as SF
+    from ui_v2_fixtures import set as SF
     from ui_v2.set import logic as S
 
     empty = failed = 0
@@ -467,7 +467,7 @@ def test_設定與診斷模型_資料未備徽章全數換成菱形():
 
 
 def test_市場總覽_取數失敗而沒有觀測的鍵_四格照舊方塊():
-    from ui_v2.mkt import fixtures as MF
+    from ui_v2_fixtures import mkt as MF
     from ui_v2.mkt import logic as M
 
     checked = 0
@@ -489,7 +489,7 @@ def test_市場總覽_取數失敗而沒有觀測的鍵_四格照舊方塊():
 
 
 def test_資產配置_直接持有不記保單格():
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import logic as A
 
     dataset = AF.scenario("full")

@@ -25,7 +25,7 @@ SAVE_FAIL_MESSAGE = "write conflict: setting_value rejected（示意訊息原文
 TIERS = ("淨值", "配息", "市場指標", "其他")
 
 # ───────────────────────── 規格快照（搬到 `spec.py`，這裡同名重新匯出；示範模式行為不變） ─────────────────────────
-from .spec import SPEC_BLOCK_SOURCES, SPEC_KEY_USED_BY, SPEC_SETTING_KEYS, SPEC_TABLES  # noqa: E402,F401
+from ui_v2.set.spec import SPEC_BLOCK_SOURCES, SPEC_KEY_USED_BY, SPEC_SETTING_KEYS, SPEC_TABLES  # noqa: E402,F401
 
 # 各鍵已存的示意值（字串）。
 _VALUES = {

@@ -9,7 +9,7 @@
 （字樣屬 renderer／wording 層，待核准）。
 
 狀態（`LookupState`，互斥）：`NOT_QUERIED`（尚未查詢）／`BLOCKED`（入口攔截，沒有呼叫取數函式）／`SOURCE_FAILED`（取不到）／
-`PAGE_UNMATCHED`（頁面無法確認是這一檔）／`RESULT`（有結果）。**沒有任何一個狀態或原因碼表達「基金不存在／查無」**——
+`PAGE_UNMATCHED`（頁面無法確認是這一檔）／`RESULT`（有結果）／`NOT_WIRED`（資料來源尚未接線：輸入通過檢查、**沒有查詢任何來源**；總管 #7302126041 的非 FAKE 安全分支）。**沒有任何一個狀態或原因碼表達「基金不存在／查無」**——
 取數失敗、頁面無法確認、入口攔截都不是對基金存在與否的結論。欄位級狀態（`FieldStatus`）只在 `RESULT` 內存在：`VALUE`／`MISSING`／`CONFLICT`。
 
 僅五個內部測試欄位：輸入代碼（`input_code`）、基金名稱、配息方式、成立日期、經理費率。
@@ -53,8 +53,8 @@ __all__ = (
     "INPUT_ECHO_MAX", "NAME_MAX", "MIN_INCEPTION_YEAR", "DIVIDEND_POLICY_ACCUM", "DIVIDEND_POLICY_DIST",
     "REASON_BLANK", "REASON_CONTROL_OR_NON_ASCII", "REASON_URL_SHAPE", "REASON_ISIN_SHAPE", "REASON_CODE_FORMAT", "REASON_KEY_REJECTED",
     "REASON_SOURCE_FAILED", "REASON_SOURCE_COOLING", "REASON_LOADER_IO_ERROR",
-    "REASON_UNRECOGNIZED_PAGE", "REASON_NO_PAGE", "REASON_SOURCE_NOT_LISTED", "REASON_NAME_UNCONFIRMED",
-    "BLOCKED_REASONS", "SOURCE_FAILED_REASONS", "PAGE_UNMATCHED_REASONS",
+    "REASON_UNRECOGNIZED_PAGE", "REASON_NO_PAGE", "REASON_SOURCE_NOT_LISTED", "REASON_NAME_UNCONFIRMED", "REASON_NOT_WIRED",
+    "BLOCKED_REASONS", "SOURCE_FAILED_REASONS", "PAGE_UNMATCHED_REASONS", "NOT_WIRED_REASONS",
     "is_ascii_printable", "looks_like_url", "looks_like_isin", "is_safe_echo",
 )
 
@@ -82,11 +82,13 @@ REASON_UNRECOGNIZED_PAGE = "unrecognized_page"
 REASON_NO_PAGE = "no_page"
 REASON_SOURCE_NOT_LISTED = "source_not_listed"
 REASON_NAME_UNCONFIRMED = "name_unconfirmed"
+REASON_NOT_WIRED = "not_wired"
 
 BLOCKED_REASONS = frozenset({REASON_BLANK, REASON_CONTROL_OR_NON_ASCII, REASON_URL_SHAPE, REASON_ISIN_SHAPE, REASON_CODE_FORMAT,
                              REASON_KEY_REJECTED})
 SOURCE_FAILED_REASONS = frozenset({REASON_SOURCE_FAILED, REASON_SOURCE_COOLING, REASON_LOADER_IO_ERROR})
 PAGE_UNMATCHED_REASONS = frozenset({REASON_UNRECOGNIZED_PAGE, REASON_NO_PAGE, REASON_SOURCE_NOT_LISTED, REASON_NAME_UNCONFIRMED})
+NOT_WIRED_REASONS = frozenset({REASON_NOT_WIRED})
 # 被安全攔截、輸入原值結構上不得保留的原因。
 _NEVER_ECHO_REASONS = frozenset({REASON_CONTROL_OR_NON_ASCII, REASON_URL_SHAPE, REASON_ISIN_SHAPE})
 
@@ -105,6 +107,7 @@ class LookupState(Enum):
     BLOCKED = "blocked"
     SOURCE_FAILED = "source_failed"
     PAGE_UNMATCHED = "page_unmatched"
+    NOT_WIRED = "not_wired"
     RESULT = "result"
 
 
@@ -230,7 +233,7 @@ class FundLookupView:
             _need(isinstance(self.fields, ProfileFields), "fields", "ProfileFields when state is RESULT", self.fields)
         else:
             allowed = {LookupState.BLOCKED: BLOCKED_REASONS, LookupState.SOURCE_FAILED: SOURCE_FAILED_REASONS,
-                       LookupState.PAGE_UNMATCHED: PAGE_UNMATCHED_REASONS}[self.state]
+                       LookupState.PAGE_UNMATCHED: PAGE_UNMATCHED_REASONS, LookupState.NOT_WIRED: NOT_WIRED_REASONS}[self.state]
             _need(isinstance(self.reason_code, str) and self.reason_code in allowed, "reason_code", "a known category code for this state", self.reason_code)
             _need(self.fields is None, "fields", "None when state is not RESULT", self.fields)
         if self.state is LookupState.BLOCKED:
@@ -241,6 +244,6 @@ class FundLookupView:
             elif self.reason_code == REASON_KEY_REJECTED:
                 _need(isinstance(self.input_code, str) and self.input_code.strip(" ") != "", "input_code", "str for key_rejected", self.input_code)
         else:
-            # SOURCE_FAILED／PAGE_UNMATCHED／RESULT 只可能在輸入通過全部入口規則之後出現，所以輸入原值必保留。
+            # SOURCE_FAILED／PAGE_UNMATCHED／NOT_WIRED／RESULT 只可能在輸入通過全部入口規則之後出現，所以輸入原值必保留。
             _need(isinstance(self.input_code, str) and self.input_code.strip(" ") != "", "input_code", "non-blank str once the input passed screening",
                   self.input_code)

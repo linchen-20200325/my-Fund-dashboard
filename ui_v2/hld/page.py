@@ -2,7 +2,8 @@
 """持倉體檢的 Streamlit 渲染層。
 
 本檔**只負責畫**：四狀態、欄數、文案模板、結論燈、算式全部住在 logic.py，
-這裡一個判定也不做。色票與對比住在 theme.py，假資料住在 fixtures.py。
+這裡一個判定也不做。色票與對比住在 theme.py。
+本頁沒有任何示範／假資料路徑（No-Fake 永久硬規則）：未接資料來源時只畫共用空態（`ui_v2/unloaded.py`）。
 
 本檔不 import 舊 repo 任何模組，不發任何網路請求，**不寫任何色碼字面值**
 （每一個顏色都從 theme 取 —— 那一份每一組都算過對比）。
@@ -18,7 +19,8 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from .. import active_gate, health, health_view, plain, presentation_view, readonly, sections, symbols
-from . import fixtures, live, logic, theme
+from ..unloaded import render_unloaded
+from . import live, logic, theme
 
 _log = logging.getLogger(__name__)
 
@@ -543,13 +545,6 @@ def _current_save_results():
     return results
 
 
-def _applied() -> dict:
-    try:
-        return st.session_state.get(_APPLIED_KEY) or {}
-    except Exception:
-        return {}
-
-
 def _current_fields(default):
     """欄位的當下值。欄位還沒畫過（首次渲染）→ 回 `default`（情境自帶的 `fields` 或 None），輸出逐字同前。"""
     try:
@@ -871,31 +866,6 @@ def _render_hld8(block: dict, *, plain_mode: bool = False, flat: bool = False) -
 # ───────────────────────── 整頁 ─────────────────────────
 
 
-def _pick_scenario() -> str:
-    """情境用查詢參數挑，**不做成輸入欄** ——
-    `44` 1.1 節判準要求「沒有一列輸入欄帶非空的預設值」，
-    而一個情境下拉選單必然帶一個預設值。用 ?scenario=… 就不動到那張表。
-    """
-    try:
-        name = dict(st.query_params).get("scenario")
-    except Exception:
-        name = None
-    # ⚠️ **2026-09-24 稽核必修（決策者：AI 總管，依稽核指出的缺口）**：
-    # ~~原本的閘門是 `fixtures.SCENARIO_NAMES`（草稿那排鈕的七個）。~~
-    # **那讓第 2 件新做出來的 `系統錯誤` 畫面永遠選不到** —— `holdfail` 那一類情境
-    # 進得了 `fixtures.scenario()`，卻進不了這道閘門，於是**做出來沒有人看得見**，
-    # 客戶也無從驗收。**舊表述在寫下當時涵蓋得完**（那時只有那七個）；
-    # **被權衡掉的是它的前提**。
-    # ⚠️ **刻意不在這裡寫「有幾個」** —— 本輪就因為寫死「三個」而在同一天過期
-    #    （後來又加了兩個）。**會漂移的數字不寫進註解**；要知道有幾個，
-    #    看 `fixtures.ALL_SCENARIO_NAMES` 本身。
-    # ⛔ 改的只有**閘門讀哪一份清單**；`SCENARIO_NAMES`／`SCENARIO_LABELS`
-    #    （那排鈕與它們的標籤）**一個字未動**。
-    if name not in fixtures.ALL_SCENARIO_NAMES:
-        name = "full"
-    return name
-
-
 _RENDERERS = {
     "HLD-1": _render_hld1,
     "HLD-2": _render_core_card,
@@ -1098,90 +1068,71 @@ def prepare_live(*, load_live) -> dict:
 def render(*, load_live=None, mask_error=None, save_live=None, settings_page=None) -> None:
     """畫整頁。
 
-    load_live：選填的載入函式（無參數；回傳 `{"dataset": 與 fixtures 情境同形, "live_args": {...}}`，
+    load_live：選填的載入函式（無參數；回傳 `{"dataset": 資料集形狀見 `live.build_live_model`, "live_args": {...}}`，
     `live_args` 原樣轉給 `live.build_live_model`：`direct_policy_id`、`direct`、`policy_tab_source`、
     `direct_sources`、`nav_provenance`、`dividend_coverage`〔2026-10-13 配息移交稽核回修新增：每一檔有配息列的
     最舊除息日，供 `live._gate_dividend_coverage` 判所選區間有沒有證據〕）。~~⚠️ 這個形狀是 S6a 暫定的，S6 後半寫 `source.py` 時可改。~~
     → S6b-3 已由 `ui_v2/hld/source.py::load_live`（經 `live.assemble_live_load`）照這個形狀交出（狀態更新，不是漏刪）。
-    不傳（None）時行為與加這個參數之前**逐字相同**：照舊以 `?scenario=` 挑 fixtures 情境。
-    傳入時改走 `live.build_live_model`，這一條路徑不讀 fixtures；頁首副標只印本頁的提問句 ——
-    示意字樣與情境名只屬於示範模式（體例：`ui_v2/alo/page.py::render`）。
+    不傳（None）時沒有任何示範資料路徑：只畫共用空態 `ui_v2/unloaded.py::render_unloaded`
+    （標題、提問句與一則「尚未載入」說明；不取數、不讀夾具、不寫狀態）。
+    傳入時走 `live.build_live_model`；頁首副標只印本頁的提問句。
 
-    mask_error（S6b-1）：正式模式**一定要給**、示範模式**不得給**（體例：`ui_v2/set/page.py::render`
+    mask_error（S6b-1）：與 `load_live` 一起給（體例：`ui_v2/set/page.py::render`
     「`load_live`、`save_live`、`refetch_live` 要一起傳」）。字串 → 遮蔽後的字串，由呼叫端注入 ——
     本套件不得 import `services`（`tests/ui_v2/test_ui_v2_live_import_guard.py` 第 (5) 條），
     遮蔽（`services.v2_tables.masking.mask_message` ＋ 讀好的秘密值）住在 ~~之後的~~ `source.py`
     （`source.mask_error`，S6b-3 已建；狀態更新，不是漏刪），由 `app_hld_live.py` 一併傳進來。
     正式模式不畫「重新取數」鈕（客戶 2026-10-09 裁示拿掉：正常畫面由 `live.apply_live_notes` 拿掉，
-    錯誤畫面 `_render_live_error` 不建按鈕；示範模式照掛）。
+    錯誤畫面 `_render_live_error` 不建按鈕）。
     正式模式下 `load_live()` 或 `live.build_live_model(...)` 拋例外 → 不印 Traceback、也不吞：
     畫出錯誤畫面（`_render_live_error`），寫出例外型別與遮蔽後的訊息原文，整頁其餘塊不畫。
     遮蔽或取字串失敗時，退路只印例外型別、不帶訊息內容（見 `_live_error_line`）。
 
     save_live（客戶 2026-10-16 裁示第 2 點）：寫入函式 `save_live(鍵, 值或 None, value_kind)`（`source.save_setting`）。
-    正式模式**一定要給**、示範模式**不得給**（與 `mask_error` 同一條規矩）。HLD-4「存檔」經它寫進 `user_setting`；
+    與 `load_live` 一起給（與 `mask_error` 同一條規矩；三個都不傳＝未接資料來源的空態）。HLD-4「存檔」經它寫進 `user_setting`；
     **正式結果只讀 `load_live` 交回的已存設定**，「套用」停用（`live.APPLY_DISABLED_REASON`），session 裡的套用值
-    在正式模式一律不讀；存檔後下一次重跑重新讀 `user_setting`，正式結果才換成新值。示範模式照舊由「套用」驅動。
+    在正式模式一律不讀；存檔後下一次重跑重新讀 `user_setting`，正式結果才換成新值。
 
     settings_page：選填的 `st.Page`（Phase 3 P0-②；預覽入口傳設定與診斷那一頁）。正式模式頁首資料狀態行旁
     那一枚「前往設定與診斷」**只換頁**（`ui_v2/health_view.py::render_settings_link`）；不傳時只寫一行說明。
-    示範模式不畫資料狀態行，傳了當場炸。
+    空態（未傳 `load_live`）不畫資料狀態行，傳了當場炸。
     """
     if not ((load_live is None) == (mask_error is None) == (save_live is None)):
         raise ValueError(
-            "load_live、mask_error、save_live 要一起傳（正式模式三個都要，示範模式三個都不傳）"
+            "load_live、mask_error、save_live 要一起傳（正式模式三個都要，未接資料來源的空態三個都不傳）"
         )
     if load_live is None and settings_page is not None:
         raise ValueError("settings_page 只給正式模式（要與 load_live 一起傳）")
     st.markdown(f"<style>{_base_css()}{_grid_css()}</style>", unsafe_allow_html=True)
 
-    counts_line = None
-    quiet = details = {}   # 示範模式不收起、收合區不比照（BL-0250 批次 3-D：只改正式模式）
     if load_live is None:
-        applied = _applied()
-        scenario = _pick_scenario()
-        args = dict(fixtures.scenario(scenario))
-        args["fields"] = _current_fields(args.get("fields"))
-        model = logic.build_page_model(
-            **args, open_fund=_open_fund(), applied_window=applied.get("window"),
-            applied_rules=applied.get("rules"),
-        )
-    else:
-        try:
-            prep = prepare_live(load_live=load_live)
-        except active_gate.NoActiveSource:
-            # 批 3b-4（J-13）：沒有 Active Sheet ＝ 明確的第三種狀態「⬜ 尚未選定持倉資料來源」＋前往設定；不是錯誤、不是空持倉。
-            active_gate.render_no_active(
-                "hld", title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="hld-title",
-                sub_class="hld-sub", tone_hex=_tone, settings_page=settings_page)
-            return
-        except LiveFailed as failed:   # 不是吞：整頁改畫錯誤畫面，型別與訊息原文照印（進階診斷）
-            _render_live_error(failed.exc, mask_error, settings_page)
-            return
-        model, counts_line, quiet, details, as_of = (
-            prep["model"], prep["counts_line"], prep["quiet"], prep["details"], prep["as_of"])
+        # No-Fake 永久硬規則：沒有資料來源接線就只畫共用空態；不取數、不讀夾具、不寫狀態。
+        render_unloaded(title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="hld-title", sub_class="hld-sub")
+        return
+
+    try:
+        prep = prepare_live(load_live=load_live)
+    except active_gate.NoActiveSource:
+        # 批 3b-4（J-13）：沒有 Active Sheet ＝ 明確的第三種狀態「⬜ 尚未選定持倉資料來源」＋前往設定；不是錯誤、不是空持倉。
+        active_gate.render_no_active(
+            "hld", title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="hld-title",
+            sub_class="hld-sub", tone_hex=_tone, settings_page=settings_page)
+        return
+    except LiveFailed as failed:   # 不是吞：整頁改畫錯誤畫面，型別與訊息原文照印（進階診斷）
+        _render_live_error(failed.exc, mask_error, settings_page)
+        return
+    model, counts_line, quiet, details, as_of = (
+        prep["model"], prep["counts_line"], prep["quiet"], prep["details"], prep["as_of"])
     plain_mode = load_live is not None
 
     st.markdown(
         f'<div class="hld-title">{_esc(model["title"])}</div>', unsafe_allow_html=True
     )
-    if load_live is None:
-        st.markdown(
-            f'<div class="hld-sub">{_esc(model["answers"])}　·　'
-            f'資料為假資料，每一個數字都帶「示意」二字　·　'
-            # 不在那七個之內的情境沒有草稿標籤，就印它自己的名字（同 `mkt` 那一頁的做法）。
-            # ⛔ 用 `.get` 而不是 `[...]`：閘門放寬之後，`[...]` 會在那三個新情境上 `KeyError`。
-            f'情境 {_esc(fixtures.SCENARIO_LABELS.get(scenario, scenario))}</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(f'<div class="hld-sub">{_esc(model["answers"])}</div>', unsafe_allow_html=True)
-        health_view.render_page_header("hld", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page)
+    st.markdown(f'<div class="hld-sub">{_esc(model["answers"])}</div>', unsafe_allow_html=True)
+    health_view.render_page_header("hld", as_of=as_of, tone_hex=theme.tone_hex, settings_page=settings_page)
 
     label1, label2, label3, label4 = (
-        (plain.LABEL_LAYER1, plain.LABEL_LAYER2, plain.LABEL_LAYER3, plain.LABEL_LAYER4) if plain_mode
-        else ("層 1　結論", "層 2　核心卡", "層 3　操作（預設收合）", "層 4　佐證（預設收合）")
-    )
+        plain.LABEL_LAYER1, plain.LABEL_LAYER2, plain.LABEL_LAYER3, plain.LABEL_LAYER4)
     st.markdown(f'<div class="hld-layer-label">{label1}</div>', unsafe_allow_html=True)
     _render_lamp(logic.find_block(model, "HLD-0"), plain_mode=plain_mode)
     if plain_mode and counts_line:
@@ -1233,13 +1184,4 @@ def render(*, load_live=None, mask_error=None, save_live=None, settings_page=Non
             _RENDERERS[code](logic.find_block(model, code), plain_mode=plain_mode)
 
     # BL-0250 批次 2（44 第七節第三小節之十一 U1／U2）：正式模式頁尾只畫一句指路句，不加「本頁不負責什麼：」、不掛紅線標記徽章。
-    if plain_mode:
-        st.markdown(f'<div class="hld-footer">{_esc(" ".join(model["footer_lines"]))}</div>', unsafe_allow_html=True)
-        return
-    footer = "　".join(_esc(line) for line in model["footer_lines"][:3])
-    st.markdown(
-        f'<div class="hld-footer">本頁不負責什麼：{footer}<br/>'
-        f'{_esc(model["footer_lines"][3])}　'
-        f'{_badges_html(model["footer_badges"])}</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(f'<div class="hld-footer">{_esc(" ".join(model["footer_lines"]))}</div>', unsafe_allow_html=True)

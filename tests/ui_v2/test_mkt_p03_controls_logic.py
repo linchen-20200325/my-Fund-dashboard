@@ -20,7 +20,8 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
-from ui_v2.mkt import fixtures, live, logic  # noqa: E402
+from ui_v2.mkt import live, logic  # noqa: E402
+from ui_v2_fixtures import mkt as fixtures  # noqa: E402
 
 _AVAILABLE = ["vol_index", "credit_spread_pct", "policy_rate_pct", "term_spread_pct"]
 

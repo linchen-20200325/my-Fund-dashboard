@@ -221,7 +221,7 @@ def test_全域urllib_opener被污染成死代理時_streamlit_server照樣連�
         urllib.request.ProxyHandler({"http": "http://127.0.0.1:9", "https": "http://127.0.0.1:9"})
     )
     monkeypatch.setattr(urllib.request, "_opener", poisoned)
-    with _ui_v2_chromium.streamlit_server(_ROOT / "ui_v2" / "app_alo.py") as base:
+    with _ui_v2_chromium.streamlit_server(_ROOT / "ui_v2" / "app_alo_live.py") as base:   # 示範入口 app_alo.py 已退役（No-Fake）；本條只需要一個起得來的 streamlit 入口，健康檢查不依賴腳本執行結果
         assert urllib.request._opener is poisoned  # helper 沒有偷換全域 opener
         assert base.startswith("http://127.0.0.1:")
         # server 活著時：直連（helper 的做法）必須成功……

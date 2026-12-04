@@ -17,12 +17,14 @@ import re
 _HERE = pathlib.Path(__file__).resolve().parent
 _ROOT = _HERE.parents[1]
 _TESTS = _ROOT / "tests"
+_FIXTURES = _TESTS / "fixtures"
 
 _HEAD = f"""
 import sys
 sys.path.insert(0, {str(_ROOT)!r})
 sys.path.insert(0, {str(_HERE)!r})
 sys.path.insert(0, {str(_TESTS)!r})
+sys.path.insert(0, {str(_FIXTURES)!r})   # `ui_v2_fixtures`（tests-only 夾具；子行程不吃 conftest 的 sys.path）
 """
 
 # ───────────────────────── 市場總覽 ─────────────────────────
@@ -51,7 +53,8 @@ _notes["market_view"] = _mv.build_market_view(fetch_vix=lambda _t, _r=None: (_s,
 
 def _mkt(dataset_expr: str, *, settings="None", settings_error="None", trend=False) -> str:
     return _HEAD + f"""
-from ui_v2.mkt import fixtures, page
+from ui_v2.mkt import page
+from ui_v2_fixtures import mkt as fixtures
 SETTINGS = {settings}
 SETTINGS_ERROR = {settings_error}
 if SETTINGS is None:
@@ -86,7 +89,8 @@ MKT_TREND = _mkt("fixtures.dataset_all_ok()", settings=_MKT_SAVED, trend=True)
 
 _HLD_BODY = """
 import datetime
-from ui_v2.hld import fixtures, logic, page
+from ui_v2.hld import logic, page
+from ui_v2_fixtures import hld as fixtures
 
 def _scrub(node):
     if isinstance(node, str):
@@ -190,7 +194,8 @@ EXP = {
 # ───────────────────────── 資產配置 ─────────────────────────
 
 _ALO_BODY = """
-from ui_v2.alo import fixtures, page
+from ui_v2.alo import page
+from ui_v2_fixtures import alo as fixtures
 _dataset = fixtures.scenario(SCENARIO)
 for _table, _message in REPLACE_ERRORS.items():
     _dataset.setdefault("errors", {})[_table] = _message

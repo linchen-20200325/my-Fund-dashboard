@@ -3739,6 +3739,429 @@
 | supersedes／amends | 不 supersede 任何既有 DEC；僅依 `-02` 登記九列處置。 |
 | provenance | 客戶指示原文：**逐字**（經 #1296 comment 存檔；repo 內未另存 sha256 逐字檔，以該 comment 為權威定位）。「逐列範圍與依賴」取自客戶 comment 的表；「17 列分類」為執行組（C 線）逐列重算，**非客戶原話**；單組作者，尚待 Work 非作者差額 QA。 |
 
+### DEC-2026-11-24-01｜B 11641 最小取數腳本施工授權：僅「離線腳本＋離線測試」；實際 OAS／資料請求仍 HOLD，另待客戶授權
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-24（Asia/Taipei）；**客戶**。裁示由 GitHub #1296 comment [`7133015104`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7133015104) 存檔（GPT 總管張貼，轉述客戶本輪逐字）。 |
+| 客戶指示原文（如該 comment 所引） | 「核准 B 依 rev3.1 與 Work #7132928714 的 PASS 結論，實作 11641 最小取數腳本及離線測試，依既有治理程序同批落盤。實際 OAS／資料請求仍須另行授權，其餘 HOLD 不變。請將裁示寫入 GitHub #1296。」 |
+| 決定 | 核准 B（單一 writer）實作 11641 獨立本機最小取數腳本（`scripts/tdcc_11641_min_fetch.py`）與必要離線測試（`tests/test_tdcc_11641_min_fetch.py`），走專用分支／Draft PR。腳本內 `LIVE_ENABLED = False`，預設不建立任何 transport；測試只用合成輸入、假 transport 與 socket 封鎖。沿用 rev3.1 全部限制：至多 2 次 GET（R-0 ≤2 MiB、R-1 ≤16 MiB／≤100,000 列、各 20 s 牆鐘、0 重試／轉址／額外 GET）；TLS verify、無代理、無 key log；R-1 前須官方 OAS 明示且唯一對應 11641，URL 精確核證（拒完整 `.`／`..` 段、prepared URL 與釘住 URL 逐字一致），缺證即 0 R-1；只接受使用者親自確認非持倉的公開 ISIN、零 fallback、零持倉／Secrets 讀取、零真值落盤；權利不足扣值；回存僅技術聚合狀態；公式呼叫 0 次。 |
+| 不授權範圍（清單，皆不授權） | **任何實際 OAS 或資料請求**（含人工或腳本試取、CI 自動請求）；開啟 `LIVE_ENABLED`；Ready／merge／deploy；真實 R2／R3／R4、AI USE；正式 L1／L2、Schema、Provider／Runtime、公式、共用掛載檔（A 的 UI、C 的 OneBrain）；`DEC-2026-11-19-02` 真取數 HOLD 與其他 HOLD 原狀維持。腳本獨立驗收 PASS 後，須另提精確限次本機取數裁示並由客戶明示批准才可執行。 |
+| 與既有 DEC 的關係 | 不 supersede、不改寫任何既有 DEC；`DEC-2026-11-19-02` 的真取數 HOLD 不因本筆而解除。 |
+| 是否可逆 | 可逆（新增兩個檔；刪除即回復）。 |
+| 影響範圍 | 新增 `scripts/tdcc_11641_min_fetch.py`、`tests/test_tdcc_11641_min_fetch.py`；本檔。`BACKLOG.md`／`HANDOFF.md` 未動（治理單一 writer 另批）。 |
+| evidence／source | #1296 comments：`7133015104`（授權）、`7132928714`（Work rev3.1 PASS）、`7132882773`（rev3.1）、`7131668066`（rev3）、`7131294864`（rev2）、`7147923962`（排程）。 |
+| supersedes／amends | 無。 |
+| provenance | 客戶指示：經 #1296 comment 存檔之轉述（repo 內無逐字存檔檔）；本筆為 B 線單組登記，未經第二組驗證；R-0 實際回應、官方唯一對應、R-1 欄位名稱與格式 NOT VERIFIED。 |
+
+---
+
+> **2026-11-25 治理落盤批（依 `PROJECT_RULES.md` 第 12 節 12.1／12.2；寫入者＝既有指定治理 writer，單一 writer）**：下列四筆登記 #1296 已存檔、尚未入主線的客戶授權。**位置說明**：本批刻意放在上一節結尾的 `---` 之後，與並行 Draft #1337 所攜帶的 `DEC-2026-11-24-01`（B 11641 腳本授權；位於上一節末，**本批不複製、不改寫**）錨點分開，避免兩條分支對同一插入點產生文字衝突；編號仍依日期連續。**登記不構成動工授權**（`CLAUDE.md` §-1）；**本批不冒充任何 Gate 已閉合**。
+
+### DEC-2026-11-24-02｜A-EXP-NAV-SIBLING-FAKE-1（#1336）：客戶核准 G1／G2／G5 最小 UI 施工——對 `DEC-2026-11-18-04` 補最小 scope extension（落盤補件；本機隔離 FAKE Preview）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-24（Asia/Taipei）；**客戶**。裁示由 GitHub #1296 comment [`7131670389`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7131670389)（2026-11-24T12:36:18Z；GPT 總管張貼，引客戶本輪逐字）存檔。 |
+| 客戶指示原文（如該 comment 所引） | 「核准 A 最小 UI 施工 G1/G2/G5，請依既有正式治理程序記錄授權並安排施工，其餘 HOLD 不變。」 |
+| 決定 | **G1**：採用 #7117406544、#7126220013、#7129644954 中與新版已修正准入一致的 NAV／輔助判定版面；過時「改日期即核證」不得沿用；只改本機隔離 `ui_v3` `/exp`，不重畫 HTML。**G2**：准許依既有正式程序對 `DEC-2026-11-18-04` 補**最小 scope extension**——新增獨立 UI sibling 型別及 adapter；**不變更** `FundLookupView`／`ProfileFields`／`FieldView`、五欄順序或既有算法；不定義正式 L1／L2／Digest schema；不解除正式掛載或真資料 HOLD。施工名 A-EXP-NAV-SIBLING-FAKE-1，限 A 卡 #7131285515 §2／§4；沿用既有 ZZ 測試。**G5**：排程決定——A 優先取得 `app_preview.py` 等本切片共用檔的唯一 writer 時段（僅 `_render_exp` 最小接線）；開工前確認無正在寫入的 B P2／C ast，有未完寫入先交接停寫、不覆蓋；B P2／C ast 保持既有 HOLD／DEFERRED，**不藉排程解鎖**。G3 沿用 Work #7131280961 規格 PASS；G4 PendingWording 僅 Preview；G6 全 HOLD。 |
+| 適用範圍 | 向前生效；僅 A-EXP-NAV-SIBLING-FAKE-1 的 FAKE Preview 切片（`ui_v3/viewmodels/exp_nav.py`、`ui_v3/adapters/exp_nav.py`，及該 comment 所列最小接線與守衛最小白名單）。 |
+| 不授權範圍（清單，皆不授權） | 正式 L1／L2／Digest／Provider／Runtime schema；真取數、R1–R4、T0／T1；正式 `ui_v2` 修改或正式掛載；AI Digest／Provider／Runtime／RSS；Cloud、Secrets；算法、交易規則；放寬零網路／五欄／正式掛載守衛；解鎖 B P2／C ast；D2-G2／OneBrain 施工；**Ready／merge／deploy**（需另行客戶裁示）。 |
+| Gate 狀態（本批據實） | **已閉合**：客戶 G1／G2／G5 授權（#1296 存檔，**早於** #1336 第一個 commit：留言 12:36:18Z、commit 12:59:45Z）；#1336 head `685e78bee985ba1b97d3abe71451d7ceff589954` 技術 PASS／MF0、四 job＋Slow `Run AppTest (slow lane)` success（Work [`7147985182`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7147985182)；run 45403591040）。**未閉合**：①本筆須合入 main（走一般 PR 與非作者治理 QA）；②#1336 Ready／merge 客戶裁示；③Cloud／真機。 |
+| 程序差額（據實揭露，**不追認**） | 該 comment 要求「確認正式 DEC 已落盤」後才施工；實際 #1336 於正式 DEC 落 main **之前**已施工並開 Draft（先施工後落盤）。成因：總管當時讀 main 的 `docs/DECISIONS.md` 回空內容（blob `19fac46483de1b146849a311321f9010eac77c73`），為免以空內容覆寫，改指定本 writer 以完整原檔追加。**客戶授權本身在施工前已存檔於 SSOT；差額只在「正式檔落盤時點」**，不改變授權效力，也不免除本筆落 main 前 #1336 不得 merge。 |
+| 待核（NOT VERIFIED） | `DEC-2026-11-18-04` 不授權範圍列有 `app_preview`；本筆 G5 僅准 `_render_exp` 最小接線，既有 `_render_exp` 的授權沿革**本批未重新稽核**，列為 Work 非作者治理 QA 差額。客戶是否本人逐字（引自 GPT 總管張貼，repo 內無獨立逐字存檔）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。本批僅動本檔與 BACKLOG 一列；HANDOFF 未動（與 #1334 共檔，另批由單一整合者同步）。 |
+| evidence／source | #1296 comments：`7131670389`（授權）、`7131458348`（UI 定案）、`7131285515`（A 最小差額）、`7131611791`（施工前 Gate）、`7131280961`（Work 規格 PASS）、`7147985182`（Work 技術 PASS／Merge Gate HOLD）。 |
+| supersedes／amends | **amends** `DEC-2026-11-18-04`（僅補最小 scope extension，如 G2）；不 supersede、不改寫任何既有 DEC。 |
+| provenance | 客戶逐字經 #1296 comment 存檔（總管張貼）；治理 writer 單組整理，**尚待非作者獨立 QA**（治理文件；依 `DEC-2026-10-16-05`）。 |
+
+### DEC-2026-11-25-01｜A-AST-MOUNT-FAKE-1＋MK-1：客戶核准**施工範圍**（本機 Preview、既有合成資料、無新增公式、依既有 Gate）——**Gate-M／S-AST-M1 v2／G1／G5 尚未閉合**
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**。裁示由 #1296 comment [`7147974835`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7147974835)（2026-11-24T23:57:08Z；GPT 總管張貼，引客戶本輪逐字）存檔。 |
+| 客戶指示原文（如該 comment 所引） | 「核准以下施工範圍：A-AST-MOUNT-FAKE-1＋MK-1，限本機Preview及既有合成資料、無新增公式，依既有Gate辦理。C僅增加兩項精確守衛白名單及必要計數描述，不弱化守衛。依既有治理程序落盤，其餘HOLD不變，請寫入GitHub #1296。」（C 部分見 `DEC-2026-11-25-02`） |
+| 決定（客戶） | 核准 A-AST-MOUNT-FAKE-1（💼 掛入本機 Preview）與 MK-1（市場／資產各一個「未啟用」槽）的**施工範圍**：僅本機 Preview、僅既有合成資料、無新增公式；**「依既有 Gate 辦理」＝既有 Gate 仍須依正式程序閉合**；其餘 HOLD 不變。 |
+| 總管執行邊界（**非客戶選擇、非修訂 DEC**） | 總管採「方案甲」作為不擴權的執行邊界：依 `DEC-2026-11-19-09` 條件 (1)／(8)，僅情境③（`evidence=None`、市值基準未開放）可作本機資產 Preview，其餘 10 個合成情境留原 poc 測試，**不在畫面顯示假持股、假金額、假成本或個人設定**；情境③若仍不符條件則退回 A0。該 comment 明寫「這是總管依既有較嚴規則的限縮解讀，非客戶另行核准修改 DEC」；A 的施工前 Gate（[`7147965061`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7147965061)）原列甲／乙／丙三案請客戶裁示，**客戶回覆未點名其一**，本筆**不代客戶補選**；不得採乙或修改條件 (1)。 |
+| 施工邊界（照抄該 comment，不擴權） | 既有資產元件、`registry`／`app_preview`、nav／chrome demo 標記及暫行字樣、唯一合成 fixture、僅必要且精確的掛載守衛期望及離線／瀏覽器測試；MK-1 共用未啟用槽（市場與資產各一個，找基金沿用同模式；涉及 #1336 時待其正式整合或依既有非重疊分支程序，不覆蓋）。G5：A 為 `registry.py`／`app_preview.py`／`mkt.py` 單一 writer，**開工前確認 B P2／C ast 停寫且無衝突**；不授權 B P2／C ast。 |
+| 不授權範圍（清單，皆不授權） | 新增公式、金額合計、比例、匯率、真持倉、正式 `ui_v2` 或正式掛載、AI Runtime；**AS-2／AS-3／AS-4、MK-2／MK-3**；真取數、Secrets、Provider／Digest；放寬或移除任何守衛（精確例外以外）；Ready／merge／deploy；`DEC-2026-11-19-09` 條件 (1) 的修訂；其他 HOLD。 |
+| **Gate 狀態（未閉合，據實列出；本筆不宣告任何一項已閉合）** | ①**Gate-M／M-2（`DEC-2026-11-19-01`）**：💼 逐頁獨立掛載 Gate——未閉合；客戶「依既有Gate辦理」＝仍待依程序處理。②**S-AST-M1 v2 修正版 Gate（`DEC-2026-11-19-09` 區分欄 2 (2)：「須使用者另行核准」）**——是否已因本客戶裁示而核准，**該裁示未明文**；**本筆不推定**（見下「待客戶確認」）。③**情境③**之選用、**精確限縮例外的守衛期望值（v2 卡 §c；A 施工前 Gate 列 7 處，DEC-2026-11-19-09 載 8 條）**、**暫行字樣（PendingWording）**——均未核准（`DEC-2026-11-19-09` 區分欄 2 (1)(3)(4)）。④**G1（兩頁各一個「未啟用」槽）**：施工範圍已核准，G1 的版面／字樣細節仍由既有程序確認。⑤**G5**：單寫確認為開工前置，未見回存。 |
+| 待客戶確認（單題，**本筆不代答**；治理 writer 建議，非裁示） | 「11-25 的施工範圍核准，是否同時構成 S-AST-M1 v2 修正版 Gate 的核准——含情境③的選用、7／8 條守衛的精確限縮例外，以及暫行字樣維持 PendingWording？」若**是**，下一則 DEC 只需登記該確認；若**否**，由既有 Gate 程序另行取得，A 在此之前不改碼。 <br>**→ 2026-11-25 狀態更新（append-only；上列文字一字未刪）**：本單題**已由客戶於同日追加裁示作答，不再待確認**，見 `DEC-2026-11-25-04`（#1296 comment [`7148843625`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148843625)）：客戶選定方案甲並核准 S-AST-M1 v2 修正版 Gate（僅情境③、暫行字樣維持 PendingWording）；**仍不代表**七處／八條守衛已逐項核定、Gate-M／G1／G5 已閉合。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。**登記不構成動工授權**（`CLAUDE.md` §-1）。 |
+| evidence／source | #1296 comments：`7147974835`（客戶裁示）、`7147923962`（總管排程）、`7147965061`（A 施工前 Gate）、`7147985182`（Work：A 資產／市場槽未啟動畫面 QA）、`7132292658`（A 第二棒缺口卡）；`DEC-2026-11-19-01`、`DEC-2026-11-19-09`、`DEC-2026-11-16-01`、`DEC-2026-11-09-02`；`docs/evidence/c_assets_s_ast_m1_gate_v2_2026_11_19.md`。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC；`DEC-2026-11-19-01`、`-09` 全部原樣有效。 |
+| provenance | 客戶逐字經 #1296 comment 存檔（總管張貼）；「總管執行邊界」「Gate 狀態」「待客戶確認」為治理 writer 整理，**不是客戶裁示**；單組整理，**尚待非作者獨立 QA**。 |
+
+### DEC-2026-11-25-02｜C-OB-EVIDENCE-OFFLINE-1：離線證據輸入器切片授權＋`tests/test_onebrain_offline_guard.py` 兩項精確白名單例外（客戶）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | (i) 切片授權：2026-11-24（Asia/Taipei），**總管轉述客戶要求**——#1296 comment [`7132782309`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7132782309)（「依本輪客戶要求在 #1296 留存授權」，**非逐字**，repo 內無逐字存檔，客戶本人〔待核〕）。(ii) 守衛例外：2026-11-25；**客戶**；#1296 comment [`7147974835`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7147974835) 引客戶逐字。 |
+| 客戶指示原文（(ii)，如該 comment 所引） | 「C僅增加兩項精確守衛白名單及必要計數描述，不弱化守衛。依既有治理程序落盤，其餘HOLD不變，請寫入GitHub #1296。」（同句尚含 A 部分，見 `DEC-2026-11-25-01`） |
+| 決定 (i) 切片 | 核准 C 的**獨立離線證據輸入器**切片：僅新增 `services/onebrain/evidence_input.py` 與 `tests/test_onebrain_evidence_input.py` 各一檔；接收既有已驗收准入結果；R2／R3／R4 任一非 `ALLOWED` 或證據不合即拒收並保留 RJ3／適用缺口；三主題共用同一輸入；disabled／timeout／error 離線負控回空解釋、不改規則數值；**不核准正式 Digest schema 或 Runtime；D2-G2 仍維持，不宣稱已通過**；不接真資料。 |
+| 決定 (ii) 守衛例外（客戶） | 僅在既有分支修改 `tests/test_onebrain_offline_guard.py`：`EXPECTED_PKG_FILES` 增加 `services/onebrain/evidence_input.py` 對應一項；`EXPECTED_TEST_FILES` 增加 `tests/test_onebrain_evidence_input.py` 對應一項；**僅**必要計數／檔名描述同步（4→5、3→4）。**其餘守衛邏輯、import／socket／安全白名單與拒絕條件一字不動**；不容許泛化或移除守衛。背景（C 回報 `7133619412`）：該守衛自述「多一個即超範圍，需重新取得授權才能改本檔」，兩項測試於加檔後轉紅（2 failed／111 passed）；C 未自行改守衛（避免自我核准）。 |
+| 不授權範圍（清單，皆不授權） | 正式 Digest schema、D2-G2 通過、Provider／Runtime、真 R4／AI USE、正式 L1／L2、真取數、RSS、正式掛載、Secrets、交易規則、公式、其他守衛的任何放寬；既有 provider、B 契約、A 的 `ui_v3`／`app_preview.py`／registry；Ready／merge／deploy。 |
+| Gate 狀態 | **已閉合**：客戶對 (ii) 的精確例外授權（逐字存檔）。**未閉合／未驗證**：①C 的實作僅見 #7133619412 的**作者自述**（本機分支 `claude/c-ob-evidence-offline-1`，未見 push、未見 Draft PR）——**本批未驗證其存在或內容**；②獨立 Work／O 非作者 QA（精確三檔差額、守衛仍拒其他未授權檔、權利拒收、公式 blob、零外連）；③(i) 的客戶本人逐字來源〔待核〕。 <br>**→ 2026-11-25 狀態更新（append-only）**：客戶已追加核准第四檔例外，見 `DEC-2026-11-25-05`；上列「三檔」描述為追加前狀態，現行授權範圍為**四檔**（精確定義見 -05）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。 |
+| evidence／source | #1296 comments：`7132782309`、`7133619412`、`7147974835`；`DEC-2026-11-20-01`（OB-B 最小離線切片）、`DEC-2026-11-18-03`。 |
+| supersedes／amends | 不 supersede 任何既有 DEC；僅登記上述授權。 |
+| provenance | (i) 總管轉述〔待核〕；(ii) 客戶逐字經 comment 存檔；單組整理，**尚待非作者獨立 QA**。 |
+
+### DEC-2026-11-25-03｜Work 不可用時的條件式備援：專案 AI（含 AI O）非作者 QA——不代表 Work 當前已耗盡額度
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**。#1296 comments [`7147997811`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7147997811)（引客戶逐字）、[`7148029279`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148029279)（引客戶用語；GPT 總管張貼）。 |
+| 客戶指示原文（如該二 comment 所引） | 「如果接下來WORK的額度滿了，無法工作，請將WORK的工作交回給專案AI」；「Work 額度不足時的替代機制，多一個專案AI O 也可以」。 |
+| 決定（依該二 comment 的總管整理，**要點轉述**） | ①**觸發**：Work **明確回報**額度不足／不可用，由總管將其**尚未完成的具名驗收差額**交給具能力、未參與該成果施工的專案 AI；**不代表** Work 當前已耗盡，總管亦**不宣稱已偵測額度或啟動外部 AI**。②**預設配對**：A 的 UI 由 C 驗；B 的腳本由 A 或 C 驗；C 的 OneBrain 由 B 驗；治理 writer 的正式文件由未參與修改且具能力者驗；有共同作者、共編或其他利益衝突改派另一獨立者。**AI O** 為優先的非作者獨立 QA 備援角色，原則上不參與功能施工或治理寫入。③**約束**：驗收人先暫停自己的施工槽；唯讀；單一 writer；最多三活躍線；禁止自審自准；已 PASS 的同版本不重驗；交接只含未驗差額、exact head／base／candidate、已有證據、具名 MF／SF、有效 DEC／Contract、CI 四項及 Slow 實際 step、必要實際操作。④**回存**：替代者在 #1296 回存身份、非作者聲明、實測證據、PASS／HOLD 與限制，由總管核對；Work 恢復後只接未閉項。 |
+| 效力界線（照抄不擴權） | 取不到獨立者、必要工具／實際瀏覽器／原始證據，或既有規則**明定必須由 Work 完成**的正式 Gate ⇒ 該項維持 **HOLD／NOT VERIFIED**；替代 QA 屬 **provisional**，**不升格**為正式 PASS；**原正式 Gate 的指定角色與權威不因人力備援而改變**，須依適用治理程序處理。 |
+| 不授權範圍（清單，皆不授權） | 代作者修改程式；自行解除任何 HOLD；Ready／merge／deploy；真取數、AI USE、Secrets、正式掛載；以本備援規則取代 Work 被規則指定的正式 Gate；以聊天留言冒充主線 DEC。 |
+| 利益衝突揭露 | 本 session 的同一專案 AI 先前曾以 AI O 身分對 #1337 提供 provisional QA（#1296 comment [`7148118288`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148118288)），現又擔任本批治理 writer；**本筆是對客戶規則的轉錄，不是自創規則，仍須由未參與撰寫者做非作者治理 QA** 後才可視為有效落盤。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。**不是**產品或資料決策；不影響任何公式、資料或 UI。 |
+| evidence／source | #1296 comments：`7147997811`、`7148029279`、`7148118288`（O 的首份回存，作格式前例）；`DEC-2026-10-16-05`（稽核分級）。 |
+| supersedes／amends | 不 supersede 任何既有 DEC。 |
+| provenance | 客戶用語逐字經 comment 存檔；其餘為總管整理之要點轉述；單組整理，**尚待非作者獨立 QA**。 |
+
+### DEC-2026-11-25-04｜A-AST-MOUNT-FAKE-1＋MK-1：客戶正式選定方案甲並核准 S-AST-M1 v2 修正版 Gate（僅情境③）——守衛逐項核定、G5 停寫確認、#1339 程序差額（落盤補件）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**。#1296 comment [`7148843625`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148843625)（2026-11-25T00:45:26Z；GPT 總管張貼，引客戶本輪逐字）存檔。 |
+| 客戶指示原文（如該 comment 所引） | 「核准以下施工範圍：A 採方案甲，核准 S-AST-M1 v2 修正版 Gate，僅情境③、暫行字樣維持 PendingWording；七處／八條守衛須先精確對照，只允許已核定例外。……依既有治理程序落盤，其餘 HOLD 不變。請寫入 GitHub #1296 並安排派工。」（C 部分見 `DEC-2026-11-25-05`） |
+| 決定（客戶） | ①**方案甲＝客戶正式選定**（原 `DEC-2026-11-25-01` 稱其為「總管執行邊界、非客戶選擇」，自本筆起該描述**由客戶選定取代**；`-01` 原文不改）。②**核准 S-AST-M1 v2 修正版 Gate**，限情境③（`evidence=None`）、本機隔離 Preview、原合成資料、無假持股／假金額／假成本／個人設定；其餘十個情境留 PoC 測試；不符則退 A0。③暫行字樣**維持 PendingWording**，不升格正式字樣。④七處（原 A 施工前 Gate）／八條（v2 §c L54）守衛：**須先精確對照，只允許已核定例外**。 |
+| 七處／八條守衛核定狀態（據實；**本筆不核定任何一項**） | **未逐項核定**。客戶明文此裁示「不代表七處／八條已逐項核定或 G5 停寫已完成」。Work SF-1（[`7148831687`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148831687)）指出 A 卡「7 處」無逐項列名；v2 §c 八條＝①registry 雙 slugs／模式 ②assets source isolation 登錄 ③nav_items 順序／可進 ④未掛載／示範旗標與反向負控 ⑤五短標及單路由 ⑥AppTest 連結數與市場預設頁 ⑦缺 renderer 必須報錯 ⑧手機 ARIA／Tab 示範標記。#1339 對照（Work 範圍對照，非核定）：①③④⑤⑥⑦⑧有對應、②檔案未改；另改 exp browser、exp copy、settings browser、settings page 期望（均**無核定依據**）；⑦採合成 slug（舊卡舉 exp）。**要求 A 交矩陣**：每個檔名／斷言／舊新預期／對應正式條款／必要性／負控；**無精確核定依據的差額不保留、不擴權；需新增例外則停該項另請示**。 <br>**→ 2026-11-25 狀態更新（append-only；上列一字未刪）**：①上列「客戶明文此裁示不代表……」一句，**屬總管（GPT 總管）對客戶逐字的執行說明，不是客戶逐字**；客戶逐字僅為「七處／八條守衛須先精確對照，只允許已核定例外」（Work SF-2 `7151535412`；兩者範圍結論一致）。②A 已交最新矩陣 [`7150037256`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7150037256)：**②（assets source isolation）在 exact #1339 head 已改**，上列 Work SF-1 的「②檔案未改」僅為矩陣交付前的歷史觀測；「原七處」無可核逐項來源，**不補造**，核對依據＝v2 §c 八條＋`DEC-2026-11-25-06` 七項精確例外。 |
+| Gate 狀態（據實） | **已閉合**：客戶選定方案甲；S-AST-M1 v2 修正版 Gate 核准（限上列範圍）。**未閉合**：Gate-M／M-2（`DEC-2026-11-19-01`）、G1、G5（B P2／C ast 停寫且 A 單寫之確認）、七處／八條逐項核定、非作者 QA、Cloud／真機。進入合法修正的前置＝確認 Gate-M／G1／G5 與停寫、A 單寫。 <br>**→ 2026-11-25 狀態更新**：七項精確例外已核准並落盤，見 `DEC-2026-11-25-06`；Gate-M／G1／G5／停寫之治理確認狀態亦見該筆，**仍未閉合**。 |
+| 程序差額（據實揭露，**不追認**） | #1339（Draft；觀測 live head `33b2d776ed16408cdc3dedd4b1e7f260bccd038a`、4 commits、18 檔、`mergeable_state=unstable`；客戶裁示當時觀測 head `59b24d1f…`／17 檔，head 之後已變）建立於 2026-11-25T00:40:19Z，**早於**本追加裁示（00:45:26Z）：先施工後追加裁示，**不追認**；PR 自述「13 個守衛預期」「未刪弱斷言」均為作者自述，**未驗證**。指令：A **先停止擴張及 Ready／merge**；#1339 原畫面與作者測試不盲目重做，待守衛核定與正式前置後由 Work 非作者驗 390／1280 實際操作、缺值／示範標識、未啟用槽、五格、守衛、公式、零外連。 |
+| 不授權範圍（清單，皆不授權） | 七處／八條守衛任何未核定放寬；其餘十情境上畫面；假資料呈現；新公式、真取數、AI Runtime、正式 `ui_v2`／正式掛載；AS-2／AS-3／AS-4、MK-2／MK-3；暫行字樣升格；Ready／merge／deploy；解除其他 HOLD。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。登記不構成動工授權（`CLAUDE.md` §-1）。 |
+| evidence／source | #1296 comments：`7148843625`（客戶裁示）、`7147974835`、`7148831687`（Work SF-1）；PR #1339（觀測值）；`DEC-2026-11-19-01`、`-09`；`docs/evidence/c_assets_s_ast_m1_gate_v2_2026_11_19.md` §c。 |
+| supersedes／amends | **amends** `DEC-2026-11-25-01`（「方案甲＝總管邊界」→客戶選定；「待客戶確認」單題已作答）；不 supersede、不改寫任何既有 DEC。 |
+| provenance | 客戶逐字經 comment 存檔（總管張貼）；治理 writer 單組整理，**尚待非作者獨立 QA**（`DEC-2026-10-16-05`）。 |
+
+### DEC-2026-11-27-04｜M1 五頁同導覽：客戶核准 E1～E3 精確檔案例外（僅限 offline_demo；方案 A）——正式落盤
+
+> **位置說明**：本筆刻意插在 `DEC-2026-11-25-05` 之前（即 `-25-04` 與 `-25-05` 之間），與已入 main 的 `-27-03`（`-25-06` 之前）、`-27-02`（`-25-07` 之前）、`-27-01`（`-26-01` 之前）及在途 Draft #1347（`-26-01` 之後）的錨點皆分開，避免文字衝突；**編號依日期**（`DEC-2026-11-27-04` 於 main 與全部遠端分支實查 0 命中；`#7216991235` 已更正，不使用誤編號）。登記不構成動工授權（`CLAUDE.md` §-1）。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-27（Asia/Taipei）；**客戶**。#1296 comment [`7216711656`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7216711656)（CURRENT_PLAN r81，2026-11-27T11:07:43Z）存檔客戶逐字；方案選定與落盤排程見 [`7217319449`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7217319449)（r82）；具名落盤令見 [`7233962094`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7233962094)（r104）。落盤依 `PROJECT_RULES.md` §12.1／§12.2，寫入者＝治理 G（r104 指定之單一 writer）。 |
+| 客戶指示原文（逐字，如 r81 所引） | 「同意方案 A，核准 E1～E3 精確檔案例外，僅限 offline_demo，保留正式模式隔離及全部安全負控。待 #1339／#1341 依法入 main 並重鎖後，由 A 開立 Draft 完成五頁同導覽整合。其他正式 Gate、真資料、Provider、部署及 HOLD 不變。」（來源標註：由 GPT 總管存檔於該 comment；本批**不聲稱** G 親見客戶原對話。） |
+| 決定 1（E1，新增檔案） | **僅**新增 `ui_v3/viewmodels/ai_demo.py`、`ui_v3/adapters/onebrain_demo.py` 兩個新檔（r81 引 #7216603900 §3 方案 A）。 |
+| 決定 2（E2，守衛函式庫） | **僅**修改 `tests/ui_v3/ui_v3_guard_lib.py`：對上述 adapter（`ui_v3/adapters/onebrain_demo.py`）的**精確路徑**，允許其匯入 `services.onebrain`／`evidence_input`。 |
+| 決定 3（E3，離線守衛） | **僅**修改 `tests/test_onebrain_offline_guard.py`：對**同一** adapter 的精確路徑設例外。 |
+| 決定 4（範圍限制，照抄客戶句與 r81，不擴權） | E1～E3 **均限 `offline_demo`**；**正式模式隔離、相似路徑、其他 adapters／pages／viewmodels、未授權服務與 FAKE 隔離負控一律不得放寬**；r78（#7215748313）原檔案範圍及必要測試以外不得擴張。 |
+| 決定 5（時序） | #1339／#1341 須**依法入 main 並重新鎖定 exact main** 後，才由 A（唯一 UI writer）於新 main 開**單一**整合 Draft；不堆疊、不逕推既有 PR、不 Ready／merge（r81）。E1～E3 本筆須在 A 開該 Draft **之前**依法入 main（r82）。 |
+| 本筆只記錄裁示 | **本筆不動** 上列四個程式／測試檔，不改任何守衛邏輯，不混入 M2 或其他治理主題，不碰現有 PR。守衛例外的實際修改，須由 A 在後續整合 Draft 中另循正式程序與獨立測試完成。 |
+| 不授權範圍（清單，皆不授權） | 本筆本身對任何程式／測試檔的修改；超出 E1～E3 三項的任何守衛例外或泛化；正式模式掛載、真資料與外連取數、`LIVE_ENABLED` 變更、AI Runtime、Provider、Digest schema、部署；Ready／merge；解除任一 HOLD；對 #1337／#1339／#1341 鎖定 SHA 的授權；`PROJECT_RULES.md`／`CLAUDE.md` 修改；以本筆取代任何 Gate；作者自驗。 |
+| Gate 狀態 | **已閉合**：客戶對方案 A 與 E1～E3 的核准（逐字存檔於 r81）。**未閉合／未驗證**：本筆自身的非作者 QA（人選與組數依觸及安全邊界之風險分級，由總管核定；G 為作者不得自驗）；依法入 main；#1339／#1341 依法入 main 並重鎖；A 後續整合 Draft 的實作與 O／B 等驗收；r81 引用之 #7216603900 §3 與 r78 原文本批未重讀（NOT VERIFIED）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅登記客戶核准，不改程式、守衛、產品或資料。 |
+| evidence／source | #1296 comments：`7216711656`（r81，客戶逐字）、`7217319449`（r82，選定方案 A 與落盤排程）、`7233962094`（r104，具名落盤令）、`7216986551`／`7216991235`（G 的方案提案與編號更正）、`7216603900`（A 的 §3 方案）、`7215748313`（r78）；`DEC-2026-11-25-02`／`-05`（C 的既有守衛例外，作格式對照）；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；G 單組整理，**尚待真正非作者獨立 QA**（G 不得自驗）。 |
+
+### DEC-2026-11-25-05｜C-OB-EVIDENCE-OFFLINE-1：第四檔精確例外 `tests/ui_v3/test_ui2_ai_input_gap_offline.py`（客戶）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**。#1296 comment [`7148843625`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148843625)；阻塞回報見 C 的 [`7148193963`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148193963)。 |
+| 客戶指示原文（如該 comment 所引） | 「C 核准第四檔 tests/ui_v3/test_ui2_ai_input_gap_offline.py，僅 AUTHORISED_ONEBRAIN_TESTS 增加 test_onebrain_evidence_input.py 一項與必要計數描述，原守衛與負控不弱化。依既有治理程序落盤，其餘 HOLD 不變。」 |
+| 決定 | 在 C 既有分支（`claude/c-ob-evidence-offline-1`）僅修改該檔：`AUTHORISED_ONEBRAIN_TESTS` 增 `test_onebrain_evidence_input.py` 一項；及必要計數描述（3→4）。原集合精確比對、守衛邏輯、未授權檔負控（含 `test_負控_多一個test_onebrain_檔名…`）**不弱化**。**禁止第五檔及泛化例外。**授權檔數：原 `-02` 的三檔（evidence_input.py、test_onebrain_evidence_input.py、test_onebrain_offline_guard.py）＋本第四檔。 |
+| C 最新進度（據實；**作者自述，未驗證**） | 依 #1296 [`7148193963`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7148193963)：本機 commit `99669fca`／`85522f9c`；onebrain 四測試檔合跑 287 passed；未授權檔負控使守衛轉紅、移除後恢復；公式 blob 與 main 同；零外連；第四檔缺口使 `test_本檔不是test_onebrain_檔…` 1 failed。**本批治理 writer 查核（2026-11-25）：遠端無 `claude/c-ob*` 分支，main 仍為 `649eaa23`；即**尚未 push、無 Draft PR**，上述一律 NOT VERIFIED。 |
+| 後續流程（客戶／總管指示） | 正式程序閉合（本批合入 main）並確認槽位後，C 沿用既有三檔成果，跑受影響守衛、未授權檔負控與必要整合測試，正常 push、開 Draft PR，附精確四檔 diff、exact SHA、CI 四項與 Slow 實際 step，交 Work 非作者 QA。未閉合前不占施工槽，不 Ready／merge。 |
+| 不授權範圍（清單，皆不授權） | 第五檔；泛化或放寬守衛；正式 Digest schema、D2-G2、Provider／Runtime、真 R4／AI USE、真取數、正式掛載、公式、Ready／merge／deploy。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。 |
+| evidence／source | #1296 comments：`7148843625`、`7148193963`、`7147974835`、`7132782309`；`DEC-2026-11-25-02`。 |
+| supersedes／amends | **amends** `DEC-2026-11-25-02`（授權檔由三檔增為四檔）；不 supersede 任何既有 DEC。 |
+| provenance | 客戶逐字經 comment 存檔；C 進度為作者自述；單組整理，**尚待非作者獨立 QA**。 |
+
+### DEC-2026-11-27-03｜TDCC 11641 本機顯示的最小 R2／basis_ref／consent_ref／顯名契約（客戶核准；首次真取數前須重新核查公開權利依據）
+
+> **位置說明**：本筆刻意插在 `DEC-2026-11-25-06` 之前，與在途 Draft #1347（`-26-01` 之後）、#1350（`-26-01` 之前）、#1351（`-25-07` 之前）的插入點皆分開，避免文字衝突；編號依日期（`DEC-2026-11-27-03` 於 main 與各分支實查 0 命中）。登記不構成動工授權（`CLAUDE.md` §-1）。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-27（Asia/Taipei）；**客戶**。#1296 comment [`7215123186`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7215123186)（r74，2026-11-27T09:48:43Z）存檔客戶逐字；核准對象為 G 於 [`7215069980`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7215069980) 提出的候選。落盤依 `PROJECT_RULES.md` §12.1／§12.2，寫入者＝治理 G（r74 指定之唯一 writer）。 |
+| 客戶指示原文（逐字，如 r74 所引） | 「同意 G #7215069980 的 R2 最小正式契約，由 G 依既有治理程序及合法槽位落盤。首次真取數前須重新核查公開權利依據。本次不授權 API、真取數、LIVE_ENABLED 變更或正式接線，其餘 HOLD 不變。」（來源標註：由 GPT 總管存檔於該 comment；本批**不聲稱** G 親見客戶原對話。） |
+| 適用範圍 | `scripts/tdcc_11641_min_fetch.py`（Draft #1337 攜帶，**未入 main**）之「TDCC 11641 本機顯示」；欄位名稱對齊該腳本既有 `Rights`／`R2Evidence`，**不新增欄位、不改程式**。 |
+| 決定 1：R2 成立條件 | 須同時滿足：①`Rights.r2` 為 `ALLOWED`，`basis_ref` 非空，且非 synthetic（僅 test_mode 例外）；②`R2Evidence` 四欄齊備：`run_id`＝本次 run、`purpose` 為 `local_display`、`scope_file` 為該腳本、`consent_ref` 非空。缺任一＝不成立（`UNKNOWN`）⇒ NAV 扣下、保留 `rights_unverified`。用途：顯示←R2；衍生←R2∧R3；AI←R2∧R3∧R4。**本契約只定義 R2／本機顯示**，R3／R4 不在範圍。 |
+| 決定 2：basis_ref | 指向 #1296 上**可回查的證據留言 ID**，須含頁面 URL、讀取日期與讀取者、頁面具名片段（授權方式、更新頻率、計費方式、授權條款名稱與版本）。無簽發人（來源為資料提供方公開條款）。現有候選＝#1296 comment `7215042045`；**它是既有 basis_ref 候選，不是當期權利證明，也不是 consent_ref**（該則自陳瀏覽工具回傳約三個月前擷取版本）。 |
+| 決定 3：consent_ref | 指向**客戶本人**逐字授權「單次取數」的 #1296 留言 ID（須含：限 2 GET、限使用者本人確認之非持倉公開 ISIN、限本機顯示）。每次 run 一則、不重用，**不可由 basis_ref 或頁面讀取授權替代**。截至本筆，**該留言不存在**。 |
+| 決定 4：兩者分離 | 客戶同意取數 ≠ 資料供應方權利；資料供應方公開條款 ≠ 客戶對本次取數的同意。缺一不可、互不替代。 |
+| 決定 5：時效條件（客戶本輪新增） | **首次真取數前，須重新核查公開權利依據**（11641 目錄頁與授權條款頁的當期內容），並將結果回存 #1296 作為新的 basis_ref 證據；未完成重新核查者，R2 不成立。本次**不授權**再次外連，屆時須在另行取得的合法範圍內執行。 |
+| 決定 6：顯名（OGDL 第 1 版第三條及附件；第四條第 2 款 CC BY 4.0 相容路徑為條件式候選，客戶方案 A，r86 最小修正） | 任何顯示該來源 NAV 的畫面或輸出須帶顯名區塊：提供機關＝金融監督管理委員會證券期貨局；來源單位＝臺灣集中保管結算所；資料集＝境外基金淨值（data.gov.tw 11641）；授權聲明與 `https://data.gov.tw/license`。**釋出年份、資料集版本、詮釋資料更新日**為三個獨立欄位；未取得者標「未載明」只是如實診斷，**不等於已滿足顯名、不得冒稱合規**，且**不得以目錄頁更新日、上架日或授權條款版本號代填或冒充年份／資料集版本**；腳本 `metadata_updated_on` 的「有衝突，待覆核」維持。**路徑一（OGDL 第 1 版附件）**：年份、資料集名稱與版本為顯名要素，缺值＝顯名不完整＝R2 不成立，NAV 不顯示。**路徑二（第四條第 2 款：與 CC BY 4.0 相容，依後者利用視為符合；僅條件式候選，客戶 r86 方案 A）**：須逐項證實後才可作為依據——(a) 當期完整第四條全文（含第 2 款）已回存 #1296，載明 URL、讀取日期與具名片段；(b) 首次取數當日 11641 目錄頁仍標 OGDL 第 1 版；(c) 目錄／資料集頁無供應方另行指定之顯名方式（有則一併遵守）；(d) 供應機關對「未載年份／版本時可接受之顯名方式」之確認，若無法取得，須在契約明寫以 (a) 為唯一依據及殘餘風險；(e) CC BY 4.0 第 3(a) 原文已回存；並於顯示時保留供應方已提供之作者／指定顯名、著作權、授權、免責聲明與可行之來源連結，標示是否修改並附授權連結。任一未證 ⇒ 路徑二不成立，維持 fail closed。必要要素（機關、授權聲明、授權網址）缺任一 ⇒ NAV 不顯示；R2 之成立另須決定 1 全部條件。總管於 r85（#7217843018）實讀之條款文字屬**文本層證據**，不是當期供應方權利、不是單次 `consent_ref`，亦不使 (b)(c)(d) 自動滿足。**未滿足正式權利或顯名條件者一律扣值，不能以未知當合規。**（修正註記：本決定原文曾寫「未取得者一律標『未載明』」並僅以機關、授權聲明、授權網址為 NAV 必要要素，可被讀成未知年份／版本亦算滿足顯名；現依客戶 r86 方案 A 與總管 r95 具名令修正，其餘決定與不授權範圍不變。） |
+| 決定 7：缺資料的合法結果 | `rights_unverified`、`isin_not_found`、`nav_date_stale` 等為合法結果，不是程式失敗；一律扣值並保留原因，不當 0、不當正常；來源停止提供或不保證每日更新亦同。 |
+| 明確不涵蓋 | R3／R4；任何保存或展示實作（腳本現為不保存）；`LIVE_ENABLED` 變更與真取數；API 呼叫；R-0 OAS 與 R-1 欄位名、日期、幣別格式的驗證（皆 NOT VERIFIED）；D-1／D-2／MF-NAV-1；#1337 同步與重鎖；#1344 凍結。 |
+| 不授權範圍（清單，皆不授權） | API 呼叫、真取數、再次外連、`LIVE_ENABLED` 變更、正式接線；Ready／merge／deploy；解除任一 HOLD；對 #1337 鎖定 SHA 的授權；`PROJECT_RULES.md`／`CLAUDE.md` 修改；以本筆取代任何 Gate；作者自驗。 |
+| Gate 狀態 | **已閉合**：客戶對本契約與時效條件的核准（逐字存檔於 r74）。**未閉合／未驗證**：本筆自身非作者 QA（人選由總管依既有程序指定，G 不得自驗）；依法入 main；單次取數 consent_ref（不存在）；當期公開權利核查（未做）；11641 當日頁面狀態與 OGDL 條款原文（本筆引自 `7215042045` 轉述，G 未另讀原頁）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅登記權利契約，不改程式、產品或資料。 |
+| evidence／source | #1296 comments：`7215123186`（r74，客戶逐字）、`7215069980`（契約候選）、`7215042045`（basis_ref 候選）、`7215013576`（B 的最小定義建議）；Draft #1337 的 `scripts/tdcc_11641_min_fetch.py`；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；G 單組整理，**尚待真正非作者獨立 QA**（G 不得自驗）。 |
+
+### DEC-2026-11-25-06｜A #1339：客戶核准七項精確守衛例外（限方案甲、情境③、本機 Preview）；MK-1 邊界；Gate-M／G1／G5 與停寫現況（落盤補件）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**。#1296 comment [`7151556522`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7151556522)（2026-11-25T03:04:02Z；GPT 總管張貼，引客戶本輪逐字）存檔；核定依據＝A 矩陣 [`7150037256`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7150037256)。 |
+| **客戶逐字（僅此一句為客戶原話）** | 「核准 A #7150037256 所列七項精確守衛例外：四個額外測試函式及②、④、⑦三項形狀調整，限既有方案甲、情境③、本機 Preview。不得弱化守衛，須保留未授權掛載及缺 renderer 拒絕負控，經正式治理程序及非作者 QA 驗證。其他 HOLD 不變。請寫入 GitHub #1296 並安排派工。」 |
+| **總管執行說明（非客戶逐字；僅限該 comment 所列，不泛化）** | 七項＝①`assets_source_import_isolation`：登錄精確集合新增 `ast`，仍明確拒 `ai`，不移除其他隔離斷言（即矩陣②，第二斷言去掉 `ast` 半邊）；②`navigation_shell` 未掛載／示範負控（矩陣④）：`ast` 反向突變（退回未掛載即不可進、非 demo），保留 `ai` ValueError；若不足僅採已核定範圍內最小補強，超範圍停項；③`preview_not_formal_guard` 缺 renderer 負控（矩陣⑦）：改記憶體內合成 slug `zz_no_renderer`，保留 `NotImplementedError` 與 M4 轉紅；④`exp_fake_mount_browser` 指定函式（390／1280）：可進加 `ast`、停用僅 `ai`；⑤`exp_lookup_copy_offline` 指定函式：registered 加 `ast`、未掛載僅 `ai`；⑥`settings_health_browser` 指定函式：Tab 正反向及停用集合精確調整，`ai` 仍不可進；⑦`settings_health_page` 指定函式：走訪加 `ast`、page_link 6→8、停用僅 `ai`。**只限矩陣指定函式與必要期望，非整檔任意修改授權**；原八條、短標、單路由、資料隔離、安全守衛保留。 |
+| 決定 | 上列七項為**已核定精確例外**；不得弱化守衛；**未授權掛載負控與缺 renderer 拒絕負控必須保留**；須經正式治理程序（本筆合入 main）及非作者 QA。原 A 報告實際為 **18 檔、12 個既有守衛函式／9 個既有檔**（非原稱 17／13）。範圍＝方案甲、情境③（`evidence=None`）、`PendingWording`、本機隔離 Preview、無假持股／金額／成本／個人設定、無新增公式。**矩陣 §3 的 MK-1 兩檔**（`ui_v3/pages/mkt.py` 插一槽、新檔 `ui_v3/pages/onebrain_slot.py`）：依 `DEC-2026-11-25-01` 之 MK-1 範圍（市場與資產**各一**未啟用槽），**不新增其他頁功能**。 |
+| Gate／停寫現況（據實；**治理 writer 2026-11-25 唯讀 GitHub 核對**，非客戶裁示） | 觀測 main `649eaa23`；Open 九支均 Draft。動 `ui_v3/shell/registry.py`、`ui_v3/pages/mkt.py` 者僅 #1339；`ui_v3/app_preview.py`：#1339、#1336（A 自述不同函式區、`merge-tree` 乾淨，**本批未獨立複驗**）；`ui_v3/shell/nav.py`：#1339、#1335（A 觀測有衝突，**另排，不共編**）；DECISIONS 檔：#1337、#1338、#1340（錨點分開）；HANDOFF：#1334。B P2／C ast 於上述範圍無 Open 改動；C 無遠端分支（見 `-05`）。**Gate-M／M-2（`DEC-2026-11-19-01`）、G1、G5 的正式確認尚未閉合**——以上只是觀測；閉合需本批及依賴 PR 入 main 後由 A 單寫（`registry.py`／`mkt.py`／`app_preview.py`）再確認，本筆**不宣告閉合**。 |
+| 程序差額（不追認） | #1339 先施工後客戶裁示（建立 2026-11-25T00:40:19Z，早於 `7148843625` 的 00:45:26Z）；`33b2d776` 在 A 讀到裁示前推送；上述事實**據實保留，不追認**。是否保留 `33b2d776` 屬七項核定範圍內的 A 收口事項（可 revert 單一 commit）。 |
+| 整合順序與 CI 缺口（治理 writer **建議，非授權**） | **缺口**：#1340 base 為 #1338 head 分支，`pr-check.yml` 僅對 base＝`main` 的 PR 觸發，故 #1340 exact-head 無 check-run（實測 0）；**不修改 workflow、不用空 commit 觸發**。建議順序：①#1338（CI 已全綠，非作者 QA 已 PASS）先合入 main；②#1340 base 改指 main（PR metadata 變更，內容不變）後取得 exact-head CI；③本批完成 CI 與非作者 QA 後依一般 merge（禁 squash）；④之後 #1337 DECISIONS 與本線做一般非 force 同步；⑤A 於正式前置閉合後收口 #1339。是否採此順序及 Ready／merge 須客戶／原程序裁示。 |
+| 不授權範圍（清單，皆不授權） | 整檔任意修改守衛；弱化或移除未授權掛載／缺 renderer 負控；🤖 可進；其餘十情境上畫面；新公式；真資料；AI Runtime／Digest／Provider／D2-G2；正式 `ui_v2`／掛載；#1335／#1336／#1337 範圍；Ready／merge／deploy；解除其他 HOLD。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。登記不構成動工授權（`CLAUDE.md` §-1）。 |
+| evidence／source | #1296 comments：`7151556522`、`7150037256`、`7148843625`、`7151535412`（Work：#1340 PASS／MF0／SF2）；`DEC-2026-11-25-01`、`-04`；`docs/evidence/c_assets_s_ast_m1_gate_v2_2026_11_19.md` §c。 |
+| supersedes／amends | **amends** `DEC-2026-11-25-04`（七項例外由「須先核定」變為「已核准」）；不 supersede 任何既有 DEC。 |
+| provenance | 客戶逐字與總管執行說明分欄；治理 writer 單組整理，**尚待非作者獨立 QA**（O 不得自驗治理文件）。 |
+
+### DEC-2026-11-27-02｜永久正式 QA 備援機制（由總管依治理程序指定合資格非作者 AI；原 Gate 不降低）＋本輪客戶直接指定 C 驗收 #1350
+
+> **位置說明**：本筆刻意插在 `DEC-2026-11-25-07` 之前，與並行 Draft #1347（插在 `-26-01` 之後）、#1350（插在 `-26-01` 之前）的錨點皆分開，避免文字衝突；**編號依日期**（2026-11-27-02 於 main 與各 Draft 分支實查皆 0 命中）。登記不構成動工授權（`CLAUDE.md` §-1）。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-27（Asia/Taipei）；**客戶**。#1296 comment [`7214790485`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7214790485)（r73，2026-11-27T09:31:52Z）存檔客戶逐字；落盤依 `PROJECT_RULES.md` §12.1／§12.2，寫入者＝治理 G（r73 指定之本批唯一 writer）。 |
+| 客戶指示原文（逐字，如 r73 所引） | 「同意永久正式 QA 備援機制，由總管依既有治理程序指定合資格非作者 AI，原 Gate 不降低，並指定 C 驗收 #1350。其餘 HOLD 不變，請繼續推進。」（來源標註：由 GPT 總管存檔於該 comment；本批**不聲稱** G 親見客戶原對話。） |
+| 決定 1（永久機制，要點轉述） | 正式獨立 QA 的指定者因故不可用或缺位時，由**總管依既有治理程序**指定**合資格非作者 AI**擔任**正式**非作者獨立 QA。這是對 `DEC-2026-11-25-03`（provisional 備援）的**補充**：本筆提供「正式」指定的路徑，**不使任何既有 provisional 結果自動升格**。 |
+| 決定 2（合資格與回避，要點轉述） | 被指定者須：①未撰寫、共編或提交被驗項（含其依賴的授權文件）；②具驗收所需能力與工具；③先於 #1296 具名聲明非作者、能力與利益衝突（共同來源無法證明為零者據實揭露，由總管判斷）；④不驗自己撰寫或受益於其授權之文件。有衝突者回避，改派另一人。 |
+| 決定 3（指定與生效程序，要點轉述） | 總管於 #1296 以具名留言**逐案**指定：被指定者、被驗項（PR／exact head）、依據；被指定者的資格**僅及該指定範圍**，不外溢到其他項目。**無合資格者時一律 HOLD**，不降級、不以 provisional 代替。指定後被指定者回存聲明、驗收證據與 PASS／HOLD。 |
+| 決定 4（原 Gate 不降低，照抄客戶句，不擴權） | 獨立性與組數（`DEC-2026-10-16-05`：治理至少 1 組真正獨立組；資安／重大合規 2 組）、exact head／base／candidate（含父節點）、四 CI 與 Slow 實際 step 與 checkout、review threads、有效 DEC／Contract、必要原始證據、Ready／merge 須另獲明示裁示——**全部不變**。 |
+| 決定 5（本輪單案：客戶直接指定 C 驗收 #1350） | 客戶於同句**直接**指定 C 為 #1350 的正式非作者獨立 QA。**此指定的效力來源是客戶該句，不是本筆機制的衍生效果**，因此不產生「本筆自授權」循環。#1350 的其餘 Gate（四 CI＋Slow step、落盤、限定合併裁示、#1347 重鎖）照舊。C 不得驗自己撰寫之文件（C 無撰寫關係，已於 #1296 `7214620520` 聲明）。 |
+| 本筆自身的 QA（循環處置，據實揭露，不自行認定豁免） | 本筆是「機制」的落盤文件；其 QA 人選依客戶本句直接核准的程序，**由總管具名指定一位真正非作者（不得為 G；C 因驗 #1350 且不撰寫本筆而可被考慮，由總管判斷是否同槽）**。若總管認為「以本機制指定本筆 QA」仍有自授權疑慮，G 的最小合法替代處置＝**請客戶就本筆 QA 人選另給一句明示**；G 不自行裁定，也不以本筆生效前置自己通過。 |
+| 與 `DEC-2026-11-25-03`、`-26-04`（Draft #1347）的關係 | 不改 `-25-03` 的 provisional 規則與其「原正式 Gate 的指定角色與權威不因人力備援而改變」界線；本筆只新增**正式**指定路徑。不改 `-26-04` 對 Work→O 的路由。 |
+| 不授權範圍（清單，皆不授權） | 任何 provisional 結果自動升格；豁免正式落盤、角色資格、獨立組數、證據、CI、Slow、安全中任一項；Ready／merge／deploy；真取數、正式 UI／AI 接線；解除任一 HOLD；對 B／C 鎖定 SHA 的授權；`PROJECT_RULES.md`／`CLAUDE.md` 修改；作者自驗；無條件放行。 |
+| Gate 狀態 | **已閉合**：客戶對永久機制與 C 驗 #1350 的核准（逐字存檔於 r73）。**未閉合／未驗證**：本筆自身非作者 QA（人選由總管指定）；依法入 main；每次實際指定的逐案程序。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅登記治理路徑，不改程式、產品或資料。 |
+| evidence／source | #1296 comments：`7214790485`（r73，客戶逐字）、`7214551102`（r72）、`7214620520`（C 對 #1350 的內容核證與資格缺口）、`7214593006`（B 對 #1350 的技術衛生核證）；`DEC-2026-11-25-03`；`DEC-2026-10-16-05`；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC 本文；對 `DEC-2026-11-25-03` 僅**補充**正式指定路徑。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；G 單組整理，**尚待真正非作者獨立 QA**（G 不得自驗）。 |
+
+### DEC-2026-11-25-07｜協作作業規範：分角色一鍵複製派工格式（呈現與協作規範；不改任何產品、資料或安全 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**（依 GPT 總管整理：客戶本輪附圖及明示「請用這種方式提供提示語，並寫進作業規範中」）。#1296 comment [`7153793256`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7153793256)（2026-11-25T05:27:26Z）存檔。**客戶附圖與原話本批未見（repo 無逐字存檔）**，以下為總管整理之要點轉述〔客戶逐字待核〕。 |
+| 決定（要點轉述，不擴權） | 往後總管每輪派工依優先序**分角色**呈現：①標題「派工 N｜角色：具名任務」；②次行「建議模型：…｜模式：…｜Effort：…」；③各角色**獨立一鍵複製按鈕**（複製該角色**完整**提示語，非僅標題）。④不預設展開長篇提示語；不以單一統一提示語要求所有角色自行挑選。⑤每按鈕內容須**可單獨使用**：含 repo、SSOT、最新 READ FIRST、LIVE Gate、具名任務、範圍、前置、交付、禁止事項與強制永久靜默。⑥未到前置的角色明示**候補**；不超過三活躍線；無新工作不派工；O 僅按既有備援規則（`DEC-2026-11-25-03`）。⑦UI 不支援按鈕時才退回各角色獨立可複製文字。⑧永久靜默：正常成果及阻塞回存 #1296，除真正需客戶新增裁示或人工操作外不打擾，已 PASS 不重驗。 |
+| 性質／邊界 | 呈現與協作規範；**不**改任何產品、資料、公式或安全 Gate，**不**解除任何 HOLD，**不**授權 Ready／merge／deploy。 |
+| 落點與未動項（據實） | 依指示由治理 writer 同步至「適用作業規範／HANDOFF」：**本批選擇登記於本檔（DECISIONS）**——理由：`docs/HANDOFF.md` 與 #1334 共檔（避免衝突）；`PROJECT_RULES.md`／`CLAUDE.md` 屬受 `§-2`／`§-1.5`／`§-1` 管轄之正式母法層，**本批未改**，是否另行納入該層需客戶／正式程序處理，不在本批擅改。主線尚**未**含本規範（#1340 未合）；總管已於 #1296 先行採用格式。 |
+| 不授權範圍（清單，皆不授權） | 修改 `PROJECT_RULES.md`／`CLAUDE.md`／HANDOFF；任何產品／資料／安全 Gate 變更；解除 HOLD；Ready／merge／deploy；啟動外部 AI。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。 |
+| evidence／source | #1296 comment `7153793256`；`DEC-2026-11-25-03`；`PROJECT_RULES.md` §12（單一 writer）。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | 總管整理之要點轉述；治理 writer 單組整理，**尚待非作者獨立 QA**（O 不得自驗治理文件）。 |
+
+### DEC-2026-11-25-08｜B：NAV 證據快照（邏輯快照）三個精確新增檔案——客戶核准 D1～D4（離線、純函式、合成資料）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-25（Asia/Taipei）；**客戶**核准 D1～D4。提案出處：B 規劃稿 #1296 comment [`7164422442`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7164422442)（§5 D1～D4）。**客戶核准原話已由總管逐字轉錄並回存 #1296 comment [`7165301966`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7165301966)（客戶於 ChatGPT 對話明示授權回存；**非客戶直接於 GitHub 發文**）**。原話（引自該 comment）：「核准 B 線 NavEvidenceSnapshot 三檔離線施工方向，依 #7164422442 D1～D4，先核契約及精確授權、完成既有 Gate 與治理登記。不得真取數、改公式、啟用正式 Digest/Runtime 或擴張其他 HOLD。請提供正式派工並要求永久靜默執行。」Work 已讀回並判定授權來源補證 PASS（[`7165564030`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7165564030)）。（Work 前置 PASS：#1337 MF3 PASS／剩餘程式 MF0＝[`7163414730`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7163414730)；#1337 正式 Gate 終態另依 Work／CI，本筆不代為宣告）。 |
+| 決定 D1（精確新增三檔，B 單寫） | ①`services/v2_domain/nav_evidence.py`——**純函式**；輸入＝11641 腳本聚合（以純資料傳入）、本機顯示、權利、（日後）11639／11642 純資料；輸出＝快照 dict／frozen dataclass；零 I/O、零網路、不 import `scripts/tdcc_11641_min_fetch.py`、不 import streamlit。②`tests/test_v2_domain_nav_evidence.py`——**離線**紅綠測試＋變異負控（VERIFIED／衝突扣下／權利不足；7 日不足不計判定；缺值不為 0；時間欄互不代填；R4 DENY 不影響 R2 本機顯示）。③`tests/fixtures/nav_evidence_snapshots.json`——**合成資料**黃金快照，供 A／C 於各自授權 PR 離線輸入。**施工目的**＝讓 A（UI）與 C（證據輸入器）讀取同一份快照而不各自判定。僅此三檔，**不得第四檔**。 |
+| 決定 D2 | `isin` **僅留本機記憶體**；GitHub／外傳／fixture 只含聚合，不含 `isin`、`fund_code`、`fund_name`、`class_verified` 之真實值（fixture 一律合成）。 |
+| 決定 D3 | 本階段不開 `supplier_capture_evidence` 可接受種類：**原始來源擷取時間缺證維持 `null`**（HTTP `Date` 不算），並於 `data_gaps` 標示。 |
+| 決定 D4 | 快照稱「**邏輯快照**」，**不是**正式 Digest schema；D2-G2 與正式 Digest／Provider／Runtime 仍 HOLD。 |
+| A／C 邊界 | A、C **只讀**同一快照，不各自重算、補值或另判；不得新增判定欄位或狀態字，需新欄位只能由 B 改契約（單一 writer）。A／C 的接線須各自依既有授權 PR，**不在本筆授權內**。 |
+| 公式 | 僅在輸入齊全且 R2∧R3＝ALLOWED 時才可呼叫既有 `check_333_principle`／`classify_eating_principal`（`services/health/dividend.py`，**一字不改**）；11641 僅最近 7 日，目前預期 `UNDETERMINED(history_7d_only)`；正式公式、交易規則、門檻不變。 |
+| 不授權範圍（清單，皆不授權） | 真 OAS／NAV 請求與任何網路（須另行明示授權）；修改 `scripts/tdcc_11641_min_fetch.py`、A／C／UI／OneBrain／registry／公式／workflow／母法；正式 Digest schema／D2-G2／Provider／Runtime／AI USE；Phase 7；正式掛載；Ready／merge／deploy；解除任何其他 HOLD。 |
+| Gate 狀態（據實） | **本 DEC 於合入 main 前不構成正式授權**；B 須待本筆經非作者治理 QA 並合入 main 後才可施工，**不得以 Draft 冒充已生效授權**。**客戶核准為條件式**（原話以「先核契約及精確授權、完成既有 Gate 與治理登記」為前置）；**下列前置全部閉合前，不得解讀成「DEC 合入即無條件施工」**：①**MF-NAV-1～3**（Work [`7165268269`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7165268269)：B→A 純映射的必備欄位與原因對照／OneBrain 逐用途逐指標的已准入證據／快照深層不可變與外傳白名單）依各自證據收口；②**#1337 正式 Gate**（含 exact-head CI 終態與新 main 候選）；③**正式治理登記生效**（本筆經非作者治理 QA、客戶針對 exact SHA 明示授權並合入 main）。D1～D4 條件式核准內容**保留不變**。施工完成後仍須非作者 QA（Work；O 僅 Work 明確不可用時備援且不得自驗治理文件）與原正式 Gate，**不降低**。 |
+| 現況補註（2026-11-28；**不改上列原文**，僅陳述已發生事實） | 上列「Gate 狀態」第②項所指之「#1337 正式 Gate」，**現由其保全替代 #1356，或依法承接之現役 M2 底座的正式 Gate 承接**（#1337 已於 2026-11-28 被 Close、merged=false，歷史~~與原分支~~保留（2026-12-04 更正見下一列））。**MF-NAV-1～3、治理登記生效與本筆全部原限制不變**；本補註**非追認、非放行**，不解除 #1344 凍結，亦不構成 B 施工授權（本筆入 main 前不構成正式授權，入 main 後仍受上列前置約束）。來源：~~Work／~~總管 #1296 `7239944208`（r125）、D `7239857808`（SF-D-21）、P `7239852612`（SF1）；G 單組整理，尚待非作者 QA。 |
+| 現況補註之更正（2026-12-04；**不改本筆授權內容、不改上列原文語意**，只更正事實與標示） | ①**分支**：上一列「歷史與原分支保留」不成立，已就地劃掉「與原分支」。FACT：#1337 於 `2026-11-28T12:10:13Z` 關閉後，原分支 `claude/b-tdcc-11641-min-fetch` 已於 `2026-11-28T12:13:03Z` 刪除（PR #1337 事件 `head_ref_deleted`；現查該分支回 404），早於上一列落筆；**歷史保留**仍成立——原 head `a337b941b9817d3bf4dcec2dda7f8ac1c5e7b0f5` 仍可取得。本更正**不恢復分支、不改歷史**。②**#1356 已合併不等於上列 Gate ② 閉合**：#1356 已於 `2026-12-01T14:31:35Z` 合併；merge 本身不構成本筆「Gate 狀態」②之正式 Gate 閉合，②是否閉合須另附該 PR 正式 Gate 證據（exact-head CI 終態與非作者 QA），本列不代為宣告。③**承接對象**：上一列「依法承接之現役 M2 底座」須由總管具名指定，未具名者不得援引。④**標示**：上一列列首日期「2026-11-28」為 r125 指示日；實際落筆為 commit `65aee51a`（`2026-11-29T01:10:36Z`）。來源 `7239944208` 為「GPT 總管｜CURRENT_PLAN r125」，非 Work，已就地劃掉「Work／」。MF-NAV-1～3、治理登記生效、入 main 前不構成正式授權、#1344 凍結與本筆全部原限制**不變**。出處：#1296 第二組非作者審查 `7410940487`（MF-1、SF-1～3）、GPT 裁示 `7410987345`；總管2 擔任治理 writer 單組更正，**尚待同一適格第二組只核本差額**。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。登記不構成動工授權於合入前（`CLAUDE.md` §-1）。 |
+| evidence／source | #1296 comments：**`7165301966`（客戶原話，總管逐字轉錄）**、`7165564030`（Work 授權來源補證 PASS／MF-DEC08-1）、`7165268269`（Work：MF-NAV-1～3）、`7164422442`、`7163414730`；`DEC-2026-11-25-02`、`-05`（C 輸入器同詞彙）；rev3.1／NAV-ADMISSION-CASES v1.0.2 為既有規格，**本批未重驗**。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | B 提案（#1296）＋客戶核准原話（**由總管逐字轉錄**於 `7165301966`，**非客戶直接於 GitHub 發文**）；治理 writer 單組整理，**尚待非作者獨立 QA**。 |
+
+### DEC-2026-11-27-01｜#1347 單案：D 擔任正式非作者獨立 QA（客戶角色授權；獨立最小落盤）——不降低任何 Gate
+
+> **位置說明**：本筆刻意插在 `DEC-2026-11-26-01` 之前，與並行 Draft #1347（`DEC-2026-11-26-02`～`-04`，插在 `-26-01` 之後）錨點分開，避免兩 PR 對同一插入點產生文字衝突；**編號仍依日期**（2026-11-27 未占用，實查 main 與 #1347 分支皆 0 命中）。登記不構成動工授權（`CLAUDE.md` §-1）。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-27（Asia/Taipei）；**客戶**。#1296 comment [`7212017754`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7212017754)（r67，2026-11-27T06:58:18Z）存檔客戶逐字；落盤依 `PROJECT_RULES.md` §12.1／§12.2，寫入者＝治理 G（r68 [`7212651006`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7212651006) 指定之本批唯一 writer；**不是** #1347 原 writer）。 |
+| 客戶指示原文（逐字，如 r67 所引） | 「同意 D 擔任 #1347 正式非作者獨立 QA，依既有治理程序落盤，不降低任何 Gate，其餘 HOLD 不變，請繼續推進。」（來源標註：由 GPT 總管存檔於該 comment；本批**不聲稱** G 親見客戶原對話。） |
+| 決定（要點轉述，不擴權） | **僅限 #1347 單案**：D 擔任其正式非作者獨立 QA。**不是**既有 provisional 備援（`DEC-2026-11-25-03`）的自動升格，**不是**對其他 PR 的授權。依 r68，本批採獨立最小 Draft，以避免 #1347 自授權循環。 |
+| 不降低的 Gate（照抄 r67／r68，不擴權） | 非作者與獨立性聲明、原獨立組數（治理至少 1 組真正獨立組，`DEC-2026-10-16-05`）、exact head／base／candidate、四 CI 與 Slow 實際 step、review threads、適用 DEC／Contract、必要原始證據全部不變。**D 不得撰寫或共編本筆；D 不得驗本筆**；O、G 不得自驗。 |
+| 生效與重鎖 | 本筆經依法合入 main 後，main 前進；**#1347 的 head／base／candidate 須由總管重新鎖定**，D 僅對未變差額沿用既有 provisional 證據（#1296 `7205472812`），新差額重驗。**本筆不授權任何 merge**。 |
+| 不授權範圍（清單，皆不授權） | Ready／merge／deploy；任何 PR 的限定合併（另需總管核 Gate 後的明示裁示）；真取數、正式 UI／AI 接線；解除任一 HOLD；對 B／C 鎖定 SHA 的任何授權；`PROJECT_RULES.md`／`CLAUDE.md` 修改；D 以外任何人的 QA 資格變更。 |
+| Gate 狀態 | **已閉合**：客戶對 #1347 單案 D 角色的授權（逐字存檔於 r67）。**未閉合／未驗證**：本筆自身的非作者獨立 QA（須真正非作者；人選由總管指定）；依法入 main；#1347 重鎖與 D 補驗；#1347 正式 Gate。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅登記角色授權，不改程式、產品或資料。 |
+| evidence／source | #1296 comments：`7212017754`（r67，客戶逐字）、`7212651006`（r68）、`7212712653`（r69）、`7212036448`（G 路徑建議）、`7205472812`（D 對 #1347 provisional QA）；`DEC-2026-11-25-03`；`DEC-2026-10-16-05`；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | **僅就 #1347 單案**補足 `DEC-2026-11-25-03` 效力界線所留的角色缺口（該界線要點：備援不改變原正式 Gate 的指定角色與權威，須依適用治理程序處理）；不 supersede、不 amend 任何既有 DEC 本文。與 #1347 Draft 內 `DEC-2026-11-26-04`（Work→O 路由）並存：本筆僅對 #1347 另指 D，**不改 -04 對其他項目的路由**。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；G 單組整理，**尚待真正非作者獨立 QA**（G 不得自驗；D 不得驗）。 |
+
+### DEC-2026-11-26-01｜客戶五項限定授權（A 離線入口合成標示／A 第五頁非 repo 原型／B #1337 限定同步／C #1341 現時範圍確認／C 頁面投影有條件授權）——其餘 HOLD 不變
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-26（Asia/Taipei）；**客戶**。#1296 comment [`7186798715`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7186798715)（2026-11-26T08:36:23Z）存檔客戶逐字一句；同則所列五項的執行邊界為**總管／Work 整理，非客戶逐字**。本批落盤依 `CLAUDE.md` 與 `PROJECT_RULES.md` §12.1／§12.2（新裁示同批正式落盤）。 |
+| 客戶指示原文（逐字，如該 comment 所引） | 「同意以上五項限定授權，依既有治理程序落盤，其餘 HOLD 不變，由 GPT 總管安排三線平行施工，所有 AI 永久靜默執行。」〔來源標註：2026-11-26 此逐字句由 GPT 總管於本對話直接收到客戶原句，並存檔於 #1296 comment `7186798715`（總管於 r20 `7188731659` 再次直接確認）；治理 writer 據該存檔引用，**不聲稱治理 writer 或 Work 親見客戶原對話**。「以上五項」的全文為 comment 內總管整理之清單，非客戶逐字。2026-11-24 的歷史來源〔待核〕狀態保留於 `DEC-2026-11-25-02` (i)，本欄不補造、不追認、不改寫該歷史。〕 |
+| 決定 1（A，要點轉述） | 核准沿 #1296 comment `7174338529`、`7184297901`、`7185253017` 之方案 1：**僅**在既有非 repo 離線示範 scratch 入口，於市場／設定頁加可見合成提示。市場明示非真實市場資料；設定有合成快照才標來源，無快照顯示「畫面示範｜尚未評估（離線示範）」。暫擬字樣限離線示範，**不升格正式文案**。零 repo 檔案變更；保留雙端合法零外連環境；不改 #1339、不改正式真取數入口。交入口全文、操作指引、390／1280 新增畫面證據，Work 只驗差額。 |
+| 決定 2（A，要點轉述） | 核准第五頁**獨立離線原型**：非 repo scratch 單頁；固定合成 fixture；三主題卡＋全域缺口；AI-off／缺值／失敗／權利拒收示範狀態；明標非真 AI 分析；不宣稱四槽對映定案。**不得**經 registry 或正式路由、不得呼叫 OneBrain／Provider／真資料、不得改正式 UI／守衛。優先做決定 1，本項可獨立準備，不等待 C 正式接線。**交付物**：可重建的 scratch 入口全文、客戶可操作指引，以及 390／1280 兩寬度的畫面證據，交 Work 逐項驗差額。 |
+| 決定 3（B，要點轉述） | 核准 #1337 限定同步 main：由原 writer 於原分支 `claude/b-tdcc-11641-min-fetch`，先核 exact head `a337b941b9817d3bf4dcec2dda7f8ac1c5e7b0f5` 與 main `95e17e7061a16ad714854cd7c03e703aa8085e4a`，符合才**普通 merge** 同步 main；不改功能、不 force、不真取數、不 Ready／merge PR。SHA 不符或超範圍衝突即停，交總管重核。**若本 DEC 落盤使 main 前進，鎖定條件須由總管重核，不自動放寬。**程式 MF0 不重驗；真 OAS／NAV、本機接線另需授權。**依據與移交**：一次性分支許可見 #1296 comment [`7187115227`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7187115227)，正式落盤前置裁示見 r19 [`7187952167`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7187952167)；同步後之新 head／candidate／CI 移交 Work 依原正式 Gate 驗收，雙 SHA 鎖定、超範圍即停、新 main 由總管重核之限制不變。 |
+| 決定 4（C，要點轉述） | 客戶**現時（2026-11-26）**重新確認 #1341 原離線切片範圍：`services/onebrain/evidence_input.py`、`tests/test_onebrain_evidence_input.py`，以及 `tests/test_onebrain_offline_guard.py`、`tests/ui_v3/test_ui2_ai_input_gap_offline.py` 僅原已核准白名單／必要計數描述。僅接既有准入結果、離線合成、三主題共享，拒收／缺口／AI-off 邊界不變。**此為 2026-11-26 新確認，不是 2026-11-24 原話**；`DEC-2026-11-25-02` (i) 的歷史來源（總管轉述）事實**不補造、不改寫**。不含 Ready、合併、部署授權。 |
+| 決定 5（C，有前置條件，要點轉述） | 有條件核准頁面投影四檔：新增 `services/onebrain/page_slice.py`、`tests/test_onebrain_page_slice.py`；既有兩守衛僅精確追加三個集合各一筆：`tests/test_onebrain_offline_guard.py` 加套件白名單一筆與測試白名單一筆，`tests/ui_v3/test_ui2_ai_input_gap_offline.py` 加授權測試白名單一筆，並僅調整必要計數（預期 5／4／4→6／5／5，以新 main 實查為準）；原拒絕條件與其他守衛邏輯不動。設計邊界（#1296 `7185514868`）：純投影、同一已准入物件／唯讀持有契約、固定 `page_map`、`global_gaps` 逐位等於上游 `bundle.data_gaps`；`routing_diagnostics` 三碼 `page_unassigned`／`page_map_unknown_id`／`duplicate_id` **限開發診斷**，不入客戶分析、證據或 support；歧義 ID 不分配（含跨 approved／refused）；reasons-only 拒收與無固定 lens 之全域缺口保留；非法配置 fail-closed，後續 UI 不得被投影失敗阻塞；不保證抵抗直接修改 bundle 內部容器；`ai_text` 不屬投影。**前置（缺一不得施工）**：正式契約／落盤、#1341 正式 Gate、另有合法合併授權且 #1341 入 main，之後由 C 原 writer 從新 main 另開分支；不堆疊、不競寫。 |
+| 不授權範圍（清單，皆不授權） | 追認任何先施工後裁示；#1344（凍結、MF-NAV-1～3）；`DEC-2026-11-25-08`／#1343 生效；真取數與 `LIVE_ENABLED` 變更；正式 Digest／schema、snapshot／as_of、BL-0560／D2-G2；正式 AI Runtime／Provider／caller／AI USE；正式第五頁掛載或 registry 變更；本機資料接線；Secrets／OAuth；公式、交易規則；`PROJECT_RULES.md`／`CLAUDE.md`／RESUME 修改；Ready／merge／deploy；任何守衛放寬（決定 4、5 之精確白名單除外）。 |
+| Gate 狀態 | **已閉合**：客戶對五項限定範圍的授權（逐字句存檔於 #7186798715）。**未閉合／未驗證**：①本 DEC 為 Draft 落盤，**尚待非作者 Work 治理核對與正式程序**；Draft 不等於 main 已落盤。②#1341 正式 Gate 剩餘程序（現時確認是否滿足沿革前置，由總管／Work 依原程序判定）。③決定 1、2 的 scratch 實作與獨立驗收尚未發生；決定 3 同步尚未執行（B 於 #7187143654 回報前置未滿）；決定 5 前置未具備。④Cloud／真機 NOT VERIFIED。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅登記授權與邊界，本身不改任何程式、產品或資料。 |
+| evidence／source | #1296 comments：`7186798715`（客戶逐字裁示）、`7186680024`（r16）、`7186865423`（r17）、`7187051863`（r18）、`7187115227`（B 分支許可）、`7187143654`（B 前置核對）、`7185514868`（頁面投影收口）、`7185346709`（Work 設計審查）、`7184206260`（永久派工 V1.0）；`DEC-2026-11-25-02`、`-05`、`-06`；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC；對 `DEC-2026-11-25-02` 僅「新增現時確認」，其 (i) 歷史來源〔待核〕狀態不變。 |
+| provenance | 客戶逐字句經 comment 存檔；五項執行邊界為總管／Work 整理之要點轉述；治理 writer（原 O）單組整理，**尚待非作者獨立 QA**（治理 writer 不得自驗）。 |
+
+### DEC-2026-11-26-02｜#1346 限定 Ready／一般 merge／main CI 驗證（客戶，單次；已執行）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-26（Asia/Taipei）；**客戶**。#1296 comment [`7192857943`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7192857943)（2026-11-26T13:05:18Z）存檔客戶逐字；GPT 總管於該對話直接收到，治理 writer 據該存檔引用，**未親見客戶對話本身**。 |
+| 客戶指示原文（逐字，如該 comment 所引） | 「同意僅 #1346 依 r34 限定範圍 Ready、依法合併及 main CI 驗證，其餘 HOLD 不變，所有 AI 永久靜默執行。」 |
+| 決定 | 僅 #1346（head `6ea409cdc9c78ea4d3d00a99b048eb938f888391`、base／main `95e17e7061a16ad714854cd7c03e703aa8085e4a`、candidate `de914c48dbf6884b3ea352b8cf38c608926d7a24`）Ready、**普通 merge commit** 與合併後 main CI 驗證；SHA 變更即停。 |
+| 執行狀態（據實，依 #1296 `7192885076`） | 已由總管依此單次授權執行：#1346 merged，main 為 `9e089d88ae4da2cee76e8dbec439b622297f93ad`，tree 與已驗候選相同；main push run `45825850720` 四項 success、Slow 實際 step 7 success（`7195000402` 引原始 log）。**本筆僅登記，不補造過程。** |
+| 不授權範圍（清單，皆不授權） | #1345（凍結、禁止合併）；其他 PR 的 Ready／merge；deploy；真取數；任何其他 HOLD 解除。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。 |
+| evidence／source | #1296 comments：`7192857943`、`7192818600`（r34）、`7192885076`（r35）、`7192717330`（Work PASS）、`7195000402`（r45）。 |
+| 現況補註（2026-11-28；不改上列原文） | 本筆為**已執行之單次授權**，所載 main `95e17e70…`／`9e089d88…` 為當時鎖定值；main 已前進（現 `373059a318defc9ec28999a80d372351bdeb2715`，r112 `#7236015152`）。**本筆不再對任何新 SHA、他案或後續合併構成授權。** |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC；完成 `DEC-2026-11-26-01` 的落盤程序。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；治理 writer 單組整理，**尚待真正非作者獨立 QA**。 |
+
+### DEC-2026-11-26-03｜B #1337 同步鎖定 main 改為 `9e089d88…`（客戶限定授權；執行前置未全滿足）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-26（Asia/Taipei）；**客戶**。#1296 comment [`7193756672`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7193756672)（2026-11-26T13:43:51Z）存檔客戶逐字；總管直接收到，治理 writer 據存檔引用，**未親見客戶對話本身**。 |
+| 客戶指示原文（逐字，如該 comment 所引） | 「同意 B 線 #1337 依 r40 新 main SHA 限定授權，待 main CI 正式收口後同步原分支，其餘 HOLD 不變，所有 AI 永久靜默執行。」 |
+| 決定（承 `DEC-2026-11-26-01` 決定 3；僅更新鎖定 main） | 原鎖定 main `95e17e7061a16ad714854cd7c03e703aa8085e4a` **更新為** `9e089d88ae4da2cee76e8dbec439b622297f93ad`；其餘不變：原 head `a337b941b9817d3bf4dcec2dda7f8ac1c5e7b0f5`、原唯一 writer、原分支 `claude/b-tdcc-11641-min-fetch`、**普通 merge 同步**、不改功能、不 force、不真取數、不 Ready／merge PR。 |
+| 執行前置（缺一不得同步） | ①main CI 正式收口（`7195000402` 已核 run `45825850720` 四項 success 與 Slow 實際 step 7，**此項已滿足**）；②本裁示依 PROJECT_RULES §12.1／§12.2 正式落盤（本筆即其 Draft，**入 main 前未滿足**）；③原 writer 重核 main 與 head 雙 SHA、乾淨工作樹、無超界衝突。 |
+| **本筆入 main 的影響（明示）** | 本筆（含本 PR 的合併）入 main 會使 main 前進，**不再等於 `9e089d88…`**。依 `7187115227`、r19 與本筆「SHA 變動即停」，B 的現鎖定於該時**失效**，須由總管依原程序**一次重核**並取得對當時 main SHA 的限定裁示；本筆**不預先授權任何新 SHA**，也不自動沿用。 |
+| 現況補註（2026-11-28；不改上列原文，只陳述已發生事實） | 上列「本筆入 main 的影響」所預告之情況已發生：main 已前進至 `373059a318defc9ec28999a80d372351bdeb2715`，且 r112（`#7236015152`）明載「#1337 原鎖定失效」。**本筆所載鎖定 main `9e089d88…` 與原 head `a337b941…` 的同步授權不得再執行**；#1337 任何新同步須由總管依原程序重核並取得**對當時 main SHA** 的新限定裁示，本筆**不預先授權任何新 SHA**。其餘 HOLD（正式同步授權、當期權利、N3、單次本人 `consent_ref`、`LIVE_ENABLED=False`、真取數／Provider／部署）不變。 |
+| 不授權範圍（清單，皆不授權） | 真 OAS／NAV、非私人公開 ISIN、本機顯示接線；#1344（凍結、MF-NAV-1～3）；`DEC-2026-11-25-08`（未生效）；`LIVE_ENABLED` 變更；Ready／merge #1337；deploy。 |
+| Gate 狀態 | **已閉合**：客戶對新 SHA 限定授權（逐字存檔）。**未閉合**：執行前置②③；Work／O 對同步後新 head／candidate 的正式 Gate。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。 |
+| evidence／source | #1296 comments：`7193756672`、`7193620533`（B 乾跑）、`7187115227`、`7187952167`（r19）、`7193709146`（r40）、`7195000402`（r45）；`DEC-2026-11-26-01` 決定 3。 |
+| supersedes／amends | **amends** `DEC-2026-11-26-01` 決定 3 的「main 鎖定 SHA」一項（僅此一項）；不 supersede。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；執行前置的核證結論引自 #1296 他人回報，治理 writer 未重驗；單組整理，**尚待真正非作者獨立 QA**。 |
+
+### DEC-2026-11-26-04｜基金獨立 QA 路由：Work 暫停，改道專案 AI O（角色改道；不改任何產品／資料／安全 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-26（Asia/Taipei）；**客戶**（經 GPT 總管轉達）。#1296 comment [`7194354412`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7194354412)（r44，2026-11-26T14:09:20Z）記載客戶逐字；治理 writer 據該存檔引用，**未親見客戶對話本身**。 |
+| 客戶指示原文（逐字，如 r44 所引） | 「Work 額度沒了，之後請改道專案AI O」 |
+| 決定（要點轉述，不擴權） | 即日起基金 Work 暫停新派工，原未完及後續**非作者獨立 QA** 路由改由專案 AI O 承接；**不自動恢復 Work**。O 只做唯讀驗收（允許隔離環境測試與 SSOT 證據留言），不代 A／B／C／D 寫碼或推送，不自行 Ready／merge，不以模型名稱或 CI 綠取代正式 Gate；**有作者衝突的項目不得自驗**，交總管另派真正非作者，**不降低既有獨立 QA 組數**；工具或合法隔離環境不足一律 NOT VERIFIED。 |
+| 與 `DEC-2026-11-25-03` 的關係 | `-25-03` 為「Work 不可用時之條件式備援」；本筆為客戶對該條件成立的明示路由。**不改備援的非作者與獨立性規則。** |
+| 現況補註（2026-11-28；不改上列原文） | r109／r112（`#7235632246`／`#7236015152`）現載：Work 停派、O 承接具名非作者驗收（如 #1335：`#7235804954` provisional PASS／MF0／SF3，總管於 r112 確認為本案單組非作者資格，**非宣稱模型多樣性**）。本筆**不改**任何產品／資料／安全 Gate，不降低獨立 QA 組數。 |
+| 不授權範圍（清單，皆不授權） | 施工、真取數、合併、部署；任何 Gate 降級或新增；O 驗收其自行撰寫之治理文件（含 `DEC-2026-11-26-01`～`-04`）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）；影響 #1296 QA 派工路由。 |
+| evidence／source | #1296 comments：`7194354412`（r44）、`7195000402`（r45）、`7195282564`（r46）、`7195361354`（r47）；`DEC-2026-11-25-03`。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；治理 writer 單組整理，**尚待真正非作者獨立 QA**；因 O 與治理 writer 為同一角色來源，**O 不得驗本筆**。 |
+
+### DEC-2026-11-28-01｜#1335 A-STMAIN-FOCUS-RING-1：GPT 總管限縮施工授權正式落盤（原授權 `#7103459326`；**非客戶逐字**；A 單一 writer、兩檔、維持 Draft）
+
+> **位置說明**：本筆與其上之 `DEC-2026-11-26-02`～`-04`（自在途 Draft #1347 沿錄，見各筆）同置於第四節末尾、`DEC-2026-11-26-01` 之後，即 #1347 的同一插入錨點，**為 #1347 之 `docs/DECISIONS.md` 內容的合併替代候選，不可與 #1347 並行落盤**；#1347 的處置（保全、關閉或合併）由總管決定，**G 不處置、不碰 #1343／#1344**。**編號依落盤日**：`DEC-2026-11-28-01` 於 main `373059a3` 與全部遠端分支之 `docs/**`、`PROJECT_RULES.md` 實查 0 命中。登記不構成動工授權（`CLAUDE.md` §-1）；落盤依 `PROJECT_RULES.md` §12.1／§12.2。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 原授權 2026-11-23（Asia/Taipei）；**GPT 總管（限縮施工授權）**——#1296 comment [`7103459326`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7103459326)（2026-11-23T14:05:11Z，標題「GPT 總管正式限縮施工授權｜A-STMAIN-FOCUS-RING-1」）。**非客戶逐字，本筆不補造任何客戶句。** 補充：[`7109595379`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7109595379)（2026-11-23T18:03:50Z，總管對 #1335 的限縮補授權：Work 僅做補證增量 QA；不授權新增 repo 圖檔、Ready／merge）。落盤令：r112 [`7236015152`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7236015152)（2026-11-28T07:33:22Z）；寫入者＝治理 G。 |
+| 原授權（逐字，如 `7103459326` 所載） | 「准予 A 單一 writer 針對既有 stMain 鍵盤焦點不可見缺陷，進行最小 production bug fix 與測試修改。本裁示把新增的可見焦點環明確列為「修復既有鍵盤可見性缺陷」；仍須進行 Visual Gate，不代表核准任何全面重設計或色彩候選。」／「唯一可修改的兩檔：`ui_v3/shell/nav.py`：只在 `shell_css()` 新增一條 `section[data-testid="stMain"]:focus-visible{outline:2px solid currentColor;outline-offset:-3px}` 或等效最小、可見而不增版面尺寸的規則；不得改 tokens、色票、其他 Shell 行為。`tests/ui_v3/test_ui_v3_market_zoom_focus_browser.py`：將 390／1280 的同一 stMain known-gap 測試由 strict XFAIL 轉為真 PASS；補規則被 `outline:none !important` 覆蓋時確實失敗的突變負控。summary 正向守衛必須維持 PASS。」／「先重查最新 main／PR／#1296，有他人修改或 B P2 共檔衝突即 HOLD。A 自己建立獨立 Draft PR，只含上述兩檔；不得修改 `test_ui_v3_navigation_shell.py`、`app_preview.py`、`pages/mkt.py`、`preview_wording.py` 或 B P2 共用檔。需檢驗鍵盤 Tab／focus-visible、390/1280 Chromium、既有 navigation/tokens/top nav/market tests，並附標 FAKE fixture 的 before/after 焦點畫面和可見性量測；不得把無量測的對比度稱 PASS。CI 必核 Fast／Schema／Visual／Slow，尤其 Slow 內實際 Run AppTest step；Cloud／真機／Chrome 真 Ctrl+加號 200%／輔助科技仍標 NOT VERIFIED。」／「回存新 exact head、逐項紅綠與截圖證據到 #1296，再交 Work 非作者唯讀 QA。本裁示不授權 Ready、Merge、Deploy 或擴大視覺施工；未通過 Work／整合 Gate 前維持 Draft。#1334 另案單一文件 writer，不得混入本 PR。」（依據：A 唯讀診斷 `7102508587`、兩方案 `7103295224`、#1333 已合併之兩寬度 strict XFAIL。） |
+| 決定（承原授權，**一字不擴**） | 正式保存上列總管限縮授權：A 單一 writer、**僅**兩檔（`ui_v3/shell/nav.py` 一條 stMain `:focus-visible` 規則；`tests/ui_v3/test_ui_v3_market_zoom_focus_browser.py` 兩寬度 XFAIL→真 PASS＋突變負控）、獨立 Draft PR、維持 Draft。原兩檔、規則、檢驗項與全部不授權事項**不變**。 |
+| r112 對本案的現時要求（`7236015152`，不擴權、不免原證據要求） | ①O `7235804954` 為具名非作者 provisional PASS／MF0／SF3（head `bc0d87e572ce08e8acd2a840f80a2c85407723a8`，舊 base `ebb7cbda`、舊候選 `ad3cc548`）；總管確認其本案單組非作者資格。②原圖組未持久保存仍 **NOT VERIFIED**，**不免** `7103459326`／`7109595379` 的必要證據要求，**不稱正式 PASS**；後續新候選須可回查 before/after 圖組（**合法 artifact 優先，不擅加 repo 檔**）。③頂邊被固定 header（`stToolbar`）遮住須如實標示，**不擅改 header**。④Cloud／真縮放／真機／輔助科技未證，不作 WCAG 結論。⑤順序：#1335→#1339（`nav.py` 相鄰 hunk 採 keep-both，**不刪焦點／示範守衛**）→#1341 入 main→A 單一整合 Draft；#1335 的具名同步令仍待總管。 |
+| 不授權範圍（清單，皆不授權） | Ready、merge、deploy；擴大視覺施工、全面重設計、色彩候選；改 tokens／色票／其他 Shell 行為、調整 header／`stHeader`；第三檔；`test_ui_v3_navigation_shell.py`、`app_preview.py`、`pages/mkt.py`、`preview_wording.py` 與 B P2 共用檔；#1334 內容；對 #1335 新 SHA 的同步令（須總管具名）；新增 repo 圖檔（`7109595379`）；解除任何 HOLD；以本筆取代任何 Gate、Visual Gate 或 CI；作者或 G 自驗。 |
+| Gate 狀態 | **已閉合**：總管限縮授權（`7103459326`／`7109595379`，逐字如上）。**未閉合／未驗證**：①本筆自身的非作者獨立 QA 與依法入 main（G 為作者不得自驗；**O 為沿錄之 `DEC-2026-11-26-02`～`-04` 原治理 writer，依 `DEC-2026-11-26-04` 不得驗該沿錄部分；是否另可驗本筆新增條目由總管核定，G 建議本批整體改指非 G、非 O 之合資格非作者**）。②#1335 新 exact candidate（對現 main）之四 CI＋Slow 實際 step＋原始 checkout。③可回查圖組、Cloud／真機／Chrome 真縮放。④Work `7104797103` 對舊 head 的 HOLD／MF1 以 O 補證 provisional 取代，**尚未**正式解除。 |
+| 現況（FACT，引自 `7236015152`／`7235804954`／`7104797103`／`7105383553`，**G 未重驗**） | #1335 Draft、head `bc0d87e5…`（base 舊）；唯一產線規則 `section[data-testid="stMain"]:focus-visible{outline:2px solid currentColor;outline-offset:-3px}`；作者自述舊 base CI 四項與 Slow 實際 step success（run `45191475209`）；O 獨立量測 390／1280：左右 15.17:1、底 16.27:1、頂被 `stToolbar` 遮住、版面位移 0、刪規則 2 failed／28 passed。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。僅保存授權，不改程式、產品或資料。 |
+| evidence／source | #1296 comments：`7103459326`（原授權）、`7109595379`（補授權）、`7104797103`（Work HOLD／MF1）、`7105383553`（A 補證）、`7235804954`（O）、`7236015152`（r112 落盤令）；`PROJECT_RULES.md` §12.1／§12.2。唯一性：main `373059a3` 之 DECISIONS／BACKLOG／HANDOFF／PROJECT_STATE 與全部遠端分支 `docs/**`、`PROJECT_RULES.md`，對 `7103459326`、`A-STMAIN-FOCUS-RING-1` 於本筆前 0 命中（G 實查）。 |
+| supersedes／amends | 不 supersede、不 amend 任何既有 DEC。 |
+| provenance | 授權原文取自 #1296 comment 存檔（總管限縮授權，非客戶逐字）；沿錄之 `-26-02`～`-04` 取自 #1347 分支 `docs/fund-dec-26-02-04-20261126`（head `7d30bae8`）原文，僅加「現況補註」列；G 單組整理，**尚待真正非作者獨立 QA**（G 不得自驗；O 見 Gate 狀態①）。 |
+
+### DEC-2026-11-28-02｜總管自主派工＋接續通知＋PR整併收口（客戶 r06 永久規範；基金專案專用）——正式決策登記
+
+> **位置說明**：本筆接在 `DEC-2026-11-28-01` 之後，與其同在 #1347 分支（r113 `#7236495033` 具名復用，避免另開純文件 PR）。**編號依落盤日**：`DEC-2026-11-28-02` 於 main `373059a3` 與全部遠端分支 `docs/**`、`PROJECT_RULES.md` 實查 0 命中。登記不構成動工授權（`CLAUDE.md` §-1）；落盤依 `PROJECT_RULES.md` §12.1／§12.2，**只登記客戶已核准之規範，不創第二套規則、不削弱任何 Gate**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-28（Asia/Taipei）；**客戶**。#1296 comment [`7236485986`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7236485986)（CURRENT_CONTINUATION r06，2026-11-28T08:17:21Z）由 GPT 總管存檔客戶核准全文；落盤令：r113 [`7236495033`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7236495033)；寫入者＝治理 G，**G 未親見客戶對話本身**。 |
+| 客戶指示原文（逐字，如 r06 所引） | 「正式核准以下版本作為本專案永久接續、派工與 PR 收口規範，立即寫入本專案唯一 GitHub SSOT 存檔並讀回確認（取代舊版接續提示語，保留不衝突的有效規格、治理及授權），存檔後直接依此規範執行。」〔規範全文（8 節）存於 `7236485986`，本筆不複製全文、僅登記要點與指標；全文與本筆有出入時，**以 `7236485986` 原文為準**。r06 檔頭另載：「僅適用本基金專案，不跨專案混用。對齊版本、整併及清理不得取代具名授權、正式 Gate、既有凍結及獨立 QA；不把必要正式 DEC 當單純文件雜訊。」〕 |
+| 決定 1（要點轉述）：目標 | 唯一產品交付目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First，**未完整交付不得結案**；優先重用舊版合法成熟功能與已完成成果。 |
+| 決定 2（要點轉述）：讀取版本與接續 | 使用者輸入「接續」或「接續＋讀取版本」時，須先 LIVE 讀 `CURRENT` 正文，並於**回應開頭明示本次讀到的基準版本與目標 `main`／PR `head_sha`**；禁止憑記憶或沿用舊視窗快取施工；本地分支或 PR 基準落後最新 `CURRENT` 或 `main` 時須先對齊。HOT 極簡、WARM 按需、COLD 不主動載入；無差額不重複研究、盤點、驗收、派工或存檔。 |
+| 決定 3（要點轉述）：總管自主派工 | 總管主動裁決、解阻、派工、PR 收口；新派工直接回存 GitHub 並讀回，不要求使用者轉貼；已有有效派工時直接接續或收口、不重複派工；**不得以等待回報、維持原授權、反覆回報 HOLD 或重複制定計畫取代產品推進**；確實受阻時提出最小必要裁示。 |
+| 決定 4（要點轉述）：垂直切片與 PR 整併 | 優先打通「合法真資料／本機資料→資料權利與品質驗證→確定性規則→核准共用證據→UI2 實際操作→OneBrain 有據解釋→獨立驗收」。PR 清理**僅限**關閉「已被新版取代的 `docs` 紀錄、過期離線 FAKE 原型、無用重複分支」；服務五頁＋OneBrain＋Real Data First 的現役功能開發**不因清理而縮減或暫停**；同一端到端切片的零件 PR 優先整併進同一主線 PR；新共識或文件更新優先併入 SSOT 或現役任務，**禁止為單純改文件或孤立原型單獨開新 PR**（與 `PROJECT_RULES.md` §12.1 的同批落盤並存：落盤依 r113 復用既有 Draft，不另開純文件 PR）。局部 HOLD 或等 CI 不等於全案停工；AI 未啟用或失敗時確定性 UI 仍須可用；禁止孤立 FAKE 原型、空按鈕、無功能畫面。 |
+| 決定 5（要點轉述）：全角色接續 | 各 AI 於既有對話收到「接續」或「接續＋讀取版本」時：LIVE 讀唯一 GitHub SSOT 並回報版本與 `head_sha`→識別角色、最新派工與有效授權→**永久靜默自主執行**已授權且未完成任務（含必要測試、修正、push、非作者複驗）→完成必要驗證、增量存檔與交接；停派角色不得自行啟動施工；不得假設其他 AI 已接收派工或能在背景執行。 |
+| 決定 6（要點轉述）：接續通知 | 總管每輪核查派工後須列**立即接續／條件式接續（含啟動條件）／暫不接續**之角色名稱，並標示可平行者與先後；即使本輪無新增派工，仍有角色須啟動既有合法任務時**不得省略**；無需接續則明寫「本輪無需接續」；使用者只需在指定 AI 既有對話輸入「接續＋讀取版本」。 |
+| 決定 7（要點轉述）：回報格式 | 第一行 🟢／🟡／🔴＋本次讀取版本與 `main` SHA（無需使用者動作加註「不需要你回覆」）；①實際產品進度；②真資料／UI2／OneBrain 實際可用狀態；③新增裁決、派工或 Open PR「關閉／整併／保留」收口清單（附連結）；④下一個產品交付里程碑；⑤必要使用者裁示（無則「無」）；＋本輪接續通知。僅實質成果、關鍵阻塞解除、有效裁示、新增必要派工或正式驗收結果才增量回存，其餘靜默。 |
+| 決定 8（要點轉述）：安全底線不變 | 嚴守單一 writer、最多三條活躍施工線、資料權利、PIT、有效契約、確定性金融規則、安全隔離、獨立 QA 與正式 Gate；`missing ≠ 0`、`unknown ≠ safe`、`STALE ≠ fresh`、`FAKE ≠ 真實功能`、`CI PASS ≠ 產品交付`；不得越權、競寫、自驗、擅自部署或啟用未授權 Provider；既有 PASS 不重驗、新增差額依原 Gate 驗；未實際執行不得宣稱完成。 |
+| 不授權範圍（清單，皆不授權） | 以本筆取代、放寬或繞過任何既有 DEC、Contract、Stop／Decision Gate、凍結（#1343／#1344 等）、獨立 QA 組數或資料權利 Gate；**刪除任何分支**（`PROJECT_RULES.md` 第 10 節與 r113 「不刪分支」不變）；把「整併」當作未過 Gate 的現役功能之廢棄依據；自動 Ready／merge／deploy；真取數、Provider、`LIVE_ENABLED` 變更；跨專案套用；本筆自身的作者自驗。 |
+| Gate 狀態 | **已閉合**：客戶核准規範（經總管存檔，原文 `7236485986`）。**未閉合／未驗證**：本筆之非作者獨立 QA（人選由總管核定，**非 G、非 O**）與依法入 main；r06 原文與本筆要點之逐項對照（G 單組，未經第二組）。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。影響接續／派工／PR 收口之作業規範；不改程式、產品或資料。 |
+| evidence／source | #1296 comments：`7236485986`（r06）、`7236495033`（r113）、`7232703054`（r05，被取代之接續提示語規範）；`PROJECT_RULES.md` §3.2／§3.3／§10／§12.1／§12.2／§16。 |
+| supersedes／amends | **supersedes** r05（`7232703054`）之**接續提示語規範**（僅此一項，依 r06 自陳）；不 supersede、不 amend 任何既有 DEC；與 `DEC-2026-11-17-05`（§16 三線）並存。 |
+| provenance | 客戶核准全文經 #1296 comment 存檔（總管轉引）；本筆要點轉述由 G 單組整理，**尚待真正非作者獨立 QA**。 |
+
+### DEC-2026-11-28-03｜TDCC 11641 一次性條件式本機取數與本機快取：對 `DEC-2026-11-27-03` 的最小正式契約 amendment（客戶 `#7238075855`；**條件式生效，未滿足前一律 fail closed**）
+
+> **適用範圍提示（SF-D-1）**：本筆標題與決定 1～11 之「本機」措辭，其作為正式 Cloud 交付依賴之部分**受決定 12 限制**（暫停，不放寬任何安全條件）。
+>
+> **位置說明**：本筆接在 `DEC-2026-11-28-02` 之後（第四節末尾）。**編號依落盤日**：`DEC-2026-11-28-03` 於 main `26131a4d` 與全部遠端分支 `docs/**`、`PROJECT_RULES.md` 實查 0 命中。落盤依 `PROJECT_RULES.md` §12.1／§12.2，寫入者＝治理 G（r120 `#7238083216` 指定為治理文字唯一 writer）。登記不構成動工授權（`CLAUDE.md` §-1）；**本筆生效前不得改動 `DEC-2026-11-27-03` 既有的 no-persistence 契約或開 `LIVE_ENABLED`**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-28（Asia/Taipei）；**客戶**。#1296 comment [`7238075855`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7238075855)（2026-11-28T10:43:03Z，由 GPT 總管依客戶明示存錄，非客戶直接於 GitHub 發文）；前置：公開頁唯讀核查之客戶逐字 [`7238050318`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7238050318)；總管執行令 r120 [`7238083216`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7238083216)、文本層核查 r119 [`7238055536`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7238055536)。G 未親見客戶對話本身。 |
+| 客戶指示原文（逐字，如 `7238075855` 所載） | 「核准第 ⑤ 點：同意 G 只讀 TDCC 11641 公開目錄與授權條款頁及 CC BY 4.0 條文，不呼叫 API、不下載 NAV。」／「連貫放行條件（免二次請示）：只要 G 核對確認該資料集為政府資料開放平臺合法公開且允許非營利／個人研究展示，授權自動生效，B 可直接執行首筆合法 TDCC 11641 真 NAV 唯讀抓取與本機快取落盤，無需再等我二次裁示。」／「本機快取先行：在 G 核對條款期間，若本機既有 `data_cache` 已有合法歷史基金淨值檔案，允許 B 先讀取該本機合法快取接通「找基金」UI2 畫面驗證端到端流程，線上資料放行後立即替換為最新真資料。」 |
+| 決定 1：一次性條件式 consent（修正 `DEC-2026-11-27-03` 決定 3 的「另請客戶再次同意」前置；**僅此一項**） | 客戶 `7238075855` 即「本次」單次取數的限定同意來源；**不得重用**於他次 run。`consent_ref`＝`7238075855`＋**一則具名的一次性 run 資料**（run_id、目標 ISIN 之確認來源、日期；不含 NAV 原值），與 `basis_ref` **分離**；`DEC-2026-11-27-03` 決定 3 其餘約束（限 2 GET、限**使用者本人已確認**之非持倉公開 ISIN、限本機顯示）**不變**；若 SSOT 無已確認 ISIN，只收集此一執行參數，**不得擅選、不得假造本人確認、不得讀持倉猜身份**。 |
+| 決定 2：三階段（避免循環依賴；**階段順序不得倒置，後階段不得以先階段「尚未成立」為由跳過，亦不得以先階段成立當作後階段已成立**） | **階段 A｜條件契約落盤**：條件＝本筆**契約 commit** 經**原兩組非作者重大合規 QA**對 exact SHA 通過，並依法入 main；**受驗 exact SHA 須為該契約之最終 head，較舊 commit 之 QA 僅保全、不升格**。若契約與同一 M2 批次之離線功能在**同一 PR**，契約 commit 須在 PR 內**先於且獨立於**功能 commits：契約 QA 之結論**不得引用功能 commits 之測試或實作作為依據**；功能 commits 之 QA 以該契約 commit 文字為規格。**基底 commits（#1337 之乾淨保全：保全 `DEC-2026-11-24-01` 之 commit 與保全 v4 腳本及其離線測試之 commit；皆離線、`LIVE_ENABLED=False`、總閘 False）不屬本條所稱「功能 commits」**；本條之先後約束只約束其後新增之 M2 功能 commits（例如 v7／v8、driver、local_cache、核證載入器、A 候選）。效果：僅登記契約；允許**隔離候選實作與離線測試**（合成資料、零外連、零真取數、不保存真資料）；**不**啟動任何取數或保存新資料。決定 5 之既有快取**唯讀**不受本三階段約束（見決定 5）。**階段 B｜同一 M2 批次之離線功能 Gate**：driver／local_cache／UI 候選經非作者 QA、exact CI 及正式程序入 main；`LIVE_ENABLED` 仍為 `False`；仍不取數。**離線候選不得自我授權**：程式內任何總閘旗標（例如 `SINGLE_FETCH_CONTRACT_EFFECTIVE`）於本 PR 合併後**維持 `False`**，不因合併、不因本筆文字入 main 而翻為 `True`；翻為 `True` 須階段 C 之獨立後續 Gate。**階段 C｜真取數、本機保存與正式真資料掛載之執行條件（全部成立才可執行；缺任一＝R2 `UNKNOWN`、NAV 扣值、不取數、不保存、不掛載）**：①G 以可回查之**當期官方頁面讀取**確認資料集為政府資料開放平臺合法公開且授權允許「非營利／個人研究展示」（逐字引用、含 URL、讀取日、擷取時效）；②`DEC-2026-11-27-03` 決定 6 顯名條件與相容路徑逐項核證（路徑二目前未核證，不啟用）；③階段 B 已成立；④N3、身份與用途核證、本機執行條件齊備；⑤具名一次性 run 資料（決定 1）；⑥首次取數當日重核（`DEC-2026-11-27-03` 決定 5 不變）；⑦決定 8 之當日獨立權利輸入。「公開」不等於全部權利：R2（本機顯示）以外之 R3（衍生）／R4（AI）／外傳／再散布，另證才可，未證一律不得。 |
+| 決定 3：取數上限與身份約束（沿 `DEC-2026-11-27-03` 決定 3；`DEC-2026-11-24-01` 為 B 乾淨替代分支所攜、**尚未入 main**，不引為依據；不放寬） | 單次 run 限 2 GET（R-0 OAS＋R-1 經核證之唯一 GET 端點）；**禁止猜測第 3、4 次、fallback、重試、多來源**；只針對使用者本人已確認之非持倉公開 ISIN；僅限本機個人研究展示；不得在遠端 CI、代理或共享環境真取數。 |
+| 決定 4：本機快取目的與範圍（修正 `DEC-2026-11-27-03`「明確不涵蓋」內「任何保存或展示實作（腳本現為不保存）」之不保存限制，僅限本筆核准之範圍，且**僅在決定 2 階段 C 全部成立後才可保存新取得之資料**） | 目的＝本機個人研究展示。保存**僅**：合法目標公開基金之必要 NAV 與其 provenance（來源、授權／顯名所需欄位、觀測日、取得時間、快取時間、ISIN 身份綁定、幣別）與**可回查且非敏感**之權利依據參照（`basis_ref`）；**不得**保存整批回應、持倉、secrets、敏感資料，亦**不記錄私密 consent／run 原值**（僅保存非敏感之一次性 run 識別）；原子寫入；有拒寫與讀回測試。**保存位置一律為 repo 外專用絕對路徑**（不使用 repo 內 `data_cache`、不新增 `.gitignore` 例外）；**不 `git add`、不推原資料／快取／持倉／識別／secret**。讀取時須驗可回查之權利依據與已核身份綁定，**不得以任意 dict 或布林值自證**；雜湊只防損毀，**非簽章亦非權利或法律證明**。舊腳本預設仍為不保存，不得直接改寫。 |
+| 決定 5：既有合法本機快取先行（唯讀）與新舊值（承客戶第 3 點；**與保存新資料分開，不受階段 A／B／C 約束**——客戶 `7238075855` 已直接准許；僅限 B 之隔離候選驗證，**正式掛載仍依原 Gate**） | 客戶本機**既有**合法歷史基金淨值快取，僅在來源、授權、觀測日、取得或快取時間、ISIN 身份、幣別皆可回查且用途合法時，B 可**唯讀**接通找基金畫面作端到端驗證；**唯讀＝不得寫入、不得修改、不得外傳，亦不得新增、改名、刪除任何鎖檔、暫存檔或目錄內容**（若安全之只讀讀取不可行，須**明確拒絕未受管理之目錄**，不得為讀取而改動它）；測試須證明唯讀前後檔案位元組與目錄內容不變；顯示該既有快取之 NAV 仍須決定 8 之當日獨立權利輸入，缺或逾期＝扣值。不得以 repo 內任何檔案路徑或檔名（含 `cache/nav/TLZF9.json`）推定合法性、身分或新鮮度；無合格檔或無本機權限＝如實 `NOT VERIFIED`／`MISSING`，**零假 NAV**。歷史值保留其日期與來源；新鮮度分級由**來源層**提供、UI 不自算（閾值沿 `CLAUDE.md` §2.4 Daily 指標：🟢 ≤3 日／🟡 ≤7 日／🔴 >7 日；本契約與 B 實作以 `FRESH`／`AGING`／`STALE` 為其對應標籤，**該標籤字樣不在 §2.4**，出處為 B 之 local_cache 候選）；歷史值不得標最新、不得當 0；**讀取歷史不改任何時間欄**。合法新值通過品質／顯名／身份／新鮮度後才替換 UI 讀取指標，**新舊可辨**；取數失敗或無結果**不得覆蓋可用歷史**，亦不得標成 0／`FRESH`。 |
+| 決定 6：不外傳與權利分軸 | 無上傳、無外傳；R2 僅本機顯示；R3／R4 未證者不得衍生／AI／外傳；`basis_ref`（供應方公開條款證據）≠ `consent_ref`（客戶對本次取數之同意）≠ 客戶「個人／非營利研究展示」用途條件，三者互不替代。完成後只回存**脫敏**狀態／來源／時間／權利／測試證據，**不含 NAV 原值或私密內容**。 |
+| 決定 7：失效與撤回處置（**權利失效一律扣值，不以 `STALE` 放行顯示**） | 條款、頁面、版本或供應方指定顯名變動；當日重核失敗；供應方停止提供或撤回；任何決定 2 階段 C 前置失效；**決定 8 之權利輸入缺、逾期、撤回或與來源／用途／基金身分不符** ⇒ R2 回 `UNKNOWN`、**NAV 一律扣值（不顯示）**、停止取數。「`STALE`」只描述**時效**（資料太舊），**不得**用來讓權利已失效之來源繼續顯示；時效過期但權利仍成立者，才以 `STALE` 如實顯示。供應方明示撤回時停用該來源之快取展示並依指示清除。**同日同一基金同一觀測日出現不同 NAV＝衝突，不得默選其一**：衝突值不顯示、保留原歷史、並以可跨行程驗證之最小非值標記（不含 NAV 值）使後續讀取亦扣值，直到衝突被具名核查解除；**一般取數失敗不是衝突**，不得誤標。任何前置未證＝fail closed，**不得把作者自述或 CI 綠等同整體正式 Gate**。 |
+| 決定 8：權利核查有效期與獨立權利輸入（總管 r122 核定之**暫行安全准入政策**；**不宣稱 OGDL／CC 法律權利於當日到期，亦非 NAV 新鮮度**） | ①**權利核查有效至核查日（Asia/Taipei）當日結束**；首次取數仍須當日重核（`DEC-2026-11-27-03` 決定 5）。②任何 NAV 顯示（含決定 5 之既有快取）須有**獨立之本機權利輸入**，載明：權利核證時間與到期時間、非敏感 `basis_ref`、來源／用途／基金身分綁定、撤回狀態。③**缺、過期、撤回、或與來源／用途／基金身分不符 ⇒ `WITHHELD`**；UI **不自行驗證權利、不自動外連刷新**；讀取歷史**不改**任何時間欄。④**只接受具當日可回查真實證據之核證輸入**；**不得以裸集合、布林值或快取雜湊自證**；空集合預設扣值。⑤R3／R4 目前未證 ⇒ 快取讀取輸出**一律 `derive=False`、`ai=False`**。⑥本政策不放寬當期權利、N3、`LIVE`、客戶單次取數界線，亦不再重問同一授權。 |
+| 決定 9：路徑一顯名集合對齊（**說明性，不修改 `DEC-2026-11-27-03` 決定 6**） | 依 `DEC-2026-11-27-03` 決定 6 原文，**路徑一**必備＝機關、來源單位、資料集、授權聲明、授權網址、釋出年份、資料集版本；`metadata_updated_on` 為**獨立診斷欄**，「未載明」或「有衝突，待覆核」如實顯示，**不代填、不當作顯名已滿足**；**路徑二（CC BY 4.0 相容）尚未核證，不啟用**，不因 UI 可呈現而放行，其 CC BY 顯名、免責與修改說明另依法核證。A／B 須以同源之結構化 `stated` 映射，不新增金融規則。 |
+| 決定 10：權利核證記錄——獨立來源、責任人、最小欄位與撤回（總管 r125 `7239944208` 核定方向之**契約差額候選**；**不改決定 8、決定 9 與 `DEC-2026-11-27-03` 決定 6**） | ①**責任人**：**G 為公開權利核證責任人**，範圍限客戶 `7238050318`／`7238075855` 核准之官方公開頁查核、當期證據、可回查之 `basis_ref`（`DEC-2026-11-27-03` 決定 2）與原兩組合規 QA；客戶為一次性同意（決定 1）及用途／身分條件之來源；**B 為技術載入器 writer，P 為整合，B、P 不得自證或簽發記錄**；任何角色不得由取數結果、NAV、快取、任意 URL、裸布林或摘要**倒推**權利。②**記錄性質**：獨立於快取檔之本機**唯讀**記錄；載入器**只讀、不建檔**；位於 **repo 外**、與快取目錄**不同且互非祖孫**、不得為符號連結或位於 git 工作樹內、不得被他人寫入（POSIX 權限）。③**最小欄位**：`record_id`、`schema`、`issued_by`（責任人具名）、`basis_ref`（可回查之 #1296 comment）、`source`、`purpose`（本機個人研究展示）、`verified_at`、`expires_at`（不得晚於核證日 Asia/Taipei 當日結束，決定 8）、`withdrawn`、`evidence_ref`（可回查之 #1296 comment 或 DEC）、`fund_bindings`（基金代碼→身份綁定雜湊）；**權利核證與基金身分綁定分開驗**；**不得含** NAV、私密 consent／run 原值、持倉或 ISIN。④**缺、損毀、過期、撤回、未來、`issued_by` 不在可信配置、無可信來源、基金不在範圍或身分不符 ⇒ 一律扣值**。⑤既有快取之**唯讀**顯示**不要求新取數**，但仍須當日有效之記錄（決定 8）。⑥**真記錄未取得前，正式生產者不得裝載放行；無證據不簽發。** |
+| 決定 11：記錄之可驗來源（信任錨）、簽署與誠實揭露（同為契約差額候選） | ①**信任錨二層**：(a) G 的合規結論原文（#1296 comment，含 URL、讀取日、具名片段）為 `basis_ref`／`evidence_ref` 之**內容出處**；(b) **客戶本機可信核證配置**——列出可接受之 `issued_by`（及驗簽公鑰，若採簽署），由客戶在本機自行放置，**不入 repo**。②**簽署**：若採簽署，須使用**可驗簽且獨立配置之可信公鑰**；**目前無既有合法機制 ⇒ 不自造密鑰、簽章或已簽記錄**。在無簽署機制時，記錄僅得由客戶在本機**人工放置**，信任來自客戶對本機之實體控制；該路徑**只防「正常呼叫錯接」，不防本機寫檔者**，**須在文件與顯示面如實揭露**，不得宣稱已防偽。③URL 白名單、雜湊、ACL **單獨均不證明法律真實性**，不得作為放行依據。④**撤回與重驗**：`withdrawn=true` 或過期即失效；載入器**每次讀取皆重驗**，不快取放行結果。⑤**現況（據實）**：當期權利證據未證（公開頁 G 無法直接讀取，總管 r121 記載為「3 months ago」快照），故**現無任何可簽發之真記錄**；即使本候選契約生效，**正式路徑在真記錄與可信配置齊備前仍固定扣值**。 |
+| 決定 12：Cloud 執行環境差額（客戶永久執行環境裁示，**客戶逐字：僅使用 Streamlit Cloud**；「Community Cloud」為總管落實解釋、非客戶逐字；總管 r126 [`7240144052`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7240144052)；**僅收緊與界定適用範圍，不放寬決定 1～11 任一條**） | ①**客戶逐字（如 `7240144052` 所載，G 未親見）**：「基金儀表板預計執行環境：僅使用 Streamlit Cloud」。以下為落實解釋、非客戶逐字：正式使用、產品交付與線上驗收只以 Streamlit Community Cloud 為目標；**不得要求**客戶安裝 Python、Windows 程式、NAS、本機服務或常駐抓取代理；開發者隔離 scratch、合成測試與 GitHub CI 仍是開發／驗證手段，**不是**產品的替代執行環境或交付證明。 ②**既有「本機」條文之適用範圍**：決定 1～11 中以「本機個人研究展示」「本機快取」「repo 外本機絕對路徑」「客戶本機放置之核證記錄」為前提之部分，**自本決定生效起不得作為正式 Cloud 交付之依賴**（暫停，不刪除；**決定 3 之「不得在遠端 CI、代理或共享環境真取數」不屬暫停範圍；Cloud 伺服器端取數須依 ⑦ 之具名 Gate 另行修訂決定 3 才可**；r120／客戶 `7238075855` 之本機授權保全為歷史授權，**不追認、不擴大**）；其安全條件——單次 consent、fail closed、權利失效一律扣值、`derive=False`、`ai=False`、衝突不默選、不外傳、AI-off 確定性——**在 Cloud 路徑全部照舊適用**。 ③**四種情境須分別核證，互不替代**：(a) Cloud 伺服器端取得與記憶體暫存；(b) 個人瀏覽器顯示；(c) 雲端暫存、跨 session 共享與任何外傳；(d) 原本機授權。客戶 `7238075855` 核准的是「本機個人研究展示」，**不涵蓋 (a)(c)**。在 G 取得**當期**官方資料集條款與授權證據（`DEC-2026-11-27-03` 之 E1–E5、N3）並以具名 Gate 核定前：**R2＝`UNKNOWN`、`LIVE_ENABLED=False`、NAV 扣值**；不得以舊快照、他人轉述或平台文件代替當期權利證據。 ④**持久性與 Secrets**：Streamlit Community Cloud 執行時本地檔案**不保證持久**（總管 r126 引官方文件，**G 與 D／C 皆未獨立核對，NOT VERIFIED**；日後若以此為前提放行任何 Cloud 行為，須先有當期官方原文）；**工作目錄、`/tmp`、`st.session_state`、`st.cache_*` 不得作為權利核證記錄、NAV 保存或任何資料庫**；**權利結論與 NAV 不得跨 session、跨日共享快取重用**（伺服器牆鐘為唯一可信時鐘，呼叫端傳入之舊／未來 `now` 一律拒收；承 P 之 CLK 發現）。**Cloud Secrets 之存在、URL、摘要或布林值不得自證權利**；敏感設定只放 Cloud App Secrets，**不入 GitHub**。 ⑤**Cloud 內既有持久能力**（如 `ui/helpers/cloud_io.py` 之 Google Sheets 路徑）屬**使用者自有資產**之既有持久路徑，**不得**當供應方資料或權利記錄之存放處；是否可重用須另行核實原契約、權限與訪客隔離；**不預設新增外部資料庫、第三方儲存或外部排程；不以 GitHub 當私有資料庫**。 ⑥**信任錨在 Cloud 之現況（據實）**：決定 11 之「客戶本機可信配置」與「人工放置記錄」於 Cloud **無對應物**；在 Cloud 可驗之信任錨（若有）經 G 核定前，**Cloud 路徑唯一合規行為＝R2 `UNKNOWN`→NAV 扣值、R3／R4 恆 False**，畫面照 `⬜ 資料未取得` 如實顯示；不得以此為由造假資料或隱藏缺值。 ⑦**最小必要新授權（待 G 核實後才向客戶提一題；本決定不預設結果）**：若 G 核實當期官方條款確實允許「由 Cloud 伺服器取得公開資料集並於記憶體暫存、供個人研究展示」且顯名／免責可滿足，才提出具名 Gate；**核實不成立或無證據＝於未有合法有效證據期間持續扣值、不放行**；日後若有新的當期合法官方證據，**依法重新核定**，不把「現未證」等同永久禁止。G 現況：官方頁 DNS 不可達，無法直接讀取（待 (i) 於 G session 網路允許該兩 host，或 (ii) 他人提供含擷取時間之逐字摘錄；皆**不構成授權**）。 ⑧**不授權**：Cloud 部署、Cloud 取數、傳輸私人資料、第三方儲存、外部排程、Provider、修改 Secrets、設定真實 App 網址／branch／entrypoint；以平台說明替代供應方權利。真實 Cloud App 網址、branch／entrypoint／Python 版本、可見性、權限與 logs 現為 `NOT VERIFIED`（O r126 `7240182171` 列明缺項）。 ⑨**記憶體暫存之界定**：記憶體暫存**不是持久保存**；僅在日後合規與正式 Gate 齊備後，才允許**單一 session 內**之短期公開資料暫存，**每次使用皆重驗權利與時效**；**禁止跨 session、跨日重用權利結論或 NAV**；**不得以 tmp／容器檔案／Google Sheets／GitHub 保存 NAV**；**`st.session_state` 僅得作為本項所述單一 session 之記憶體暫存（非保存、非權利記錄），`st.cache_*`、模組全域變數與檔案一律不得**（與 ④ 之禁列相容：④ 禁的是以之作權利記錄、NAV 保存或資料庫）。 ⑩**決定 10／11 之定位**：其本機責任人、本機記錄與簽署之條文**保全為歷史候選，不是 Cloud 依賴**；v3.1 之 SF-C-1～4 不回退；本決定不擴張 r120 之本機同意，亦**不簽發任何核證、不向客戶重問未具前提之取數授權**。 |
+| 不授權範圍（清單，皆不授權） | 追認舊資料或舊程式；解除供應方權利、技術安全、身份、原正式 Gate、其他來源與 R3／R4 限制；**階段 C 成立前**之任何真取數、API 呼叫、**新資料保存**、`LIVE_ENABLED` 變更、**總閘旗標翻為 `True`** 或**正式真資料掛載**（決定 5 之既有快取**唯讀**不在此限，但正式掛載仍依原 Gate）；聯絡供應方；使用 repo 內檔案當合法快取證據；Ready／merge／deploy；解除 #1344 凍結或 `MF-NAV-1～3`；對 #1337／#1343／#1354 任何 SHA 之授權；`PROJECT_RULES.md`／`CLAUDE.md` 修改；**修改 `DEC-2026-11-27-03` 決定 6**；Provider／Runtime／AI 讀 NAV；作者自驗。 |
+| Gate 狀態（據實） | **已閉合**：客戶核准（逐字存檔於 `7238075855`）。**未閉合／未驗證**：階段 A（本筆契約 commit 之原兩組非作者重大合規 QA、依法入 main）；階段 B（同批離線功能 Gate）；階段 C 之①～⑦全部（截至本筆撰寫，G 以可用工具無法讀取官方公開頁；總管 r121 `7238411824` 記載同三 URL 仍回傳「3 months ago」之快照，非當期，無新增當期權利證明）；**決定 8 為總管 r122 `7238566665` 核定之暫行安全准入政策，須本筆正式條文落盤及原兩組 QA 才生效**。**「G 核對確認」尚未發生，故客戶所載連貫放行條件尚未觸發，B 不得據此取數或保存新資料。** **已知後果（據實揭露）**：依決定 5 與決定 8 合讀，客戶第 3 點「既有合法本機快取先行」僅得**接通驗證**；無當日獨立權利輸入即扣值，**短期內畫面可能仍無 NAV**；後續線上資料之「立即替換」須新的一次性 run 資料（決定 1）與階段 C 全部條件，**非自動發生**。 |
+| 是否可逆／影響範圍 | 可逆（純文件）。登記契約差額，不改程式、產品或資料；生效前對 `DEC-2026-11-27-03` 既有契約零影響。 |
+| evidence／source | #1296 comments：`7238075855`、`7238050318`、`7238083216`（r120）、`7238411824`（r121）、`7238566665`（r122）、`7240144052`（r126，Cloud only）、`7238055536`（r119）、`7238043629`（r118）、`7215123186`（r74，`DEC-2026-11-27-03` 客戶逐字）；`DEC-2026-11-27-03`；`DEC-2026-11-24-01` 僅在 B 乾淨替代分支、未入 main，未引為依據；`PROJECT_RULES.md` §12.1／§12.2。 |
+| supersedes／amends | amends `DEC-2026-11-27-03` 的決定 3（「另請客戶再次同意」之前置）與「明確不涵蓋」之「保存」不涵蓋項（僅限決定 4 範圍、僅在決定 2 階段 C 全部成立後）；**決定 12 僅界定決定 1～11 於 Cloud 之適用範圍（收緊，不放寬、不 supersede；客戶永久執行環境裁示）**；**決定 8 為對 `DEC-2026-11-27-03` 決定 1（R2 成立條件）之顯示條件的延伸（收緊；總管 r122 暫行安全准入政策）**，不與原條文衝突；**`DEC-2026-11-27-03` 決定 6 不改**（決定 9 僅為對齊說明）；不 supersede 任何既有 DEC；`DEC-2026-11-27-03` 其餘決定全部維持。 |
+| provenance | 客戶逐字經 comment 存檔（總管轉引）；r120 條文為總管執行令之要點；G 單組整理，**尚待真正非作者（非 G）獨立 QA，涉權利／資料保存屬重大合規，原兩組不降**。 |
+
+### DEC-2026-12-02-01｜M1 #1361：OneBrain 唯一 composition root 之第二條精確守衛例外、`ob_bundle` 單一共用根鍵、測試內記憶體停用導覽同步、九個暫行字樣——總管受委任技術裁示之後續落盤（`DEC-2026-11-27-04` 之後續差額；只登記、不放寬）
+
+> **位置說明**：本筆接在 `DEC-2026-11-28-03` 之後（第四節最末）；與在途 Draft #1343（其改動在 `DEC-2026-11-25-08` 列內）的插入點不同。**編號依落盤日**：`DEC-2026-12-02-01` 於 main `fa731403` 與全部 26 條遠端分支之 `docs/**`、`PROJECT_RULES.md` 實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；落盤依 `PROJECT_RULES.md` §12.1／§12.2，同一 Draft（#1361）之獨立 DEC commit，**只登記已在 #1361 head 之例外與其範圍／負控，不新增、不放寬任何守衛**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-02（Asia/Taipei）；**GPT 總管，依客戶技術／UI 全權委任 `#7299153965`（「僅費用或對外通知須客戶拍板；仍須客觀資料權利、安全、既有正式 Gate」）所作之技術裁示**——**不是客戶逐字核准的新例外，本筆不假稱客戶逐字**。裁示出處：`#7293575023`（root 第二條精確路徑）、`#7298684418`（`ob_bundle` 單鍵）、`#7338330607`（#1361 範圍）、`#7344729131`（本筆具名落盤令，G 為 `docs/DECISIONS.md` 單一 writer）、`#7345401850`（修正令：I-6 保留、既有兩靜態槽字樣沿用、root 性質明載）；寫入者＝治理 G，**G 未親見客戶對話本身**。 |
+| 與 `DEC-2026-11-27-04` 的關係 | `DEC-2026-11-27-04`（客戶 r81 `#7216711656` 逐字）只核准 E1～E3（`ui_v3/viewmodels/ai_demo.py`、`ui_v3/adapters/onebrain_demo.py`；`tests/ui_v3/ui_v3_guard_lib.py` 與 `tests/test_onebrain_offline_guard.py` 對**該 adapter 精確路徑**），且**均限 offline_demo**。本筆處理的是 #1361 head 另有、但原 DEC 與 r81 未涵蓋的**第二條精確路徑與其相關測試守衛差額**。**root（含 real 空包）屬本次受委任之新精確技術裁示，不是聲稱 r81 原已授權、亦不是客戶逐字核准；不准正式 real 掛頁、真資料、Provider**；`DEC-2026-11-27-04` 原文**一字不改**，其 E1～E3 原範圍不擴。 |
+| 決定 1（E2'）：`tests/ui_v3/ui_v3_guard_lib.py` 第二條精確路徑 | 路徑**僅** `ui_v3/adapters/onebrain_bundle.py`（OneBrain 唯一 composition root，常數 `ONEBRAIN_ROOT_ADAPTER`）。豁免條件為 `rel == 該路徑 and module in ONEBRAIN_ROOT_MODULES`；允許模組／符號**僅** `services.onebrain`、`services.onebrain.evidence_input`、`services.onebrain.page_slice`、`services.onebrain.page_slice.PageMapError`、`services.onebrain.page_slice.project_pages`。**明確不含** `provider_interface`、`fake_provider`、`provider_types` 與其他 `services.onebrain.*` 子模組、其他符號、動態 import——一律仍屬違規。`ONEBRAIN_DEMO_ADAPTER` 之原例外（`ui_v3/adapters/onebrain_demo.py`，模組僅 `services.onebrain`、`services.onebrain.evidence_input`）**不擴**。 |
+| 決定 2（E3'）：`tests/test_onebrain_offline_guard.py` 第二條精確單檔 | `_is_exempt` 於原三項（repo 根 `tests/`、`services/onebrain/`、`ui_v3/adapters/onebrain_demo.py`）之外，**僅**增 `rel_parts == ("ui_v3","adapters","onebrain_bundle.py")`。相似路徑**一律不豁免**，並以負控鎖定：`onebrain_bundle2.py`、`ui_v3/adapters/x/onebrain_bundle.py`、`ui_v3/pages/onebrain_bundle.py`、`ui_v3/onebrain_bundle.py`、`onebrain_bundle.pyc`（及 `onebrain_demo2.py`、`ui_v3/adapters/sub/onebrain_demo.py`、`ui_v3/onebrain_demo.py`、`ui_v3/pages/ai.py`、`assets_page.py`）。 |
+| 決定 3：`ob_bundle` 單一共用根鍵（`tests/ui_v3/test_ui_v3_exp_fake_mount_apptest.py`） | 🔍 的 session 鍵除 `fl_`／`FormSubmitter:fl_` 前綴外，**僅**增**精確等於** `"ob_bundle"` 之單一共用根鍵（`k == _OB_ROOT_KEY`；**不是前綴、不是大小寫變體**）；`_OB_ROOT_KEY` 為字面常數、不從 root 模組推導，並以測試鎖定其與 root 之 `SESSION_KEY` 逐字相同。負控：`ob_bundle2`、`ob_bundle_`、`OB_BUNDLE`、`Ob_Bundle`、` ob_bundle`、`ob_bundle `、`x_ob_bundle`、`ob_`、`ob`、`ob_bundles`、`ai_demo_state`、`ai_demo_topic`、`uv3_mkt_period`、`uv3_private`、`SNAPSHOT_KEY`、`ob_bundle.x`、`FormSubmitter:ob_bundle` 全拒；並鎖定：🔍 真實搜尋流程除 `fl_` 系外**只寫** `ob_bundle`，該記錄為 `mode == "demo"`、🔍 只可能建立示範記錄。 |
+| 決定 4：root 的 real 空包與跨 session 隔離（對決定 1～3 的限定，非新權限） | root 之 `real` 模式**僅**為 `admit([], test_mode=False)` 之**空包**（approved 0／refused 0；現況無任何合法核證之證據 producer）；`test_mode=True` 與合成卡**只出現於** `ui_v3/adapters/onebrain_demo.py`；偽造之 real 記錄（例如塞入示範包）違反「real 必為空包」不變量而被丟棄重建；不同 session 互不共享同一物件。**real 空包不等於放行任何真資料**；`R2 UNKNOWN`、`R3`／`R4 False`、`LIVE_ENABLED=False` 不變。 |
+| 決定 5：兩支瀏覽器測試內之記憶體停用導覽同步（`tests/ui_v3/test_ui_v3_market_adaptation_browser.py`、`tests/ui_v3/test_ui_v3_market_page_browser.py`） | 各自僅增一組 hunk：於**測試用 app 內**匯入 `ui_v3.shell.nav`／`registry`，把 🤖 還原成 r78 之前的**未掛載（停用）**狀態——**只動記憶體、不改 repo 登錄表（`registry.IA_PAGES` 之檔案內容不變）、不弱化「Shell 對停用導覽項之樣式與行為」測試**。這兩檔**不在**總管 `#7338330607` 原點名三檔內，本決定補登記其必要性；**處置＝保留**（總管 `#7338330607` 已准「只准維持原停用導覽負控之測試內記憶體最小同步，不修改產品登錄或弱化斷言」；P `#7338430973` 讀碼核無弱化、未動任何斷言）。**NOT VERIFIED**：兩檔為 Chromium 測試，P 本機無 Chromium 未實跑，須由 O／D 於 exact head 實跑確認；A **不得** revert 該兩 hunk。 |
+| 決定 6：九個暫行字樣（`ui_v3/viewmodels/preview_wording.py`；承 `#7299153965`「准此九字樣…進入下一正式 DEC／81 差額候選」） | 逐字以 `#7298616518` diff 為準，於 #1361 head 之實際字串為：`onebrain_slot_demo_tag`＝「示範：合成證據，非真實資料」；`onebrain_slot_evidence_count`＝「此頁獲准證據：{n} 項（只列證據，不是 AI 結論）」；`onebrain_slot_insufficient`＝「證據不足：此頁沒有任何獲准證據」；`onebrain_slot_gaps_title`＝「缺口」；`onebrain_slot_gap_rights`＝「有證據因權利未核證被拒收（內容不顯示）」；`onebrain_slot_gap_input`＝「有證據因輸入不一致被拒收（內容不顯示）」；`onebrain_slot_gap_window`＝「資料視窗只有近 7 日」；`onebrain_slot_gap_other`＝「另有未能顯示的缺口」；`onebrain_slot_ai_off`＝「AI 未啟用；證據與規則結果不依賴 AI。」。**暫行字樣，限示範／安全空態用；不得冒充真資料；不得放行任何正式金融結論**；`gap_window` 僅對應確有 7 日視窗缺口；權利未核證與未知碼不外露原碼、卡號、拒收內容、診斷。**另沿用兩個既有靜態槽字樣**（`#7345401850` 總管核准沿用；來源為 #1339 保全之靜態槽、exact head 實讀）：`onebrain_slot_title`＝「OneBrain 解釋：未啟用」；`onebrain_slot_body`＝「此位置之後只會顯示有來源、有反面證據的短結論；目前不產生任何 AI 結論，本頁其他功能不受影響。」——**適用範圍限未啟用／示範或安全空態；不得冒 AI 結論、不得冒真資料**；同檔 `exp_lookup_wording` 之 `slot_title` 為 main 既有、不在本筆範圍。 |
+| 不授權範圍（清單，皆不授權） | 以本筆放寬或取代 `DEC-2026-11-27-04` 之 E1～E3 原範圍、原 DEC、r81、`PROJECT_RULES.md`、任一正式 Gate、凍結（#1343／#1344 等）或獨立 QA 組數；任何 Provider／Runtime／Phase 7（含 `provider_interface`／`fake_provider`／`provider_types` 之匯入）；FAKE 外溢、正式模式掛載或正式入口切換（`app.py`／registry／預設模式）；真取數、`LIVE_ENABLED` 變更、Cloud 取數、部署；**I-5（非 FAKE 未接線家族對既有封閉集合斷言之改寫）**——待 A 逐 hunk 表，另案；**`not_fresh` 新詞彙／文案**——獨立詞彙 Gate，不併入；自動 Ready／merge；作者自驗。 |
+| Gate 狀態 | **已閉合**：總管受委任技術裁示（見上）。**未閉合／未驗證**：本筆自身非作者獨立 QA（人選由總管核定，**非 G**；指定 Work 先聲明資格）；依法入 main（隨 #1361）；#1361 之 O／D／P 等驗收不因本筆替代；兩支 market browser 測試之實跑（O／D）；**root 含 real 空包為本次受委任之新精確技術裁示，不是 r81 原授權、不是客戶逐字——客戶可推翻**。 |
+| 是否可逆／影響範圍 | 可逆（純文件；守衛與測試例外可由後續 commit 撤回）。影響 `ui_v3` 守衛測試對兩個精確路徑／單鍵的判定；不改正式程式、產品或資料。 |
+| evidence／source | #1296 comments：`#7299153965`（全權委任與九字樣）、`#7293575023`、`#7298684418`、`#7298616518`、`#7338098812`（A：root 例外與 31 檔範圍）、`#7339718918`（P：精確例外與變異）、`#7344147346`（G：最小待變更條目 I-1～I-6）、`#7344729131`（落盤令）、`#7345401850`（修正令）、`#7338430973`（P：market 兩測試無弱化、未實跑）；`DEC-2026-11-27-04`、r81 `#7216711656`；`PROJECT_RULES.md` §12.1／§12.2；#1361 head `4329a048cc789deafb4ec5d516cdd36dc5b9d415`（G 唯讀核 guard／offline_guard／apptest／兩支瀏覽器測試／`preview_wording` 實際 hunk）。 |
+| supersedes／amends | **不** supersede、**不** amend `DEC-2026-11-27-04` 或 r81；僅為其後續差額登記。 |
+| provenance | 總管技術裁示經 comment 存檔；本筆條文由 G 單組整理，逐字核對 #1361 head 之 hunk；**尚待真正非作者（非 G）獨立 QA**；G 未親見客戶對話。 |
+
+### DEC-2026-12-04-01｜#1362 PROD-A-P6 空備份拒收保護：舊 UI 凍結（DEC-2026-11-02-02／-06）之窄例外——客戶核准方案 (a)
+
+> **位置說明**：本筆接在 `DEC-2026-12-02-01` 之後（第四節最末）。**編號依落盤日**：`DEC-2026-12-04-01` 於 main `217dc3c7` 與全部遠端分支之 `docs/**`、`PROJECT_RULES.md` 實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；本筆為 #1362 分支上只動 `docs/DECISIONS.md` 之獨立 DEC commit。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-04（Asia/Taipei）；**客戶**——於對話中明示「核准前三項建議」，其第 3 項即本筆；紀錄 #1296 [`#7410281927`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7410281927)（Claude 總管2 轉存，2026-12-04T11:34:44Z）。GPT 產品裁決 `#7410227596`（2026-12-04T11:32:13Z）將本項列為「客戶保留集中待決」。**寫入者未親見客戶對話本身；「核准前三項建議」以外無逐字。** |
+| 決策內容摘要 | 採 `#7383860195` DG-2 方案 **(a)**：客戶確認 #1296 授權涵蓋舊 UI 之窄例外並登記本 DEC；p6 **維持「空備份拒收」**（備份不含任何基金、帳本、方案，且目前 session 任一項有資料 → 拒收、現有資料不變）。 |
+| 例外範圍（逐字限縮） | **僅** `ui/helpers/io/json_backup.py::restore_from_json_bytes` 的空備份拒收判斷（#1362 head `b4198f99` 對 main `217dc3c7` +12 行、0 刪除）與其測試檔 `tests/test_json_backup_empty_guard.py`（新增）。不新增功能、不改其他舊 UI 檔或行為、不改任何畫面元件。 |
+| 已知風險（登記，不處置） | **零基金但含帳本或方案**的備份：維持現行行為（整批取代基金清單），結果未經任何規格核准。另：上傳後沒有確認步驟，檔案留在上傳元件上時每次重跑都會再還原一次——**依程式註解，未實測**（`#7383860195` 所述）。部分覆蓋語意屬產品裁示事項，另案。 |
+| 未核准（皆不授權） | (b) 改提示文字；(c) 加確認步驟；改 `SPEC.md` §3-E「即時還原」語意；上列已知風險之任何處置；#1362 之 merge。 |
+| 與凍結決策的關係 | 對 `DEC-2026-11-02-02`（Old UI 不再修改）與 `DEC-2026-11-02-06`（Old UI 保留、read-only）之**窄例外**，前例 `DEC-2026-11-19-08`。**不 supersede、不 amend**；兩筆原文一字不動，凍結其餘範圍不變。 |
+| Gate 狀態 | **本 DEC 不授權 merge**；#1362 merge 依原 Gate（本筆非作者驗收、CI、base 相符等）另行提出。#1362 exact head `b4198f99` CI 四條 success 為 `#7383860195` 所述，寫入者未重核。 |
+| 是否可逆／影響範圍 | 可逆（客戶可另行裁示；程式可由後續 commit 撤回）。影響僅限上列兩檔。 |
+| evidence／source | #1296 comments：`#7410281927`（客戶裁示紀錄）、`#7410227596`（GPT 產品裁決）、`#7383860195`（DG-2 方案表）；#1362 head `b4198f994e5a485f99df1a3261616c426750382d`。 |
+| provenance | 要點轉述（轉達人：Claude 總管2；客戶原話僅「核准前三項建議」）。本筆由單一 writer 整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）

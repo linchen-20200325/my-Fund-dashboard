@@ -2,7 +2,7 @@
 """標的探索的 Streamlit 渲染層。
 
 本檔**只負責畫**：四狀態、欄數、文案模板、結論燈、篩選與排序全部住在 logic.py，
-這裡一個判定也不做。色票與對比住在 theme.py，假資料住在 fixtures.py。
+這裡一個判定也不做。色票與對比住在 theme.py。沒有 `load_live` 時只畫共用空態（`ui_v2/unloaded.py`），不取數、不讀任何夾具。
 
 本檔不 import 舊 repo 任何模組，不發任何網路請求，**不寫任何色碼字面值**
 （每一個顏色都從 theme 取 —— 那一份每一組都算過對比）。
@@ -16,7 +16,8 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from .. import health, health_view, plain, readonly, sections, symbols
-from . import fixtures, live, logic, theme
+from ..unloaded import render_unloaded
+from . import live, logic, theme
 
 _MAX_PROBE_WIDTH = 2000
 
@@ -396,8 +397,7 @@ def _render_exp2(block: dict, *, scenario: str, plain_mode: bool = False) -> Non
                         disabled=not box["_enabled"],
                         help=box["disabled_reason"] or None,
                         # ⚠️ widget 的鍵也要帶情境名，理由同 `logic.checked_key()`：
-                        #    在瀏覽器裡換 `?scenario=` 是同一個 session，鍵不帶情境名
-                        #    上一個情境勾好的框會原封留在新情境的畫面上。
+                        #    鍵不帶情境名，上一個情境勾好的框會原封留在新情境的畫面上。
                         key=_widget_key(group, code, scenario),
                         on_change=_toggle,
                         args=(group, code, scenario),
@@ -601,7 +601,7 @@ def _render_exp5(block: dict, *, save_click=None, plain_mode: bool = False) -> N
 # 分工（判定全在 `live.build_live_model`）：輸入欄／勾選框**當下**的值只決定欄位怎麼畫與存檔寫什麼；
 # 正式結果（篩選、顯示欄、排序、觀察清單）只吃 `load_live` 交回的**已存**設定，存檔後下一次重跑才生效。
 
-# 正式模式的 widget 鍵用另一組前綴與情境名，不與示範模式（`?scenario=`）的鍵相撞。
+# 正式模式的 widget 鍵用另一組前綴與情境名（`live.LIVE_SCENARIO`）。
 # 〔已搬〕原本在本檔定義的情境名 → 2026-10-14 移到 `live.LIVE_SCENARIO`（值不變；有意識的搬移，不是漏刪）。
 # 正式模式 `EXP-1` 條件列的當下內容（每列帶自己的識別碼 `_id`，刪一列不讓其他列的輸入欄錯位）。
 _RULES_STATE = "_exp_live_rules"
@@ -949,76 +949,8 @@ def _checked(group: str, scenario: str, fallback):
         #    因為那不是資料問題，是宿主環境問題。
         #    ⛔ **界線**：這裡退的是**使用者的勾選狀態**，**不是任何一個數值** ——
         #    §1 管的是「不要編造資料」，這裡一個資料值都沒有被編出來。
-        #    ⚠️ 真正的資料層照舊 Fail Loud（`fixtures.scenario()` 對不認得的名字 `raise KeyError`）。
+        #    ⚠️ 真正的資料層照舊 Fail Loud（取數失敗整頁改畫錯誤畫面，見 `_render_live`）。
         return tuple(fallback)
-
-
-def _exp4_overrides(dataset: dict, scenario: str) -> dict:
-    """把 `EXP-4` 那五個勾選框與排序下拉的**當下值**讀出來餵回模型。
-
-    ⛔ **2026-09-24 第二輪稽核抓到：這兩組控制項原本完全沒接線。**
-    選了排序欄位之後，排序說明列仍印「依 `fund_code` 字面值排列（**未選排序欄位**）」
-    —— **使用者操作之後畫面說了一句假話**。取消勾欄位則是 `EXP-2` 完全不動。
-    ⚠️ 同一頁 `EXP-2` 的對照勾選框**是有接線的**，一組接一組不接、而且一句登記都沒有。
-
-    **第一次進來（鍵還不存在）時回空 dict ＝ 不覆寫**，模型走已存值，
-    行為與接線前完全相同 —— 接線只改「使用者動過之後」會發生什麼。
-    """
-    out = {}
-    try:
-        # ⛔ **欄位勾選刻意不覆寫** —— 那一組是唯讀的，理由見 `_render_exp4` 與畫面上那一行。
-        sort_key = f"exp4_sort__{scenario}"
-        if sort_key in st.session_state:
-            label = st.session_state[sort_key]
-            out["sort_column"] = logic.column_for_label(label)
-    except Exception:
-        # ⚠️ 讀不到 session_state 就**不覆寫**（回空 dict），模型走已存值。
-        #    這裡刻意不吞成「空選擇」——那會把讀取失敗演成「使用者把欄位全取消了」。
-        return {}
-    return out
-
-
-# 網址上原本要的那個情境名（可能是打錯的），給退回提示用。
-_ASKED: dict = {}
-
-
-def _pick_scenario() -> str:
-    """情境用查詢參數挑，**不做成輸入欄** ——
-    `44` 1.1 節判準要求「沒有一列輸入欄帶有非空的預設值」，
-    而一個情境下拉選單必然帶一個預設值。用 ?scenario=… 就不動到那張表。
-    """
-    try:
-        name = dict(st.query_params).get("scenario")
-    except Exception:
-        name = None
-    _ASKED["scenario"] = name
-    # ⛔ 閘門讀的就是 `fixtures` 那一份**唯一的**清單。
-    #    姊妹頁 `hld` 2026-09-24 就因為閘門讀了另一份較短的清單，
-    #    讓三個新做的畫面**頁面永遠選不到、任何測試也沒渲染過**。
-    #
-    # ⚠️ **就地登記：這是一次「安靜的退回」，而本檔別處一律 Fail Loud —— 為什麼這裡可以。**
-    #    網址列打錯情境名時，本函式**不報錯**，直接退回清單第一個情境。
-    #    它**不牴觸 §1**，理由是它退的東西不是資料：這一格挑的是「**要展示哪一份假資料**」，
-    #    **沒有任何一個數值被編出來或被替換**。真正的資料層照舊大聲炸 ——
-    #    `fixtures.scenario()` 對不認得的名字 `raise KeyError("沒有這個情境：…")`
-    #    （本組實測 2026-09-24），本閘門只是讓它**走不到**那一步。
-    #    ⛔ **決策者：AI 總管（本組），不是 `44`** —— `44` 沒有規範這一頁的示範情境怎麼挑。
-    #    由 `test_網址打錯情境名時退回預設而不是炸掉` 釘住；拿掉下面兩行，該條轉紅。
-    if name not in fixtures.ALL_SCENARIO_NAMES:
-        name = fixtures.ALL_SCENARIO_NAMES[0]
-    return name
-
-
-def _pick_save_failed() -> bool:
-    """存檔失敗是一枚與情境**正交**的開關，不是多出來的一種情境（理由見 `fixtures`）。
-
-    ⚠️ 刻意不在這裡寫「第幾種」—— 那是一個會隨情境增減而漂走的數字。
-    """
-    try:
-        raw = dict(st.query_params).get("savefail")
-    except Exception:
-        raw = None
-    return str(raw).lower() in ("1", "true", "yes")
 
 
 # ⚠️ `EXP-2` 與 `EXP-4` 需要情境名（widget 鍵要帶它），所以不進這張表，在 `render()` 裡另外接。
@@ -1035,10 +967,11 @@ _RENDERERS = {
 def render(*, load_live=None, save_live=None, settings_page=None, mask_error=None) -> None:
     """畫整頁。
 
-    load_live：選填的載入函式（無參數，回傳 `{"dataset": 與 fixtures 情境同形, "notes": {...}}`）。
-    不傳（None）時行為與加這個參數之前**完全相同**：照舊以 `?scenario=` 挑 fixtures 情境（示範模式）。
-    傳入時（正式入口 `app_exp_live.py`）改由它取得資料，這一條路徑不讀 fixtures，
-    組模型走 `live.build_live_model`（只吃已存設定、不帶示意字樣、缺的格寫原因）；頁首只印本頁的提問句。
+    load_live：選填的載入函式（無參數，回傳 `{"dataset": {...}, "notes": {...}}`）。
+    不傳（None）時（資料來源未接線）只畫標題、提問句與共用空態（`ui_v2/unloaded.py::render_unloaded`），
+    不取數、不讀任何夾具、不寫任何狀態（No-Fake 硬規則）。
+    傳入時（正式入口 `app_exp_live.py`）由它取得資料，組模型走 `live.build_live_model`
+    （只吃已存設定、缺的格寫原因）；頁首只印本頁的提問句。
 
     save_live：選填的寫入函式 `save_live(鍵, 值或 None, value_kind)`（`source.save_setting`；客戶 2026-10-13 裁示）。
     傳入時 `EXP-1`／`EXP-4`／`EXP-5` 的存檔寫進 `user_setting`，下一次重跑（重新讀 `user_setting`）才生效。
@@ -1046,12 +979,12 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
 
     settings_page：選填的 `st.Page`（Phase 3 P0-②；預覽入口傳設定與診斷那一頁）。正式模式頁首資料狀態行旁
     那一枚「前往設定與診斷」**只換頁**（`ui_v2/health_view.py::render_settings_link`）；不傳時只寫一行說明。
-    示範模式不畫資料狀態行，傳了當場炸。
+    未傳 `load_live` 時不畫資料狀態行，傳了當場炸。
 
     mask_error：選填的遮蔽函式（字串 → 遮蔽後的字串；Phase 3 P1-⑤，正式入口傳 `source.mask_error`）。
     正式模式 `load_live()` 拋例外 → 不印 Traceback、也不吞（BL-0362）：整頁改畫錯誤畫面
     （`ui_v2/health_view.py::render_load_failure`），一般畫面只寫一句狀態加「前往設定與診斷」，
-    型別與遮蔽後的訊息原文收進設定與診斷頁的進階診斷；不傳遮蔽函式時只收型別。示範模式傳了當場炸。
+    型別與遮蔽後的訊息原文收進設定與診斷頁的進階診斷；不傳遮蔽函式時只收型別。未傳 `load_live` 時傳了當場炸。
     """
     if load_live is None and save_live is not None:
         raise ValueError("save_live 要與 load_live 一起傳")
@@ -1060,89 +993,12 @@ def render(*, load_live=None, save_live=None, settings_page=None, mask_error=Non
     if load_live is None and mask_error is not None:
         raise ValueError("mask_error 要與 load_live 一起傳")
     st.markdown(f"<style>{_base_css()}{_grid_css()}{theme.SOURCE_TAG_CSS}</style>", unsafe_allow_html=True)
-    if load_live is not None:
-        _render_live(load_live, save_live, settings_page, mask_error)
-        return
-
-    scenario = _pick_scenario()
-    save_failed = _pick_save_failed()
-    params = fixtures.scenario_with(scenario, save_failed=save_failed)
-
-    model = logic.build_page_model(
-        params["dataset"],
-        draft_rules=params.get("draft_rules"),
-        compare_checked=_checked(
-            logic.GROUP_COMPARE, scenario, params.get("compare_checked", ())
-        ),
-        watch_checked=_checked(
-            logic.GROUP_WATCH, scenario, params.get("watch_checked", ())
-        ),
-        save_failed=save_failed,
-        **_exp4_overrides(params["dataset"], scenario),
-    )
-
-    st.markdown(
-        f'<div class="exp-title">{_esc(model["title"])}</div>', unsafe_allow_html=True
-    )
-    st.markdown(
-        f'<div class="exp-sub">{_esc(model["answers"])}　·　'
-        f'資料為假資料，每一個會隨資料變的數都帶「示意」二字　·　'
-        f'情境 {_esc(fixtures.SCENARIO_LABELS.get(scenario, scenario))}'
-        # ⚠️ 這一行的字面住在 `logic`，理由見那邊的註解（它刻意與空狀態欄那句話不同字）。
-        f'{"　·　" + logic.TEXT_SAVEFAIL_BANNER if save_failed else ""}</div>',
-        unsafe_allow_html=True,
-    )
-
-    # ⛔ **2026-09-24 第二輪稽核：閘門安靜退回，畫面上一個字都沒說。**
-    #    判定（要不要說、說什麼）住在 `logic`；這裡只負責畫。
-    _fallback = logic.scenario_fallback_note(
-        _ASKED.get("scenario"), scenario, fixtures.SCENARIO_LABELS.get(scenario, scenario)
-    )
-    if _fallback:
-        st.markdown(
-            f'<div class="exp-errline">{_esc(_fallback)}</div>', unsafe_allow_html=True
+    if load_live is None:
+        render_unloaded(
+            title=logic.PAGE_TITLE, answers=logic.PAGE_ANSWERS, title_class="exp-title", sub_class="exp-sub"
         )
-
-    st.markdown('<div class="exp-layer-label">層 1　結論</div>', unsafe_allow_html=True)
-    _render_exp0(logic.find_block(model, "EXP-0"))
-
-    st.markdown(
-        '<div class="exp-layer-label exp-layer2">層 2　核心卡</div>',
-        unsafe_allow_html=True,
-    )
-    for column, code in zip(st.columns(3), logic.codes_in_layer(model, 2)):
-        with column:
-            block = logic.find_block(model, code)
-            if code == "EXP-2":
-                _render_exp2(block, scenario=scenario)
-            else:
-                _RENDERERS[code](block)
-
-    st.markdown(
-        '<div class="exp-layer-label exp-layer3">層 3　操作（預設收合）</div>',
-        unsafe_allow_html=True,
-    )
-    # `44` 2.1：層 3 只有兩塊，兩塊並排同一列，第三欄空著。
-    for column, code in zip(st.columns(3), logic.codes_in_layer(model, 3)):
-        with column:
-            block = logic.find_block(model, code)
-            if code == "EXP-4":
-                _render_exp4(block, scenario=scenario)
-            else:
-                _RENDERERS[code](block)
-
-    st.markdown(
-        '<div class="exp-layer-label">層 4　佐證（預設收合）</div>', unsafe_allow_html=True
-    )
-    for code in logic.codes_in_layer(model, 4):
-        _RENDERERS[code](logic.find_block(model, code))
-
-    footer = "　".join(_esc(line) for line in model["footer_lines"])
-    st.markdown(
-        f'<div class="exp-footer">本頁不負責什麼：{footer}<br/>'
-        f'{_badges_html(model["footer_badges"])}</div>',
-        unsafe_allow_html=True,
-    )
+        return
+    _render_live(load_live, save_live, settings_page, mask_error)
 
 
 def _as_of(model: dict):

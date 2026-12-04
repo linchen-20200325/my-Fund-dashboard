@@ -32,13 +32,6 @@ _MARK = "正式路徑碰到 fixtures"
 _CORE, _SAT = "核心", "衛星"
 
 
-class _FixturesThatBite:
-    """任何屬性存取都拋錯的 fixtures 替身。"""
-
-    def __getattr__(self, name):
-        raise RuntimeError(f"{_MARK}：{name}")
-
-
 _DATASET = {
     "holding": [{
         "holding_id": "P001|AAAA|1", "policy_id": "P001", "fund_code": "AAAA",
@@ -99,7 +92,7 @@ def _run(script, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     # AppTest 在同一個行程裡跑腳本，腳本 import 到的就是這一個 page 模組物件。
-    monkeypatch.setattr(page, "fixtures", _FixturesThatBite())
+    assert not hasattr(page, "fixtures")   # No-Fake：產品頁已無 fixtures 屬性（比原「碰到就炸」更強）
     at = AppTest.from_string(script, default_timeout=120)
     at.run()
     return at
@@ -141,7 +134,7 @@ def test_正式模式頁首只留提問句_零示意字樣零情境名(monkeypat
     assert "示意" not in text
     # ⚠️ 不能只掃「情境」兩個字：ALO-3 的塊名逐字就叫「情境試算卡」（`44` 3.4），掃了必誤報。
     # 要擋的是示範模式那一段標籤，所以逐字比對 fixtures 的那一份。
-    from ui_v2.alo import fixtures as _demo          # 只有測試讀它；page 上的 fixtures 是會咬人的替身
+    from ui_v2_fixtures import alo as _demo
     for label in _demo.SCENARIO_LABELS.values():
         assert label not in text, label
     assert "\u3000·\u3000情境 " not in text
@@ -223,10 +216,16 @@ def test_holding與policy一起取數失敗時照樣畫得完(monkeypatch):
     assert logic.HINT_NOTE not in text
 
 
-def test_正控_同一個替身之下示範模式一定會炸(monkeypatch):
+def test_正控_不傳載入函式只畫標準空態_不碰夾具(monkeypatch):
+    """正控（No-Fake 重寫）：原「同一個替身之下示範模式一定會炸」的前提（page 有 fixtures、不傳載入函式走示範）已不存在。
+    現在不傳載入函式只畫標準空態：不例外、不讀任何夾具、沒有示意字樣、沒有數字。"""
     at = _run(_SCRIPT_DEMO, monkeypatch)
-    assert at.exception, "替身沒有咬人 ⇒ 上面幾條是空的"
-    assert any(_MARK in e.value for e in at.exception)
+    assert not at.exception, [e.value for e in at.exception]
+    blocks = [e.value for e in at.markdown]
+    assert any('data-block="ui-v2-unloaded"' in b for b in blocks), blocks
+    text = "\n".join(blocks)
+    assert "尚未載入合法真資料" in text and "示意" not in text and _MARK not in text
+    assert not hasattr(page, "fixtures")
 
 
 def test_不傳載入函式時_render的預設值就是None():
@@ -386,7 +385,6 @@ def test_有寫入函式時_ALO3存檔照舊停用_其餘兩枚可按(monkeypatc
 def test_只傳save_live不傳load_live_當場炸():
     with pytest.raises(ValueError, match="save_live"):
         page.render(save_live=lambda *a: None)
-
 
 
 def test_設定讀取失敗時按存檔_卡上出現存檔寫入失敗行_寫入0次(monkeypatch, probe):
@@ -679,3 +677,30 @@ def _dormant_write_path(monkeypatch):
     import _dormant_writes
 
     _dormant_writes.enable(monkeypatch)
+
+
+# ═══════════════ 紅線掃描（No-Fake 重寫：原示範入口 `app_alo.py` 路徑已退役，改掃正式畫面）═══════════════
+# 原 `test_alo_page.py` 的兩條紅線（現況守衛：渲染文字零方向詞零箭頭；按鈕標籤零禁詞）跑的是示範入口，
+# 入口退役後那兩條只剩「紅」或「空掃」兩種結局；紅線本身是產品要守的，所以改掃**正式畫面**（本檔的 `_SCRIPT_LIVE` 路徑）。
+# 有意識的搬移，不是漏刪：原兩條在 `test_alo_page.py` 退役，本檔新增對應兩條。
+
+def test_現況守衛_正式畫面零方向詞零箭頭(monkeypatch):
+    """現況守衛（2026-10-15 客戶裁示 Phase 1.5 起）：目前 B 線 v1 沒有未授權方向性輸出。箭頭照舊不准。"""
+    import _live_redline as rl
+
+    at = _run(_SCRIPT_LIVE, monkeypatch)
+    assert not at.exception, [e.value for e in at.exception]
+    strings = rl.rendered_strings(at)
+    assert strings, "一句畫面文字也沒收到 —— 這一條會變成空掃"
+    assert logic.scan_forbidden(strings) == {}
+
+
+def test_正式畫面按鈕標籤零禁詞(monkeypatch):
+    import _live_redline as rl
+
+    at = _run(_SCRIPT_LIVE, monkeypatch)
+    labels = rl.button_labels(at)
+    assert labels, "一顆按鈕也沒有 —— 這一條會變成空掃"
+    for label in labels:
+        for word in logic.FORBIDDEN_BUTTON_WORDS:
+            assert word not in label, (label, word)

@@ -309,16 +309,15 @@ def test_market_page_disclosures_are_unchanged_next_to_the_settings_page(monkeyp
 def test_only_market_search_and_settings_are_navigable_on_all_three_pages(monkeypatch):
     env = Env(monkeypatch)
     at = env.session()
-    for slug in ("mkt", "exp", "set"):
+    for slug in ("mkt", "ast", "exp", "set"):   # 2026-11-25：💼 以離線示範頁掛載（可進；側欄名「我的資產」、頁首短名「資產」）；2026-11-27：🤖 亦為離線示範頁（已加入 links）
         env.visit(at, slug)
         assert not at.exception
         links = sorted(l.proto.label for l in at.get("page_link"))
-        expected = sorted(["市場與趨勢", "市場", "找基金", "找基金", "設定", "設定"] + (["🌍 市場與趨勢"] if slug == "set" else []))
+        expected = sorted(["市場與趨勢", "市場", "我的資產", "資產", "找基金", "找基金", "AI 投資總結", "AI", "設定", "設定"] + (["🌍 市場與趨勢"] if slug == "set" else []))
         assert links == expected, (slug, links)
         side = "\n".join(m.value for m in at.sidebar.markdown)
-        for disabled in ("ast", "ai"):
-            assert f'data-nav="{disabled}"' in side and 'aria-disabled="true"' in side
-        assert all(f'data-nav="{slug_}"' not in side for slug_ in ("set", "mkt", "exp"))     # 三個可進頁不是禁用項
+        assert 'aria-disabled="true"' not in side   # CURRENT_PLAN r78 起五頁皆可進，沒有停用項
+        assert all(f'data-nav="{slug_}"' not in side for slug_ in ("set", "mkt", "exp", "ast", "ai"))     # 五個可進頁都不是禁用項（💼、🤖 只帶示範標示 data-nav-demo）
 
 
 # ── 純 HTML：renderer 的列契約（沒有 Streamlit 也可跑）────────────────────────────
@@ -440,3 +439,87 @@ def test_failed_market_load_does_not_leave_a_stale_snapshot(monkeypatch):
     assert at.exception and vm.SNAPSHOT_KEY not in at.session_state      # 這次沒取到 → 不留上一次的快照
     env.visit(at, "set")
     assert 'data-health="no-snapshot"' in md(at) and not health_rows(at)
+
+
+# ── 第一層「各類別覆蓋」（F5；總管 #7309215507；線框 ① 的覆蓋範圍＋未覆蓋明示）────────────────────────────
+# 事實：八類固定順序；只有市場／利率 covered（五態計數、取得≠可用）；其餘六類只寫覆蓋狀態、**沒有任何數字**（沒有資料≠0 項）、沒有綠色／正常／整體燈；
+# 不取數、不造統計；沒有快照時不畫這一層（不替沒有的資料編覆蓋）。③ 開發者診斷層待 G3 裁示（Q4），本批不做。
+
+_CAT_RE = re.compile(r'<div class="uv3-row" data-health-cat="([a-z_]+)" data-coverage="([a-z_]+)">(.*?)</div>', re.S)
+_CAT_ORDER = ("market", "rates", "fund", "nav", "holdings", "dividend", "fx", "macro_cycle")
+
+
+def _vis_text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
+
+
+def test_categories_html_lists_all_eight_in_fixed_order_with_counts_only_for_covered():
+    model = vm.build_settings_health((OK_ROW, FAILED_ROW, UNDET_ROW, NOT_CONF_ROW), row_category=vm.DEFAULT_ROW_CATEGORY, coverage=vm.PHASE_1A_COVERAGE)
+    html = page.categories_html(model)
+    cats = _CAT_RE.findall(html)
+    assert tuple(c[0] for c in cats) == _CAT_ORDER and html.count('data-health="categories"') == 1
+    by = {k: (cov, _vis_text(body)) for k, cov, body in cats}
+    assert by["market"][0] == "covered" and by["rates"][0] == "covered"
+    assert "共 3 項：取得 1 ｜ 缺資料 0 ｜ 取數失敗 1 ｜ 尚未設定 0 ｜ 尚未評估 1" in by["market"][1]       # market＝taiex ok、sp500 failed、vix undetermined（五態互斥）
+    assert "共 1 項：取得 0 ｜ 缺資料 0 ｜ 取數失敗 0 ｜ 尚未設定 1 ｜ 尚未評估 0" in by["rates"][1]      # rates＝us2y not_configured
+    for key in _CAT_ORDER[2:]:
+        cov, text = by[key]
+        assert cov == "not_evaluated" and "本頁尚未評估" in text and "⬜" in text, (key, text)
+        assert not re.search(r"\d", text), (key, text)                       # 沒有資料 ≠ 0：未覆蓋類別不得出現任何數字
+
+
+def test_categories_html_renders_every_coverage_kind_and_never_invents_numbers_or_normal_claims():
+    cov = dict(vm.PHASE_1A_COVERAGE, fund=vm.COVERAGE_NOT_WIRED, nav=vm.COVERAGE_PENDING_RULING)
+    model = vm.build_settings_health((OK_ROW, NOT_CONF_ROW), row_category=vm.DEFAULT_ROW_CATEGORY, coverage=cov)
+    html = page.categories_html(model)
+    by = {k: (c, _vis_text(b)) for k, c, b in _CAT_RE.findall(html)}
+    assert by["fund"] == ("not_wired", "基金類 ⬜ 資料來源尚待建立") and by["nav"] == ("pending_ruling", "淨值類 ⬜ 判定規則待客戶裁示")
+    assert by["holdings"][0] == "not_evaluated"
+    text = _vis_text(html)
+    for forbidden in ("正常", "健康", "整體", "全站", "良好", "綠", "已完成", "已接線"):
+        assert forbidden not in text, forbidden
+    assert "不是 0 項" in text and "不代表可用、齊全或最新" in text
+    assert html.count("data-pending-wording=") >= 10 and 'data-status-key="ok"' not in html     # 全為暫行字樣；沒有 ok 狀態 chip
+
+
+def test_categories_html_is_a_pure_function_of_the_model():
+    model = vm.build_settings_health((OK_ROW, NOT_CONF_ROW, FAILED_ROW), row_category=vm.DEFAULT_ROW_CATEGORY, coverage=vm.PHASE_1A_COVERAGE)
+    assert page.categories_html(model) == page.categories_html(model)
+    other = vm.build_settings_health((OK_ROW, NOT_CONF_ROW), row_category=vm.DEFAULT_ROW_CATEGORY, coverage=vm.PHASE_1A_COVERAGE)
+    assert page.categories_html(model) != page.categories_html(other)
+
+
+def test_apptest_settings_page_shows_the_category_layer_only_when_a_snapshot_exists(monkeypatch):
+    env = Env(monkeypatch, rows=FOUR_ROWS)
+    at = env.session()
+    env.visit(at, "set")                                                     # 直接進入：沒有快照
+    assert 'data-health="no-snapshot"' in md(at) and 'data-health="categories"' not in md(at)
+    env.visit(at, "mkt")
+    env.visit(at, "set")
+    assert not at.exception, at.exception
+    text = md(at)
+    cats = _CAT_RE.findall(text)
+    assert tuple(c[0] for c in cats) == _CAT_ORDER and sum(1 for c in cats if c[1] == "covered") == 2
+    assert text.index('data-health="scope"') < text.index('data-health="categories"') < text.index("uv3-card uv3-health-row")   # ①範圍→①類別→②逐列
+    assert env.calls == 1                                                    # 類別層沒有多取一次資料（只有市場頁那一次）
+    assert len(health_rows(at)) == len(FOUR_ROWS)                            # ② 逐列不變（類別卡不是資料列）
+    covered_total = sum(int(n) for k, c, b in cats if c == "covered" for n in re.findall(r"共 (\d+) 項", b))
+    assert covered_total == len(FOUR_ROWS)                                   # 類別計數加總＝快照列數（不憑空增減）
+
+
+def test_mutation_noncovered_category_showing_zero_is_caught():
+    real = page.category_html
+
+    def mutant(cat):
+        return real(cat) if cat.coverage == vm.COVERAGE_COVERED else real(cat).replace("本頁尚未評估", "共 0 項")
+    model = vm.build_settings_health((OK_ROW, NOT_CONF_ROW), row_category=vm.DEFAULT_ROW_CATEGORY, coverage=vm.PHASE_1A_COVERAGE)
+    original = page.category_html
+    try:
+        page.category_html = mutant
+        html = page.categories_html(model)
+    finally:
+        page.category_html = original
+    by = {k: _vis_text(b) for k, c, b in _CAT_RE.findall(html)}
+    assert any(re.search(r"\d", by[k]) for k in _CAT_ORDER[2:])              # 變異確實造出數字
+    clean = {k: _vis_text(b) for k, c, b in _CAT_RE.findall(page.categories_html(model))}
+    assert not any(re.search(r"\d", clean[k]) for k in _CAT_ORDER[2:])       # 真實實作沒有

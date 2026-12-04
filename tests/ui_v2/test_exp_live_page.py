@@ -50,11 +50,6 @@ def _pick_field(at, key, field):
 _MARK = "正式路徑碰到 fixtures"
 
 
-class _FixturesThatBite:
-    def __getattr__(self, name):
-        raise RuntimeError(f"{_MARK}：{name}")
-
-
 _SCRIPT_LIVE = f"""
 import sys
 sys.path.insert(0, {str(_ROOT)!r})
@@ -82,7 +77,7 @@ def _clean_stub():
 def _run(script, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
-    monkeypatch.setattr(page, "fixtures", _FixturesThatBite())
+    assert not hasattr(page, "fixtures")   # No-Fake：產品頁已無 fixtures 屬性（比原「碰到就炸」更強）
     at = AppTest.from_string(script, default_timeout=60)
     at.run()
     return at
@@ -121,9 +116,16 @@ def test_正式模式_fixtures一碰就炸也照樣渲染_缺欄照寫_沒有示
     assert not re.search(r"·\s*情境 ", text)
 
 
-def test_正控_同一個替身之下示範模式一定會炸(monkeypatch):
+def test_正控_不傳載入函式只畫標準空態_不碰夾具(monkeypatch):
+    """正控（No-Fake 重寫）：原「同一個替身之下示範模式一定會炸」的前提（page 有 fixtures、不傳載入函式走示範）已不存在。
+    現在不傳載入函式只畫標準空態：不例外、不讀任何夾具、沒有示意字樣、沒有數字。"""
     at = _run(_SCRIPT_DEMO, monkeypatch)
-    assert at.exception and any(_MARK in e.value for e in at.exception)
+    assert not at.exception, [e.value for e in at.exception]
+    blocks = [e.value for e in at.markdown]
+    assert any('data-block="ui-v2-unloaded"' in b for b in blocks), blocks
+    text = "\n".join(blocks)
+    assert "尚未載入合法真資料" in text and "示意" not in text and _MARK not in text
+    assert not hasattr(page, "fixtures")
 
 
 def test_只吃已存值_填了不存不生效_存檔後下一次重跑才套用(monkeypatch):
@@ -532,3 +534,48 @@ def _dormant_write_path(monkeypatch):
     import _dormant_writes
 
     _dormant_writes.enable(monkeypatch)
+
+
+# ═══════════════ 紅線掃描（No-Fake 重寫：原示範入口 `app_exp.py` 路徑已退役，改掃正式畫面）═══════════════
+# 原 `test_exp_page.py` 的兩條紅線（現況守衛：渲染文字零方向詞零箭頭；按鈕標籤零禁詞）跑的是示範入口，
+# 入口退役後那兩條只剩「紅」或「空掃」兩種結局；紅線本身是產品要守的，所以改掃**正式畫面**（本檔的 `_SCRIPT_LIVE` 路徑）。
+# 有意識的搬移，不是漏刪：原兩條在 `test_exp_page.py` 退役，本檔新增對應兩條。
+
+def _redline_variants(monkeypatch):
+    """正式畫面的三種樣態：未接線／已存篩選＋顯示欄／接線完成（`STUB.WIRED`）。"""
+    STUB.reset()
+    yield _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    STUB.STORE["exp_filter_rules"] = json.dumps([{"field": "fund_code", "op": "不等於", "value": "C03"}],
+                                                ensure_ascii=False)
+    STUB.STORE["exp_visible_columns"] = json.dumps(list(logic.COLUMN_ORDER))
+    yield _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    STUB.WIRED.append(True)
+    yield _ok(_run(_SCRIPT_LIVE, monkeypatch))
+
+
+def test_現況守衛_正式畫面零方向詞零箭頭(monkeypatch):
+    import _live_redline as rl
+
+    seen = 0
+    for at in _redline_variants(monkeypatch):
+        strings = rl.rendered_strings(at)
+        assert strings, "一句畫面文字也沒收到 —— 這一條會變成空掃"
+        assert logic.scan_forbidden(strings) == {}
+        seen += 1
+    assert seen == 3
+
+
+def test_正式畫面按鈕標籤零禁詞_且全頁一枚重新取數的按鈕都沒有(monkeypatch):
+    """`E-22` 登記：那枚鈕按了不能寫它缺的那兩張表（原 `test_全頁一枚重新取數的按鈕都沒有` 併入本條，改掃正式畫面）。"""
+    import _live_redline as rl
+
+    seen = 0
+    for at in _redline_variants(monkeypatch):
+        labels = rl.button_labels(at)
+        assert labels, "一顆按鈕也沒有 —— 這一條會變成空掃"
+        assert "重新取數" not in labels, labels
+        for label in labels:
+            for word in logic.FORBIDDEN_BUTTON_WORDS:
+                assert word not in label, (label, word)
+        seen += 1
+    assert seen == 3

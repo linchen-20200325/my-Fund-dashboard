@@ -251,19 +251,6 @@ def test_b_合併頁的selector與換頁連結取自既有物件():
     assert set_live["picker_live"] == "picker_live"
 
 
-def test_b_標的探索的示範入口照舊不傳任何參數_預覽改走正式入口():
-    """~~標的探索與示範入口一樣不傳任何參數~~ → 2026-10-13（狀態更新，不是漏刪）：預覽改與 `app_exp_live.py`
-    逐一相同（上一條參數化守衛已含 exp）；示範入口 `app_exp.py` 不動、照舊不傳任何參數。"""
-    demo = _entry_injections(_ROOT / "ui_v2" / "app_exp.py", "exp")
-    preview = _entry_injections(_PREVIEW, "exp")
-    assert demo == [{}]
-    # 2026-10-17 P0-②：預覽另多傳 settings_page（上一條守衛只容許多這一個）。
-    # ~~`[{"load_live": "load_live", "save_live": "save_setting", _SETTINGS_PAGE_KW: _SETTINGS_PAGE_VALUE}]`~~ →
-    # 2026-10-17 P1-⑤（BL-0362；狀態更新，不是漏刪）：入口與預覽同步加傳 mask_error。
-    assert preview == [{"load_live": "load_live", "save_live": "save_setting", "mask_error": "mask_error",
-                        _SETTINGS_PAGE_KW: _SETTINGS_PAGE_VALUE}]
-
-
 def test_b_live入口的注入本身沒有漂移_體檢四份的關鍵字集合():
     """記下量測當時四份 live 入口各傳什麼（量測日 2026-10-12）；live 入口一改，本條先紅，提醒回頭對預覽。"""
     got = {p: _entry_injections(_ROOT / "ui_v2" / f"app_{p}_live.py", p)[0] for p in _LIVE_PAGES}
@@ -546,13 +533,6 @@ def test_換頁時pop的狀態清單_資產配置引用常數_市場總覽為字
     assert alo_key and alo_key not in _PREVIEW.read_text(encoding="utf-8")  # 常數存在，本檔沒有寫死同一個字串
     alo_pending = _string_constant(_tree(_ROOT / "ui_v2" / "alo" / "page.py"), "_PENDING_INPUTS_STATE")
     assert alo_pending and alo_pending not in _PREVIEW.read_text(encoding="utf-8")
-
-
-def test_市場總覽的套用key字面值確實住在mkt的page_py():
-    """`ui_v2/mkt/page.py` 沒有常數，預覽入口只能寫字面值；那一頁改了 key 名，本條就紅。"""
-    text = (_ROOT / "ui_v2" / "mkt" / "page.py").read_text(encoding="utf-8")
-    assert 'st.session_state["_mkt_applied"] = ' in text            # 「套用」寫入點
-    assert 'st.session_state.get("_mkt_applied", {})' in text       # render 讀取點
 
 
 @pytest.mark.parametrize("body", [

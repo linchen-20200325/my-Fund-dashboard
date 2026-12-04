@@ -385,7 +385,8 @@ def test_示範模式傳settings_page當場炸(page):
 
 def test_資產配置兩鍵都沒存進去_卡片層寫儲存失敗_兩鍵原文都進進階診斷_BL0177():
     script = P._HEAD + """
-from ui_v2.alo import fixtures, page
+from ui_v2.alo import page
+from ui_v2_fixtures import alo as fixtures
 _dataset = fixtures.scenario("full")
 _dataset["save_errors"] = {"alo_target_weights": "HTTP 503 目標那一鍵", "alo_tolerance_pp": "HTTP 503 容許帶那一鍵"}
 page.render(load_live=lambda: {"dataset": _dataset, "notes": {}}, mask_error=str)
@@ -400,7 +401,8 @@ page.render(load_live=lambda: {"dataset": _dataset, "notes": {}}, mask_error=str
 
 def test_資產配置只有一鍵失敗_不改成儲存失敗():
     script = P._HEAD + """
-from ui_v2.alo import fixtures, page
+from ui_v2.alo import page
+from ui_v2_fixtures import alo as fixtures
 _dataset = fixtures.scenario("full")
 _dataset["save_errors"] = {"alo_tolerance_pp": "HTTP 503 容許帶那一鍵"}
 page.render(load_live=lambda: {"dataset": _dataset, "notes": {}}, mask_error=str)
@@ -515,22 +517,6 @@ def test_持倉體檢超過10日_結論燈的方塊只出現一次():
     # 燈的方塊照舊只出現一次。
     assert lamp.startswith("⬜ 狀態：中性 ◇ 資料未備"), lamp
     assert lamp.count("⬜") == 1, lamp
-
-
-def test_示範模式的結論燈照舊():
-    """示範模式畫面維持現行（BL-0367）：取數失敗情境的燈文字照舊是 logic 交出的原句（本步只在正式模式的去重裡做）。"""
-    from streamlit.testing.v1 import AppTest
-
-    from ui_v2.alo import fixtures as AF
-    from ui_v2.alo import logic as AL
-
-    at = AppTest.from_file(str(_ROOT / "ui_v2" / "app_alo.py"), default_timeout=60)
-    at.query_params["scenario"] = "holdfail"
-    at.run()
-    assert not at.exception
-    expected = AL.find_block(AL.build_page_model(AF.scenario("holdfail")), "ALO-0")["text"]
-    lamps = [m.value for m in at.main.markdown if 'class="alo-lamp"' in m.value]
-    assert len(lamps) == 1 and html.escape(expected) in lamps[0], (expected, lamps)
 
 
 @pytest.mark.parametrize(("page", "code", "pattern"), [

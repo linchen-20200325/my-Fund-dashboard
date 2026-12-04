@@ -451,7 +451,8 @@ def test_A鏈回的full_key與代碼對照不同_配息不寫():
 
 # ═══════════════════════ hld 接線：HLD-3、HLD-8 接上真資料 ═══════════════════════
 
-from ui_v2.hld import fixtures as HF, live as HL, logic as HG  # noqa: E402
+from ui_v2.hld import live as HL, logic as HG  # noqa: E402
+from ui_v2_fixtures import hld as HF  # noqa: E402
 
 _WINDOW = (HF.WINDOW_START, HF.WINDOW_END)
 _DECL = {"USD": "美元", "EUR": "歐元"}

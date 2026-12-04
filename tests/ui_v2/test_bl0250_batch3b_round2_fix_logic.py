@@ -223,24 +223,6 @@ def test_可選3_記錄之後畫頁崩潰_總表改寫為無法彙整_照舊往�
     assert row["status"] == PH.TEXT_COLLECT_FAILED
 
 
-def test_可選3_示範模式畫頁崩潰_照舊往上拋_不寫總表():
-    script = SCAN._HEAD + '''
-from ui_v2.mkt import page
-_saved = page._pick_dataset
-def _boom(*_a, **_k):
-    raise RuntimeError("示範模式畫頁崩潰（測試注入）")
-page._pick_dataset = _boom
-try:
-    page.render()
-finally:
-    page._pick_dataset = _saved
-'''
-    at = AppTest.from_string(script, default_timeout=180)
-    at.run()
-    assert at.exception and "示範模式畫頁崩潰" in at.exception[0].value
-    assert PH.STATE_KEY not in at.session_state
-
-
 # ═══════════════════════ 可選 5：總表排序 ═══════════════════════
 
 

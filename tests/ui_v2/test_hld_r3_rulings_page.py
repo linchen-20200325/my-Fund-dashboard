@@ -27,7 +27,8 @@ sys.path.insert(0, str(_ROOT))
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
 
 from ui_v2 import plain  # noqa: E402
-from ui_v2.hld import fixtures, live, logic, page  # noqa: E402
+from ui_v2.hld import live, logic, page  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 _PROBE = "_hld_r3_rulings_probe"
 _TODAY = date(2026, 9, 28)

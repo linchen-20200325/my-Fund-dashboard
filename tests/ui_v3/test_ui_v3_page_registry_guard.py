@@ -24,21 +24,22 @@ def test_five_pages_in_ia_order():
     assert len({p.slug for p in IA_PAGES}) == 5 and len({p.title for p in IA_PAGES}) == 5
 
 
-def test_ai_page_is_never_registered_before_phase7():
+def test_ai_page_is_registered_only_as_unwired_before_phase7():
+    """CURRENT_PLAN r78（客戶 2026-11-27 逐字）：🤖 在 Phase 7 前只能以離線示範掛載（取代舊「恆未掛載」）；非示範掛載由建構子擋（見下方負控）。"""
     ai = [p for p in IA_PAGES if p.slug == registry.AI_SLUG]
-    assert len(ai) == 1 and ai[0].registered is False
-    assert ai[0].unregistered_reason == registry.REASON_PHASE7
-    assert all(p.slug != registry.AI_SLUG for p in registry.registered_pages())
+    assert len(ai) == 1 and ai[0].registered is True and ai[0].data_mode == registry.DATA_MODE_UNWIRED      # No-Fake：🤖 預設掛「尚未接線」，不是示範；真實（real）掛載仍被建構子擋
+    assert ai[0].unregistered_reason is None
 
 
-def test_only_market_search_and_settings_pages_are_registered_so_no_empty_shell():
-    """已核准＋已實作的只有 🌍（BL-0536）與 ⚙️（BL-0540 Phase 1A，客戶 2026-11-21 逐字裁示 #7056447977，僅本地 Preview、唯讀）；
-    其餘三頁（💼／🔍／🤖）沒有核准 → 不得掛載（不做空殼）。順序固定 mkt → set（IA 順序）。"""
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "set"]
-    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "exp", "set"]
+def test_all_five_pages_are_registered_and_no_page_is_offline_demo_only_assets_and_ai_are_unwired():
+    """已掛載＝🌍（BL-0536）、💼（unwired）、🔍（unwired）、🤖（unwired）、⚙️（BL-0540 Phase 1A）；
+    `offline_demo` 模式已不存在（No-Fake A3/A4）；任何頁都沒有未說明原因的未掛載。順序固定＝IA 順序。"""
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]
+    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "ast", "exp", "ai", "set"]
+    assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO") and registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)   # No-Fake：離線示範模式整個移除
+    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]       # 💼、🤖＝已掛載但資料來源尚未接線（如實空態）
     for p in IA_PAGES:
-        if p.slug not in ("mkt", "exp", "set"):
-            assert p.registered is False and p.unregistered_reason is not None, p.slug
+        assert p.registered is True and p.unregistered_reason is None, p.slug
 
 
 def test_preview_not_ready_when_nothing_is_registered(monkeypatch):
@@ -61,9 +62,15 @@ def test_registered_pages_keep_ia_order_and_never_include_ai():
     assert tuple(p.slug for p in fake if p.registered) == ("mkt", "exp")
 
 
-def test_ai_slot_cannot_be_constructed_as_registered():
+def test_ai_slot_cannot_be_constructed_as_registered_unless_unwired():
+    """Phase 7 正式守衛保留：🤖 real（真資料／預設 real）掛載一律在建構時就擋；unwired 掛載可建構；`offline_demo` 已不是合法模式。"""
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", True)
+    with pytest.raises(ValueError):
+        PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_REAL)
+    assert PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED).registered is True
+    with pytest.raises(ValueError):
+        PageSlot("ai", "🤖 AI 投資總結", True, data_mode="offline_demo")                          # 舊示範模式請求＝ValueError（不猜）
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", False, registry.REASON_WIREFRAME_PENDING)
 
@@ -89,3 +96,32 @@ def test_titles_match_ui_v2_preview_pages_verbatim():
         assert ours[slug] == title, (slug, ours[slug], title)
     # 相對順序一致（ui_v2 預覽少了 🤖）
     assert [s for s, _ in pages] == [p.slug for p in IA_PAGES if p.slug != registry.AI_SLUG]
+
+
+def test_unwired_mode_can_only_be_used_by_a_registered_page():
+    """No-Fake（G 同鏈收緊）：新增的 unwired 模式與 offline_demo 同規則——未掛載的頁沒有畫面可標示；不留「未掛載卻標 unwired」的組合。"""
+    with pytest.raises(ValueError):
+        registry.PageSlot("xx", "🧪 未掛載", False, registry.REASON_WIREFRAME_PENDING, data_mode=registry.DATA_MODE_UNWIRED)
+    ok = registry.PageSlot("xx", "🧪 已掛載", True, data_mode=registry.DATA_MODE_UNWIRED)
+    assert ok.registered and ok.data_mode == registry.DATA_MODE_UNWIRED
+
+
+def test_data_modes_are_a_closed_set():
+    """No-Fake（P M4：往 _DATA_MODES 加任意字串原本全綠）：模式集合封閉；新增任何模式必須同步改本斷言並經 G／總管裁示。"""
+    assert registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)
+    assert (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED) == ("real", "unwired")
+    assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO")
+    with pytest.raises(ValueError):
+        registry.PageSlot("xx", "🧪 任意模式", True, data_mode="anything")
+
+
+def test_unwired_onebrain_slot_is_static_and_carries_no_digits_or_evidence():
+    """No-Fake（P M7：在 OneBrain 槽寫死「風險 0 項」原本全綠）：未接線（無頁投影）的槽只能是靜態「未啟用」說明——可見文字沒有任何數字、沒有 data-evidence。"""
+    import re
+    from ui_v3.pages.onebrain_slot import onebrain_slot_html
+    html = onebrain_slot_html()
+    assert 'data-state="disabled"' in html and "data-evidence" not in html
+    visible = re.sub(r"<style.*?</style>", "", html, flags=re.S)
+    visible = re.sub(r"<[^>]+>", " ", visible)
+    assert not re.search(r"\d", visible), visible
+    assert re.search(r"\d", "風險 0 項")                                   # 負控：這個掃描抓得到被寫死的數值

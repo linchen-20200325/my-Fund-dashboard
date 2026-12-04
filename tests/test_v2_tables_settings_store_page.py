@@ -334,7 +334,8 @@ def test_極深巢狀_存檔回型別不符_不寫(book):
 
 
 def test_極深巢狀_試算表上已存的值_畫面照印型別不符不崩():
-    from ui_v2.set import fixtures, logic
+    from ui_v2.set import logic
+    from ui_v2_fixtures import set as fixtures
     dataset = fixtures.scenario("ok")
     deep = "[" * 100000 + "]" * 100000
     for row in dataset["user_setting"]:
@@ -514,7 +515,8 @@ def test_超長整數_從頁面存檔_型別不符不寫(book):
 @pytest.mark.parametrize("value", ["1" * 4301, "9" * 19])
 def test_超長整數_試算表裡已經有_頁面不崩_標值與型別不符(book, value):
     from _fake_settings_sheet import FakeWorksheet
-    from ui_v2.set import fixtures, logic
+    from ui_v2.set import logic
+    from ui_v2_fixtures import set as fixtures
     head = [n for n, _k, _nl in R.USER_SETTING_SPEC]
     book.tabs["user_setting_log"] = FakeWorksheet(book, "user_setting_log", [
         head, ["set_max_age_days", value, "int", "2026-09-20T00:00:00Z"],
@@ -532,7 +534,8 @@ def test_超長整數_試算表裡已經有_頁面不崩_標值與型別不符(b
 
 def test_讀取時的int轉換失敗_也標值與型別不符(monkeypatch):
     """第二道：即使型別判法放行了（例如日後判法有漏），`_setting_state` 的 int() 失敗也要接住。"""
-    from ui_v2.set import fixtures, logic
+    from ui_v2.set import logic
+    from ui_v2_fixtures import set as fixtures
     monkeypatch.setattr(logic, "value_matches_kind", lambda value, kind: True)
     dataset = fixtures.scenario("ok")
     for row in dataset["user_setting"]:

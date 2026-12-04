@@ -34,11 +34,11 @@ pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 st
 import _ast_fixture as F  # noqa: E402
 import test_p3_page_status_logic as P3  # noqa: E402  （借用真實模型建法 `_hld_side`／`_alo_side`；同一份管線）
 from ui_v2 import status_class as SC  # noqa: E402
-from ui_v2.alo import fixtures as AF  # noqa: E402
+from ui_v2_fixtures import alo as AF  # noqa: E402
 from ui_v2.alo import logic as AL  # noqa: E402
 from ui_v2.asset import page as asset_page  # noqa: E402
 from ui_v2.asset import page_status as PS  # noqa: E402
-from ui_v2.hld import fixtures as HF  # noqa: E402
+from ui_v2_fixtures import hld as HF  # noqa: E402
 from ui_v2.hld import logic as HL  # noqa: E402
 
 READS_PLAIN = "本燈只讀 目標對照卡 算出的差距，不指出方向。"

@@ -13,7 +13,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ui_v2.alo import fixtures as alo_fx, live as alo_live, logic as alo_logic  # noqa: E402
+from ui_v2.alo import live as alo_live, logic as alo_logic  # noqa: E402
+from ui_v2_fixtures import alo as alo_fx  # noqa: E402
 from ui_v2.set import live as set_live  # noqa: E402
 
 
