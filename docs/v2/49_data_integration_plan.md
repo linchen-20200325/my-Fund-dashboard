@@ -753,6 +753,14 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
     不再說「只出現在近 12 個月以前」，改寫「無法確認幣別不同的配息是否在近 12 個月內」（狀態仍是 `⬜ 資料未備`；
     至少一筆已確認落在窗口內時仍是 `⬜ 不適用`）。完整紀錄見 `docs/v2/44` 7.3.3。
 
+- (ac) **F3 Q4＝O2「只取 MoneyDJ」建構函式（`services/v2_tables/exp_profile.py::build_moneydj_profiles`；離線候選；決策者：AI 總管；本條只追加，上列各條未改）。** 依 `docs/evidence/gate_d_path_b_contract_package_2026_11_18.md` O2 列與 `…min_contract_scope_2026_11_19.md` A6；以下只登記**已實作的事實**，不新增產品定義。
+  - **輸出形狀**：`{"rows", "cells", "source_status", "table_wide_failed", "requested_sources"}`，**沒有 `declared`**；`requested_sources == ("MoneyDJ",)`；`source_status[代碼]` 只有 `MoneyDJ` 一鍵（代碼無法對照者為空 dict），不偽造 TDCC／FundClear 狀態。
+  - **取數**：`fetcher` 為**單一可呼叫物**（預設 `fetch_moneydj_basic_fields`；傳入 dict／非可呼叫物 → `ValueError`）；每個去重後的可對照代碼只呼叫一次。TDCC／FundClear 的取數函式**零呼叫**（測試以計數 spy 同時置換 `declared_profile` 公開屬性與 `DECLARED_CACHED_FUNCTIONS` 內捕獲的兩個函式，斷言次數＝0，並以三來源版 `build_profiles` 做感度負控）。
+  - **三格取自 MoneyDJ**：`MONEYDJ_CELL_FIELDS = (fund_name, dividend_policy, inception_on)`（基金名稱、配息方式、成立日期），重用 `_fund_name_cell`／`_dividend_cell`／`_inception_cell` 與 `_bound` 身分綁定檢查；三格與 `build_profiles` 在同一 MoneyDJ 回傳下**逐位相同**（含 `mgmt_fee_rate_pct` 格與 `source_status["MoneyDJ"]`），有逐格 parity 測試。
+  - **不產出幣別**：`ccy` 格恆為缺值（`status = not_ready`、`value = None`、`reason = TEXT_MONEYDJ_ONLY_NO_CCY`＝「此建構函式不產出幣別（O2：只取 MoneyDJ，未請求其他來源）」），列內 `ccy` 為 `None`；即使 MoneyDJ 頁面有「計價幣別」也不採用。`mgmt_fee_rate_pct` 沿用 `TEXT_MGMT_FEE` 恆缺值。
+  - **狀態語意**：MoneyDJ 取數失敗 → 三格 `fetch_failed`，且「全部有取數的代碼皆失敗」時 `table_wide_failed = True`；沒有任何代碼被取數（例如全部代碼無法對照）→ `table_wide_failed = False`。頁面無法確認是本檔、查無代碼、身分綁定不符 → `not_ready`（⬜），不填值。`key_results` 條目的 `ok` 必須**嚴格為 `True`**，其他任何值（`1`、`"yes"` 等）一律視為代碼無法對照（`TEXT_KEY_FAILED`），不取數。`ok` 格的 `reason` 為 `None`。
+  - **未接線**：本函式未被任何畫面或呼叫端使用；`build_profiles` 與既有呼叫端行為未改。
+
 ---
 
 ## 附錄　回修對照（第一版 → 本版）
