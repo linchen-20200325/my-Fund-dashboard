@@ -95,17 +95,19 @@ SRC_READ_FAILED = "read_failed"              # (b) 讀取失敗
 SRC_COMPLETE_NO_ROWS = "complete_no_rows"    # (c) 來源完整且無有效列
 SRC_UNDETERMINED = "undetermined"
 SRC_NOT_READ = "not_read"
-SOURCE_STATES = (SRC_COMPLETE, SRC_PARTIAL, SRC_NOT_SELECTED, SRC_READ_FAILED, SRC_COMPLETE_NO_ROWS, SRC_UNDETERMINED, SRC_NOT_READ)
+SRC_NOT_WIRED = "not_wired"                  # 資料來源尚未接線：沒有讀取任何持倉或設定（F2 非 FAKE 安全分支；不是未登入、不是讀取失敗、不是沒有持倉）
+SOURCE_STATES = (SRC_COMPLETE, SRC_PARTIAL, SRC_NOT_SELECTED, SRC_READ_FAILED, SRC_COMPLETE_NO_ROWS, SRC_UNDETERMINED, SRC_NOT_READ, SRC_NOT_WIRED)
 # 不可能有持倉入口／可展開 A50 的來源狀態。
-NO_ROWS_SOURCE_STATES = (SRC_NOT_SELECTED, SRC_READ_FAILED, SRC_COMPLETE_NO_ROWS, SRC_NOT_READ)
+NO_ROWS_SOURCE_STATES = (SRC_NOT_SELECTED, SRC_READ_FAILED, SRC_COMPLETE_NO_ROWS, SRC_NOT_READ, SRC_NOT_WIRED)
 _A00_STATUS_KEY = MappingProxyType({
-    SRC_COMPLETE: None, SRC_PARTIAL: None, SRC_NOT_SELECTED: None, SRC_COMPLETE_NO_ROWS: None,
+    SRC_COMPLETE: None, SRC_PARTIAL: None, SRC_NOT_SELECTED: None, SRC_COMPLETE_NO_ROWS: None, SRC_NOT_WIRED: None,
     SRC_READ_FAILED: "fetch_failed", SRC_UNDETERMINED: "undetermined", SRC_NOT_READ: "undetermined",
 })
 
 # 設定項目與狀態（內部候選；狀態詞彙＝載入結果的 `settings_status`，不是證據的 `SettingFact` 詞彙）。
 SETTING_CODES = ("basis", "targets", "tolerance", "bucket_names")
-SETTING_STATES = ("set", "unset", "invalid", "broken_row", "read_failed")
+SETTING_NOT_WIRED = "not_wired"   # 設定根本沒讀（資料來源尚未接線）；不是 set／unset／讀取失敗
+SETTING_STATES = ("set", "unset", "invalid", "broken_row", "read_failed", SETTING_NOT_WIRED)
 
 # 資料限制代碼（內部候選）：本階段不做任何匯率換算。
 LIMIT_NO_FX_CONVERSION = "no_fx_conversion"
@@ -631,6 +633,9 @@ PROVISIONAL_ITEMS = (
     _p("market_basis_blocked_symbol_and_category",
        "暫行：市值基準 blocked 時 A00 借用已核准的『無法判定』符號、A10／A20 歸類別 (b)；82 未規定此情境。不得升格。",
        "G-F；82 §11.3"),
+    _p("a00_not_wired_wording",
+       "暫行：資料來源尚未接線（not_wired）的 A00 字樣、基準與設定的 not_wired 狀態皆執行組暫擬，82 未規定；沒有讀取任何持倉或設定，不得寫成未登入、讀取失敗或沒有持倉。不得升格，待客戶定字。",
+       "總管 #7303251368 F2 非 FAKE 安全分支"),
     _p("a00_states_without_approved_symbol",
        "暫行：complete／partial／not_selected／complete_no_rows 四種來源狀態沒有已核准符號，改走暫時字樣（pending）；內容為〔待裁示〕。不得升格。",
        "82 §11.7、§11.9.11 A00；G-5"),
@@ -707,6 +712,7 @@ _PENDING_LIST = (
     _w("a00_complete", "來源已讀完", _SRC_82 + "：A00「來源：<已讀完，描述性>」；字樣待裁示"),
     _w("a00_partial", "部分略過", _SRC_82 + "：A00「部分略過；件數為事實，字樣待裁示」"),
     _w("a00_not_selected", "尚未選定持倉資料來源（不退回別本 Sheet）", _SRC_82 + "：情境三 (a)"),
+    _w("a00_not_wired", "資料來源尚未接線：這裡沒有讀取任何持倉或設定，也不是未登入或讀取失敗", _SRC_EXEC + "；總管 #7303251368 F2 非 FAKE 安全分支，暫行字樣、待客戶定字；登記為暫行項 a00_not_wired_wording，不得升格"),
     _w("a00_complete_no_rows", "沒有有效持倉列", _SRC_82 + "：情境三 (c)，僅在來源完整的證據成立時才可使用"),
     _w("cause_partial_source", "來源不完整（部分略過）", _SRC_82 + "：情境二 類別(a)"),
     _w("cause_basis_not_approved_with_rows", "已有持倉資料可查看；配置比較的計算口徑尚未核准，故不提供結果", _SRC_82 + "：情境一 類別(b)"),

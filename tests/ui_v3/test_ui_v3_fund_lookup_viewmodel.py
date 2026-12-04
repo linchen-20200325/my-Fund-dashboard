@@ -55,7 +55,7 @@ def result_view(**over) -> FundLookupView:
 # ───────────────────────── 狀態與不變式 ─────────────────────────
 
 def test_five_states_are_distinct_and_the_set_is_closed():
-    assert [s.name for s in LookupState] == ["NOT_QUERIED", "BLOCKED", "SOURCE_FAILED", "PAGE_UNMATCHED", "RESULT"]
+    assert [s.name for s in LookupState] == ["NOT_QUERIED", "BLOCKED", "SOURCE_FAILED", "PAGE_UNMATCHED", "NOT_WIRED", "RESULT"]   # NOT_WIRED：資料來源尚未接線（總管 #7302126041；沒有取數、不是失敗、不是查無）
     assert [s.name for s in FieldStatus] == ["VALUE", "MISSING", "CONFLICT"]
 
 
@@ -94,10 +94,10 @@ def test_reason_codes_belong_to_exactly_one_state_and_the_sets_are_disjoint():
 def test_no_reason_code_or_name_says_the_fund_does_not_exist():
     """T-E1：原因碼集合封閉，且沒有任何一個表達「不存在／查無／無效／代碼錯誤」。"""
     forbidden = ("exist", "not_found", "notfound", "no_such", "invalid", "unknown_fund", "wrong", "missing_fund", "nonexist", "absent", "delist", "closed")
-    for reason in BLOCKED_REASONS | SOURCE_FAILED_REASONS | PAGE_UNMATCHED_REASONS:
+    for reason in BLOCKED_REASONS | SOURCE_FAILED_REASONS | PAGE_UNMATCHED_REASONS | vm.NOT_WIRED_REASONS:
         assert not any(f in reason for f in forbidden), reason
     constants = {n: getattr(vm, n) for n in dir(vm) if n.startswith("REASON_")}
-    assert set(constants.values()) == BLOCKED_REASONS | SOURCE_FAILED_REASONS | PAGE_UNMATCHED_REASONS
+    assert set(constants.values()) == BLOCKED_REASONS | SOURCE_FAILED_REASONS | PAGE_UNMATCHED_REASONS | vm.NOT_WIRED_REASONS
     for name in constants:
         assert not any(f in name.lower() for f in forbidden), name
 

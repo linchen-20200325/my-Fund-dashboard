@@ -32,7 +32,7 @@ _STATE_TO_STATUS = {vm.STATE_MISSING: STATUS_MISSING, vm.STATE_FAILED: STATUS_FA
 def css() -> str:
     caption, text2, focus = theme.v("type.caption"), theme.v("color.text.secondary"), theme.v("color.pill.focus")
     link = f'.st-key-{BACK_KEY} a[data-testid="stPageLink-NavLink"]'
-    return (f"<style>{theme.card_css('.uv3-health-row')}"
+    return (f"<style>{theme.card_css('.uv3-health-row')}{theme.card_css('.uv3-health-cats')}"
             # 返回市場連結：觸控高度 ≥48px、鍵盤焦點外框可見（Streamlit 預設兩者皆不足；真 Chromium 實測 28px、outline none）
             f"{link}{{min-height:48px;display:flex;align-items:center}}"
             f"{link}:focus-visible{{outline:2px solid {focus};outline-offset:2px}}"
@@ -92,6 +92,30 @@ def scope_html(model: vm.SettingsHealthModel) -> str:
             f'<div class="uv3-row">{W.span("health_scope_note")}</div></div>')
 
 
+_COVERAGE_KEY = {vm.COVERAGE_NOT_EVALUATED: "health_cov_not_evaluated", vm.COVERAGE_NOT_WIRED: "health_cov_not_wired",
+                 vm.COVERAGE_PENDING_RULING: "health_cov_pending_ruling"}
+
+
+def category_html(cat: vm.CategoryHealth) -> str:
+    """第一層的一個類別：covered＝五態計數（取得≠可用）；其餘＝只寫覆蓋狀態，**沒有任何數字**（沒有資料≠0 項）、沒有綠色／「正常」。純函式。"""
+    name = W.span(f"health_cat_{cat.category_key}")
+    if cat.coverage == vm.COVERAGE_COVERED:
+        t = cat.tally
+        body = W.span("health_cat_tally", n=t.total, ok=t.ok, gone=t.missing, fail=t.failed, unset=t.not_configured, undet=t.undetermined)
+    else:
+        symbol = escape(rules.entry("undetermined").symbol)   # 已核准的「無法判定」符號；覆蓋狀態字樣本身仍是暫行字樣
+        body = f'{symbol} {W.span(_COVERAGE_KEY[cat.coverage])}'
+    return (f'<div class="uv3-row" data-health-cat="{escape(cat.category_key)}" data-coverage="{escape(cat.coverage)}">'
+            f'<strong>{name}</strong> {body}</div>')
+
+
+def categories_html(model: vm.SettingsHealthModel) -> str:
+    """第一層「各類別覆蓋」：八類固定順序（只由模型決定）；不給任何整體健康度。"""
+    rows = "".join(category_html(c) for c in model.categories)
+    return (f'<div class="uv3-card uv3-health-cats" data-health="categories"><div class="uv3-row"><strong>{W.span("health_cat_title")}</strong></div>'
+            f'{rows}<div class="uv3-row">{W.span("health_cat_note")}</div></div>')
+
+
 def no_snapshot_html() -> str:
     return f'<div class="uv3-row" data-health="no-snapshot">{W.span("health_no_snapshot")}</div>'
 
@@ -108,6 +132,7 @@ def render(model: Optional[vm.SettingsHealthModel], *, market_page: object = Non
         md(no_snapshot_html())
     else:
         md(scope_html(model))
+        md(categories_html(model))
         md("".join(row_html(r) for r in model.rows))
     if market_page is not None:
         with st.container(key=BACK_KEY):

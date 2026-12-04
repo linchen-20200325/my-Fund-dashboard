@@ -33,7 +33,9 @@ def test_the_battery_is_not_vacuous_it_covers_every_state_and_every_reason_code_
         seen.add((view.state, view.reason_code))
     reasons = {r for (_s, r) in seen}
     assert reasons >= (VM.BLOCKED_REASONS | VM.SOURCE_FAILED_REASONS | VM.PAGE_UNMATCHED_REASONS)
-    assert {s for (s, _r) in seen} == set(VM.LookupState)
+    # 範圍＝歷史 FAKE 電池（POC fixtures 經 adapter 產生的狀態）：NOT_WIRED（資料來源尚未接線，非 FAKE 安全分支）本來就不是 FAKE 載入器能產生的結果，
+    # 其覆蓋在 tests/ui_v3/test_ui_v3_fund_lookup_no_live_source.py（含 lookup_unwired、頁面分支與 AppTest）。其餘狀態仍須全部出現；日後再新增任何狀態，這裡仍會轉紅。
+    assert {s for (s, _r) in seen} == set(VM.LookupState) - {VM.LookupState.NOT_WIRED}
 
 
 def test_every_reason_code_has_its_own_wording_key_in_the_wording_table():

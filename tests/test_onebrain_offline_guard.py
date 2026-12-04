@@ -2,7 +2,7 @@
 
 授權依據：`DEC-2026-11-20-01`（客戶本人逐字確認）。本檔把下列「不得」從文件宣稱變成 CI 紅燈：
 
-A. **套件邊界**：`services/onebrain/` 恰為 5 檔、`tests/test_onebrain_*.py` 恰為 4 檔
+A. **套件邊界**：`services/onebrain/` 恰為 6 檔、`tests/test_onebrain_*.py` 恰為 5 檔
    （白名單；多一個即超範圍，需重新取得授權才能改本檔）。
 B. **離線保證（比 L2 通用白名單更窄）**：套件內只准 import
    `__future__` / `abc` / `dataclasses` / `enum` / `typing` 與絕對 `services.onebrain…` 自引；
@@ -64,6 +64,7 @@ EXPECTED_PKG_FILES = frozenset(
         "services/onebrain/provider_interface.py",
         "services/onebrain/fake_provider.py",
         "services/onebrain/evidence_input.py",
+        "services/onebrain/page_slice.py",
     }
 )
 EXPECTED_TEST_FILES = frozenset(
@@ -72,6 +73,7 @@ EXPECTED_TEST_FILES = frozenset(
         "tests/test_onebrain_fake_provider.py",
         "tests/test_onebrain_offline_guard.py",
         "tests/test_onebrain_evidence_input.py",
+        "tests/test_onebrain_page_slice.py",
     }
 )
 
@@ -81,7 +83,7 @@ def _rel(p: pathlib.Path) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# A. 套件邊界（白名單恰為 9 檔）
+# A. 套件邊界（白名單：套件 6 檔、測試 5 檔）
 # ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -89,11 +91,11 @@ def _pkg_py_files() -> list[pathlib.Path]:
     return sorted(p for p in PKG_DIR.rglob("*.py") if "__pycache__" not in p.parts)
 
 
-def test_package_contains_exactly_the_five_authorised_files():
+def test_package_contains_exactly_the_six_authorised_files():
     assert {_rel(p) for p in _pkg_py_files()} == EXPECTED_PKG_FILES
 
 
-def test_onebrain_tests_are_exactly_the_four_authorised_files():
+def test_onebrain_tests_are_exactly_the_five_authorised_files():
     found = {_rel(p) for p in TESTS_DIR.rglob("test_onebrain_*.py")}
     assert found == EXPECTED_TEST_FILES
 
@@ -460,8 +462,11 @@ def find_onebrain_refs(src: str, rel_posix: str | None = None) -> list[str]:
 
 
 def _is_exempt(rel_parts: tuple[str, ...]) -> bool:
-    """只豁免「repo 根的 tests/」與「services/onebrain/」；名稱相似者（tests_extra、ui/tests、onebrain2）不豁免。"""
-    return rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
+    """只豁免「repo 根的 tests/」「services/onebrain/」與**兩個精確單檔**：`ui_v3/adapters/onebrain_demo.py`（🤖 離線示範頁；CURRENT_PLAN r78 客戶限定授權的掛載範圍，
+    且該頁只吃本檔內固定合成資料）與 `ui_v3/adapters/onebrain_bundle.py`（唯一 composition root；總管 #7293575023，只准 evidence_input／page_slice 符號，
+    其餘 onebrain 模組由 `ui_v3_guard_lib.import_violations` 另擋）；名稱相似者（tests_extra、ui/tests、onebrain2、ui_v3/adapters/onebrain_demo2.py、ui_v3/onebrain_demo.py）不豁免。"""
+    return (rel_parts[:1] == ("tests",) or rel_parts[:2] == ("services", "onebrain")
+            or rel_parts == ("ui_v3", "adapters", "onebrain_demo.py") or rel_parts == ("ui_v3", "adapters", "onebrain_bundle.py"))
 
 
 def scan_repo(root: pathlib.Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -634,6 +639,14 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "ui/tests/helper.py",
         "scripts/tests_helper.py",
         "tests_extra/a.py",
+        "ui_v3/adapters/onebrain_demo2.py",
+        "ui_v3/adapters/sub/onebrain_demo.py",
+        "ui_v3/adapters/onebrain_bundle2.py",
+        "ui_v3/adapters/x/onebrain_bundle.py",
+        "ui_v3/pages/onebrain_bundle.py",
+        "ui_v3/onebrain_bundle.py",
+        "ui_v3/onebrain_demo.py",
+        "ui_v3/pages/ai.py",
     ]
     for rel in flagged:
         _write(tmp_path, rel, bad)
@@ -643,6 +656,7 @@ def test_scan_repo_flags_violators_and_respects_only_the_two_exempt_zones(tmp_pa
         "services/onebrain/sub/deeper.py",
         "tests/test_x.py",
         "tests/sub/test_y.py",
+        "ui_v3/adapters/onebrain_demo.py",
         ".git/hooks/h.py",
         "venv/lib/v.py",
         ".claude/worktrees/w1/app.py",
@@ -684,6 +698,12 @@ def test_exemption_predicate_is_exact():
     assert _is_exempt(("tests", "x.py"))
     assert _is_exempt(("tests", "a", "b.py"))
     assert _is_exempt(("services", "onebrain", "x.py"))
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_demo.py"))   # 🤖 離線示範頁的 adapter（唯一檔）
+    assert _is_exempt(("ui_v3", "adapters", "onebrain_bundle.py"))   # 唯一 composition root（第二條精確單檔）
+    for similar in (("ui_v3", "adapters", "onebrain_bundle2.py"), ("ui_v3", "adapters", "x", "onebrain_bundle.py"), ("ui_v3", "pages", "onebrain_bundle.py"),
+                    ("ui_v3", "onebrain_bundle.py"), ("ui_v3", "adapters", "onebrain_bundle.pyc")):
+        assert not _is_exempt(similar), similar
+    assert not _is_exempt(("ui_v3", "adapters", "onebrain_demo2.py")) and not _is_exempt(("ui_v3", "adapters", "assets_page.py")) and not _is_exempt(("ui_v3", "pages", "ai.py"))
     assert not _is_exempt(("ui", "tests", "x.py"))
     assert not _is_exempt(("tests_extra", "x.py"))
     assert not _is_exempt(("services", "onebrain2", "x.py"))
