@@ -18,6 +18,7 @@ from html import escape
 from typing import Optional
 
 from ui_v3.design import theme
+from ui_v3.viewmodels.unloaded import UNLOADED_TEXT
 from ui_v3.viewmodels import exp_browse as B
 from ui_v3.viewmodels import exp_lookup_wording as W
 from ui_v3.viewmodels.exp_nav import DividendStatus, ExpNavView, MetricKind, MetricView, NavDisplay
@@ -146,8 +147,9 @@ def _state_parts(view: FundLookupView) -> tuple:
         return "result", W.pending("state_result"), [], "status"
     if s is LookupState.SOURCE_FAILED:
         return "failed", W.status("fetch_failed"), [W.pending("failed_impact"), W.pending(f"failed_{reason}"), W.pending("not_identity")], "alert"
-    if s is LookupState.NOT_WIRED:
-        return "not_wired", W.status("undetermined"), [W.pending("not_wired_impact"), W.pending("not_wired_not_conclusion")], "status"
+    if s is LookupState.NOT_WIRED:   # 標準提示只加在「尚未接線」（客戶核准 G5）；未查詢／拒收／取數失敗／對不上各自的字樣不變
+        return ("not_wired", W.status("undetermined"),
+                [W.pending("not_wired_impact"), W.pending("not_wired_not_conclusion"), escape(UNLOADED_TEXT)], "status")
     if s is LookupState.PAGE_UNMATCHED:
         return "unmatched", W.status("undetermined"), [W.pending("unmatched_impact"), W.pending(f"unmatched_{reason}"), W.pending("not_identity")], "status"
     if s is LookupState.BLOCKED:
@@ -336,6 +338,7 @@ def browse_state_html(view: B.ExpBrowseView) -> str:
     parts = [f'<b data-row="state-line">{W.pending(_STATE_KEY[view.state])}</b>']
     if view.state is B.BrowseState.NOT_LOADED:
         parts.append(f'<div class="fl-browse-note" data-note="not-loaded">{W.pending("browse_not_loaded_note")}</div>')
+        parts.append(f'<div class="fl-browse-note" data-block="unloaded-standard">{escape(UNLOADED_TEXT)}</div>')   # 客戶核准 G5；下方既有停用匯入說明照舊
     if view.counts is not None:   # 只有 LOADED_EMPTY：資料集本身為空的合法真 0
         parts.append(f'<div class="fl-browse-note" data-row="counts">{safe(view.counts.text)}</div>')
     if view.reason_code is not None:

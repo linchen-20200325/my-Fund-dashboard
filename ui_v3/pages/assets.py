@@ -28,6 +28,7 @@ from html import escape
 from shared.ui_semantics import rules
 from ui_v3.design import theme
 from ui_v3.shell import nav
+from ui_v3.pages.unloaded_note import unloaded_note_html
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import assets_page as vm
 from ui_v3.viewmodels import assets_preview_wording as AW
@@ -119,8 +120,10 @@ def source_state_html(source_state: str) -> str:
 
 
 def a00_html(a00: vm.A00Status) -> str:
+    # 只有「來源尚未接線」才加標準提示（客戶核准 G5）；未選定／讀取失敗／無法判定／完整無持倉各自的字樣不變、不加。
+    unloaded = unloaded_note_html(import_note=True) if a00.source_state == vm.SRC_NOT_WIRED else ""
     return (f'<div class="uv3-card" data-block="a00" data-first-screen="a00" data-source-state="{escape(a00.source_state)}">'
-            f'<span class="uv3-label">{_label("a00_label")}</span>{source_state_html(a00.source_state)}</div>')
+            f'<span class="uv3-label">{_label("a00_label")}</span>{source_state_html(a00.source_state)}{unloaded}</div>')
 
 
 # ───────────────────────────── A10 ─────────────────────────────

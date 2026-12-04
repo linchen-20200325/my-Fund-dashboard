@@ -16,6 +16,7 @@ from typing import Optional
 
 from shared.ui_semantics import rules
 from ui_v3.pages import chrome
+from ui_v3.pages.unloaded_note import unloaded_note_html
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
 from ui_v3.viewmodels import ai_demo as _vm
@@ -181,6 +182,8 @@ def render_body(view: AiDemoView) -> None:
     if topic is None:
         # No-Fake：沒有示範狀態標籤、沒有指紋行；一律只陳述「資料來源尚未接線」（現況沒有任何合法證據 producer）
         st.markdown(f'<p class="uv3-note" data-view="summary" data-unwired="1">{unwired_span("unwired_summary")}</p>', unsafe_allow_html=True)
+        if view.state == STATE_UNWIRED:   # 標準提示只用在「尚未接線」（客戶核准 G5）；AI 未啟用／拒收／證據不足各自的字樣不變
+            st.markdown(unloaded_note_html(import_note=True), unsafe_allow_html=True)
         for t in view.topics:
             st.markdown(summary_card_html(t), unsafe_allow_html=True)
             st.button(W.text("ai_open_topic", topic=W.text(TOPIC_KEYS[t.lens])), key=f"ai_open_{t.lens}", width="stretch",
