@@ -20,7 +20,8 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.exp import fixtures, live, logic  # noqa: E402
+from ui_v2.exp import live, logic  # noqa: E402
+from ui_v2_fixtures import exp as fixtures  # noqa: E402
 from ui_v2.set import spec as set_spec  # noqa: E402
 
 

@@ -16,7 +16,7 @@ import re
 import pytest
 
 from ui_v2 import sections
-from ui_v2.set import fixtures as set_fixtures
+from ui_v2_fixtures import set as set_fixtures
 from ui_v2.set import live as set_live
 from ui_v2.set import logic as set_logic
 

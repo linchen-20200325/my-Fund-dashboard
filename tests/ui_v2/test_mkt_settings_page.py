@@ -26,7 +26,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
 
-from ui_v2.mkt import fixtures, live, page  # noqa: E402
+from ui_v2.mkt import live, page  # noqa: E402
+from ui_v2_fixtures import mkt as fixtures  # noqa: E402
 
 source = pytest.importorskip("ui_v2.mkt.source")
 

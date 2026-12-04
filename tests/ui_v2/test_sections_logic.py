@@ -12,13 +12,13 @@ import copy
 import pytest
 
 from ui_v2 import sections
-from ui_v2.alo import fixtures as alo_fixtures
+from ui_v2_fixtures import alo as alo_fixtures
 from ui_v2.alo import logic as alo_logic
-from ui_v2.exp import fixtures as exp_fixtures
+from ui_v2_fixtures import exp as exp_fixtures
 from ui_v2.exp import logic as exp_logic
-from ui_v2.hld import fixtures as hld_fixtures
+from ui_v2_fixtures import hld as hld_fixtures
 from ui_v2.hld import logic as hld_logic
-from ui_v2.mkt import fixtures as mkt_fixtures
+from ui_v2_fixtures import mkt as mkt_fixtures
 from ui_v2.mkt import logic as mkt_logic
 
 

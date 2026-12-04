@@ -33,7 +33,8 @@ _HEAD = f"""
 import sys
 sys.path.insert(0, {str(_ROOT)!r})
 import pandas as pd
-from ui_v2.mkt import fixtures, page
+from ui_v2.mkt import page
+from ui_v2_fixtures import mkt as fixtures
 from services.v2_tables import market_view as mv
 
 def _series():

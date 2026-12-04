@@ -90,15 +90,15 @@ def test_失敗字首逐字等於五頁真身():
 
 def _demo_models():
     """五頁全部示範情境的模型：{(頁, 情境): 模型}。"""
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import logic as A
-    from ui_v2.exp import fixtures as EF
+    from ui_v2_fixtures import exp as EF
     from ui_v2.exp import logic as E
-    from ui_v2.hld import fixtures as HF
+    from ui_v2_fixtures import hld as HF
     from ui_v2.hld import logic as H
-    from ui_v2.mkt import fixtures as MF
+    from ui_v2_fixtures import mkt as MF
     from ui_v2.mkt import logic as M
-    from ui_v2.set import fixtures as SF
+    from ui_v2_fixtures import set as SF
     from ui_v2.set import logic as S
 
     out = {}
@@ -195,7 +195,7 @@ MKT_LIVE_NOTES = {
 
 
 def mkt_live_datasets():
-    from ui_v2.mkt import fixtures as MF
+    from ui_v2_fixtures import mkt as MF
 
     datasets = dict(MF.all_datasets())
     datasets["unconf"] = {"rows": [], "errors": {"vol_index": "fetch_url returned None: ^VIX (kind=unreachable)",
@@ -205,10 +205,10 @@ def mkt_live_datasets():
 
 def _live_models():
     """可以不經 streamlit、不打網路組出的正式模型：{(頁, 情境): 模型}。"""
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import live as AL
     from ui_v2.alo import logic as A
-    from ui_v2.hld import fixtures as HF
+    from ui_v2_fixtures import hld as HF
     from ui_v2.hld import live as HL
     from ui_v2.mkt import live as ML
 
@@ -468,7 +468,7 @@ def test_改寫後寫的資料類_必須與原文可判定的所屬表一致_判
 
 @pytest.mark.parametrize("scenario", ["holdfail", "fxfail"])
 def test_ALO3照抄別塊的失敗字串時_不得標成使用者設定(scenario):
-    from ui_v2.alo import fixtures as AF
+    from ui_v2_fixtures import alo as AF
     from ui_v2.alo import live as AL
     from ui_v2.alo import logic as A
 

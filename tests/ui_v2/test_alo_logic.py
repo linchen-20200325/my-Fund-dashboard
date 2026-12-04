@@ -22,7 +22,8 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.alo import fixtures, logic, theme  # noqa: E402
+from ui_v2.alo import logic, theme  # noqa: E402
+from ui_v2_fixtures import alo as fixtures  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _D44 = _ROOT / "docs" / "v2" / "44_fund_ui_ssot.md"
@@ -32,11 +33,10 @@ _APP = _ROOT / "ui_v2" / "app_alo.py"
 # 本頁全部原始碼檔（逐字守衛、禁詞守衛、隔離守衛的母體都從這一份出發）。
 _ALL_SOURCE_FILES = (
     _ALO_DIR / "__init__.py",
-    _ALO_DIR / "fixtures.py",
+    _ROOT / "tests" / "fixtures" / "ui_v2_fixtures" / "alo.py",
     _ALO_DIR / "logic.py",
     _ALO_DIR / "theme.py",
     _ALO_DIR / "page.py",
-    _APP,
 )
 
 
@@ -150,7 +150,7 @@ def _forbidden_import(target: str) -> bool:
 
 def test_六個檔都沒有import舊repo或網路或姊妹頁():
     """母體＝本頁全部六個原始碼檔（含 page.py 與 app_alo.py）。AST 換算成絕對模組名再判。"""
-    assert len(_ALL_SOURCE_FILES) == 6
+    assert len(_ALL_SOURCE_FILES) == 5   # 示範入口 app_alo.py 退役後少一檔（No-Fake）
     seen = 0
     for path in _ALL_SOURCE_FILES:
         source = path.read_text(encoding="utf-8")
@@ -193,7 +193,7 @@ def test_隔離掃描器本身會咬_負控():
 
 
 def test_fixtures不import_logic_假資料不依賴判定層():
-    source = (_ALO_DIR / "fixtures.py").read_text(encoding="utf-8")
+    source = (_ROOT / "tests" / "fixtures" / "ui_v2_fixtures" / "alo.py").read_text(encoding="utf-8")
     assert "import logic" not in source
     assert "from . import" not in source
 
@@ -553,10 +553,11 @@ def _source_forbidden_words():
     )
 
 
-def test_原始碼六個檔零禁詞_母體含page與app_alo():
-    """⛔ 交接檔 §8.1：姊妹頁的禁詞原始碼掃描漏了 page.py。本條的母體是六個檔，數目寫死。"""
-    assert len(_ALL_SOURCE_FILES) == 6
-    assert _ALO_DIR / "page.py" in _ALL_SOURCE_FILES and _APP in _ALL_SOURCE_FILES
+def test_原始碼五個檔零禁詞_母體含page_不含已退役的app_alo():
+    """⛔ 交接檔 §8.1：姊妹頁的禁詞原始碼掃描漏了 page.py。本條的母體是五個檔，數目寫死。
+    （No-Fake：示範入口 `app_alo.py` 退役後母體由六個檔變五個；原名「六個檔…母體含page與app_alo」，有意識的更名，不是漏刪。）"""
+    assert len(_ALL_SOURCE_FILES) == 5
+    assert _ALO_DIR / "page.py" in _ALL_SOURCE_FILES and not _APP.exists()   # 示範入口已退役（No-Fake）；母體不再含 app_alo.py
     hits = []
     for path in _ALL_SOURCE_FILES:
         body = _source_without_forbidden_defs(path)

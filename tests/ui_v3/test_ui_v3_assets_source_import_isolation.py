@@ -242,4 +242,5 @@ def test_registry_has_no_new_page_and_preview_renderers_are_unchanged():
     # 2026-11-25：💼 `ast` 因 A-AST-MOUNT-FAKE-1（客戶 #1296 comment 7147974835 方案甲）以「離線示範頁」掛載（固定常數封包、不取數、不讀個人持倉）；🤖 仍不得掛載。
     # 2026-11-27：🤖 `ai` 因 CURRENT_PLAN r78（客戶限定授權）以「離線示範頁」掛載；非示範掛載由 PageSlot 建構子擋（見 test_ui_v3_page_registry_guard）。
     assert registered == ["mkt", "ast", "exp", "ai", "set"], registered
-    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_OFFLINE_DEMO] == ["ast", "ai"]
+    assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO")                                                          # No-Fake：離線示範模式已整個移除
+    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]       # 💼、🤖＝已掛載但資料來源尚未接線

@@ -15,7 +15,7 @@ import os
 import pytest
 
 import ui_v3_guard_lib as lib
-from ui_v3.fixtures import scenarios
+from ui_v3_fixtures import scenarios
 
 _SKIP_DIRS = {".git", "__pycache__", "tests", "node_modules", ".venv", "venv", "data_cache", "cache"}
 
@@ -26,8 +26,8 @@ def fixtures_importers(rel: str, source: str) -> list:
         package = ".".join(rel[: -len("/__init__.py")].split("/"))
     else:
         package = ".".join(rel[:-3].split("/")[:-1])
-    # 唯一例外（Gate-M 方案 2a）：app_preview.py::_render_exp 函式內 `import ui_v3.fixtures.exp_lookup_fake`；其餘一律照舊被偵測。
-    mods = lib.imports_of(lib.without_sanctioned_fixture_import(rel, ast.parse(source)), package)
+    # No-Fake：沒有任何例外——連曾被放行的 `_render_exp` 內 import 形式也一律被偵測（見下方負控）。
+    mods = lib.imports_of(ast.parse(source), package)
     return [m for m in mods if m == "ui_v3.fixtures" or m.startswith("ui_v3.fixtures.")]
 
 
@@ -40,7 +40,7 @@ def _repo_python_files():
 
 
 def test_every_fixture_module_declares_fake_marker_at_module_level():
-    files = sorted((lib.UI_V3 / "fixtures").glob("*.py"))
+    files = sorted((lib.ROOT / "tests" / "fixtures" / "ui_v3_fixtures").glob("*.py"))
     assert files
     for p in files:
         tree = ast.parse(lib.read(p))
@@ -98,6 +98,10 @@ def test_scenario_missing_cases_never_carry_numbers():
                 assert comp.display_value == MISSING_TEXT
 
 
+def test_the_product_tree_has_no_fixtures_package_at_all():
+    assert not (lib.UI_V3 / "fixtures").exists()          # No-Fake：夾具只在 tests/fixtures/ui_v3_fixtures；產品樹不得再有 ui_v3/fixtures
+
+
 def test_no_production_module_imports_fixtures():
     hits = []
     n = 0
@@ -128,3 +132,20 @@ def test_negative_control_fixture_import_is_detected(rel, source):
 
 def test_negative_control_unrelated_import_not_flagged():
     assert fixtures_importers("ui_v3/pages/x.py", "from ui_v3.viewmodels import MetricCard") == []
+
+
+def test_the_formerly_sanctioned_import_form_is_now_detected_negative_control():
+    """負控（No-Fake）：曾被唯一例外放行的形式 `_render_exp` 內 `import ui_v3.fixtures.exp_lookup_fake as fake` 現在必須被偵測為違規；
+    模組層、from 寫法、其他檔案亦同。"""
+    formerly_ok = "def _render_exp():\n    import ui_v3.fixtures.exp_lookup_fake as fake\n"
+    assert fixtures_importers("ui_v3/app_preview.py", formerly_ok) == ["ui_v3.fixtures.exp_lookup_fake"]
+    assert fixtures_importers("ui_v3/app_preview.py", "import ui_v3.fixtures.exp_lookup_fake\n")
+    assert fixtures_importers("ui_v3/pages/x.py", "from ui_v3 import fixtures\n") == ["ui_v3.fixtures"]
+    assert fixtures_importers("ui_v3/app_preview.py", "import ui_v3.viewmodels\n") == []     # 正例：不誤報
+
+
+def test_the_fixture_exception_mechanism_is_gone_from_the_guard_lib():
+    """No-Fake：fixtures 例外機制（常數＋三個函式）已整套撤除，不得以恆回空的存根或常數悄悄復活（#7368586709）。"""
+    for gone in ("sanctioned_fixture_imports", "without_sanctioned_fixture_import", "is_sanctioned_fixture_import",
+                 "FIXTURE_EXCEPTION_REL", "FIXTURE_EXCEPTION_FUNC", "FIXTURE_EXCEPTION_MODULE"):
+        assert not hasattr(lib, gone), gone

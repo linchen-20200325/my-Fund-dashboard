@@ -28,10 +28,10 @@ sys.path.insert(0, str(_HERE))
 import _exp_wired_fixture as EF  # noqa: E402
 import test_hld_live_freshness as HF  # noqa: E402
 from services.v2_tables import nav_dividend  # noqa: E402
-from ui_v2.exp import fixtures as exp_fixtures  # noqa: E402
+from ui_v2_fixtures import exp as exp_fixtures  # noqa: E402
 from ui_v2.exp import live as exp_live  # noqa: E402
 from ui_v2.exp import logic as exp_logic  # noqa: E402
-from ui_v2.hld import fixtures as hld_fixtures  # noqa: E402
+from ui_v2_fixtures import hld as hld_fixtures  # noqa: E402
 from ui_v2.hld import live as hld_live  # noqa: E402
 from ui_v2.hld import logic as hld_logic  # noqa: E402
 from _py_baseline_guard import baseline_python_only  # noqa: E402  # BL-0342／BL-0453：基準 CPython 3.11，非基準 skip／CI fail

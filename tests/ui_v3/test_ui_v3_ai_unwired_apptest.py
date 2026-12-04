@@ -6,7 +6,7 @@
    狀態恆為 `STATE_UNWIRED`（不是示範狀態）；real 包若不是空的 → ValueError（Fail Loud，不在這裡放寬）。
 2. **同 session 示範污染**：session 內已有示範 bundle（`FAKE-C1`…）→ unwired 頁**不得出現任何合成卡／示範字樣**；偽造的 real 記錄（內含示範包）被丟棄重建。
 3. 畫面只說「資料來源尚未接線、三個主題尚未評估」：沒有示範橫幅／示範狀態單選／示範頁尾／指紋、沒有燈號、沒有「無異常／正常／低風險」類結論，也不把證據數當分數。
-4. 預設模式 `offline_demo` 不變（示範橫幅、四個示範狀態、頁尾、指紋仍在，原 fixture 測試不動）；未知模式 Fail Loud；測試後常數必須還原（monkeypatch）。
+4. 唯一合法模式是 `unwired`（`offline_demo`／示範橫幅／示範狀態單選／頁尾／指紋已於 No-Fake A4 移除；明給 `offline_demo`＝未知模式 Fail Loud）；測試後常數必須還原（monkeypatch）。
 5. 分支原始碼：不取數、不讀 `secrets`／`environ`、不 import 示範 adapter 以外的資料棧、不呼叫 Provider；`services.onebrain` 不在 ui 頁層。
 ⚠️ AppTest 不載入瀏覽器 CSS；390／1280 版面見瀏覽器實測（NOT 本檔）。這不是 Cloud／真機驗證（NOT VERIFIED）。
 **本檔只證明「安全空態」**：不是完整 F4——真確定性摘要需要證據契約帶 來源／觀測日／取得日（見 #1296 具名差額），現有 `AdmittedCard` 沒有這些欄位。
@@ -34,6 +34,8 @@ from ui_v3.adapters import onebrain_bundle as ob  # noqa: E402
 from ui_v3.pages import ai  # noqa: E402
 from ui_v3.viewmodels import ai_demo as vm  # noqa: E402
 from ui_v3.viewmodels import preview_wording as W  # noqa: E402
+from _onebrain_fixtures import admit_synthetic  # noqa: E402  tests/ 共用測試夾具載入器（合成准入只在測試）
+from ui_v3_fixtures import onebrain_demo  # noqa: E402  測試夾具（tests/fixtures；產品樹已無任何合成卡）
 
 _FORBIDDEN = re.compile(r"無異常|低風險|高風險|安全|正常|買進|賣出|加碼|減碼|持有|停損|(?<!行動)建議|保證|必漲|必跌|(?<!非)預測")
 _DEMO_MARKS = ("FAKE", "should_never_show", "合成", "示範")   # 任何一個出現在 unwired 頁＝示範內容滲入
@@ -51,9 +53,15 @@ def _script(mode: str) -> str:
     return f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3 import app_preview\napp_preview.AI_SOURCE_MODE = {mode!r}\napp_preview.main()\n"
 
 
+def _demo_record():
+    """舊示範記錄（mode="demo"）：產品 root 已不再產生它；測試用它當「session 污染」負控——real_ai_view／頁必須丟棄它，絕不顯示。"""
+    bundle = onebrain_demo.demo_bundle("0")
+    return ob.SessionBundle(mode="demo", state_id="0", version=onebrain_demo.DEMO_INPUT_VERSION, bundle=bundle, content_key=ob.evidence_key(bundle))
+
+
 def _seeded(env, mode):
     at = env.session(_script(mode))
-    at.session_state["ob_bundle"] = ob.session_bundle({}, "demo", "0")   # session 內已有示範 bundle（含 FAKE-C1／FAKE-C2）
+    at.session_state["ob_bundle"] = _demo_record()   # session 內已有示範形狀的記錄（含 FAKE-C1／FAKE-C2；只有測試夾具造得出來）
     return at
 
 
@@ -72,29 +80,27 @@ def test_real_ai_view_is_the_empty_real_bundle_with_unwired_state():
     assert record.mode == ob.MODE_REAL and record.version == ob.REAL_VERSION and tuple(record.bundle.approved) == () and tuple(record.bundle.refused) == ()
 
 
-def test_demo_states_and_the_unwired_state_are_disjoint_and_the_demo_radio_is_unchanged():
+def test_demo_states_and_the_unwired_state_are_disjoint_and_the_product_root_has_no_demo_entry():
     assert vm.STATE_IDS == ("0", "1", "2", "3")
     with pytest.raises(ValueError):
         vm.AiDemoView(state="bogus", fingerprint="—", topics=ob.real_ai_view({}).topics, refused=(), global_gaps=())
+    assert not hasattr(ob, "ai_view")                                         # 示範入口已移除（No-Fake A4）；夾具的示範狀態只在 tests/fixtures
     with pytest.raises(ValueError):
-        ob.ai_view({}, vm.STATE_UNWIRED)                                      # 示範入口不接受 unwired（示範單選鈕與 unwired 是兩件事）
+        ob.view_from_bundle(ob.session_bundle({}, "real").bundle, "9")
 
 
-def test_real_view_never_carries_demo_cards_even_when_the_session_already_holds_a_demo_bundle():
-    s: dict = {}
-    demo = ob.ai_view(s, "0")
-    assert any(t.has_evidence for t in demo.topics)                           # 前提：示範 bundle 確實有證據
-    assert s[ob.SESSION_KEY].mode == ob.MODE_DEMO
-    view = ob.real_ai_view(s)                                                  # 同一個 session 的 dict
+def test_real_view_never_carries_demo_cards_even_when_the_session_already_holds_a_demo_shaped_record():
+    s: dict = {"ob_bundle": _demo_record()}
+    assert any(t.has_evidence for t in onebrain_demo.view_from_bundle(s["ob_bundle"].bundle, "0").topics)   # 前提：示範包確實有證據
+    view = ob.real_ai_view(s)
     assert all(not t.has_evidence for t in view.topics) and view.refused == () and view.global_gaps == ()
-    assert s[ob.SESSION_KEY].mode == ob.MODE_REAL                              # 示範記錄被丟棄、重建為 real
-    again = ob.ai_view(s, "0")                                                 # 反向：回到示範，示範仍可用且不被 real 污染
-    assert any(t.has_evidence for t in again.topics) and s[ob.SESSION_KEY].mode == ob.MODE_DEMO
+    assert s[ob.SESSION_KEY].mode == ob.MODE_REAL                              # 示範形狀記錄被丟棄、重建為 real 空包
+    assert tuple(s[ob.SESSION_KEY].bundle.approved) == ()
 
 
 def test_forged_real_record_carrying_a_demo_bundle_is_dropped_not_shown():
     s: dict = {}
-    demo_record = ob.session_bundle(s, ob.MODE_DEMO, "0")
+    demo_record = _demo_record()
     s[ob.SESSION_KEY] = ob.SessionBundle(mode=ob.MODE_REAL, state_id=None, version=ob.REAL_VERSION, bundle=demo_record.bundle,
                                          content_key=demo_record.content_key)   # 偽造：把示範包塞進 real 記錄
     view = ob.real_ai_view(s)
@@ -103,7 +109,7 @@ def test_forged_real_record_carrying_a_demo_bundle_is_dropped_not_shown():
 
 
 def test_a_non_empty_real_bundle_fails_loud_instead_of_being_displayed(monkeypatch):
-    demo = ob.session_bundle({}, ob.MODE_DEMO, "0").bundle
+    demo = onebrain_demo.demo_bundle("0")
     monkeypatch.setattr(ob, "_build", lambda key: demo)                        # 假裝 real 的 producer 回了示範包
     with pytest.raises(ValueError):
         ob.real_ai_view({})
@@ -114,9 +120,8 @@ def test_real_ai_view_source_has_no_card_construction_or_admit_or_test_mode():
     fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "real_ai_view")
     calls = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(fn) if isinstance(c, ast.Call)}
     assert not ({"admit", "AdmittedCard", "RightGrant", "demo_bundle", "build_view"} & calls), calls
-    assert "test_mode" not in ast.unparse(fn)                                  # 本檔唯一的 test_mode 仍只在 onebrain_demo
-    assert not [k for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) for k in n.keywords
-                if k.arg == "test_mode" and not (isinstance(k.value, ast.Constant) and k.value.value is False)]   # 整檔只有 test_mode=False
+    assert "test_mode" not in ast.unparse(fn)                                  # test_mode 不得出現在 real 路徑（合成卡只在 tests/fixtures）
+    assert not [k for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) for k in n.keywords if k.arg == "test_mode"]   # 整檔沒有任何 test_mode 關鍵字（`admit([])`）
 
 
 # ───────── 2. 呈現（純函式） ─────────
@@ -155,11 +160,11 @@ def test_apptest_unwired_mode_has_no_demo_content_even_with_a_seeded_demo_sessio
     assert not at.exception, at.exception
     text = md(at)
     visible = _vis(text)
-    assert visible.count(_NAV_DEMO_LABEL) >= 1                                          # 殘留：導覽仍標「示範頁」（registry 靜態旗標；不是本頁內容）
+    assert visible.count(_NAV_DEMO_LABEL) == 0                                          # No-Fake：導覽不再有「示範頁」標示（registry 旗標已清除；總管 #7369931414）
     visible = visible.replace(_NAV_DEMO_LABEL, "")
     assert env.calls == 0                                                              # 沒取市場資料
     assert 'data-shell="unwired-note"' in text and 'data-unwired="1"' in text and 'data-shell="footer"' in text
-    assert W.text("ai_demo_banner") not in text and W.text("ai_demo_footer") not in text and W.text("ai_demo_limit_note") not in text
+    assert not any(k in W.PREVIEW_PENDING_WORDING for k in ("ai_demo_banner", "ai_demo_footer", "ai_demo_limit_note", "ai_summary_line")) and not any(k.startswith("ai_state_") for k in W.PREVIEW_PENDING_WORDING)   # 示範字樣鍵已移除
     assert not any(m in visible for m in _DEMO_MARKS), visible
     assert "獲准證據指紋" not in visible and len(at.radio) == 0                         # 沒有示範狀態單選、沒有指紋
     assert not _FORBIDDEN.search(visible), _FORBIDDEN.search(visible)
@@ -183,17 +188,19 @@ def test_apptest_unwired_open_topic_and_back_flow_shows_zero_facts_not_scores(mo
     assert not at.exception and 'data-unwired="1"' in md(at)
 
 
-def test_apptest_default_mode_is_unchanged_offline_demo(monkeypatch):
-    assert app_preview.AI_SOURCE_MODE == app_preview.AI_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
+def test_default_modes_of_all_three_pages_are_unwired_no_fake():
+    assert (app_preview.AI_SOURCE_MODE, app_preview.AST_SOURCE_MODE, app_preview.EXP_SOURCE_MODE) == ("unwired", "unwired", "unwired")   # 總管 #7369931414 批准；限 preview
+
+
+def test_the_offline_demo_mode_is_removed_and_an_explicit_offline_demo_request_fails_loud(monkeypatch):
+    assert not hasattr(app_preview, "AI_SOURCE_MODE_OFFLINE_DEMO") and not hasattr(app_preview, "AST_SOURCE_MODE_OFFLINE_DEMO")
     env = Env(monkeypatch)
     monkeypatch.setattr(app_preview, "AI_SOURCE_MODE", app_preview.AI_SOURCE_MODE)
     at = _visit_ai(env, env.session(_script("offline_demo")))
-    assert not at.exception, at.exception
+    assert at.exception and "AI_SOURCE_MODE" in str(at.exception[0].message)
     text = md(at)
-    assert W.text("ai_demo_banner") in text and W.text("ai_demo_footer") in text and len(at.radio) == 1
-    assert "資料來源尚未接線" not in _vis(text) and 'data-unwired="1"' not in text and 'data-shell="unwired-note"' not in text
-    assert list(at.radio[0].options) == [W.text(f"ai_state_{s}") for s in vm.STATE_IDS]
-    assert at.session_state["ob_bundle"].mode == "demo"
+    assert 'data-shell="demo-banner"' not in text and 'data-shell="unwired-note"' not in text and len(at.radio) == 0
+    assert "ob_bundle" not in at.session_state.filtered_state                  # 沒有建任何示範 bundle
 
 
 def test_unknown_ai_source_mode_fails_loud_instead_of_guessing_a_path(monkeypatch):
@@ -205,7 +212,7 @@ def test_unknown_ai_source_mode_fails_loud_instead_of_guessing_a_path(monkeypatc
 
 
 def test_the_module_constant_is_restored_between_tests():
-    assert app_preview.AI_SOURCE_MODE == "offline_demo"
+    assert app_preview.AI_SOURCE_MODE == "unwired"
 
 
 # ───────── 4. 分支原始碼 ─────────
@@ -221,12 +228,14 @@ def test_the_unwired_branch_source_reads_no_data_secrets_demo_state_or_provider(
     assert not ({"load", "secrets", "environ", "fixtures", "ai_view", "demo_bundle", "build_view", "admit", "KEY_STATE", "render_header", "banner_html"} & names), names
 
 
-def test_render_ai_still_routes_the_demo_path_through_ai_view_only():
+def test_render_ai_routes_only_to_the_unwired_branch_and_fails_loud_on_any_other_mode():
     src = pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")
     fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_render_ai")
     called = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(fn) if isinstance(c, ast.Call)}
-    assert {"ai_view", "_render_ai_unwired"} <= called and not ({"build_view", "demo_bundle", "view_from_bundle", "admit", "real_ai_view"} & called)
-    assert app_preview.AI_SOURCE_MODE_UNWIRED == "unwired" and app_preview.AI_SOURCE_MODE_OFFLINE_DEMO == "offline_demo"
+    assert called == {"_render_ai_unwired"} or {"_render_ai_unwired"} <= called
+    assert not ({"ai_view", "build_view", "demo_bundle", "view_from_bundle", "admit", "real_ai_view"} & called)
+    assert any(isinstance(n, ast.Raise) for n in ast.walk(fn))                  # 未知模式 → raise（Fail Loud）
+    assert app_preview.AI_SOURCE_MODE_UNWIRED == "unwired"
 
 
 def test_ai_page_module_still_has_no_services_or_streamlit_at_module_level():
@@ -254,8 +263,7 @@ def _prov_card(card_id, refs, lens=("risk_defense",), rights=None, gaps=()):
 
 
 def _view_with(cards):
-    from ui_v3.adapters import onebrain_demo
-    bundle = ei.admit(cards, test_mode=True)
+    bundle = admit_synthetic(cards)
     return ob.with_provenance(onebrain_demo.view_from_bundle(bundle, "0"), bundle), bundle
 
 
@@ -293,13 +301,10 @@ def test_provenance_html_shows_dates_verbatim_converts_fetched_at_to_taipei_and_
     assert not _FORBIDDEN.search(text) and "最新" not in text and "已更新" not in text and "過期" not in text            # 不下新鮮度／好壞結論
 
 
-def test_a_view_without_provenance_rows_draws_no_provenance_block_and_the_demo_page_is_unchanged():
-    from ui_v3.adapters import onebrain_demo
+def test_a_view_without_provenance_rows_draws_no_provenance_block_and_the_unwired_page_is_unchanged():
     demo = onebrain_demo.build_view("0")
-    assert all(t.provenance == () for t in demo.topics)                          # 示範 view 不帶（合成卡沒有來源／日期宣告）
+    assert all(t.provenance == () for t in demo.topics)                          # 夾具示範 view 不帶（合成卡沒有來源／日期宣告）
     assert 'data-block="provenance"' not in "".join(ai.detail_html(demo, t) for t in demo.topics)
-    session_view = ob.ai_view({}, "0")                                            # 示範入口也不呼叫 with_provenance
-    assert all(t.provenance == () for t in session_view.topics)
     unwired = ob.real_ai_view({})
     assert all(t.provenance == () for t in unwired.topics) and 'data-block="provenance"' not in "".join(ai.detail_html(unwired, t) for t in unwired.topics)
 
@@ -319,13 +324,13 @@ def test_rejected_card_content_and_fake_cards_never_leak_into_the_provenance_blo
 
 def test_with_provenance_refuses_a_view_from_a_different_bundle():
     view, _ = _view_with([_prov_card("C-1", ({"metric": "m", "note": "n"},))])
-    other = ei.admit([_prov_card("C-2", ({"metric": "a", "note": "x"}, {"metric": "b", "note": "y"}))], test_mode=True)
+    other = admit_synthetic([_prov_card("C-2", ({"metric": "a", "note": "x"}, {"metric": "b", "note": "y"}))])
     with pytest.raises(ValueError):
         ob.with_provenance(view, other)                                           # 證據項數量不同源 → Fail Loud
 
 
 def test_real_empty_bundle_guard_is_not_loosened_by_the_provenance_display(monkeypatch):
-    demo = ob.session_bundle({}, ob.MODE_DEMO, "0").bundle
+    demo = onebrain_demo.demo_bundle("0")
     monkeypatch.setattr(ob, "_build", lambda key: demo)
     with pytest.raises(ValueError):
         ob.real_ai_view({})                                                       # 非空 real 包仍 Fail Loud；provenance 不是繞過這個守衛的出口
@@ -361,21 +366,14 @@ def test_real_ai_view_routes_through_with_provenance_exactly_once(monkeypatch):
     ob.real_ai_view({})
     assert calls == [(vm.STATE_UNWIRED, ())]
     calls.clear()
-    ob.ai_view({}, "0")                                                           # 示範入口不經過
+    onebrain_demo.view_from_bundle(onebrain_demo.demo_bundle("0"), "0")           # 夾具的示範組裝不經過 with_provenance
     assert calls == []
 
 
-# ───────── 6. SF-O-11：跨頁唯一 OneBrain 一致性（總管 #7312604351；cutover 候選的最小安全接線，**不是**正式 cutover）─────────
-# 規則（`app_preview._onebrain_demo_slot_allowed`）：🌍／💼／🔍 的槽只有在「🤖 是 offline_demo」且「該頁自己的來源模式是示範」時才讀示範 bundle；
-# 其餘（🤖 unwired／未知值、該頁 unwired／未知值、混合）一律 fail closed＝靜態「未啟用」槽，**不讀、不建任何示範 bundle**。預設全示範時行為不變。
-
-import itertools  # noqa: E402
+# ───────── 6. 跨頁唯一 OneBrain 一致性（總管 #7312604351）→ No-Fake A4：槽讀示範 bundle 的政策與入口已整個移除 ─────────
+# 舊規則（`_onebrain_demo_slot_allowed`／`_onebrain_slice` 的 fail-closed 矩陣）守的是「示範證據不得跨頁不一致」；現在**沒有任何頁讀示範 bundle**，所以改守「入口不存在」與「整頁流程零示範證據」。
 
 from ui_v3.pages import onebrain_slot  # noqa: E402
-
-_AI = (app_preview.AI_SOURCE_MODE_OFFLINE_DEMO, app_preview.AI_SOURCE_MODE_UNWIRED, "live")
-_AST = (app_preview.AST_SOURCE_MODE_OFFLINE_DEMO, app_preview.AST_SOURCE_MODE_UNWIRED, "live")
-_EXP = (app_preview.EXP_SOURCE_MODE_FAKE_PREVIEW, app_preview.EXP_SOURCE_MODE_UNWIRED, "live")
 
 
 def _restore_modes(monkeypatch):
@@ -383,72 +381,11 @@ def _restore_modes(monkeypatch):
         monkeypatch.setattr(app_preview, name, getattr(app_preview, name))   # 先登記還原：模組常數不得洩漏到後續測試
 
 
-def test_demo_slot_policy_full_matrix_is_fail_closed(monkeypatch):
-    _restore_modes(monkeypatch)
-    for ai_mode, ast_mode, exp_mode in itertools.product(_AI, _AST, _EXP):
-        monkeypatch.setattr(app_preview, "AI_SOURCE_MODE", ai_mode)
-        monkeypatch.setattr(app_preview, "AST_SOURCE_MODE", ast_mode)
-        monkeypatch.setattr(app_preview, "EXP_SOURCE_MODE", exp_mode)
-        ai_demo_ = ai_mode == "offline_demo"
-        expected = {"mkt": ai_demo_, "ast": ai_demo_ and ast_mode == "offline_demo", "exp": ai_demo_ and exp_mode == "fake_preview"}
-        got = {slug: app_preview._onebrain_demo_slot_allowed(slug) for slug in ("mkt", "ast", "exp")}
-        assert got == expected, (ai_mode, ast_mode, exp_mode, got)
-        assert app_preview._onebrain_demo_slot_allowed("set") is False and app_preview._onebrain_demo_slot_allowed("ai") is False and app_preview._onebrain_demo_slot_allowed("") is False
-    assert app_preview._onebrain_demo_slot_allowed("bogus") is False
+def test_the_cross_page_demo_slot_entry_points_are_gone_from_app_preview():
+    assert not hasattr(app_preview, "_onebrain_slice") and not hasattr(app_preview, "_onebrain_demo_slot_allowed")
+    src = pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")
+    assert "session_bundle" not in src and "projection_or_none" not in src and "slice_for" not in src and "MODE_DEMO" not in src
 
-
-def _helper_probe(modes: dict, preseed: bool) -> str:
-    sets = "".join(f"A.{k} = {v!r}\n" for k, v in modes.items())
-    seed = "st.session_state['ob_bundle'] = ob.session_bundle({}, 'demo', '0')\n" if preseed else ""
-    return (f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nimport streamlit as st\nfrom ui_v3 import app_preview as A\nfrom ui_v3.adapters import onebrain_bundle as ob\n"
-            f"{sets}{seed}st.session_state['_slices'] = {{s: A._onebrain_slice(s) for s in ('mkt', 'ast', 'exp')}}\n"
-            "st.session_state['_rec'] = st.session_state.get('ob_bundle')\n")
-
-
-@pytest.mark.parametrize("modes", [
-    {"AI_SOURCE_MODE": "unwired"},                                                       # 🤖 未接線、其餘預設示範（混合）
-    {"AI_SOURCE_MODE": "live"},                                                          # 🤖 未知值：fail closed
-    {"AI_SOURCE_MODE": "unwired", "AST_SOURCE_MODE": "unwired", "EXP_SOURCE_MODE": "unwired"},   # all-unwired
-])
-def test_apptest_blocked_slots_return_none_and_never_read_or_build_the_demo_bundle(monkeypatch, modes):
-    from streamlit.testing.v1 import AppTest
-    _restore_modes(monkeypatch)
-    builds = []
-    from ui_v3.adapters import onebrain_demo
-    real = onebrain_demo.demo_bundle
-    monkeypatch.setattr(onebrain_demo, "demo_bundle", lambda state: (builds.append(state), real(state))[1])
-    at = AppTest.from_string(_helper_probe(modes, preseed=False), default_timeout=60).run()
-    assert not at.exception, at.exception
-    assert all(v is None for v in at.session_state["_slices"].values()), at.session_state["_slices"]
-    assert builds == [] and at.session_state["_rec"] is None                                  # 沒建示範 bundle、沒在 session 留下任何 bundle 記錄
-
-
-def test_apptest_blocked_slots_ignore_a_demo_bundle_already_in_the_session(monkeypatch):
-    from streamlit.testing.v1 import AppTest
-    _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({"AI_SOURCE_MODE": "unwired"}, preseed=True), default_timeout=60).run()
-    assert not at.exception and all(v is None for v in at.session_state["_slices"].values())   # 同 session 已有示範 bundle：槽不讀它
-    assert at.session_state["_rec"].mode == "demo"                                             # 槽也沒有去改動／清掉它（只是不讀）
-
-
-def test_apptest_default_all_demo_keeps_the_shared_bundle_slices(monkeypatch):
-    from streamlit.testing.v1 import AppTest
-    _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({}, preseed=False), default_timeout=60).run()
-    assert not at.exception, at.exception
-    counts = [len(v.approved) for v in at.session_state["_slices"].values()]
-    assert counts == [1, 2, 1] and at.session_state["_rec"].mode == "demo"                     # 與 SF-O-11 之前相同（共用同一份示範 bundle）
-
-
-def test_apptest_mixed_ai_demo_with_ast_unwired_blocks_only_the_unwired_page(monkeypatch):
-    from streamlit.testing.v1 import AppTest
-    _restore_modes(monkeypatch)
-    at = AppTest.from_string(_helper_probe({"AST_SOURCE_MODE": "unwired"}, preseed=False), default_timeout=60).run()
-    sl = at.session_state["_slices"]
-    assert sl["ast"] is None and sl["mkt"] is not None and sl["exp"] is not None and len(sl["mkt"].approved) == 1
-
-
-# 整頁：all-unwired 時五頁的 OneBrain 說法一致（🤖 尚未接線／證據不足；🌍、💼、🔍 的槽都是靜態未啟用槽；沒有任何示範證據）
 
 def _script_modes(**modes) -> str:
     sets = "".join(f"app_preview.{k} = {v!r}\n" for k, v in modes.items())
@@ -458,14 +395,9 @@ def _script_modes(**modes) -> str:
 def test_apptest_all_unwired_pages_share_one_safe_no_evidence_state_across_navigation(monkeypatch):
     env = Env(monkeypatch)
     _restore_modes(monkeypatch)
-    from ui_v3.adapters import onebrain_demo
-    builds = []
-    real = onebrain_demo.demo_bundle
-    monkeypatch.setattr(onebrain_demo, "demo_bundle", lambda state: (builds.append(state), real(state))[1])
-    static = onebrain_slot.onebrain_slot_html(None)
+    static = onebrain_slot.onebrain_slot_html()
     at = env.session(_script_modes(AI_SOURCE_MODE="unwired", AST_SOURCE_MODE="unwired", EXP_SOURCE_MODE="unwired"))
-    at.session_state["ob_bundle"] = ob.session_bundle({}, "demo", "0")      # 先在 session 放一份示範 bundle（新 session 污染負控）；上面 monkeypatch 之前建，不計入 builds
-    builds.clear()
+    at.session_state["ob_bundle"] = _demo_record()                          # 先在 session 放一份示範形狀記錄（新 session 污染負控）
     seen = {}
     for slug in ("mkt", "ast", "exp", "ai", "mkt"):
         at = env.visit(at, slug)
@@ -478,31 +410,8 @@ def test_apptest_all_unwired_pages_share_one_safe_no_evidence_state_across_navig
             assert text.count('data-block="onebrain-slot"') == 1 and static in text, slug                          # 槽存在者：靜態未啟用槽（位元組同預設）
     ai_text = seen["ai"]
     assert 'data-unwired="1"' in ai_text and ai_text.count('data-concl="insufficient"') == 3                       # 🤖：尚未接線、三主題證據不足
-    assert builds == []                                                                                          # 整個跨頁流程沒有建任何示範 bundle
-    assert at.session_state["ob_bundle"].mode == "real"                                                          # 🤖 造訪時 root 把先前的示範記錄換成 real 空包（示範記錄被丟棄）
+    assert at.session_state["ob_bundle"].mode == "real"                                                          # 🤖 造訪時 root 把先前的示範形狀記錄換成 real 空包
     assert tuple(at.session_state["ob_bundle"].bundle.approved) == ()
-
-
-def test_apptest_default_all_demo_cross_page_slots_still_show_the_shared_demo_evidence(monkeypatch):
-    env = Env(monkeypatch)
-    _restore_modes(monkeypatch)
-    at = env.session(_script_modes())
-    text_mkt = md(env.visit(at, "mkt"))
-    assert 'data-evidence="available"' in text_mkt and W.text("onebrain_slot_demo_tag") in text_mkt              # 示範模式：槽仍明示示範並顯示共用 bundle 的投影
-    text_ai = md(env.visit(at, "ai"))
-    assert W.text("ai_demo_banner") in text_ai and 'data-unwired="1"' not in text_ai
-
-
-def test_onebrain_slice_guard_runs_before_any_bundle_access():
-    src = pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")
-    fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_onebrain_slice")
-    first = fn.body[1] if isinstance(fn.body[0], ast.Expr) else fn.body[0]               # 跳過 docstring
-    assert isinstance(first, ast.If) and "_onebrain_demo_slot_allowed" in ast.unparse(first.test) and isinstance(first.body[0], ast.Return)
-    guard_calls = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(first.test) if isinstance(c, ast.Call)}
-    assert guard_calls == {"_onebrain_demo_slot_allowed"}
-    policy = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_onebrain_demo_slot_allowed")
-    used = {getattr(c.func, "attr", getattr(c.func, "id", None)) for c in ast.walk(policy) if isinstance(c, ast.Call)}
-    assert not ({"session_bundle", "projection_or_none", "demo_bundle", "build_view", "admit", "get"} & used), used   # 政策本身零資料存取
 
 
 # ───────── 6. 反證項的來源／資料日／取得時間（總管 #7346302177；重用 C 的 `counter_evidence_provenance`，支持與反證兩側分開）─────────
@@ -545,13 +454,12 @@ def test_counter_provenance_html_sits_inside_the_counter_section_shows_dates_ver
     assert not _FORBIDDEN.search(text) and "沒有反證" not in text and "無反證" not in text and "最新" not in text and "過期" not in text
 
 
-def test_no_counter_items_draw_no_counter_provenance_block_and_demo_and_unwired_pages_are_unchanged():
-    from ui_v3.adapters import onebrain_demo
+def test_no_counter_items_draw_no_counter_provenance_block_and_fixture_demo_and_unwired_pages_are_unchanged():
     view, _ = _view_with([_prov_card("C-1", _SUP)])                                      # 只有支持、沒有反證項
     assert all(t.counter_provenance == () for t in view.topics)
     assert 'data-block="counter-provenance"' not in "".join(ai.detail_html(view, t) for t in view.topics)
     demo = onebrain_demo.build_view("0")
-    assert all(t.counter_provenance == () for t in demo.topics) and all(t.counter_provenance == () for t in ob.ai_view({}, "0").topics)
+    assert all(t.counter_provenance == () for t in demo.topics)
     unwired = ob.real_ai_view({})
     assert all(t.counter_provenance == () for t in unwired.topics)
     assert 'data-block="counter-provenance"' not in "".join(ai.detail_html(v, t) for v in (demo, unwired) for t in v.topics)
@@ -577,7 +485,7 @@ def test_counter_provenance_view_type_is_enforced_and_with_provenance_still_refu
         vm.TopicView(lens="risk_defense", conclusion="x", evidence_notes=(), contradiction_text="", data_gaps=(), n_cards=0, n_sources=0,
                      window_hours=None, ai_status="disabled", counter_provenance=("raw",))          # type: ignore[arg-type]
     view, _ = _view_with([_counter_card("C-1", _SUP, _CTR[:1])])
-    other = ei.admit([_counter_card("C-2", _SUP + _SUP, _CTR[:1])], test_mode=True)
+    other = admit_synthetic([_counter_card("C-2", _SUP + _SUP, _CTR[:1])])
     with pytest.raises(ValueError):
         ob.with_provenance(view, other)                                                          # 支持項數量不同源仍 Fail Loud
 
@@ -585,7 +493,7 @@ def test_counter_provenance_view_type_is_enforced_and_with_provenance_still_refu
 def test_real_ai_view_refuses_a_real_bundle_with_only_refused_cards_not_just_approved_ones(monkeypatch):
     # SF-P-4（P #7346145857）：`refused` 非空即 Fail Loud 的分支需要獨立負控——注入「無獲准、僅有拒收」的包（現況 real 恆空包，只能以 monkeypatch 注入）。
     rejected = _counter_card("C-REJ", _SUP, _CTR[:1], rights=dict(_allowed(), R4=ei.RightGrant(state="UNKNOWN")))
-    only_refused = ei.admit([rejected], test_mode=True)
+    only_refused = admit_synthetic([rejected])
     assert tuple(only_refused.approved) == () and len(only_refused.refused) == 1
     monkeypatch.setattr(ob, "_build", lambda key: only_refused)
     monkeypatch.setattr(ob, "_record_is_trustworthy", lambda record, key: False)                 # 不讓 session 內的舊記錄影響本案（每次都重建）

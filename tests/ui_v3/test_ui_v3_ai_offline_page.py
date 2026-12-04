@@ -23,6 +23,7 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
+from _onebrain_fixtures import admit_synthetic  # noqa: E402  tests/ 共用測試夾具載入器（合成准入只在測試）
 from services.onebrain import evidence_input as ei  # noqa: E402  tests/ 為 FAKE 隔離守衛的豁免區
 from ui_v3.pages import ai  # noqa: E402
 from ui_v3.viewmodels import ai_demo as vm  # noqa: E402
@@ -66,7 +67,7 @@ def view_from_bundle(bundle, *, state="0", provider=None, enabled=False) -> vm.A
 
 
 def all_html(view) -> str:
-    out = ai.banner_html() + ai.footer_html() + ai.refused_html(view) + ai.global_gaps_html(view)
+    out = ai.unwired_note_html() + ai.unwired_footer_html() + ai.refused_html(view) + ai.global_gaps_html(view)
     for t in view.topics:
         out += ai.summary_card_html(t) + ai.detail_html(view, t)
     return out
@@ -75,13 +76,13 @@ def all_html(view) -> str:
 def rich_bundle():
     refused = ei.AdmittedCard(card_id="REJ-1", lens=(ei.LENS_RISK,), support_refs=({"metric": _SENTINEL, "note": "x"},),
                               rights={**_allowed(), "R4": ei.RightGrant(state="UNKNOWN")}, card_status="partial")
-    return ei.admit([_card("A-1", (ei.LENS_RISK, ei.LENS_TREND), notes=("近 7 日區間",), gaps=("window_short",)),
-                     _card("A-2", (ei.LENS_CASHFLOW,)), refused], test_mode=True)
+    return admit_synthetic([_card("A-1", (ei.LENS_RISK, ei.LENS_TREND), notes=("近 7 日區間",), gaps=("window_short",)),
+                     _card("A-2", (ei.LENS_CASHFLOW,)), refused])
 
 
 # ───────── 1｜空 bundle＝資料不足 ─────────
 def test_empty_bundle_is_insufficient_everywhere_and_never_normal():
-    b = ei.admit([], test_mode=True)
+    b = admit_synthetic([])
     assert b.approved == () and b.refused == () and b.data_gaps == ()
     view = view_from_bundle(b)
     assert [t.lens for t in view.topics] == list(vm.LENSES)
@@ -97,7 +98,7 @@ def test_empty_bundle_is_insufficient_everywhere_and_never_normal():
 
 
 def test_empty_bundle_missing_values_are_not_rendered_as_zero_evidence():
-    view = view_from_bundle(ei.admit([], test_mode=True))
+    view = view_from_bundle(admit_synthetic([]))
     html = all_html(view)
     assert ai._sym("undetermined") in html
     assert "window=0" not in html and "視窗 0" not in html                      # 缺視窗不得寫成 0
@@ -123,7 +124,7 @@ def test_global_gaps_are_shown_verbatim_in_order_and_once():
 def test_hostile_strings_never_become_markup():
     refused = ei.AdmittedCard(card_id=f"REJ{_HOSTILE}", lens=(ei.LENS_RISK,), support_refs=({"metric": "m", "note": "x"},),
                               rights={**_allowed(), "R3": ei.RightGrant(state="DENY")}, card_status="partial")
-    b = ei.admit([_card(f"OK{_HOSTILE}", (ei.LENS_RISK,), notes=(f"note {_HOSTILE}",), gaps=(f"gap{_HOSTILE}",)), refused], test_mode=True)
+    b = admit_synthetic([_card(f"OK{_HOSTILE}", (ei.LENS_RISK,), notes=(f"note {_HOSTILE}",), gaps=(f"gap{_HOSTILE}",)), refused])
     view = view_from_bundle(b)
     html = all_html(view)
     assert "<img" not in html and "onerror=alert(1)>" not in html
@@ -187,7 +188,7 @@ def _apptest(view_expr: str):
     return AppTest.from_string(script, default_timeout=60).run()
 
 
-@pytest.mark.parametrize("view_expr", ["T.view_from_bundle(T.ei.admit([], test_mode=True))", "T.view_from_bundle(T.rich_bundle())"])
+@pytest.mark.parametrize("view_expr", ["T.view_from_bundle(T.admit_synthetic([]))", "T.view_from_bundle(T.rich_bundle())"])
 def test_apptest_summary_detail_back_for_empty_and_rich_views(view_expr):
     at = _apptest(view_expr)
     assert not at.exception
@@ -214,13 +215,14 @@ def test_apptest_invalid_topic_session_value_falls_back_to_summary():
     assert not at.exception and at.session_state[ai.KEY_TOPIC] is None and len(at.button) == 3
 
 
-def test_apptest_header_always_carries_demo_banner_note_and_no_ai_title_is_fixed():
+def test_apptest_header_is_the_unwired_header_with_no_demo_banner_no_state_radio_and_fixed_title():
     from streamlit.testing.v1 import AppTest
-    body = "from ui_v3.pages import ai\nai.render_header()\n"
+    body = "from ui_v3.pages import ai\nai.render_header_unwired()\n"
     at = AppTest.from_string(_script(body), default_timeout=60).run()
     assert not at.exception
     assert [t.value for t in at.title] == ["🤖 AI 投資總結"]
     html = "".join(m.value for m in at.markdown)
-    assert 'data-shell="demo-banner"' in html and 'data-shell="demo-note"' in html
-    assert [r.value for r in at.radio] == ["0"]                                 # 預設狀態 0；四個示範狀態可選（第四個＝空證據包，SF-C-PAGE-2）
-    assert list(at.radio[0].options) == [W.text(f"ai_state_{s}") for s in vm.STATE_IDS]
+    assert 'data-shell="unwired-note"' in html
+    assert 'data-shell="demo-banner"' not in html and 'data-shell="demo-note"' not in html   # No-Fake：沒有示範橫幅
+    assert len(at.radio) == 0                                                  # 沒有示範狀態單選
+    assert not hasattr(ai, "render_header") and not hasattr(ai, "banner_html") and not hasattr(ai, "footer_html") and not hasattr(ai, "KEY_STATE")

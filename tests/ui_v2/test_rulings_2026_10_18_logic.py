@@ -17,9 +17,9 @@ import json
 import pytest
 
 from ui_v2 import sections
-from ui_v2.mkt import fixtures as mkt_fixtures
+from ui_v2_fixtures import mkt as mkt_fixtures
 from ui_v2.mkt import logic as mkt_logic
-from ui_v2.set import fixtures as set_fixtures
+from ui_v2_fixtures import set as set_fixtures
 from ui_v2.set import logic as set_logic
 
 
@@ -160,7 +160,7 @@ def test_BL0373_MKT5取數失敗的鍵改掛取數失敗_資料未備的鍵照�
 
 # ───────────────────────── BL-0373：持倉體檢（`strict_fetch_failure` 只有正式模式會開） ─────────────────────────
 
-from ui_v2.hld import fixtures as hld_fixtures  # noqa: E402
+from ui_v2_fixtures import hld as hld_fixtures  # noqa: E402
 from ui_v2.hld import logic as hld_logic  # noqa: E402
 
 

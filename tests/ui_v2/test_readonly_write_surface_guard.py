@@ -349,11 +349,16 @@ def test_set_live_read_only_surfaces_message():
 # 兩層：(甲) 模型層 —— `readonly.strip_write_controls` 真的拿掉每一枚寫 `user_setting` 的按鈕、說明不再叫人存檔；
 #       (乙) AST —— 五頁正式模式的渲染路徑真的接上它（拿掉接線點、或把它移到畫塊之後，就轉紅）。
 from ui_v2 import plain, readonly  # noqa: E402
-from ui_v2.alo import fixtures as alo_fx, live as alo_live, logic as alo_logic  # noqa: E402
-from ui_v2.exp import fixtures as exp_fx, live as exp_live, logic as exp_logic  # noqa: E402
-from ui_v2.hld import fixtures as hld_fx, live as hld_live, logic as hld_logic  # noqa: E402
-from ui_v2.mkt import fixtures as mkt_fx, live as mkt_live, logic as mkt_logic  # noqa: E402
-from ui_v2.set import fixtures as set_fx, logic as set_logic  # noqa: E402
+from ui_v2.alo import live as alo_live, logic as alo_logic  # noqa: E402
+from ui_v2_fixtures import alo as alo_fx  # noqa: E402  tests-only 夾具（No-Fake：已由 ui_v2/alo/fixtures.py 搬到 tests/fixtures/ui_v2_fixtures/）
+from ui_v2.exp import live as exp_live, logic as exp_logic  # noqa: E402
+from ui_v2_fixtures import exp as exp_fx  # noqa: E402
+from ui_v2.hld import live as hld_live, logic as hld_logic  # noqa: E402
+from ui_v2_fixtures import hld as hld_fx  # noqa: E402
+from ui_v2.mkt import live as mkt_live, logic as mkt_logic  # noqa: E402
+from ui_v2_fixtures import mkt as mkt_fx  # noqa: E402
+from ui_v2.set import logic as set_logic  # noqa: E402
+from ui_v2_fixtures import set as set_fx  # noqa: E402
 
 PAGES = ("mkt", "hld", "alo", "exp", "set")
 

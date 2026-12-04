@@ -29,15 +29,11 @@ def _w(key: str, text: str) -> PendingWording:
 _LIST = (
     # 表單
     _w("page_title", "找一檔基金"),
-    # 頁級 FAKE 標示（Gate-M 方案 2a：頁級＋卡級永久可見；兩者皆暫行字樣，待客戶／設計者定字）
-    _w("page_fake_banner", "FAKE 模擬頁：以下全部是離線測試資料，沒有查詢任何真實來源"),
-    _w("page_fake_hint", "可輸入的 FAKE 示範代碼：{codes}"),
     _w("input_label", "MoneyDJ 基金代碼或 ISIN"),
     _w("isin_note", "ISIN：尚未啟用（目前沒有已核准的 ISIN 對照來源）"),
     _w("submit_label", "查詢"),
     # 結果卡共用
     _w("not_queried", "尚未查詢"),
-    _w("fake_tag", "FAKE 模擬"),
     _w("single_note", "單檔查詢結果（唯讀；不會加入選股池或任何清單）"),
     _w("not_identity", "這不是對基金身份的判斷"),
     # 五欄標籤（依客戶列出的順序）
@@ -139,6 +135,73 @@ _LIST = (
     _w("slot_body", "此位置之後只會顯示有來源、有反面證據的短結論；目前不產生任何 AI 結論。"),
 )
 
+# ── 「依條件篩選」正式 UI 骨架字樣（F3；總管 #7368540127 轉錄之客戶 2026-12-03 裁示）──
+# 全部暫行字樣（PendingWording）；只有 `browse_not_loaded` 的字句是客戶核定原文（出處照實標）。
+_BROWSE_SOURCE = "客戶 2026-12-03 F3 UI 骨架裁示（#1296 總管 #7368540127 存檔）；其餘字句為執行組暫擬，待客戶定字"
+
+
+def _b(key: str, text: str) -> PendingWording:
+    return PendingWording(key, text, _BROWSE_SOURCE)
+
+
+_BROWSE_LIST = (
+    _b("browse_title", "依條件篩選"),
+    _b("browse_not_loaded", "尚未載入真資料（missing ≠ 0）"),    # 客戶核定原文（逐字）
+    _b("browse_not_loaded_note", "目前沒有任何基金資料可供篩選：本區不顯示任何基金、淨值或 N／M 數字，也不代表「沒有符合的基金」。"),
+    _b("browse_loaded_empty", "資料來源已載入，但其中沒有任何基金（資料集本身為空）"),
+    _b("browse_load_failed", "資料載入失敗：這次沒有取得資料，不是資料集為空"),
+    _b("browse_refused", "資料被拒收：未通過資料檢查，不顯示任何基金"),
+    _b("browse_undetermined", "無法判定資料是否可用：不顯示任何基金"),
+    _b("browse_scope_note", "本區控件只暫存本次瀏覽的設定，離開本頁會清除、不存檔；未載入真資料前，不會執行任何篩選或排序。"),
+    # 條件（EXP-1 本次瀏覽暫時條件）
+    _b("cond_title", "本次瀏覽暫時條件"),
+    _b("cond_none_hint", "可按「新增條件」開始設定"),
+    _b("cond_add", "新增條件"),
+    _b("cond_remove", "刪除這一列"),
+    _b("cond_reset", "重設條件與排序"),
+    _b("cond_field_label", "欄位"),
+    _b("cond_op_label", "比較方向"),
+    _b("cond_value_label", "數值"),
+    _b("cond_field_placeholder", "選擇欄位"),
+    _b("cond_op_placeholder", "選擇方向"),
+    _b("cond_staged", "已暫存 {n} 個有效條件（尚未套用於任何資料）"),
+    _b("cond_row_field_unset", "第 {i} 列：尚未選擇欄位，這一列不生效"),
+    _b("cond_row_operator_unset", "第 {i} 列：尚未選擇比較方向，這一列不生效"),
+    _b("cond_row_operator_not_allowed", "第 {i} 列：這個欄位不支援所選的比較方向，這一列不生效"),
+    _b("cond_row_value_missing", "第 {i} 列：資料未備：數值未填，這一列不生效"),
+    _b("cond_row_value_invalid", "第 {i} 列：條件數值不是有效的{kind}，這一列不生效（不自動修正）"),
+    _b("kind_number", "數字"),
+    _b("kind_date", "日期（YYYY-MM-DD）"),
+    _b("op_gt", "大於"),
+    _b("op_lt", "小於"),
+    _b("op_eq", "等於"),
+    # 欄位（EXP-2 規則欄既有欄名）
+    _b("fld_fund_name", "基金名稱"),
+    _b("fld_ccy", "幣別"),
+    _b("fld_nav_date", "最近淨值日"),
+    _b("fld_nav_value", "最近淨值"),
+    _b("fld_div_yield_12m", "近 12 個月配息佔淨值比"),
+    # 欄位與排序（EXP-4 本次瀏覽暫時）
+    _b("cols_title", "顯示欄位與排序（本次瀏覽暫時）"),
+    _b("cols_label", "顯示欄位"),
+    _b("cols_only_name", "目前只顯示基金名稱"),
+    _b("cols_placeholder", "未選任何欄位"),
+    _b("sort_label", "排序欄位"),
+    _b("sort_none", "不排序"),
+    _b("sort_dir_label", "排序方向"),
+    _b("sort_asc", "由小到大"),
+    _b("sort_desc", "由大到小"),
+    _b("sort_missing_last", "排序時缺值一律排在最後，不當作 0"),
+    _b("sort_reset_note", "排序欄位已取消顯示，排序回到「不排序」"),
+    # 結果區
+    _b("results_title", "結果清單"),
+    _b("results_empty_state", "沒有可顯示的基金列"),
+    # 本機合法快取／檔案匯入（介面預留；停用）
+    _b("import_title", "本機合法快取／檔案匯入"),
+    _b("import_button", "匯入本機檔案（尚未啟用）"),
+    _b("import_note", "尚未啟用：需先通過資料權利、來源、欄位、身份、幣別、時效與完整性核准。本頁不會自動掃描本機或 NAS，也不會讀取、上傳或解析任何檔案。"),
+)
+
 
 def _index(items) -> Mapping[str, PendingWording]:
     table = {w.key: w for w in items}
@@ -147,7 +210,7 @@ def _index(items) -> Mapping[str, PendingWording]:
     return MappingProxyType(table)
 
 
-FUND_LOOKUP_PENDING: Mapping[str, PendingWording] = _index(_LIST)
+FUND_LOOKUP_PENDING: Mapping[str, PendingWording] = _index(_LIST + _BROWSE_LIST)
 
 #: 本元件使用的規則表狀態列鍵（已核准字樣；符號＋字樣都取規則表，本檔不複寫）。
 RULE_STATUS_KEYS = ("undetermined", "fetch_failed")

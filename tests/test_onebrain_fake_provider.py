@@ -12,14 +12,8 @@ import urllib.request
 
 import pytest
 
-from services.onebrain import fake_provider as fp_mod
+from _onebrain_fixtures import load_fake_provider
 from services.onebrain import provider_interface as pi_mod
-from services.onebrain.fake_provider import (
-    FAKE_OUTPUT_MARKER,
-    FAKE_PROVIDER_NAME,
-    FakeProvider,
-    FakeScenario,
-)
 from services.onebrain.provider_interface import AnalysisProvider
 from services.onebrain.provider_types import (
     ProviderErrorKind,
@@ -28,6 +22,12 @@ from services.onebrain.provider_types import (
     ProviderRequest,
     ProviderResponse,
 )
+
+fp_mod = load_fake_provider()                     # 以明確檔案路徑載入 tests/fixtures/onebrain/fake_provider.py（不依賴頂層 `fixtures` 名稱）
+FAKE_OUTPUT_MARKER = fp_mod.FAKE_OUTPUT_MARKER
+FAKE_PROVIDER_NAME = fp_mod.FAKE_PROVIDER_NAME
+FakeProvider = fp_mod.FakeProvider
+FakeScenario = fp_mod.FakeScenario
 
 # 67 第 2 節的行動／方向語意詞，以及其他不得出現在 FAKE 輸出的語意。
 FORBIDDEN_OUTPUT_WORDS = (
@@ -312,3 +312,38 @@ def test_fake_full_flow_works_with_network_trapped(monkeypatch):
     assert len(results) == len(list(FakeScenario))
     # 型別層與介面層同樣不碰網路
     assert ProviderOutcome(response=ProviderResponse("r", "p", "m", "t", True)).is_success
+
+
+# ───────── 夾具載入器不依賴頂層名稱 `fixtures`（P #7369863035 §6-2；環境脆弱點的最小修正）─────────
+def test_fixture_loader_points_at_the_tests_fixtures_file_and_shares_one_module():
+    import pathlib
+
+    from _onebrain_fixtures import FAKE_PROVIDER_FIXTURE_PATH
+
+    assert FAKE_PROVIDER_FIXTURE_PATH == pathlib.Path(__file__).resolve().parent / "fixtures" / "onebrain" / "fake_provider.py"
+    assert FAKE_PROVIDER_FIXTURE_PATH.is_file()
+    assert pathlib.Path(fp_mod.__file__).resolve() == FAKE_PROVIDER_FIXTURE_PATH
+    assert load_fake_provider() is fp_mod                                      # 同一路徑只載一次：各測試檔共用同一個 FakeScenario
+
+
+def test_loader_still_works_when_a_regular_fixtures_package_shadows_the_namespace_one(tmp_path, monkeypatch):
+    import importlib
+    import sys
+
+    shadow = tmp_path / "fixtures"
+    shadow.mkdir()
+    (shadow / "__init__.py").write_text("", encoding="utf-8")                  # regular package：遮蔽 tests/fixtures（namespace）
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for key in [k for k in sys.modules if k == "fixtures" or k.startswith("fixtures.")]:
+        monkeypatch.delitem(sys.modules, key)
+    importlib.invalidate_caches()
+    with pytest.raises(ImportError):                                           # 對照：舊式 `from fixtures.onebrain…` 在遮蔽下確實壞掉
+        importlib.import_module("fixtures.onebrain.fake_provider")
+    fresh = load_fake_provider(name="_onebrain_fake_provider_fixture_shadow_probe")   # 新名稱避開快取；明確路徑載入不受遮蔽影響
+    monkeypatch.delitem(sys.modules, "_onebrain_fake_provider_fixture_shadow_probe", raising=False)
+    assert fresh.FakeProvider(fresh.FakeScenario.MARKER).invoke(_req()).response.is_fake is True
+
+
+def test_loader_fails_loudly_for_a_missing_fixture_file(tmp_path):
+    with pytest.raises((ImportError, FileNotFoundError)):
+        load_fake_provider(path=tmp_path / "nope.py", name="_onebrain_fake_provider_fixture_missing_probe")
