@@ -24,7 +24,8 @@ _MASK = "‹已遮蔽›"
 
 
 def _app(kind):
-    from ui_v2.hld import fixtures, logic, page
+    from ui_v2.hld import logic, page
+    from ui_v2_fixtures import hld as fixtures
 
     secret = "zz-fake-secret-7f3a"
 

@@ -72,7 +72,7 @@ HP.render(load_live=lambda: _loaded, mask_error=str, save_live=lambda *_a: {"sta
 
 def _merged(holdings: bool):
     return _run(_HLD_LOAD.replace("_HOLDINGS = HOLDINGS", f"_HOLDINGS = {holdings!r}") + f"""
-from ui_v2.alo import fixtures as alo_fixtures
+from ui_v2_fixtures import alo as alo_fixtures
 from ui_v2.asset import page as P
 _ads = dict(alo_fixtures.scenario({"inband" if holdings else "noholding"!r}),
             skipped_holdings=[{{k: v for k, v in {_SKIPPED_ROW!r}.items() if k != "policy_id"}}])

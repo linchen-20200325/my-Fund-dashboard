@@ -9,8 +9,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import pathlib
 import re
 import sys
@@ -29,7 +27,7 @@ pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 st
 import _plain_scan as SCAN  # noqa: E402
 
 from ui_v2 import plain, sections  # noqa: E402
-from ui_v2.set import fixtures  # noqa: E402
+from ui_v2_fixtures import set as fixtures  # noqa: E402
 
 _LIVE = [name for name in SCAN.SCRIPTS["set"]]
 
@@ -179,41 +177,6 @@ _HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
 _SET_TITLE_OLD = '<div class="set-title">設定與診斷</div>'
 
 
-def test_示範模式畫面逐位元組不變():
-    """示範模式不經過重排（44 之八開頭第 4 條）。17 情境 × 存檔失敗開關，把 AppTest 抓到的 markdown、展開區標題、按鈕、
-    說明、單選、輸入欄標籤序列化後取 md5；基準值於 c44e1551（P1-④ 稽核通過版）量得。"""
-    out = []
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in ("0", "1"):
-            from streamlit.testing.v1 import AppTest
-
-            at = AppTest.from_string(f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v2.set import page\n"
-                                     "page.render()\n", default_timeout=60)
-            at.query_params["scenario"] = name
-            at.query_params["savefail"] = save_failed
-            at.run()
-            assert not at.exception
-            # 客戶 2026-10-18 裁示 BL-0371（`DEC-2026-10-18-01`）：示範模式同樣不寫「資料齊、來源皆可達」。證明「示範畫面只差這一句」：
-            # 把燈上那一格還原成舊字面，md5 必須回到舊基準值（c44e1551）；其餘一格不動。
-            restored_md = [_restore_all_clear(m.value) for m in at.markdown]
-            # 2026-10-27 BL-0478（DEC-2026-10-27-02，決策者：客戶）：頁名「設定與診斷」→「⚙️ 設定」；頁標題那一格還原成舊字面，
-            # 證明示範畫面只差頁名這一格（每個畫面恰一格）。
-            assert restored_md.count(_SET_TITLE_NEW) == 1, name
-            restored_md = [_SET_TITLE_OLD if m == _SET_TITLE_NEW else m for m in restored_md]
-            # 2026-10-27 BL-0484（DEC-2026-10-27-09，決策者：客戶；有意識的更正，不是漏刪）：主內容區改淺色，頁面 CSS 裡的色碼
-            # （theme token 值）全換；色碼一律換成佔位再取摘要。證明「只差色碼」：同一支腳本在改動前的 main（75b8e7d6）上
-            # 以同樣方式（色碼換佔位）量得 `a0b1d5c5b527d47e1433e0dac1d858d8`，與本檔現值相同；改動前的完整 md5
-            # `1e269cdf55b4f1078cd9624bb6d88ec8` 含色碼，已不適用（舊句在寫下當時為真，被權衡掉的是色碼不得變）。
-            restored_md = [_HEX.sub("#HEX", m) for m in restored_md]
-            out.append([name, save_failed, restored_md, [e.label for e in at.expander],
-                        [(b.label, b.disabled, b.help) for b in at.button], [c.value for c in at.caption],
-                        [r.label for r in at.radio], [t.label for t in at.text_input] + [t.label for t in at.text_area]])
-    digest = hashlib.md5(json.dumps(out, ensure_ascii=False).encode()).hexdigest()
-    assert _RESTORED, "一盞齊燈也沒還原 —— 這一條會變成空掃"
-    # ~~assert digest == "1e269cdf55b4f1078cd9624bb6d88ec8"~~（含色碼的舊基準值，還原 BL-0371 那一句之後；見上方 2026-10-27 說明）
-    assert digest == "a0b1d5c5b527d47e1433e0dac1d858d8", digest   # 色碼換佔位後的基準值
-
-
 def test_示範模式不重排_沒有需要注意_沒有導覽():
     at = _run(_DEMO)
     values = _md(at)
@@ -244,7 +207,8 @@ def test_未設定_導覽照舊顯示_它指向的重新取數停用():
 
 # S5：正式模式的純黃燈情境（只有逾期、沒有失敗來源）。資料取自示範情境 stale（不打網路），經正式模式的整條路徑畫出。
 _PURE_YELLOW = SCAN._HEAD + """
-from ui_v2.set import page, fixtures
+from ui_v2.set import page
+from ui_v2_fixtures import set as fixtures
 _ds = fixtures.scenario("stale")
 _notes = {"mask_token": "<已遮蔽>", "pending_tables": [], "wired_tiers": ["淨值", "配息", "市場指標", "其他"],
           "pages_reading_settings": [], "gate": {"state": "ok"}, "title": {"state": "ok", "text": "測試用設定本"},

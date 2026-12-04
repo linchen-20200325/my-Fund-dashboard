@@ -38,7 +38,9 @@ Tab6 → 「🗄️ NAV 歷史資料管理」expander
 
 ## 2. fund_history.csv
 
-**為何**：Streamlit Cloud reboot 後容器會清空，user 自己抓過的基金紀錄會消失（preset 永遠在）。
+**為何**：Streamlit Cloud reboot 後容器會清空，user 自己抓過的基金紀錄會消失（`config/preset_funds.json` 的預設清單在 repo 內，reboot 後仍在；若該檔缺失或損壞，預設清單為空，不會有內建替代基金）。
+
+> 本目錄的 CSV／JSON 範本只含**表頭／空 schema**，不含任何示範資料列；請填入你自己的真實資料後再上傳。
 
 **Flow**：
 ```

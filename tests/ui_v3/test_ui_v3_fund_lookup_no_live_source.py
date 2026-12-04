@@ -355,7 +355,7 @@ def test_adapter_still_imports_no_source_and_the_new_function_has_no_loader_para
 # ───────── renderer ─────────
 def test_not_wired_card_says_not_wired_shows_no_fields_no_fake_and_never_claims_not_found():
     v = adapter.lookup_unwired("ABC123")
-    html = page.lookup_card_html(v, fake=False)
+    html = page.lookup_card_html(v)
     text = _vis(html)
     assert 'data-state="not_wired"' in html and 'data-reason="not_wired"' in html
     assert W.text("not_wired_impact") in text and W.text("not_wired_not_conclusion") in text
@@ -374,8 +374,9 @@ def test_unwired_header_has_no_fake_banner_or_demo_codes():
 
 # ───────── app_preview 的真實流程（AppTest）：unwired 模式 ─────────
 streamlit_testing = pytest.importorskip("streamlit.testing.v1")
-from test_ui_v3_exp_fake_mount_apptest import Env, exp_key_ok, exp_keys, submit  # noqa: E402
-from ui_v3.fixtures import exp_lookup_fake as fake  # noqa: E402
+from exp_page_support import exp_key_ok, exp_keys, submit
+from test_ui_v3_settings_health_page import Env  # noqa: E402
+from ui_v3_fixtures import exp_lookup_fake as fake  # noqa: E402
 from test_ui_v3_settings_health_page import md  # noqa: E402
 
 
@@ -427,12 +428,15 @@ def test_the_unwired_branch_source_has_no_fixture_import_or_loader_call():
     assert not ({"make_loader", "make_nav_loader", "lookup_fund", "load", "load_exp_nav"} & calls), calls
 
 
-def test_default_mode_is_unchanged_fake_preview_and_the_fixture_exception_is_still_the_one_sanctioned_import():
-    assert app_preview.EXP_SOURCE_MODE == app_preview.EXP_SOURCE_MODE_FAKE_PREVIEW == "fake_preview"
+def test_default_mode_is_unwired_and_the_fixture_exception_is_still_the_one_sanctioned_import_until_the_fake_path_is_removed():
+    assert app_preview.EXP_SOURCE_MODE == app_preview.EXP_SOURCE_MODE_UNWIRED == "unwired"      # No-Fake 硬規則：預設不再是 FAKE 預覽（總管 #7369931414 批准；限 preview）
     import ui_v3_guard_lib as lib
     rel = "ui_v3/app_preview.py"
     tree = ast.parse(pathlib.Path(app_preview.__file__).read_text(encoding="utf-8"))
-    assert len(lib.sanctioned_fixture_imports(rel, tree)) == 1             # 唯一的 fixtures 例外仍恰一個、仍在 `_render_exp` 本體直屬
+    for gone in ("sanctioned_fixture_imports", "without_sanctioned_fixture_import", "is_sanctioned_fixture_import",
+                 "FIXTURE_EXCEPTION_REL", "FIXTURE_EXCEPTION_FUNC", "FIXTURE_EXCEPTION_MODULE"):
+        assert not hasattr(lib, gone), gone                                # fixtures 例外機制已整套撤除（No-Fake）：不得以存根或常數悄悄復活
+    assert not any(m.startswith("ui_v3.fixtures") for m in lib.imports_of(tree, "ui_v3"))   # 產品樹沒有任何 fixtures import
     assert lib.import_violations(rel, pathlib.Path(app_preview.__file__).read_text(encoding="utf-8")) == []
 
 
@@ -443,3 +447,42 @@ def test_unknown_exp_source_mode_fails_loud_instead_of_guessing_a_data_path(monk
     at = env.visit(env.session(_script("live")), "exp")
     assert at.exception and "EXP_SOURCE_MODE" in str(at.exception[0].message)
     assert 'data-state="result"' not in md(at) and 'data-block="lookup-result"' not in md(at)
+
+
+# ───────── M5（P #7377356258）：被入口攔截的原始輸入不得在頁內回顯（AppTest 層真負控）─────────
+_BLOCKED_RAW = ["US0378331005", "LU0000000000", "https://example.invalid/x", "<script>alert(1)</script>", "  US0378331005  "]
+
+
+def _echo_leaks(text: str, raw: str) -> bool:
+    """可見文字（含 HTML 跳脫形）裡是否出現被攔截的原始輸入。"""
+    import html as _h
+    needle = raw.strip()
+    return bool(needle) and (needle in text or _h.escape(needle) in text or _h.escape(needle, quote=False) in text)
+
+
+@pytest.mark.parametrize("raw", _BLOCKED_RAW)
+def test_apptest_blocked_input_is_never_echoed_anywhere_on_the_page(monkeypatch, raw):
+    assert adapter.screen_input(raw) is not None, "測試輸入必須是會被攔截的"
+    env, _ = _unwired_env(monkeypatch)
+    at = submit(env.visit(env.session(_script("unwired")), "exp"), raw)
+    assert not at.exception, at.exception
+    text = md(at)
+    assert 'data-state="blocked"' in text
+    assert not _echo_leaks(text, raw), text[-600:]
+    stored = at.session_state[page.KEY_VIEW]
+    assert stored.input_code in (None, "") or not _echo_leaks(str(stored.input_code), raw)   # session 內的 ViewModel 也不留原值
+
+
+@pytest.mark.parametrize("raw", _BLOCKED_RAW[:3])
+def test_negative_control_a_page_that_echoes_the_blocked_input_turns_the_checker_red(monkeypatch, raw):
+    """真突變：繞過 ViewModel 的建構檢查（`object.__setattr__`）讓被攔截的結果帶回原始輸入 → renderer 會回顯 → 檢查必須紅（證明上一個測試守得到）。"""
+    env, _ = _unwired_env(monkeypatch)
+    script = _script("unwired").replace(
+        "app_preview.main()\n",
+        "from ui_v3.adapters import fund_lookup as _fl\nimport dataclasses as _dc\n"
+        "_orig = _fl.lookup_unwired\n"
+        "def _echo(raw):\n    v = _orig(raw)\n    object.__setattr__(v, 'input_code', raw)\n    return v\n"
+        "_fl.lookup_unwired = _echo\napp_preview.main()\n")
+    at = submit(env.visit(env.session(script), "exp"), raw)
+    assert not at.exception, at.exception
+    assert _echo_leaks(md(at), raw), "突變未生效：頁沒有回顯，負控無效"

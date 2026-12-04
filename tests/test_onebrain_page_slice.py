@@ -15,6 +15,7 @@ import types
 
 import pytest
 
+from _onebrain_fixtures import admit_synthetic
 from services.onebrain import evidence_input as ei
 from services.onebrain import page_slice as ps
 
@@ -58,7 +59,7 @@ def bad_rights_card(card_id, lens=(ei.LENS_RISK,)):
 
 
 def bundle_of(*cards):
-    return ei.admit(list(cards), test_mode=True)
+    return admit_synthetic(list(cards))
 
 
 ALL_CODES = ps.ROUTING_DIAGNOSTIC_CODES
@@ -239,7 +240,7 @@ def test_projection_has_no_provider_and_ai_off_leaves_it_untouched():
 # ───────── 11｜輸入事後改動不影響已產出的投影 ─────────
 def test_mutating_the_original_inputs_after_projection_does_not_change_the_output():
     cards = [card("A"), card("B")]
-    b = ei.admit(cards, test_mode=True)
+    b = admit_synthetic(cards)
     page_map = {"A": [ps.PAGE_MARKET], "B": [ps.PAGE_ASSETS]}
     p = ps.project_pages(b, page_map)
     before = copy.deepcopy(p)

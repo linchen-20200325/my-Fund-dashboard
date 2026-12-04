@@ -538,7 +538,6 @@ def test_示範模式不經過收起判定(page):
 # ═══════════════════════ 7. 設定與診斷 SET-1（線框 6.2） ═══════════════════════
 
 
-
 @pytest.mark.parametrize("name, sentence", [("未設定", "⛔ 尚未設定：試算表 ID"), ("取數失敗", "⛔ 尚未設定：Google 服務帳戶")])
 def test_SET1只拿掉表下重複那一行_表格三列照留(name, sentence):
     on = _run(SCAN.SET[name])
@@ -552,21 +551,6 @@ _S3D.set1_duplicate_fail_nodes = lambda block: []
     under_on = [v for v in _card_markdowns(on)["SET-1"] if 'class="set-empty"' in v and sentence in html.unescape(v)]
     under_off = [v for v in _card_markdowns(off)["SET-1"] if 'class="set-empty"' in v and sentence in html.unescape(v)]
     assert len(under_off) == 1 and under_on == []                                    # 表下那一行（重複）拿掉
-
-
-def test_SET1示範模式照舊畫表下那一行():
-    from ui_v2.set import fixtures as SF, logic as SL
-
-    model = SL.build_page_model(SF.scenario("first"))
-    block = SL.find_block(model, "SET-1")
-    # 示範模式走 `ctx is None` 那一支，表下失敗行一行都不拿（畫面逐位元組守衛見 test_set_reshape_page）
-    import inspect
-
-    from ui_v2.set import page as SP
-
-    src = inspect.getsource(SP._render_set1)
-    assert "if ctx is None:\n        _placeholders(block[\"fail_nodes\"])" in src
-    assert isinstance(block["fail_nodes"], list)
 
 
 # ═══════════════════════ 8. 規則 5：④ 收合區比照（客戶 2026-10-21 Q5 (b)；`DEC-2026-10-21-05`） ═══════════════════════

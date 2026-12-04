@@ -29,13 +29,6 @@ from ui_v2.mkt import page  # noqa: E402
 _MARK = "正式路徑碰到 fixtures"
 
 
-class _FixturesThatBite:
-    """任何屬性存取都拋錯的 fixtures 替身。"""
-
-    def __getattr__(self, name):
-        raise RuntimeError(f"{_MARK}：{name}")
-
-
 _SCRIPT_LIVE = f"""
 import sys
 sys.path.insert(0, {str(_ROOT)!r})
@@ -89,7 +82,7 @@ def _run(script, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     # AppTest 在同一個行程裡跑腳本，腳本 import 到的就是這一個 page 模組物件。
-    monkeypatch.setattr(page, "fixtures", _FixturesThatBite())
+    assert not hasattr(page, "fixtures")   # No-Fake：產品頁已無 fixtures 屬性（比原「碰到就炸」更強）
     at = AppTest.from_string(script.replace("{MASKED!r}", repr(_MASKED[1])), default_timeout=60)
     at.run()
     return at
@@ -180,10 +173,16 @@ def test_草稿4與5_存檔與重新取數停用並寫原因_沒有in_memory說�
     assert "舊資料" not in text                 # 草稿 6
 
 
-def test_正控_同一個替身之下示範模式一定會炸(monkeypatch):
+def test_正控_不傳載入函式只畫標準空態_不碰夾具(monkeypatch):
+    """正控（No-Fake 重寫）：原「同一個替身之下示範模式一定會炸」的前提（page 有 fixtures、不傳載入函式走示範）已不存在。
+    現在不傳載入函式只畫標準空態：不例外、不讀任何夾具、沒有示意字樣、沒有數字。"""
     at = _run(_SCRIPT_DEMO, monkeypatch)
-    assert at.exception, "替身沒有咬人 ⇒ 上一條是空的"
-    assert any(_MARK in e.value for e in at.exception)
+    assert not at.exception, [e.value for e in at.exception]
+    blocks = [e.value for e in at.markdown]
+    assert any('data-block="ui-v2-unloaded"' in b for b in blocks), blocks
+    text = "\n".join(blocks)
+    assert "尚未載入合法真資料" in text and "示意" not in text and _MARK not in text
+    assert not hasattr(page, "fixtures")
 
 
 def test_不傳載入函式時_render的預設值就是None():
@@ -192,3 +191,34 @@ def test_不傳載入函式時_render的預設值就是None():
     param = inspect.signature(page.render).parameters["load_live"]
     assert param.default is None
     assert param.kind is inspect.Parameter.KEYWORD_ONLY
+
+
+# ═══════════════ 紅線掃描（No-Fake 重寫：原示範入口 `app_mkt.py` 路徑已退役，改掃正式畫面）═══════════════
+# 原 `test_mkt_page.py` 的兩條紅線（現況守衛：渲染文字零方向詞零箭頭；按鈕標籤零禁詞）跑的是示範入口，
+# 入口退役後那兩條只剩「紅」或「空掃」兩種結局；紅線本身是產品要守的，所以改掃**正式畫面**（本檔的 `_SCRIPT_LIVE` 路徑）。
+# 有意識的搬移，不是漏刪：原兩條在 `test_mkt_page.py` 退役，本檔新增對應兩條。
+
+def test_現況守衛_正式畫面零方向詞零箭頭(monkeypatch):
+    from ui_v2.mkt import logic
+    import _live_redline as rl
+
+    at = _run(_SCRIPT_LIVE, monkeypatch)
+    assert not at.exception, [e.value for e in at.exception]
+    strings = rl.rendered_strings(at)
+    assert strings, "一句畫面文字也沒收到 —— 這一條會變成空掃"
+    assert logic.scan_forbidden(strings) == {}
+
+
+def test_正式畫面按鈕標籤零禁詞(monkeypatch):
+    from ui_v2.mkt import logic
+    import _live_redline as rl
+
+    at = _run(_SCRIPT_LIVE, monkeypatch)
+    labels = rl.button_labels(at)
+    # 新 B UI 第一階段唯讀（`DEC-2026-10-25-04` J-6）：本頁正式畫面現在沒有任何按鈕（存檔鈕不畫），所以這一條對「現況」是空掃；
+    # 原示範入口那條同樣沒有「至少一顆」的斷言。⇒ 這裡改釘兩件事：(1) 禁詞表非空；(2) 掃描函式本身會咬（塞一顆壞標籤必抓）。
+    assert logic.FORBIDDEN_BUTTON_WORDS
+    assert any(word in "一鍵最佳" for word in logic.FORBIDDEN_BUTTON_WORDS), "負控：禁詞表要抓得到壞標籤"
+    for label in labels:
+        for word in logic.FORBIDDEN_BUTTON_WORDS:
+            assert word not in label, (label, word)

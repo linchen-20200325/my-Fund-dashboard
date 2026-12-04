@@ -1,8 +1,10 @@
-"""OB-B 離線切片：離線 `FakeProvider`（測試專用）。
+"""測試夾具（僅限 tests/fixtures）：離線 `FakeProvider`。**不是產品程式碼。**
 
-⛔ FAKE 輸出不得進入任何正式頁面或 production 路徑。
-本檔的輸出是固定常數標記，不是 AI 分析，也不含任何投資判斷、方向語意、機率或信心數字。
+No-Fake Hard Rule（客戶 2026-12-03）：假 Provider／假輸出**不得**位於 `services/`（產品樹）、不得被任何產品路徑
+import；本檔只供 `tests/` 下的測試驗證 Provider 介面契約與 AI 失敗／降級分支用。
+輸出是固定常數標記，不是 AI 分析，也不含任何投資判斷、方向語意、機率或信心數字。
 無隨機、無時鐘、無 I/O、無環境變數；同一輸入永遠得到同一輸出。
+匯入方式（`tests/` 在 sys.path）：`from fixtures.onebrain.fake_provider import FakeProvider, FakeScenario`。
 """
 
 from __future__ import annotations

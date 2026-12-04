@@ -35,7 +35,8 @@ pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 st
 import _plain_scan as SCAN  # noqa: E402
 
 from ui_v2 import health, page_health as PH, plain, sections, symbols  # noqa: E402
-from ui_v2.alo import fixtures as AF, logic as AL  # noqa: E402
+from ui_v2.alo import logic as AL  # noqa: E402
+from ui_v2_fixtures import alo as AF  # noqa: E402
 from ui_v2.exp import live as EXL  # noqa: E402
 from ui_v2.set import logic as SETL  # noqa: E402
 
@@ -542,7 +543,8 @@ def test_拿掉產生處的說明行標記_總表那一列就不見_突變():
 
 
 def test_hld產生處兩處說明行都寫明欄位():
-    from ui_v2.hld import fixtures as HF, logic as HL
+    from ui_v2.hld import logic as HL
+    from ui_v2_fixtures import hld as HF
 
     model = HL.build_page_model(**HF.scenario("full"))
     for code, field in (("HLD-1", "tail_lines"), ("HLD-6", "detail_lines")):
@@ -563,7 +565,7 @@ def test_Q4_SET2與SET6完全沒有取數紀錄_標題不露出表名_只此兩�
 
 
 def test_Q4_示範模式照舊():
-    from ui_v2.set import fixtures as SF
+    from ui_v2_fixtures import set as SF
 
     # ~~`if hasattr(SF, "scenario") else None` → `pytest.skip(...)`~~：走不到的略過分支（`SF.scenario` 一直在），
     # 3-C 總管裁定第 4 點拿掉（有意識的更正，不是漏刪）。

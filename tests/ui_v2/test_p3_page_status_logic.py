@@ -28,11 +28,11 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
 from ui_v2 import health, plain, status_class as SC, symbols  # noqa: E402
-from ui_v2.alo import fixtures as AF  # noqa: E402
+from ui_v2_fixtures import alo as AF  # noqa: E402
 from ui_v2.alo import live as alo_live  # noqa: E402
 from ui_v2.alo import logic as AL  # noqa: E402
 from ui_v2.asset import page_status as PS  # noqa: E402
-from ui_v2.hld import fixtures as HF  # noqa: E402
+from ui_v2_fixtures import hld as HF  # noqa: E402
 from ui_v2.hld import logic as HL  # noqa: E402
 
 _SKIPPED = [{"tab": "PX-TEST-001", "row": 7, "policy_id": "PX-TEST-001", "fund_code": "ZZ9999", "reasons": ["缺持倉補充"]}]

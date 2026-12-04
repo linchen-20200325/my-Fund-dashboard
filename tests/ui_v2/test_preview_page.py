@@ -194,20 +194,6 @@ def _main_text(at) -> str:
 # ═══════════════════════ 整個入口（st.navigation） ═══════════════════════
 
 
-def test_整個入口跑得起來_預設頁是市場總覽_側邊欄寫明非正式站(no_secrets, biting):
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(str(_PREVIEW_PATH), default_timeout=120)
-    at.run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert [e.value for e in at.sidebar.info] == [preview.PREVIEW_NOTE]
-    assert "B 線 UI 預覽（非正式站）" in preview.PREVIEW_NOTE
-    # ~~assert "標的探索為示意資料" in at.sidebar.info[0].value~~（2026-10-13 標的探索接上正式模式；狀態更新，不是漏刪）
-    assert "示意資料" not in at.sidebar.info[0].value
-    assert _TITLE["mkt"] in [e.value for e in at.main.markdown]   # 預設頁仍是 mkt（2026-10-27 BL-0478 起頁名為 🌍 市場與趨勢）
-    assert not at.main.warning
-
-
 # ═══════════════════════ (c)(e) 無憑證：四頁照實顯示缺失 ═══════════════════════
 
 
@@ -222,47 +208,6 @@ _MISSING = {
     # 無憑證替身之下試算表 ID 也未設定，`load_pool_codes` 改回 TEXT_NO_SHEET_ID（原因寫對）；仍走 STATUS_NOT_CLOUD。
     "exp": (EXP_UNIVERSE.TEXT_NO_SHEET_ID, SET_REPO.NOT_CONFIGURED_MESSAGE),   # 2026-10-13 新增
 }
-
-
-@pytest.mark.parametrize("slug", sorted(_LIVE_PAGES))
-def test_e_無憑證_四頁照實顯示缺失_沒有Traceback_不碰fixtures_沒有示意字樣(no_secrets, biting, slug):
-    at = _go(_app_test(), slug)
-    text = _main_text(at)
-    # Phase 3 P0-①（44 第七節第三小節之七其二第 2 條）：四頁的原文移到跨頁的原始訊息（不刪除）；
-    # 設定與診斷頁照舊照印原文。
-    where = text if slug == "set" else _raw_text(at, slug)
-    for needle in _MISSING[slug]:
-        assert needle in where, (slug, needle)
-        if slug != "set":
-            assert needle not in text, (slug, needle)
-    if slug == "ast":
-        from ui_v2 import active_gate
-
-        assert text.count(active_gate.TEXT_NO_ACTIVE) == 1, slug   # 合併頁整頁只寫一次（頁頂「持倉資料來源」那一列）
-        assert "取數失敗" not in text and "HOLD" not in text, slug
-        assert POL.NOT_CONFIGURED_MESSAGE not in text and POL.NOT_CONFIGURED_MESSAGE not in _raw_text(at, slug), slug
-        # 預覽入口傳了 settings_page → 一枚只換頁的連結（st.page_link），不是單頁入口的說明行
-        assert any(active_gate.LINK_LABEL in str(getattr(e, "label", "")) or active_gate.LINK_LABEL in repr(e)
-                   for e in at.main.get("page_link")), slug
-        assert active_gate.LINK_ELSEWHERE_TEXT not in text, slug
-    assert _MARK not in text
-    # fixtures 的每一個基金名、類別名、訊息原文都帶「示意」；正式模式的頁首也不印情境名。
-    assert "示意" not in text, slug
-    assert not re.search(r"·\s*情境 ", text), slug
-    assert not at.main.warning, slug  # 示意資料標示不會出現在真資料頁
-
-
-def test_e_正控_同一個替身之下示範模式一定會炸(no_secrets, monkeypatch):
-    """替身真的會咬人：把標的探索的 fixtures 換掉，跑**示範入口**（一定讀 fixtures），必須炸。
-
-    ~~原本走預覽入口的標的探索頁~~ → 2026-10-13 預覽的標的探索改走正式模式（狀態更新，不是漏刪），
-    預覽裡已沒有示範模式的頁，改跑示範入口 `ui_v2/app_exp.py`。"""
-    from streamlit.testing.v1 import AppTest
-
-    monkeypatch.setattr(exp_page, "fixtures", _FixturesThatBite())
-    at = AppTest.from_file(str(_ROOT / "ui_v2" / "app_exp.py"), default_timeout=120)
-    at.run()
-    assert at.exception and any(_MARK in e.value for e in at.exception)
 
 
 # ═══════════════════════ (b) 執行期：注入物件與 live 入口相同 ═══════════════════════
@@ -350,16 +295,6 @@ def _assert_ast_injection(monkeypatch, ast_calls) -> None:
             assert fn.__module__ == module.__name__, (slug, fn)
     assert kwargs["picker_live"] is set_source.picker_live
     assert isinstance(kwargs["settings_page"], StreamlitPage) and kwargs["settings_page"].url_path == "set"
-
-
-def test_b_執行期_標的探索的示範入口照舊不傳任何參數(monkeypatch):
-    """~~預覽的標的探索與示範入口一樣不傳任何參數~~ → 2026-10-13（狀態更新，不是漏刪）：預覽改與
-    `app_exp_live.py` 傳同一批物件（上一條參數化已含 exp）；示範入口不動。"""
-    from streamlit.testing.v1 import AppTest
-
-    calls = _record_render(monkeypatch, exp_page)
-    AppTest.from_file(str(_ROOT / "ui_v2" / "app_exp.py"), default_timeout=120).run()
-    assert calls == [((), {})]
 
 
 # ═══════════════════════ (d) ~~標的探索：每一種情境都看得到標示~~ ═══════════════════════
@@ -671,7 +606,7 @@ def hld_dataset(monkeypatch, no_secrets):
     預覽入口每次渲染才讀 `hld_source.load_live`，換掉模組屬性即可。"""
     import datetime
 
-    from ui_v2.hld import fixtures as hld_fixtures
+    from ui_v2_fixtures import hld as hld_fixtures
     from ui_v2.hld import logic as hld_logic
 
     def scrub(node):
@@ -694,7 +629,7 @@ def hld_dataset(monkeypatch, no_secrets):
     }
     monkeypatch.setattr(hld_source, "load_live", lambda: {"dataset": dataset, "live_args": live_args})
     # → Batch D：合併頁一次載入配置與持股兩側；配置側沒有 Active 會讓整頁成為「尚未選定持倉資料來源」，所以配置側也給固定資料（體例同單頁測試）。
-    from ui_v2.alo import fixtures as alo_fixtures
+    from ui_v2_fixtures import alo as alo_fixtures
 
     monkeypatch.setattr(alo_source, "load_live", lambda: {"dataset": alo_fixtures.scenario("full"), "notes": {}})
 
@@ -764,25 +699,6 @@ p._on_page(st.query_params["slug"])
 # ═══════════════════════ Phase 3 P0-①：跨頁的原始訊息（設定與診斷頁的進階診斷） ═══════════════════════
 
 
-def test_P0_1_開過市場總覽再到設定與診斷_進階診斷照印那一頁移出的原文(no_secrets, biting):
-    """44 第七節第三小節之七其二第 8 條：四頁移出一般畫面的原文，換頁之後在設定與診斷頁的「進階診斷（原始訊息）」
-    照印（只收本次瀏覽開過的頁）。它不在 `_PAGE_STATE_TO_DROP` 裡，換頁不會被清掉。
-    ~~用持倉體檢示範~~ → 2026-10-26 批 3b-4（有意識的更正，不是漏刪）：持倉體檢沒有 Active Sheet 時畫的是「尚未選定持倉資料來源」，
-    不是取數失敗、沒有原文可移；改用市場總覽（無網路替身的取數失敗）驗同一條規則。"""
-    from ui_v2 import plain
-
-    needle = _MISSING["mkt"][0]
-    at = _go(_app_test(), "mkt")
-    assert needle not in _main_text(at)          # 一般畫面不印原文
-    assert needle in _raw_text(at, "mkt")
-    _go(at, "set")
-    diag = [e for e in at.main.expander if e.label == plain.ADVANCED_DIAG_TITLE]
-    assert len(diag) == 1
-    body = "\n".join(html.unescape(m.value) for m in diag[0].markdown)
-    assert needle in body and plain.PAGE_NAMES["mkt"] in body
-    assert f"{plain.PAGE_NAMES['exp']}（" not in body                  # 沒開過的頁不在「已記錄的頁」裡
-
-
 # ═══════════════════════ Phase 3 P0-②：「前往設定與診斷」只換頁 ═══════════════════════
 
 
@@ -804,23 +720,6 @@ def _recorders(monkeypatch):
     return calls
 
 
-@pytest.mark.parametrize("slug", ["mkt", "ast", "exp"])   # → Batch D：舊 ["mkt", "hld", "exp", "alo"]
-def test_P0_2_四頁的前往設定與診斷是頁面連結_指向設定與診斷_沒有同名按鈕(no_secrets, biting, slug):
-    from ui_v2 import health
-
-    at = _go(_app_test(), slug)
-    # 2026-10-26 批 3b-4：hld／alo 沒有 Active Sheet 時，頁上的連結是「尚未選定持倉資料來源」旁的那一枚（`active_gate.LINK_LABEL`），
-    # 不是頁首的「前往設定與診斷」（整頁只有那一枚、同樣只換頁、指向同一頁）。
-    from ui_v2 import active_gate
-
-    label = active_gate.LINK_LABEL if slug == "ast" else health.SETTINGS_LINK_LABEL
-    links = [e for e in at.get("page_link") if e.proto.label == label]
-    assert len(links) == 1, [e.proto for e in at.get("page_link")]   # 合併頁沒有 Active：整頁只有頁頂那一列的那一枚
-    assert links[0].proto.page == "set" and links[0].proto.page_script_hash == calc_hash("set")
-    assert health.SETTINGS_LINK_LABEL not in [b.label for b in at.button]
-    assert health.SETTINGS_ELSEWHERE_TEXT not in [c.value for c in at.main.caption]   # 預覽有連結，不寫那一行
-
-
 def _book_state(book):
     """試算表每一分頁的列（含表頭）與到目前為止的寫入呼叫。"""
     from _fake_settings_sheet import WRITE_METHODS
@@ -828,51 +727,6 @@ def _book_state(book):
     rows = {title: [list(r) for r in ws.rows] for title, ws in book.tabs.items()}
     writes = [c for c in book.calls if c[0] in WRITE_METHODS]
     return rows, writes
-
-
-@pytest.mark.parametrize("slug", ["mkt", "ast", "exp"])   # → Batch D：舊 ["mkt", "hld", "exp", "alo"]
-def test_P0_2_畫頁面連結與換到設定與診斷_save與refetch都是0次_試算表一列未動(settings_book, biting, monkeypatch, slug):
-    """護欄 3：導覽只換頁（44 第七節第三小節之七其五第 4 條的驗法）。畫出連結的那一輪、以及換到設定與診斷之後：
-    任何一頁的存檔與重新取數都沒有被呼叫，設定試算表每一分頁的列與寫入呼叫都與換頁之前相同（讀取照常）。"""
-    calls = _recorders(monkeypatch)
-    at = _go(_app_test(), slug)
-    assert calls["load"], "正控：替身確實接在預覽的呼叫路徑上"
-    assert calls["save"] == [] and calls["refetch"] == [], calls
-    # 先到設定與診斷一次：那一頁自己的讀取（不論會不會在假試算表上留下任何呼叫）算在「換頁之前」，
-    # 下面比的只有「再換一次頁」這個動作本身。
-    _go(at, "set")
-    _go(at, slug)
-    before = _book_state(settings_book)
-    _go(at, "set")      # 等同按下連結：連結的目的地就是這一頁（上一條已驗 page 與雜湊）
-    assert any(s == "set" for s, _a in calls["load"]), calls["load"]
-    assert calls["save"] == [] and calls["refetch"] == [], calls
-    assert _book_state(settings_book) == before
-
-
-def test_P0_2_正控_同一組替身之下真的按存檔就記得到_試算表也真的多一列(settings_book, biting, monkeypatch):
-    """上一條「0 次、一列未動」不是空掃：同一組替身與同一本假試算表，在設定與診斷真的按存檔，
-    替身記到呼叫、試算表多一列。"""
-    calls = _recorders(monkeypatch)
-    at = _go(_app_test(), "set")
-    before = _book_state(settings_book)
-    at.text_input(key="live_alo_tolerance_pp").input("99").run()
-    _save_set(at)
-    assert calls["save"], calls
-    assert _book_state(settings_book) != before
-    assert _tolerance_rows(settings_book) == [["alo_tolerance_pp", "99", "float"]]
-
-
-def test_P0_2_寫入用的原文經換頁後在設定與診斷的進階診斷照印(no_secrets, biting):
-    """`NOT_CONFIGURED_MESSAGE`（設定試算表那一句，寫入用的訊息被讀取端回報）：一般畫面 0 次、進階診斷 ≥1 次。"""
-    from ui_v2 import plain
-
-    at = _go(_app_test(), "mkt")
-    assert SET_REPO.NOT_CONFIGURED_MESSAGE not in _main_text(at)
-    _go(at, "set")
-    diag = [e for e in at.main.expander if e.label == plain.ADVANCED_DIAG_TITLE]
-    assert len(diag) == 1
-    body = "\n".join(html.unescape(m.value) for m in diag[0].markdown)
-    assert body.count(SET_REPO.NOT_CONFIGURED_MESSAGE) >= 1
 
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────

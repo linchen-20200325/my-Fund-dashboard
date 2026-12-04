@@ -39,14 +39,12 @@ BACKDOOR_NAMES = {"__builtins__", "__loader__", "__spec__"}
 BACKDOOR_CALLS = {"globals", "locals", "vars"}
 DYNAMIC_IMPORT_MODULES = {"importlib", "runpy", "pkgutil"}
 LOWER_LAYER_PREFIXES = ("services.v2_tables", "services.v2_domain")
-# 🤖 離線示範頁的 adapter（CURRENT_PLAN r78 客戶限定授權）：**唯一一檔**可取得 OneBrain 證據輸入器；其餘 adapters／任何層仍一律擋。
-ONEBRAIN_DEMO_ADAPTER = "ui_v3/adapters/onebrain_demo.py"
-ONEBRAIN_DEMO_MODULES = ("services.onebrain", "services.onebrain.evidence_input")
-# OneBrain 唯一 composition root（G1；總管 #7293575023）：**第二條精確單檔**例外。只准 `evidence_input`／`page_slice` 所需的模組與符號；
-# 其他 onebrain 模組（provider_interface／fake_provider／provider_types…）、其他符號、動態 import 一律仍違規。demo adapter 的原例外不擴。
+# OneBrain 唯一 composition root（G1；總管 #7293575023）：**唯一的精確單檔**例外，只准 `evidence_input` 所需的模組與符號；
+# 其他 onebrain 模組（page_slice／provider_interface／fake_provider／provider_types…）、其他符號、動態 import 一律違規。
+# ⛔ No-Fake A4（總管 #7375300320）：原「🤖 離線示範頁 adapter」`ui_v3/adapters/onebrain_demo.py` 例外（ONEBRAIN_DEMO_ADAPTER／ONEBRAIN_DEMO_MODULES）整個移除（檔案已搬到 tests/fixtures）；
+# root 的 `page_slice` 白名單同步移除（頁投影入口已隨示範槽移除，root 不再 import 它）。**這是 G 同鏈差額（只收緊、不放寬）**。
 ONEBRAIN_ROOT_ADAPTER = "ui_v3/adapters/onebrain_bundle.py"
-ONEBRAIN_ROOT_MODULES = ("services.onebrain", "services.onebrain.evidence_input", "services.onebrain.page_slice",
-                         "services.onebrain.page_slice.PageMapError", "services.onebrain.page_slice.project_pages")
+ONEBRAIN_ROOT_MODULES = ("services.onebrain", "services.onebrain.evidence_input")
 # `shared/` 唯一開放的套件（批 2b；80 第 3.3 節 (c) 呈現規則資料表）。只准 `viewmodels/`、`pages/` import，
 # 且只准明寫完整路徑（`from shared.ui_semantics import X`／`import shared.ui_semantics.rules`）；
 # 裸 `import shared`、`from shared import ui_semantics` 一律擋（後者無法與 `from shared import colors` 在模組名層級區分，fail-closed）。
@@ -138,44 +136,10 @@ def dynamic_import_uses(tree: ast.AST) -> List[str]:
     return out
 
 
-# ───────────── 唯一的 fixtures 例外（Gate-M 方案 2a；總管裁示 #1296 comment 7073385776） ─────────────
-# 「Preview 不得顯示 fake」的原則只開**一個**狹窄例外：`ui_v3/app_preview.py::_render_exp` 函式本體的**直屬敘述**，
-# 以 `import ui_v3.fixtures.exp_lookup_fake [as x]` 單一 alias 載入那一個模組。其餘（模組層、其他函式、巢狀區塊、
-# `from … import` 寫法、其他 fixtures 模組、其他檔案）一律照舊違規。所有 fixtures／Preview 守衛都經 `without_sanctioned_fixture_import`
-# 取得「去除該例外後」的語法樹，所以守衛本身的邏輯與負控不變。
-FIXTURE_EXCEPTION_REL = "ui_v3/app_preview.py"
-FIXTURE_EXCEPTION_FUNC = "_render_exp"
-FIXTURE_EXCEPTION_MODULE = "ui_v3.fixtures.exp_lookup_fake"
-
-
-def is_sanctioned_fixture_import(node: ast.AST) -> bool:
-    return (isinstance(node, ast.Import) and len(node.names) == 1 and node.names[0].name == FIXTURE_EXCEPTION_MODULE)
-
-
-def sanctioned_fixture_imports(rel: str, tree: ast.AST) -> List[ast.AST]:
-    """符合唯一例外的 import 節點（空＝沒有）。只認 `ui_v3/app_preview.py` 模組層 `def _render_exp` 的直屬敘述。"""
-    if rel != FIXTURE_EXCEPTION_REL or not isinstance(tree, ast.Module):
-        return []
-    out: List[ast.AST] = []
-    for stmt in tree.body:
-        if isinstance(stmt, ast.FunctionDef) and stmt.name == FIXTURE_EXCEPTION_FUNC:
-            out.extend(n for n in stmt.body if is_sanctioned_fixture_import(n))
-    return out
-
-
-def without_sanctioned_fixture_import(rel: str, tree: ast.AST) -> ast.AST:
-    """回傳**複本**：已移除（至多一個）唯一例外 import 的語法樹；沒有符合者就原樣回傳複本。呼叫端的原樹不變。"""
-    import copy
-    clone = copy.deepcopy(tree)
-    allowed = sanctioned_fixture_imports(rel, clone)[:1]     # 至多放行一個（重複 import 的第二個仍違規）
-    if not allowed:
-        return clone
-    for node in ast.walk(clone):
-        for field in ("body", "orelse", "finalbody"):
-            stmts = getattr(node, field, None)
-            if isinstance(stmts, list) and any(n is allowed[0] for n in stmts):
-                setattr(node, field, [n for n in stmts if n is not allowed[0]] or [ast.Pass()])
-    return clone
+# ───────────── fixtures 例外：已撤銷（No-Fake 永久硬規則 #7368586709；總管 #7369931414／#7374033234／#7375300320） ─────────────
+# 曾有的唯一例外（Gate-M 方案 2a：`ui_v3/app_preview.py::_render_exp` 內 import `ui_v3.fixtures.exp_lookup_fake`）隨 A2 移除對應產品碼與
+# `ui_v3/fixtures/` 而**整套撤除**（常數與三個函式不再存在；不留恆回空的存根，以免被日後悄悄復活）。夾具只能住 `tests/fixtures/`，
+# 產品樹任何位置 import `ui_v3.fixtures*` 一律違規（見 test_ui_v3_fixtures_are_fake_guard 與其負控）。
 
 
 def import_violations(rel: str, source: str) -> List[str]:
@@ -183,7 +147,7 @@ def import_violations(rel: str, source: str) -> List[str]:
     layer = layer_of(rel)
     if layer not in LAYER_DEPS:
         return [f"未知的層目錄 {layer!r}（fail-closed；新增層須同步改守衛）"]
-    tree = without_sanctioned_fixture_import(rel, ast.parse(source))
+    tree = ast.parse(source)
     bad: List[str] = []
     for module in imports_of(tree, package_of(rel)):
         if module.startswith("__future__."):
@@ -201,8 +165,7 @@ def import_violations(rel: str, source: str) -> List[str]:
         elif root == "services":
             if layer != "adapters":
                 bad.append(f"只有 adapters/ 可以 import {module}")
-            elif module != "services" and not module.startswith(LOWER_LAYER_PREFIXES) and not (rel == ONEBRAIN_DEMO_ADAPTER and module in ONEBRAIN_DEMO_MODULES) \
-                  and not (rel == ONEBRAIN_ROOT_ADAPTER and module in ONEBRAIN_ROOT_MODULES):
+            elif module != "services" and not module.startswith(LOWER_LAYER_PREFIXES) and not (rel == ONEBRAIN_ROOT_ADAPTER and module in ONEBRAIN_ROOT_MODULES):
                 # 裸 `services` 只會來自 `from services import v2_tables` 的前綴那一筆，放行；其餘舊 services 模組一律擋。
                 bad.append(f"services 模組 {module} 不在 adapters 的允許清單（只准 {LOWER_LAYER_PREFIXES}）")
         elif root == "shared" and (module == SHARED_ALLOWED_PACKAGE or module.startswith(SHARED_ALLOWED_PACKAGE + ".")):

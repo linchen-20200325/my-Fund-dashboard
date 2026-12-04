@@ -319,7 +319,8 @@ def test_第4條_只讓移到四的塊讀不到的尚未設定_不誤歸只影�
 
 
 def test_第5條_被蓋住的成因_記在產生處_畫面不變():
-    from ui_v2.hld import fixtures as HF, logic as HL
+    from ui_v2.hld import logic as HL
+    from ui_v2_fixtures import hld as HF
     dataset = HF.scenario("holdfail")
     dataset["holding"] = []
     dataset.setdefault("errors", {})

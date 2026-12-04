@@ -75,3 +75,14 @@ def _reset_source_backoff():
     _sb.reset_all()
     yield
     _sb.reset_all()
+
+
+# No-Fake 硬規則（#7368586709）：ui_v2 五頁的假資料夾具只住 `tests/fixtures/ui_v2_fixtures/`，
+# 測試以 `from ui_v2_fixtures import <頁> as fixtures` 取用（含 AppTest 腳本與 visual_fidelity 的子行程腳本之外的行程內匯入）。
+# 產品樹沒有、也不得 import 本套件。
+import pathlib as _pathlib
+import sys as _sys
+
+_UI_V2_FX_DIR = str(_pathlib.Path(__file__).resolve().parent / "fixtures")
+if _UI_V2_FX_DIR not in _sys.path:
+    _sys.path.insert(0, _UI_V2_FX_DIR)

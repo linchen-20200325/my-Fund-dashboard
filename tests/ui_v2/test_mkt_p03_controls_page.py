@@ -31,7 +31,8 @@ _SCRIPT_LIVE = """
 import sys
 sys.path.insert(0, ROOT)
 import streamlit as st
-from ui_v2.mkt import fixtures, live, page
+from ui_v2.mkt import live, page
+from ui_v2_fixtures import mkt as fixtures
 
 def _load():
     rows = st.session_state.setdefault("_p03_rows", dict(SEED))
@@ -102,15 +103,6 @@ def test_正式模式三塊皆空_燈下改畫前往設定與診斷_資料齊時
     assert count(_live(empty=True)) == 2
 
 
-def test_示範模式畫面維持現行_套用與重新取數照舊畫且三塊皆空時重新取數可按():
-    at = _demo("all_empty")
-    labels = [b.label for b in at.button]
-    assert "套用" in labels
-    retries = [b for b in at.button if b.label == "重新取數"]
-    assert len(retries) == 4 and not any(b.disabled for b in retries)
-    assert health.SETTINGS_ELSEWHERE_TEXT not in _text(at)
-
-
 # ───────────────────────── 第 5 條：多選清單 ─────────────────────────
 
 
@@ -122,12 +114,6 @@ def test_正式模式_MKT5是一份多選清單_上限6_中文指標名_沒有�
     assert pick.label == live.PICK_LABEL
     assert not [c for c in at.checkbox if str(c.key).startswith("mkt5_")]
     assert pick.value == []                                         # 從未存過：不代填
-
-
-def test_示範模式_MKT5照舊是逐鍵勾選框():
-    at = _demo()
-    assert [c for c in at.checkbox if str(c.key).startswith("mkt5_")]
-    assert not [m for m in at.multiselect if m.key == "mkt5_pick"]
 
 
 def test_正式模式_選取存檔_存檔格式不變_重跑後才過濾明細_核心卡不變():
@@ -176,16 +162,6 @@ def test_BL0228_已存過再清空_照舊可存成空陣列():
 
 
 # ───────────────────────── BL-0289 ─────────────────────────
-
-
-def test_BL0289_示範模式只套天數_畫面沒有基準日None():
-    at = _demo()
-    at.number_input(key="mkt4_days").set_value(5).run()
-    at.button(key="mkt4_apply").click().run()
-    assert not at.exception, [e.value for e in at.exception]
-    text = _text(at)
-    assert "None" not in text
-    assert logic.TEXT_INCOMPLETE_NO_BASELINE in text                 # MKT-4 標題與三張核心卡副標
 
 
 def test_BL0289_正式模式欄位只填天數_畫面沒有基準日None():

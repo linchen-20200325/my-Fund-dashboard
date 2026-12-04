@@ -76,7 +76,8 @@ def test_各頁的取數失敗模板都是同一個字首():
 
 
 def test_市場總覽的頁名與提問句抽成常數_字面沒有變():
-    from ui_v2.mkt import fixtures, logic
+    from ui_v2.mkt import logic
+    from ui_v2_fixtures import mkt as fixtures
 
     model = logic.build_page_model(fixtures.dataset_all_ok())
     assert (model["title"], model["answers"]) == (logic.PAGE_TITLE, logic.PAGE_ANSWERS)

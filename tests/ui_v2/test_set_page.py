@@ -22,7 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 pytest.importorskip("streamlit", reason="本環境系統 python3 匯入不到 streamlit")
 
-from ui_v2.set import fixtures, logic, page  # noqa: E402
+from ui_v2.set import page  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # 同目錄的共用模組
 import _ui_v2_chromium  # noqa: E402  瀏覽器解析（CI 找不到要 fail）
@@ -90,176 +90,13 @@ def test_page只呼叫logic_自己不做判定():
         assert banned not in source, banned
 
 
-def test_進入點docstring列的情境集合等於fixtures那一份():
-    doc = _APP.read_text(encoding="utf-8")
-    listed = re.search(r"\?scenario=([a-z0-9|]+)", doc).group(1).split("|")
-    assert tuple(listed) == fixtures.ALL_SCENARIO_NAMES
-    assert f"{len(fixtures.ALL_SCENARIO_NAMES)} 種情境" in doc
-
-
 # ───────────────────────── 渲染 ─────────────────────────
-
-
-def test_每一個情境與存檔失敗開關都渲染得出來而且不炸():
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in fixtures.SAVE_FAIL_CHOICES:
-            at = _run(name, save_failed=save_failed)
-            assert not at.exception, (name, save_failed, at.exception)
-
-
-def test_八塊的代號與標題都畫出來了():
-    joined = "".join(_rendered(_run("ok")))
-    for code, title in logic.BLOCK_TITLES.items():
-        assert code in joined and title in joined, (code, title)
-
-
-def test_層3層4四塊是展開區_而且預設收合():
-    at = _run("ok")
-    expanders = [e for e in at.expander if e.label.startswith("SET-")]
-    assert [e.label.split("　")[0] for e in expanders] == ["SET-4", "SET-5", "SET-6", "SET-7"]
-    for element in expanders:
-        assert element.proto.expanded is False, element.label
-
-
-def test_現況守衛_目前B線v1沒有未授權方向性輸出_渲染文字零方向詞零箭頭_每一個情境():
-    """現況守衛（2026-10-15 客戶裁示 Phase 1.5 起）：目前 B 線 v1 沒有未授權方向性輸出 —— 實際渲染出來的文字對不上方向詞、語氣詞與箭頭。
-
-    這不是「方向性判斷永久封死」：日後經正式規格核准、證據足夠、新鮮度與出處合格的方向性輸出塊，
-    走帶證據的准入路徑進畫面（`44` 第七節第三小節之四），不是把字從字表裡拿掉。
-    箭頭照舊不准（不得偷偷取代尚未核准的方向性模型）。
-    """
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in fixtures.SAVE_FAIL_CHOICES:
-            strings = _rendered(_run(name, save_failed=save_failed))
-            assert strings
-            assert logic.scan_forbidden(strings) == {}, (name, save_failed)
-
-
-def test_渲染出來的按鈕只有存檔與重新取數_標籤零禁詞():
-    for name in ("ok", "first", "settingfail"):
-        labels = _button_labels(_run(name))
-        assert sorted(labels) == ["存檔", "重新取數"], (name, labels)
-        for label in labels:
-            for word in logic.FORBIDDEN_BUTTON_WORDS:
-                assert word not in label, (name, label)
-
-
-def test_燈的狀態有圖示也有文字_三種顏色各一例():
-    cases = {
-        "ok": ("⬜", "狀態：無逾期、無失敗來源"),   # 客戶 2026-10-18 裁示 BL-0371：燈上不寫「資料齊、來源皆可達」
-        "stale": (logic.WARN_GLYPH, "有 1 筆資料超過你設定的新鮮度上限"),
-        "failed": (logic.FETCH_FAIL_GLYPH, "失敗的來源層級：" + fixtures.FAILED_TIER),
-    }
-    for name, (glyph, text) in cases.items():
-        lamp = [m.value for m in _run(name).markdown if 'class="set-lamp"' in m.value]
-        assert len(lamp) == 1, name
-        markup = _htmlmod.unescape(lamp[0])
-        assert glyph in markup and text in markup and "狀態：" in markup, name
 
 
 # ───────────────────────── SET-4／SET-5 輸入 ─────────────────────────
 
 
-def test_首次開啟沒有一個輸入欄帶非空值_層級單選也沒有預選():
-    at = _run("first")
-    fields = list(at.text_input) + list(at.get("text_area"))
-    assert len(fields) == len(fixtures.SPEC_SETTING_KEYS)  # 鍵數取自規格快照，不寫死（2026-10-13：曾寫死 17，新增 mkt_compare_pair 後漏改一處 → CI 紅）
-    for element in fields:
-        assert element.value in ("", None), element.label
-    assert len(at.radio) == 1 and at.radio[0].value is None
-
-
-def test_SET4每一鍵一個輸入欄_多行型別畫成多行框():
-    at = _run("ok")
-    kinds = dict(fixtures.SPEC_SETTING_KEYS)
-    labels = {e.label.split("（")[0]: "area" for e in at.get("text_area")}
-    labels.update({e.label.split("（")[0]: "input" for e in at.text_input})
-    assert set(labels) == set(kinds)
-    for key, kind in kinds.items():
-        assert labels[key] == ("area" if kind in ("list", "rules") else "input"), key
-
-
-def test_SET5未選層級時重新取數停用且帶原因_選了之後可用():
-    at = _run("ok")
-    button = [b for b in at.button if b.label == "重新取數"][0]
-    assert button.disabled is True and button.help == "尚未選定來源層級"
-    assert list(at.radio[0].options) == list(fixtures.TIERS)
-    at.radio[0].set_value("配息").run()
-    button = [b for b in at.button if b.label == "重新取數"][0]
-    assert button.disabled is False
-
-
-def _set4_children(at):
-    """SET-4 展開區內的元件，照畫面上的先後順序。"""
-    exp = [e for e in at.expander if e.label.startswith("SET-4")][0]
-    return [exp.children[i] for i in sorted(exp.children)]
-
-
 _WIDGETS = ("text_input", "text_area", "button")
-
-
-@pytest.mark.parametrize("fail_key", [fixtures.FAIL_KEY, "mkt_window_days", "exp_watchlist"])
-def test_存檔寫入失敗_失敗框緊接在該鍵那組元件之後_下一個鍵的輸入欄之前(fail_key, monkeypatch):
-    """`44` SET-4 空狀態欄；拍板原型：失敗框掛在該鍵輸入欄下方、⛔ 開頭、兩行。
-    預設示範鍵 `set_max_age_days` 恰好是最後一鍵，所以另點名兩個不是最後的鍵（單行與多行各一）：
-    失敗框必須落在「該鍵的輸入欄」與「下一個元件（下一鍵的輸入欄或存檔鈕）」之間。"""
-    monkeypatch.setattr(fixtures, "FAIL_KEY", fail_key)
-    keys = [k for k, _v in fixtures.SPEC_SETTING_KEYS]
-    for name in ("ok", "first", "badkind"):
-        at = _run(name, save_failed=True)
-        children = _set4_children(at)
-        kinds = [getattr(c, "type", "") for c in children]
-        boxes = [i for i, c in enumerate(children) if kinds[i] == "markdown" and 'class="set-failbox"' in c.value]
-        assert len(boxes) == 1, (name, fail_key, boxes)
-        owner = [i for i, c in enumerate(children) if kinds[i] in ("text_input", "text_area")
-                 and c.label.split("（")[0] == fail_key]
-        assert len(owner) == 1, (name, fail_key)
-        following = [i for i in range(owner[0] + 1, len(children)) if kinds[i] in _WIDGETS]
-        assert following, "該鍵之後至少還有一枚存檔鈕"
-        assert owner[0] < boxes[0] < following[0], (name, fail_key, owner, boxes, following)
-        if keys.index(fail_key) < len(keys) - 1:
-            assert kinds[following[0]] in ("text_input", "text_area"), (name, fail_key)
-        assert children[owner[0]].value == fixtures.FAIL_INPUT
-        text = _htmlmod.unescape(children[boxes[0]].value)
-        assert logic.save_failed_text(fixtures.SAVE_FAIL_MESSAGE) in text
-        assert text.split(">", 1)[1].startswith(logic.SAVE_FAIL_GLYPH + " 存檔寫入失敗：")
-        assert logic.TEXT_KEEP_INPUT in text
-    plain = _run("ok")
-    assert fixtures.SAVE_FAIL_MESSAGE not in "".join(_rendered(plain))
-    assert not [m for m in plain.markdown if 'class="set-failbox"' in m.value]
-
-
-def test_SET4未設定的鍵在輸入欄下方畫出未設定():
-    """建議 S2：`44` 4.5 畫面顯示 `⬜ 未設定`。逐鍵驗：每一個輸入欄與下一個元件之間有那一行。"""
-    children = _set4_children(_run("first"))
-    kinds = [getattr(c, "type", "") for c in children]
-    fields = [i for i, k in enumerate(kinds) if k in ("text_input", "text_area")]
-    assert len(fields) == len(fixtures.SPEC_SETTING_KEYS)  # 鍵數取自規格快照，不寫死（2026-10-13：曾寫死 17，新增 mkt_compare_pair 後漏改一處 → CI 紅）
-    for index in fields:
-        nxt = next(i for i in range(index + 1, len(children)) if kinds[i] in _WIDGETS)
-        between = [children[i].value for i in range(index + 1, nxt) if kinds[i] == "markdown"]
-        assert any(">⬜ 未設定<" in v for v in between), children[index].label
-    ok = _set4_children(_run("ok"))
-    assert not [c for c in ok if getattr(c, "type", "") == "markdown" and ">⬜ 未設定<" in c.value]
-
-
-def test_存檔寫入失敗時SET3那一列的目前值不變():
-    def set3(at):
-        column = [c for c in at.columns if any(">SET-3</span>" in m.value for m in c.markdown)][0]
-        return [m.value for m in column.markdown]
-
-    for name in ("ok", "first"):
-        assert set3(_run(name)) == set3(_run(name, save_failed=True)), name
-
-
-def test_存檔失敗疊在user_setting讀取失敗上_失敗框照樣畫出來_但不說上面這一欄():
-    """必修：此時 SET-4 沒有任何輸入欄，失敗框只印第一行。"""
-    at = _run("settingfail", save_failed=True)
-    boxes = [_htmlmod.unescape(m.value) for m in at.markdown if 'class="set-failbox"' in m.value]
-    assert len(boxes) == 1
-    assert logic.save_failed_text(fixtures.SAVE_FAIL_MESSAGE) in boxes[0]
-    assert logic.TEXT_KEEP_INPUT not in boxes[0]
-    assert not at.text_input and not at.get("text_area")
 
 
 # ───────────────────────── 取數失敗逐塊 ─────────────────────────
@@ -278,29 +115,6 @@ def _fail_count_by_block(at, text):
         if code.startswith("SET-"):
             out[code] = _htmlmod.unescape("".join(m.value for m in exp.markdown)).count(text)
     return out
-
-
-def test_讀取失敗在畫面上逐塊畫出_每一塊有且只有應有的失敗框():
-    """逐塊對回模型（不是只數總數）：page 漏畫任何一塊都會紅。"""
-    text = logic.fetch_failed_text(fixtures.READ_FAIL_MESSAGE)
-    for name in ("navfail", "logfail", "settingfail", "ok"):
-        model = logic.build_page_model(fixtures.scenario(name))
-        expected = {b["code"]: int(any(text in s for s in logic.collect_ui_strings(b))) for b in model["blocks"]}
-        got = _fail_count_by_block(_run(name), text)
-        assert set(got) == set(expected), (name, sorted(got))
-        assert got == expected, (name, got, expected)
-
-
-def test_SET2失敗那一列的訊息原文逐字畫在畫面上():
-    joined = "".join(_rendered(_run("failed")))
-    assert fixtures.TIER_FAIL_MESSAGE in joined
-    assert "回應為空" in "".join(_rendered(_run("emptyresp")))
-
-
-def test_SET7未定義徽章與SET6保留筆數表尾畫在畫面上():
-    assert "未定義" in "".join(_rendered(_run("undef")))
-    total = len(fixtures.scenario("keep1")["fetch_log"])
-    assert f"已移除 {total - 1} 筆" in "".join(_rendered(_run("keep1")))
 
 
 # ───────────────────────── 畫面層：CSS 權重（靜態） ─────────────────────────
@@ -358,38 +172,6 @@ def _rgb(hex_color):
     return "rgb({}, {}, {})".format(*(int(hex_color[i : i + 2], 16) for i in (1, 3, 5)))
 
 
-def test_瀏覽器量到燈的三種顏色與卡片標題真的是那個顏色(browser_page):
-    from ui_v2.set import theme
-
-    browser, base = browser_page
-    color = lambda tab, sel: tab.eval_on_selector(sel, "e => getComputedStyle(e).color")  # noqa: E731
-    for name, hex_color in (("stale", theme.STATE_WARN), ("failed", theme.STATE_ERR), ("ok", theme.STATE_GRAY)):
-        tab = _open(browser, base, name)
-        assert color(tab, ".set-lamp-text") == _rgb(hex_color), name
-        assert color(tab, ".set-stword") == _rgb(hex_color), name
-        if name == "ok":
-            assert color(tab, ".set-card-title") == _rgb(theme.TEAL_DARK)
-        tab.close()
-
-
-def test_瀏覽器量到失敗框是灰態容器_而且在該鍵輸入欄正下方(browser_page):
-    from ui_v2.set import theme
-
-    browser, base = browser_page
-    tab = _open(browser, base, "ok", save_failed=True)
-    box = tab.locator(".set-failbox")
-    assert box.count() == 1
-    style = box.evaluate("e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.borderTopColor]; }")
-    assert style == [_rgb(theme.STATE_GRAY), _rgb(theme.STATE_GRAY_BG), _rgb(theme.STATE_GRAY)], style
-    assert box.inner_text().startswith(logic.SAVE_FAIL_GLYPH)
-    field = tab.get_by_label(re.compile("^" + fixtures.FAIL_KEY))
-    assert field.input_value() == fixtures.FAIL_INPUT
-    field_box, fail_box = field.bounding_box(), box.bounding_box()
-    assert fail_box["y"] > field_box["y"] + field_box["height"] - 1
-    assert fail_box["y"] - (field_box["y"] + field_box["height"]) < 120, (field_box, fail_box)
-    tab.close()
-
-
 _AUDIT_JS = """
 () => {
   const lum = c => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -419,29 +201,3 @@ _AUDIT_JS = """
   return {checked: n, failures: out};
 }
 """
-
-
-def test_瀏覽器逐一量畫面上每一段文字的實際前景與背景對比(browser_page):
-    """驗的是 page 實際畫出來的前景／背景組合，不只色票常數。停用中的控制項不在門檻內（WCAG 1.4.3 例外）。"""
-    browser, base = browser_page
-    for name, save_failed in (("ok", False), ("first", True), ("failed", False), ("stale", False),
-                              ("settingfail", True), ("undef", False), ("badkind", True)):
-        tab = _open(browser, base, name, save_failed=save_failed)
-        result = tab.evaluate(_AUDIT_JS)
-        tab.close()
-        assert result["checked"] >= 60, (name, result["checked"])
-        assert not result["failures"], (name, result["failures"][:8])
-
-
-def test_瀏覽器每一個情境與存檔失敗開關都沒有例外_375寬沒有橫向捲動(browser_page):
-    browser, base = browser_page
-    for name in fixtures.ALL_SCENARIO_NAMES:
-        for save_failed in fixtures.SAVE_FAIL_CHOICES:
-            tab = _open(browser, base, name, width=375, save_failed=save_failed)
-            assert tab.locator("[data-testid=stException]").count() == 0, (name, save_failed)
-            widths = tab.evaluate(
-                "() => { const m = document.querySelector('[data-testid=stMain]') || document.documentElement;"
-                " return [m.scrollWidth, m.clientWidth, document.documentElement.scrollWidth, window.innerWidth]; }"
-            )
-            tab.close()
-            assert widths[0] <= widths[1] and widths[2] <= widths[3], (name, save_failed, widths)

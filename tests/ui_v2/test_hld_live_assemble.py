@@ -27,7 +27,8 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from services.v2_tables import contract  # noqa: E402  只為 T8，不 import 其他 services
-from ui_v2.hld import fixtures, live, logic  # noqa: E402
+from ui_v2.hld import live, logic  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _LIVE_PY = _REPO_ROOT / "ui_v2" / "hld" / "live.py"

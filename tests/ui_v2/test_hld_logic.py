@@ -18,7 +18,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.hld import fixtures, logic, theme  # noqa: E402
+from ui_v2.hld import logic, theme  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 from _py_baseline_guard import baseline_python_only  # noqa: E402  # BL-0342／BL-0453：基準 CPython 3.11，非基準 skip／CI fail
 # BL-0250 批次 3-B：產生處新增的標記鍵（`ui_v2/page_health.py::MARK_KEYS`）與 `_missing_cells` 同一類，摘要時略過；
 # 期望值一個都沒改（拿掉標記之後逐格仍與改動前相同）。
@@ -1518,56 +1519,6 @@ def _app_hld_docstring() -> str:
     return doc
 
 
-def test_進入點docstring列的情境集合等於SCENARIO_NAMES():
-    """**總管 2026-09-23 指定的正控。**
-
-    那一行 docstring 原本列六種，而 `emptyfail` 加進來之後它**已經過期** ——
-    一份自陳「用這幾個值切」的說明，少列一個值，讀的人就不知道那個畫面存在。
-    ⚠️ 這一條存在的意義是：**下次再加情境，這裡直接紅燈，不用靠人回頭讀。**
-
-    ⚠️ **拿掉修復就會紅**：把那一行的 `|emptyfail` 刪掉（回到六種），本條當場轉紅。
-    """
-    import re
-
-    doc = _app_hld_docstring()
-    match = re.search(r"\?scenario=([A-Za-z0-9_|]+)", doc)
-    assert match, f"docstring 裡找不到情境清單 —— 這一條會變成空掃：{doc!r}"
-    listed = [token for token in match.group(1).split("|") if token]
-    assert listed, "清單解析出零個情境 —— 這一條會變成空掃"
-
-    # 集合相等（總管指定的那一條）。
-    assert set(listed) == set(fixtures.SCENARIO_NAMES), (
-        f"docstring 列的：{sorted(listed)}\n"
-        f"SCENARIO_NAMES：{sorted(fixtures.SCENARIO_NAMES)}\n"
-        "兩邊對不起來 —— 加了情境要同時補那一行 docstring。"
-    )
-    # 沒有重複列同一個（集合相等擋不住 `full|full|...`）。
-    assert len(listed) == len(set(listed)), listed
-    # 順序也對得上，讀的人照著從左到右試就是 fixtures 的順序。
-    assert tuple(listed) == tuple(fixtures.SCENARIO_NAMES), (listed,
-                                                            fixtures.SCENARIO_NAMES)
-
-
-def test_進入點docstring那個數字與它自己列的個數相符():
-    """同一行上還有一個「N 種」。**清單對了而數字沒改，那一行照樣在說謊。**
-
-    這一條補的是上一條的縫：集合相等擋不住「列了七個、卻寫著六種」。
-    ⚠️ **拿掉修復就會紅**：把那一行的「七種」改回「六種」，本條當場轉紅。
-    """
-    import re
-
-    doc = _app_hld_docstring()
-    match = re.search(r"\?scenario=([A-Za-z0-9_|]+)", doc)
-    assert match, "找不到情境清單 —— 這一條會變成空掃"
-    count = len([t for t in match.group(1).split("|") if t])
-    assert 0 < count < len(_CJK_NUM), count
-    expected = f"{_CJK_NUM[count]}種狀態"
-    assert expected in doc, (
-        f"那一行列了 {count} 個情境，卻找不到「{expected}」這四個字。\n"
-        f"docstring：{doc!r}"
-    )
-
-
 # ═════════════ `44` 行號引用守衛（2026-09-24 稽核抓到一批指錯，改成機器驗） ═════════════
 
 # 本輪之前，`44` 的行號引用**沒有任何機器檢查** —— 稽核一次抓到五組指錯，
@@ -1621,8 +1572,7 @@ _44_ANCHORS = {
 _MY_FILES = (
     "ui_v2/hld/logic.py",
     "ui_v2/hld/page.py",
-    "ui_v2/hld/fixtures.py",
-    "ui_v2/app_hld.py",
+    "tests/fixtures/ui_v2_fixtures/hld.py",
     "tests/ui_v2/test_hld_logic.py",
     "tests/ui_v2/test_hld_page.py",
 )

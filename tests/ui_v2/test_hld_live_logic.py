@@ -19,7 +19,8 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from ui_v2.hld import fixtures, live, logic  # noqa: E402
+from ui_v2.hld import live, logic  # noqa: E402
+from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 _LIVE_PY = pathlib.Path(__file__).resolve().parents[2] / "ui_v2" / "hld" / "live.py"
 

@@ -306,7 +306,7 @@ def _single_alo_labels(scenario):
     """單頁（正式模式）展開區標題：同一份 fixtures 資料，走 `alo/page.py::render(load_live=...)`。"""
     from streamlit.testing.v1 import AppTest
     code = (f"import sys; sys.path.insert(0, {str(_ROOT)!r})\n"
-            "from ui_v2.alo import fixtures, page\n"
+            "from ui_v2.alo import page\nfrom ui_v2_fixtures import alo as fixtures\n"
             f"page.render(load_live=lambda: {{'dataset': fixtures.scenario({scenario!r}), 'notes': {{}}}}, mask_error=str)")
     at = AppTest.from_string(code, default_timeout=120)
     at.run()
@@ -543,8 +543,8 @@ def sweep():
 
 
 def test_S1_掃描涵蓋ALO與HLD全部fixture情境(sweep):
-    from ui_v2.alo import fixtures as alo_fx
-    from ui_v2.hld import fixtures as hld_fx
+    from ui_v2_fixtures import alo as alo_fx
+    from ui_v2_fixtures import hld as hld_fx
     assert set(hld_fx.ALL_SCENARIO_NAMES) == set(_HLD_ALL)                   # 新增情境時這張金標準要跟著看一遍
     seen = {tuple(key.split("|")[:2]) for key in sweep}
     assert seen == {("ALO", n) for n in alo_fx.ALL_SCENARIO_NAMES} | {("HLD", n) for n in hld_fx.ALL_SCENARIO_NAMES}

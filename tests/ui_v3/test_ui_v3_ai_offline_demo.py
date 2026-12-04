@@ -20,7 +20,7 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
 
 from services.onebrain import evidence_input as ei  # noqa: E402  tests/ 為 FAKE 隔離守衛的豁免區
-from ui_v3.adapters import onebrain_demo  # noqa: E402
+from ui_v3_fixtures import onebrain_demo  # noqa: E402  測試夾具（tests/fixtures；No-Fake A4 自產品樹搬入）
 from ui_v3.pages import ai  # noqa: E402
 from ui_v3.viewmodels import ai_demo as vm  # noqa: E402
 from ui_v3.viewmodels import preview_wording as W  # noqa: E402
@@ -83,7 +83,7 @@ def test_unknown_state_is_rejected_not_guessed():
 def test_page_does_not_import_services_or_network_modules_and_only_the_adapter_loads_onebrain_lazily():
     page = _imports(_ROOT / "ui_v3" / "pages" / "ai.py")
     assert not any(m.split(".")[0] in {"services", "repositories", "infra", "requests", "httpx", "urllib", "socket", "http", "subprocess", "os", "sys", "asyncio"} for m in page), page
-    adapter_path = _ROOT / "ui_v3" / "adapters" / "onebrain_demo.py"
+    adapter_path = _ROOT / "ui_v3" / "adapters" / "onebrain_bundle.py"   # 唯一還取得 services.onebrain 的產品檔（No-Fake A4：onebrain_demo 已搬進 tests/fixtures）
     top = [n for n in ast.parse(adapter_path.read_text(encoding="utf-8")).body if isinstance(n, (ast.Import, ast.ImportFrom))]
     top_mods = {(n.module or "") if isinstance(n, ast.ImportFrom) else n.names[0].name for n in top}
     assert not any(m.startswith("services") for m in top_mods), top_mods   # 模組層不得載入舊樹；只在函式內 import
@@ -94,37 +94,41 @@ def test_page_does_not_import_services_or_network_modules_and_only_the_adapter_l
 def test_every_wording_key_used_exists_and_is_pending_not_approved():
     src = (_ROOT / "ui_v3" / "pages" / "ai.py").read_text(encoding="utf-8")
     keys = set(re.findall(r'"(ai_[a-z0-9_]+)"', src))
-    keys |= {f"ai_state_{s}" for s in vm.STATE_IDS} | set(ai.TOPIC_KEYS.values()) | set(ai._AI_STATUS_KEYS.values())
+    keys |= set(ai.TOPIC_KEYS.values()) | set(ai._AI_STATUS_KEYS.values())
     keys -= {"ai_demo_state", "ai_demo_topic"}   # session 鍵，不是字樣鍵
     keys = {k for k in keys if not k.startswith("ai_open_") and k != "ai_back_"}
     for k in keys:
         assert k in W.PREVIEW_PENDING_WORDING and not W.is_approved(k), k
-    assert W.text("ai_open_topic", topic="X") and W.text("ai_summary_line", state="s", fp="f") and W.text("ai_boundary_line", cards=1, sources=1, window=1)
+    assert W.text("ai_open_topic", topic="X") and W.text("ai_boundary_line", cards=1, sources=1, window=1)
 
 
-def _run():
+def _run(view_expr: str = "real_ai_view(st.session_state)"):
+    """產品的 unwired 頁路徑（`real_ai_view`＝real 模式空包）；`view_expr` 可換成夾具 view（只有測試能造合成卡）。"""
     from streamlit.testing.v1 import AppTest
-    script = (f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\n"
-              "from ui_v3.adapters.onebrain_demo import build_view\nfrom ui_v3.pages import ai\nai.render_body(build_view(ai.render_header()))\n")
+    script = (f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nsys.path.insert(0, {str(_ROOT / 'tests' / 'fixtures')!r})\n"
+              "import streamlit as st\nfrom ui_v3.adapters.onebrain_bundle import real_ai_view\nfrom ui_v3_fixtures import onebrain_demo\nfrom ui_v3.pages import ai\n"
+              f"ai.render_header_unwired()\nai.render_body({view_expr})\n")
     return AppTest.from_string(script, default_timeout=60).run()
 
 
-def test_apptest_summary_detail_back_and_state_switch():
+def test_apptest_summary_detail_back_on_the_unwired_page_without_any_state_switch():
     at = _run()
     assert not at.exception
     assert [t.value for t in at.title] == ["🤖 AI 投資總結"]
     assert [b.label for b in at.button] == [W.text("ai_open_topic", topic=W.text(ai.TOPIC_KEYS[l])) for l in vm.LENSES]
+    assert len(at.radio) == 0                                              # No-Fake：沒有示範狀態單選
     at.button[0].click().run()
     assert not at.exception and at.session_state[ai.KEY_TOPIC] == "risk_defense"
     assert [b.label for b in at.button] == [W.text("ai_back")]
     assert 'data-view="detail"' in "".join(m.value for m in at.markdown)
     at.button[0].click().run()
     assert at.session_state[ai.KEY_TOPIC] is None and len(at.button) == 3
-    at.radio[0].set_value("2").run()
+
+
+def test_apptest_refused_cards_show_only_fixed_codes_when_a_fixture_view_is_rendered_by_the_page():
+    at = _run('onebrain_demo.build_view("2")')                              # 夾具 view（測試專用）：頁仍只顯示固定原因碼，不顯示拒收內容
     html = "".join(m.value for m in at.markdown)
-    assert 'data-block="refused"' in html and _SENTINEL not in html
-    at.radio[0].set_value("1").run()
-    assert not at.exception and at.session_state[ai.KEY_STATE] == "1" and at.session_state[ai.KEY_TOPIC] is None
+    assert not at.exception and 'data-block="refused"' in html and _SENTINEL not in html
 
 
 def test_phase7_guard_is_kept_non_demo_mount_of_ai_is_rejected():
@@ -133,20 +137,21 @@ def test_phase7_guard_is_kept_non_demo_mount_of_ai_is_rejected():
         registry.PageSlot("ai", "🤖 AI 投資總結", True)
     with pytest.raises(ValueError):
         registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_REAL)
-    assert registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_OFFLINE_DEMO).registered
+    assert registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED).registered
+    with pytest.raises(ValueError):
+        registry.PageSlot("ai", "🤖 AI 投資總結", True, data_mode="offline_demo")   # 舊示範模式已移除
 
 
-def test_import_guard_allows_onebrain_only_for_the_single_demo_adapter():
-    """負控：同樣的 import 放在其他 adapters 檔、pages、viewmodels，或換成其他 onebrain 模組，守衛必須轉紅。
-    （總管 #7293575023 具名修訂：原「單一 demo adapter」例外的意圖改為**兩個精確路徑**——demo adapter 與 composition root；下方原負控一條未刪，
-    兩個路徑各自的模組白名單另由 `test_import_guard_allows_onebrain_only_for_the_two_exact_paths` 鎖定。）"""
+def test_import_guard_allows_onebrain_only_for_the_single_root_path():
+    """負控：同樣的 import 放在其他 adapters 檔、pages、viewmodels（含已移除的 onebrain_demo.py 路徑），或換成其他 onebrain 模組，守衛必須轉紅。
+    （No-Fake A4：原「demo adapter ＋ composition root 兩個精確路徑」收緊為只剩 root；細節見 `test_import_guard_allows_onebrain_only_for_the_one_exact_path`。）"""
     import ui_v3_guard_lib as lib
     ok = "from services.onebrain import evidence_input\n"
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, ok) == []
-    for rel in ("ui_v3/adapters/assets_page.py", "ui_v3/adapters/onebrain_demo2.py", "ui_v3/pages/ai.py", "ui_v3/viewmodels/ai_demo.py"):
+    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, ok) == []
+    for rel in ("ui_v3/adapters/assets_page.py", "ui_v3/adapters/onebrain_demo.py", "ui_v3/adapters/onebrain_demo2.py", "ui_v3/pages/ai.py", "ui_v3/viewmodels/ai_demo.py"):
         assert lib.import_violations(rel, ok), rel
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, "from services.onebrain import fake_provider\n"), "evidence_input 以外的 onebrain 模組仍禁"
-    assert lib.import_violations(lib.ONEBRAIN_DEMO_ADAPTER, "from services.onebrain.fake_provider import FakeProvider\n")
+    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, "from services.onebrain import fake_provider\n"), "evidence_input 以外的 onebrain 模組仍禁"
+    assert lib.import_violations(lib.ONEBRAIN_ROOT_ADAPTER, "from services.onebrain.fake_provider import FakeProvider\n")
 
 
 # ───────── SF-C-PAGE-2：空證據包是獨立的可選示範狀態（資料不足；不虛構缺口、不出現「正常」結論、不經 Provider） ─────────
@@ -175,13 +180,12 @@ def test_empty_state_view_has_no_evidence_no_invented_gaps_no_refusals_and_a_mis
     assert not re.search(r"無異常|低風險|高風險|安全|正常", html)
 
 
-def test_empty_state_apptest_operations_still_work_and_never_claim_a_normal_result():
+def test_empty_real_view_apptest_operations_still_work_and_never_claim_a_normal_result():
     at = _run()
-    at.radio[0].set_value(_EMPTY_STATE).run()
-    assert not at.exception and at.session_state[ai.KEY_STATE] == _EMPTY_STATE and len(at.button) == 3
+    assert not at.exception and len(at.button) == 3
     assert [b.label for b in at.button] == [W.text("ai_open_topic", topic=W.text(ai.TOPIC_KEYS[l])) for l in vm.LENSES]    # 操作入口仍在
     summary = "".join(m.value for m in at.markdown)
-    assert vm.EMPTY_FINGERPRINT in summary and W.text("ai_state_3") in summary and 'data-block="refused"' not in summary
+    assert 'data-unwired="1"' in summary and 'data-block="refused"' not in summary and "data-fp=" not in summary    # 沒有指紋行、沒有示範狀態標籤
     for i, lens in enumerate(vm.LENSES):
         at.button[i].click().run()
         assert not at.exception and at.session_state[ai.KEY_TOPIC] == lens
@@ -189,8 +193,7 @@ def test_empty_state_apptest_operations_still_work_and_never_claim_a_normal_resu
         assert 'data-concl="insufficient"' in detail and 'data-concl="partial"' not in detail
         at.button[0].click().run()
         assert at.session_state[ai.KEY_TOPIC] is None
-    at.radio[0].set_value("0").run()                                       # 切回其他狀態仍正常
-    assert not at.exception and 'data-concl="partial"' in "".join(m.value for m in at.markdown)
+    assert not re.search(r"無異常|低風險|高風險|安全|正常", "".join(m.value for m in at.markdown))
 
 
 @pytest.mark.parametrize("code", ["failed", "text_rejected", "ok", "zzz_unknown", "<b>x</b>", ""])
@@ -218,26 +221,25 @@ _FORBIDDEN_WORDING = re.compile(r"無異常|低風險|高風險|安全|正常|�
 
 def test_all_new_status_and_state_wording_is_pending_and_free_of_action_rating_or_normal_words():
     keys = [k for k in W.PREVIEW_PENDING_WORDING if k.startswith(("ai_status_", "ai_state_"))]
-    assert {"ai_status_failed", "ai_status_text_rejected", "ai_status_ok", "ai_status_unknown", "ai_state_3"} <= set(keys)
+    assert {"ai_status_failed", "ai_status_text_rejected", "ai_status_ok", "ai_status_unknown"} <= set(keys)
+    assert not any(k.startswith("ai_state_") for k in keys)                  # No-Fake：示範狀態字樣已移除
     for k in keys:
         assert not W.is_approved(k), k                                       # 新字樣一律暫時（待客戶定字），不冒充已核准
         assert not _FORBIDDEN_WORDING.search(W.text(k)), (k, W.text(k))
 
 
-def test_import_guard_allows_onebrain_only_for_the_two_exact_paths():
-    """兩個精確路徑（demo adapter、composition root）各有自己的模組白名單；相似檔名、其他層、其他 onebrain 模組、Provider、動態 import 仍紅；demo 原例外不擴。"""
+def test_import_guard_allows_onebrain_only_for_the_one_exact_path():
+    """唯一精確路徑（composition root）有自己的模組白名單；相似檔名、其他層、其他 onebrain 模組（含 page_slice）、Provider、動態 import 仍紅；已移除的 demo adapter 路徑不再有任何例外。"""
     import ui_v3_guard_lib as lib
-    demo, root = lib.ONEBRAIN_DEMO_ADAPTER, lib.ONEBRAIN_ROOT_ADAPTER
-    assert (demo, root) == ("ui_v3/adapters/onebrain_demo.py", "ui_v3/adapters/onebrain_bundle.py")
-    root_ok = "from services.onebrain import evidence_input as ei\nfrom services.onebrain.page_slice import PageMapError, project_pages\n"
+    root = lib.ONEBRAIN_ROOT_ADAPTER
+    assert root == "ui_v3/adapters/onebrain_bundle.py"
+    root_ok = "from services.onebrain import evidence_input as ei\n"
     assert lib.import_violations(root, root_ok) == []
     for rel in ("ui_v3/adapters/onebrain_bundle2.py", "ui_v3/adapters/x/onebrain_bundle.py", "ui_v3/pages/onebrain_bundle.py",
-                "ui_v3/viewmodels/onebrain_bundle.py", "ui_v3/onebrain_bundle.py", "ui_v3/adapters/assets_page.py", "ui_v3/pages/ai.py"):
-        assert lib.import_violations(rel, root_ok), rel                       # 相似檔名／任意頁／其他層仍紅
+                "ui_v3/viewmodels/onebrain_bundle.py", "ui_v3/onebrain_bundle.py", "ui_v3/adapters/assets_page.py", "ui_v3/pages/ai.py", "ui_v3/adapters/onebrain_demo.py"):
+        assert lib.import_violations(rel, root_ok), rel                       # 相似檔名／任意頁／其他層／已移除的 demo 路徑仍紅
     for bad in ("from services.onebrain import fake_provider\n", "from services.onebrain.fake_provider import FakeProvider\n",
                 "from services.onebrain import provider_interface\n", "from services.onebrain.provider_types import AnalysisRequest\n",
-                "from services.onebrain.page_slice import PageSlice\n", "import importlib\n", "__import__('services.onebrain.fake_provider')\n",
-                "from services.fund_service import x\n", "import requests\n"):
-        assert lib.import_violations(root, bad), bad                          # root 只准 evidence_input／page_slice 所需符號
-    assert lib.import_violations(demo, "from services.onebrain.page_slice import project_pages\n"), "demo adapter 的原例外不擴（不得取得 page_slice）"
-    assert lib.import_violations(demo, "from services.onebrain import evidence_input\n") == []                 # 原例外照舊
+                "from services.onebrain.page_slice import PageSlice\n", "from services.onebrain.page_slice import project_pages\n", "import importlib\n",
+                "__import__('services.onebrain.fake_provider')\n", "from services.fund_service import x\n", "import requests\n"):
+        assert lib.import_violations(root, bad), bad                          # root 只准 evidence_input 所需符號（page_slice 已收緊）

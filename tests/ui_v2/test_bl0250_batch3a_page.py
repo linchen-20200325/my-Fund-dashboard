@@ -239,10 +239,6 @@ def test_HLD_正式模式不畫套用_說明一句恰一次(name):
     assert "正式結果只讀已存設定：請按「存檔」" not in "\n".join(texts)
 
 
-def test_HLD_示範模式照舊畫套用():
-    assert "套用" in [b.label for b in _demo("hld", "full").button]
-
-
 # ═══════════════════════ 待裁示 (1)：EXP 三張核心卡 ⬜ 不適用 ═══════════════════════
 
 
@@ -273,14 +269,4 @@ def test_不適用那一句只在標的探索三張卡_其他缺資料情境不�
     assert "多檔基金組成" not in "\n".join(t.replace(_NA, "") for t in texts)
 
 
-def test_EXP_示範模式照舊佔位():
-    joined = "\n".join(_texts(_demo("exp", "full")))
-    assert "〔來源層級〕" in joined and _NA not in joined
-
-
 # ═══════════════════════ 示範模式正控（設定與診斷） ═══════════════════════
-
-
-def test_SET_示範模式照舊英文表頭與舊標題():
-    joined = "\n".join(_texts(_demo("set", "ok")))
-    assert "型別（value_kind）" in joined and "欄位對照表" in joined and "欄位對照（進階）" not in joined
