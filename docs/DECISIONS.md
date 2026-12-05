@@ -4195,6 +4195,22 @@
 | 讀法標註 | **總管讀法，可被客戶推翻**；治理文件變更，須**非作者獨立稽核**（`DEC-2026-10-16-05`）後才可進 main；push 與合併須客戶放行。 |
 | evidence／source | #1296 comments：[`7416317693`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416317693)、[`7430840348`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7430840348)、[`7431817777`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7431817777)、[`7433861716`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433861716)（O 的 GOV-READ-1）、[`7433828746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433828746)（總管2 派工）。 |
 | provenance | 授權為 #1296 留言**原文**（客戶原話以該三則所載為準，經 GPT／總管2 記載；寫入者未親見對話）；定位清單引自 O 的 GitHub 留言，**本筆未重核其行號**；補註文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+
+### DEC-2026-12-05-02｜基金驗收角色分工澄清＋產品交付優先派工排序——**O 優先承擔獨立驗收；Work 僅額外支援；派工以產品實際交付為第一優先**
+
+> **位置說明**：本筆接在 `DEC-2026-12-05-01` 之後。**編號依落盤日**：`DEC-2026-12-05-02` 於 main `57960435` 與本分支實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；本筆只登記兩則客戶裁示的存在與要點，**不新增產品定義、不降任何 Gate、不改寫既有 DEC**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-05（Asia/Taipei）；**客戶**（#1296 留言 [`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)〔UTC 11:42:54，角色分工補充〕、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)〔UTC 11:47:07，派工原則〕；兩則留言之作者帳號均為 `linchen-20200325`〔C 以 GitHub API 實查〕，內容以留言原文為準）；**執行＝Claude 總管 AI2**（派工指令 → C 登記）。 |
+| 要點 A（[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)，承 `c7430497833`） | (1) 基金例行獨立 QA、非作者驗收、整合驗收與品質檢查，**優先由基金 Claude 專案 O 負責**；O 不適任、無容量或需不同專長時，Claude 總管可在既有團隊內指派其他合格 Claude AI（含 D／G／P／B 等適任角色），並**確保驗收者與作者真正獨立**。(2) Claude 總管負責判斷驗收角色、具名派工、確認收件、追蹤證據與結果；**不要求客戶在 GPT、Claude、Work 之間轉傳**。(3) **ChatGPT Work 不再是**基金例行 QA、研究或產品交付的**固定必要角色**；僅作額外支援——只有具體、不可由現有 Claude 團隊合法替代的獨立缺口，或客戶另行要求的專項，才提出具名範圍、版本、證據、驗收條件與停止條件；不因 Work 未執行而阻塞可由 Claude 完成的工作。(4) 原正式 Gate **明確要求**特定外部／雙組／Cloud E2E 能力而 Claude 團隊無法合法滿足時，**不得**以 O 或其他 Claude 自驗替代；標 **HOLD／NV**，交 GPT 重大解阻，必要時再提議額外 Work 支援或請客戶決策。(5) GPT 仍為唯一產品總管與客戶單一窗口；Claude 總管仍為工程自主總管；產品藍圖、金融語意、資料權利、安全、No-Fake、單一 Writer、正式驗收 Gate 與既有客戶保留授權全部不變。**性質**：角色分工澄清，不是產品功能完成證明、不新增工程授權、不降低獨立性或 Gate、不要求重驗已完成項目。 |
+| 要點 B（[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)） | 所有工作派工、資源分配與 Claude 團隊平行任務排序，**以產品實際交付為第一優先**：(1) 優先推進基金 New UI2 五頁、OneBrain 三主題、F1–F7、合法真實資料與正式 Streamlit Cloud 的實際功能交付。(2) 優先處理阻塞上述交付的關鍵路徑、資料、整合、CI、部署與真實可用性問題；**局部 HOLD 不得凍結其他合法 READY 工作**。(3) 必要的獨立 QA、非作者驗收、真資料驗證與正式 Gate **是產品交付的一部分**，須及時安排，不得為趕進度而省略或降級；O 優先承擔合格獨立驗收。(4) 效能、體驗等非阻斷改善，依對交付的實際影響排序。(5) 文件瘦身、一般研究、例行整理與其他非阻斷維護，**只能使用不影響產品關鍵路徑的剩餘容量**；產品有 READY 工作時不得搶占交付資源，必要時可延後或跳過。 |
+| 優先例外與不變條件 | 正在發生或迫近的**安全、權利、隱私、金融資料正確性／完整性及正式 Gate 風險**，仍須立即依原規範處理，不得以產品優先為由延後或省略。No-Fake、missing≠0、單一 Writer、最多三條實作線、兩輪同根因熔斷、原客戶保留授權與所有既有 Gate **完全不變**。Claude 總管按此原則自主排序與派工，具名責任人與真實依賴；**不得為維護工作另造待辦、重派在途任務或重驗無差額項目**；GPT 監督產品交付實際增量與資源排序，不代替 Claude 工程派工。本裁示為派工排序規則，**不代表任何功能已完成**。 |
+| 與既有 DEC／文件的關係 | 不 supersede、不 amend 任何既有 DEC；細化 `c7430497833`（既有分工紀錄）與既有「產品優先」規則，並與 `DEC-2026-12-05-01`（自主裁決授權補註）併讀，其「具名 Gate 一字不降」不變。`docs/HANDOFF.md` 現行段另有一行指標指回本筆（另一分支，見 `claude/c-ssot-sync-1205d`）。 |
+| 是否可逆／影響範圍 | 可逆（純文件登記，無刪除）。影響：`docs/DECISIONS.md`；HANDOFF 指標在另一分支。**客戶要求同步至「現行啟動／交接規範」**——C 已在 `docs/HANDOFF.md`（現行熱交接，開工必讀順序第三項）加指標；**未**改動 `PROJECT_RULES.md`／`CLAUDE.md`／`PROCESS.md` 本文（那會是治理條文變更，另需稽核與客戶放行）。 |
+| 讀法標註 | 本筆是**客戶裁示的登記**，登記文字為 C 整理之要點，**逐條對應留言原文**；若要點與留言原文有出入，**以 #1296 留言原文為準**。須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
+| evidence／source | #1296 comments：[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)；既有分工紀錄 `c7430497833`（本筆未重讀）。 |
+| provenance | 兩則裁示為客戶帳號之 GitHub 留言原文（C 實讀，作者欄位以 API 實查）；C **未親見客戶對話本身**；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
