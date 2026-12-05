@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import functools
+import threading
 from concurrent.futures import ThreadPoolExecutor as _TPE_macro
 from typing import Optional
 
@@ -233,6 +235,196 @@ def _detect_inflection(indicators):
     return {"inflection":infl,"signals":signals,"infl_score":score}
 
 
+# ══════════════════════ F1-S1 區塊級 provenance 側車(加性、opt-in) ══════════════════════
+# 目的:讓下游(F1 投影／新鮮度映射)能問「這一格的值來自哪個來源、資料日是哪天、哪時取得」。
+# 規則(逐條有測試,`tests/test_us_indicators_block_provenance.py`):
+#   * **只加性**:`fetch_all_indicators(key)` 不傳 `provenance_out` 時,回傳值與副作用逐位元組不變
+#     (側車只在呼叫端明確傳 `provenance_out` 時才啟動;不加任何鍵進 R)。
+#   * **不取新資料**:只讀 L1 已回傳物件上的欄位(FRED:`source`／`fetched_at` 欄、`date` 欄;
+#     Yahoo:`attrs["source"]`／`attrs["fetched_at"]`、index 末點;PMI:回傳 dict 的 `source`／`dates`)。
+#   * **L1 沒給就記 None**:不補值、不以今天冒充 `obs_date`、不把缺值轉成 0(missing ≠ 0)。
+#   * 區塊級 `obs_date`／`fetched_at` ＝各成分**最早**者(保守邊界),且**只在每個成分都有值時**才給,否則 None；
+#     這是「資料日下界」不是新鮮度判定,新鮮度映射由下游另行定義(本檔不評 FRESH／STALE)。
+_PROV_TLS = threading.local()   # 每條執行緒各自的側車(Streamlit 多 session 並行不互相污染);L2 白名單允許 threading,不允許 contextvars
+PROV_SCHEMA = "us_block_provenance.v1"
+
+
+def _prov_clean(v) -> Optional[str]:
+    """L1 欄位 → 字串或 None。None／NaN／空白字串＝沒給(不補值)。"""
+    if v is None:
+        return None
+    try:
+        if v != v:                                # NaN
+            return None
+    except Exception:                             # 無法比較的怪型別:不當成有值
+        return None
+    t = str(v).strip()
+    return t or None
+
+
+def _prov_series_record(obj) -> dict:
+    """單一序列物件 → {source, obs_date, fetched_at, status}。純函式:不連網、不讀今天。
+
+    FRED 形狀(DataFrame):末列的 `source`／`fetched_at`／`date`。Yahoo 形狀(Series):
+    `attrs["source"]`／`attrs["fetched_at"]`、index 末點。空物件／None／不認得 → 全 None、status=missing。
+    """
+    src = obs = fa = None
+    if isinstance(obj, pd.DataFrame):
+        if not obj.empty:
+            last = obj.iloc[-1]
+            src = _prov_clean(last.get("source") if "source" in obj.columns else None)
+            fa = _prov_clean(last.get("fetched_at") if "fetched_at" in obj.columns else None)
+            if "date" in obj.columns:
+                d = _prov_clean(last.get("date"))
+                obs = d[:10] if d else None
+    elif isinstance(obj, pd.Series):
+        if len(obj) > 0:
+            attrs = getattr(obj, "attrs", {}) or {}
+            src = _prov_clean(attrs.get("source"))
+            fa = _prov_clean(attrs.get("fetched_at"))
+            d = _prov_clean(obj.index[-1])
+            obs = d[:10] if d else None
+    return _prov_status({"source": src, "obs_date": obs, "fetched_at": fa})
+
+
+def _prov_status(rec: dict) -> dict:
+    vals = (rec["source"], rec["obs_date"], rec["fetched_at"])
+    n = sum(v is not None for v in vals)
+    rec["status"] = "ok" if n == 3 else ("missing" if n == 0 else "partial")
+    return rec
+
+
+def _prov_sink_get() -> Optional[dict]:
+    return getattr(_PROV_TLS, "sink", None)
+
+
+def _prov_error_record(exc: BaseException) -> dict:
+    """側車自身出錯時的紀錄:全 None、status=error、附原因類別(不含訊息全文,避免外洩內部細節)。"""
+    return {"source": None, "obs_date": None, "fetched_at": None,
+            "status": "error", "reason": type(exc).__name__}
+
+
+def _prov_safe_record(obj) -> dict:
+    """`_prov_series_record` 的隔離版:**永不拋出**。
+
+    側車是加性旁路,它自己壞掉不得連帶改變主輸出(拐點五項會被誤當成取數失敗、
+    `fetch_all_indicators` 會整個炸掉)。失敗 → log + 記 status=error,主流程照舊。
+    """
+    try:
+        return _prov_series_record(obj)
+    except Exception as e:
+        print(f"[us_indicators/provenance] 側車記錄失敗(主輸出不受影響):{type(e).__name__}: {e}")
+        return _prov_error_record(e)
+
+
+def _prov_note(sid: str, obj) -> None:
+    """把某序列的 provenance 記進側車(只在 `provenance_out` 啟動時;否則什麼都不做)。永不拋出。"""
+    sink = _prov_sink_get()
+    if sink is None:
+        return
+    sink.setdefault("series", {})[str(sid)] = _prov_safe_record(obj)
+
+
+def _prov_note_pmi(pmi) -> None:
+    """PMI 走 `fetch_ism_pmi` 回傳 dict(非序列物件):取 source／日期／fetched_at(L1 沒給就 None)。永不拋出。
+
+    真實 L1 形狀(`repositories/macro/alternate.py`,F-PROV-1 v19.156):成功分支皆回 `source`、`fetched_at`;
+    日期為 `date`(前三個分支只回 `date`)或另帶 `dates` 序列(取末點)。全敗 token(`value=None`)不採其 source／fetched_at。
+    """
+    sink = _prov_sink_get()
+    if sink is None:
+        return
+    try:
+        rec = {"source": None, "obs_date": None, "fetched_at": None}
+        if isinstance(pmi, dict) and pmi.get("value") is not None:
+            rec["source"] = _prov_clean(pmi.get("source"))
+            rec["fetched_at"] = _prov_clean(pmi.get("fetched_at"))
+            ds = pmi.get("dates")
+            d = _prov_clean(ds[-1]) if isinstance(ds, (list, tuple)) and len(ds) else _prov_clean(pmi.get("date"))
+            rec["obs_date"] = d[:10] if d else None
+        sink.setdefault("series", {})["PMI"] = _prov_status(rec)
+    except Exception as e:
+        print(f"[us_indicators/provenance] PMI 側車記錄失敗(主輸出不受影響):{type(e).__name__}: {e}")
+        sink.setdefault("series", {})["PMI"] = _prov_error_record(e)
+
+
+# 區塊 → 其值所依據的序列(程式碼逐區塊對照過;全 fake 測試鎖「對映序列確實被取用」與
+# 「被取用的序列都在對映內」兩個方向)。F-GRAY-4 精神:同一事實只維護一處。
+_BLOCK_COMPONENTS = {
+    "PMI": ("PMI",),
+    "YIELD_10Y2Y": ("DGS10", "DGS2"), "YIELD_10Y3M": ("DGS10", "DGS3MO"),
+    "HY_SPREAD": ("BAMLH0A0HYM2",), "M2": ("M2SL",),
+    "ADL": ("SPY", "RSP"), "DXY": ("DX-Y.NYB",),
+    "EURUSD": ("EURUSD=X",), "USDJPY": ("JPY=X",), "USDCNH": ("CNH=X",),
+    "FED_BS": (FRED_FED_BS, FRED_RRP, FRED_TGA),   # 淨流動性路徑用三條;fallback 只用 WALCL,缺的成分標 missing
+    "VIX": ("^VIX",), "COPPER": ("HG=F",),
+    "CPI": (FRED_CPI,), "FED_RATE": (FRED_FED_FUNDS,), "UNEMPLOYMENT": (FRED_UNRATE,),
+    "PPI": (FRED_PPI,), "CONSUMER_CONF": (FRED_UMCSENT,), "JOBLESS": (FRED_ICSA,),
+    "NEW_HOME": (FRED_HSN1F,), "SAHM": (FRED_SAHM,), "SLOOS": (FRED_DRTSCILM,),
+    "LEI": (FRED_CFNAI,), "CONT_CLAIMS": (FRED_CCSA,), "M2_WEEKLY": (FRED_M2_WEEKLY,),
+    "INFL_EXP_5Y": (FRED_T5YIE,), "PERMIT_HOUSING": (FRED_PERMIT,), "NFP": (FRED_PAYEMS,),
+}
+
+
+def _prov_block(components: tuple, series: dict) -> dict:
+    comps = []
+    for sid in components:
+        rec = series.get(sid)
+        if rec is None:                                  # 沒被取用(例如 fetch 在前面就被跳過)
+            rec = _prov_status({"source": None, "obs_date": None, "fetched_at": None})
+        comps.append({"series": sid, **{k: rec[k] for k in ("source", "obs_date", "fetched_at", "status")}})
+    srcs = [c["source"] for c in comps if c["source"] is not None]
+    dates = [c["obs_date"] for c in comps]
+    fas = [c["fetched_at"] for c in comps]
+    st = {c["status"] for c in comps}
+    return {
+        "status": ("error" if "error" in st else "ok" if st == {"ok"}
+                   else ("missing" if st == {"missing"} else "partial")),
+        "source": "+".join(dict.fromkeys(srcs)) if srcs else None,
+        "obs_date": min(dates) if all(d is not None for d in dates) else None,
+        "fetched_at": min(fas) if all(f is not None for f in fas) else None,
+        "components": comps,
+    }
+
+
+def _with_block_provenance(fn):
+    """為 `fetch_all_indicators` 加 opt-in 側車參數 `provenance_out`(keyword-only)。
+
+    不傳／傳 None:直接呼叫原函式(零差異)。傳 dict:呼叫期間啟動側車,結束後寫入
+    `provenance_out["schema"]`／`["series"]`(逐序列)／`["blocks"]`(逐區塊,只含 R 內實際產出的區塊)。
+    """
+    @functools.wraps(fn)
+    def wrapper(fred_api_key, *args, provenance_out: Optional[dict] = None, **kwargs):
+        if provenance_out is None:
+            return fn(fred_api_key, *args, **kwargs)
+        prev_sink = _prov_sink_get()
+        _PROV_TLS.sink = {}
+        try:
+            R = fn(fred_api_key, *args, **kwargs)
+            series = dict(_PROV_TLS.sink.get("series", {}))
+        finally:
+            _PROV_TLS.sink = prev_sink
+        try:
+            provenance_out["schema"] = PROV_SCHEMA
+            provenance_out["series"] = series
+            provenance_out["blocks"] = {
+                k: _prov_block(_BLOCK_COMPONENTS[k], series)
+                for k in R if k in _BLOCK_COMPONENTS
+            }
+            provenance_out["unmapped_blocks"] = sorted(
+                k for k in R if not str(k).startswith("_") and k not in _BLOCK_COMPONENTS)
+        except Exception as e:
+            # 側車建構失敗必須與主輸出隔離:R 照舊回傳,側車記錄失敗原因並 log。
+            print(f"[us_indicators/provenance] 區塊側車建構失敗(主輸出不受影響):{type(e).__name__}: {e}")
+            provenance_out["schema"] = PROV_SCHEMA
+            provenance_out["series"] = series
+            provenance_out["blocks"] = {}
+            provenance_out["unmapped_blocks"] = []
+            provenance_out["error"] = {"status": "error", "reason": type(e).__name__}
+        return R
+    return wrapper
+
+
 def _fred_iso(sid, key, n=250):
     """v19.331 review:per-series 隔離(把 v19.171 五條並行 pool 的 per-future 容錯
     慣例擴及本檔其餘 16 處 sequential `_fred()` 呼叫)。
@@ -243,20 +435,26 @@ def _fred_iso(sid, key, n=250):
     `len(df)>=N` 防線),repository 層 fail-loud 驗證不動(§1 分層:來源炸、編排格局部降級)。
     """
     try:
-        return _fred(sid, key, n)
+        _r = _fred(sid, key, n)
+        _prov_note(sid, _r)
+        return _r
     except Exception as _e_iso:
         print(f"[macro_service/fetch_all] FRED {sid} 失敗,以空 DataFrame 替代: "
               f"{type(_e_iso).__name__}: {_e_iso}")
+        _prov_note(sid, None)
         return pd.DataFrame()
 
 
 def _yf_iso(ticker, period="2y"):
     """v19.331 review:同 _fred_iso,Yahoo 收盤序列 per-ticker 隔離(VIX / 銅博士)。"""
     try:
-        return _yf_s(ticker, period)
+        _r = _yf_s(ticker, period)
+        _prov_note(ticker, _r)
+        return _r
     except Exception as _e_iso:
         print(f"[macro_service/fetch_all] Yahoo {ticker} 失敗,以空 Series 替代: "
               f"{type(_e_iso).__name__}: {_e_iso}")
+        _prov_note(ticker, None)
         return pd.Series(dtype=float)
 
 
@@ -396,6 +594,7 @@ def _net_liq_decomposition(df_walcl, df_rrp, df_tga) -> str:
         return ""
 
 
+@_with_block_provenance
 def fetch_all_indicators(fred_api_key):
     R = {}
 
@@ -438,6 +637,7 @@ def fetch_all_indicators(fred_api_key):
     #      `is_proxy=True`，UI/AI prompt 必須顯示代理標記（§1）。
     #      同一句宣稱已於 repositories/macro/alternate.py 一併更正。
     pmi = fetch_ism_pmi(fred_api_key)
+    _prov_note_pmi(pmi)   # F1-S1:側車(未啟動時不做事)
     if pmi.get("value") is not None:
         v = float(pmi["value"])
         vals_list = pmi.get("values") or [v]
@@ -552,6 +752,9 @@ def fetch_all_indicators(fred_api_key):
         df3m = _safe_fred_result(_f_d3m, "DGS3MO")
         _df_hy_pre = _safe_fred_result(_f_hy, "BAMLH0A0HYM2")
         _df_m2_pre = _safe_fred_result(_f_m2, "M2SL")
+        for _sid_p, _o_p in (("DGS10", df10), ("DGS2", df2), ("DGS3MO", df3m),
+                             ("BAMLH0A0HYM2", _df_hy_pre), ("M2SL", _df_m2_pre)):
+            _prov_note(_sid_p, _o_p)   # F1-S1:側車(未啟動時不做事)
 
     # v19.56 B2: 5 條 FRED 個別命中狀態（series_id → success/last_date/rows）
     # v19.60 D1：補上 realtime_start（BLS/FED 真實發布日）+ publish_lag_days
@@ -684,6 +887,8 @@ def fetch_all_indicators(fred_api_key):
         _yf_pre = {"SPY": pd.Series(dtype=float),
                    "RSP": pd.Series(dtype=float),
                    "DX-Y.NYB": pd.Series(dtype=float)}
+    for _tk_p, _o_p in _yf_pre.items():
+        _prov_note(_tk_p, _o_p)   # F1-S1:側車(未啟動時不做事)
 
     # ── 市場廣度 RSP/SPY ─────────────────────────────────────────────
     try:
@@ -753,6 +958,8 @@ def fetch_all_indicators(fred_api_key):
             except Exception as _e_fx:
                 print(f"[FX/{_fx_futs[_f_x]}] {_e_fx}")
                 _fx_cache[_fx_futs[_f_x]] = pd.Series(dtype=float)
+    for _tk_p, _o_p in _fx_cache.items():
+        _prov_note(_tk_p, _o_p)   # F1-S1:側車(未啟動時不做事)
     for _tk, _key, _nm, _d_lo, _d_hi, _lo, _hi in _CROSS_RATES:
         try:
             s_fx = _fx_cache.get(_tk, pd.Series(dtype=float))
@@ -798,6 +1005,8 @@ def fetch_all_indicators(fred_api_key):
         from services.us_liquidity_engine import net_liquidity_series as _nl_series
         _df_rrp = _fred(FRED_RRP, fred_api_key, 2000)   # 日頻,多抓供 52 週 YoY + 260 tail 對齊
         _df_tga = _fred(FRED_TGA, fred_api_key, 312)    # 週頻(同 WALCL 6y)
+        _prov_note(FRED_RRP, _df_rrp)   # F1-S1:側車(未啟動時不做事)
+        _prov_note(FRED_TGA, _df_tga)
         _nl = _nl_series(df, _df_rrp, _df_tga)           # 淨流動性週序列(兆美元 T,DatetimeIndex)
         if len(_nl) >= 53:                               # YoY 需 shift(52)+1
             _s_lvl = _nl
