@@ -234,7 +234,7 @@
 - **`PROCESS.md` §5 停機門檻**（同一報錯連 2 次即停機，由 AI2 具名安排他組驗證）：相容，屬 ②。停機求救照舊要回報。
 - **`PROCESS.md` §1（`/compact` 提醒歸入 milestone）、§4（合併後驗證）、§7（中斷問客戶的情形、交付報告內容）**：相容。`/compact` 提醒不對客戶出聲（依 3.3 CURRENT）；§7 的中斷情形屬 ③；交付報告內容寫進 PR description。
 - **`EXCEPTIONS.md`**：無交集（該檔是分層例外與待判定登記簿，沒有回報條款）。
-- **`DEC-2026-10-16-04`（治理第 2 項，六類）**：同為客戶裁示、同一位階；由本裁示收斂為三種，加推理強度一種，對照見上方第 1 點。**`DEC-2026-10-16-11`（治理第 9 項，≤5 行）**：同向，本條沿用。
+- **`DEC-2026-10-16-04`（治理第 2 項，六類）**：同為客戶裁示、同一位階；由本裁示收斂為三種，加推理強度一種，對照見上方第 1 點。**`DEC-2026-10-16-11`（治理第 9 項，≤5 行）**：同向，本條沿用〔2026-12-05 取代：≤5 行沿用部分依 3.3 CURRENT（客戶 c7439170692），對客戶聊天不出完成回報〕。
 - **subagent 交回報告**：agent 交回給總管的那一份最終報告屬該 agent 的 ①；不得再另外送進度訊息。（文件組判讀，可被客戶推翻。）
 - 本組未發現更高位階條文要求回報某種中間狀態；「未發現」取決於有沒有漏看，未經第二組驗證（`CLAUDE.md` §-2 規則 6）。
 
@@ -569,7 +569,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 4. **Git 保存原則**：可保存＝已完成且自驗通過的安全修改、feature branch commit、Draft PR、HANDOFF checkpoint。**不得為了 checkpoint**：把未驗證程式推進 main、繞過 CI／audit、降低 security gate、把 secret／token／credential 寫入文件或 commit（同 6.1 第 4 點）、拿 checkpoint 當完成證據（同第 1 節 1.3）。未完成但需保存 → 留在 feature branch、commit message 標示 WIP／checkpoint、PR 維持 Draft、HANDOFF 寫明「未完成、不可視為驗收」，最終仍走正常 review／CI／Auto-Ship（第 10 節）。既有規則若禁止 WIP commit 則以既有規則為準；**2026-10-26 文件組查 `CLAUDE.md`、`PROCESS.md`、`EXCEPTIONS.md`、本檔、`docs/DECISIONS.md`、`docs/HANDOFF.md`，未見禁止 WIP commit 的條文**（單組 grep，未經第二組驗證）；commit message 識別碼規則（第 10 節）照舊適用。
 5. **恢復流程**（新 session、額度恢復、對話中斷後，不問客戶「做到哪裡」）：(1) GitHub Verification Gate（第 2 節）→ (2) 讀本檔 → (3) 讀 HANDOFF Resume Checkpoint → (4) 讀相關 BACKLOG／DECISIONS → (5) 查 current PR／branch／CI → (6) 比對 HANDOFF 與 GitHub。**GitHub 操作事實優先**（第 1 節 1.1）：一致 → 直接從 next single action 繼續；不一致 → 以 GitHub 為準修正 HANDOFF 後繼續。只有真正 Stop Gate（第 4 節）才問客戶。
 6. **中斷後不得重做**：不因 session 失憶而重跑已有可信 CI 證據的整批工作、重問已正式裁示的問題、重建已存在的 PR、重寫已完成文件、重新研究已有 evidence 的結論；先讀現有 GitHub 證據再判斷是否真的需要重跑（併讀第 9 節 9.1）。
-7. **回覆規則**：Resume Checkpoint 更新屬例行安全治理，不需每次回報客戶，維持 Silent Autonomous Cruise（第 3 節 3.1）；只有真正資料不一致、保存失敗、Stop Gate 才回報。
+7. **回覆規則**：Resume Checkpoint 更新屬例行安全治理，不需每次回報客戶，維持 Silent Autonomous Cruise（第 3 節 3.1）；只有真正資料不一致、保存失敗、Stop Gate 才回報（對象：向 AI2／寫入 SSOT；對客戶聊天只限需本人決策者，依 3.3 CURRENT）。
 
 #### 6.1.3 長期規則：Stop Gate 必須顯式回報，禁止靜默停住（客戶 2026-10-26 永久治理要求，`DEC-2026-10-26-04`）
 
@@ -726,7 +726,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 - **只保留**：GitHub 最新 main SHA；Open／Draft PR；尚未完成的 Decision Gate；現行 PROJECT_RULES／DECISIONS；目前 Batch 目標；已確認的資料契約；尚未解決的 bug／risk；下一個唯一安全接手點。
 - **可丟棄（已寫入 GitHub 者）**：舊 PR 過程、CI 等待過程、audit 對話、重複研究、已結案 Decision 討論、中間推理與暫時方案；後續需要時由 GitHub targeted fetch 重取。
 - **原則**：GitHub 是長期記憶；對話 context 只保存仍會影響下一步的資訊；不得為避免重讀 GitHub 而長期保留大量歷史 context。
-- **靜默**：compaction 屬內部維護、不回報客戶；僅在 compaction 後發現 GitHub 與既有記憶衝突、遺失必要裁示、需重新確認客戶決策時才回報。
+- **靜默**：compaction 屬內部維護、不回報客戶；僅在 compaction 後發現 GitHub 與既有記憶衝突、遺失必要裁示、需重新確認客戶決策時才回報（對象：向 AI2／寫入 SSOT；對客戶聊天只限需本人決策者，依 3.3 CURRENT）。
 - **界線（文件組判讀，可被客戶推翻）**：丟棄對象限於已落盤的過程；**不得**因 compact 而略過第 3.1／3.2 的揭露義務，或丟失未結案的 Stop／Decision Gate 與其前置條件。保留清單是下限，不是上限。
 
 ## 第 12 節｜新發現落盤規則
