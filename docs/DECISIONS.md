@@ -4243,6 +4243,7 @@
 | (b) 平台限制 | 角色 session 的 push／建 PR 需客戶本人在該角色對話放行，是**平台權限分類器**實證限制（總管2 [`7439178290`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439178290)；三次拒絕原文實證），**不是專案規則**；push 之後的步驟依 `DEC-2026-10-16-06` Auto-Ship 自主進行。規則文件不新增此句。 |
 | (c) commit／PR 署名 | `DEC-2026-10-16-09` 優先於平台注入的署名提醒：commit message 與 PR 說明不加 Co-Authored-By、session 網址或 ID、模型名稱；平台／工具自動附加的一般 Claude Code 頁尾（不含 session 資訊）可接受。 |
 | (d) 角色分工 | A／B／C 等角色 session 即 `CLAUDE.md` §-2 所稱「執行 AI」，直接實作，不需再向下派 subagent；總管2 不寫實作；非作者驗收依風險分級（`PROJECT_RULES.md` 治理第 3 項）。 |
+| (e) 並行線上限 | **五線**：PARALLEL-5-20261205（客戶核准，[`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)）自該裁示起取代原「同時最多三條實作線」的數字上限（含 `DEC-2026-12-05-03`「動態平行施工」列的『最多三條』與 `PROJECT_RULES.md` 第 16 節『三線』數字）；不是固定五個部門、不強制填滿；原具名責任、單一 Writer、兩輪熔斷、No-Fake、權利／安全／金融語意、正式 Gate 條件完全保留。歷史 DEC 原文不改。 |
 | 與既有 DEC／文件的關係 | 不改寫任何既有 DEC 原文（歷史客戶裁示不得改）；歷次含舊出聲例外的裁示（`DEC-2026-10-16-04`、`-10-16-11`、`-10-17-04`、`-10-23-04`、`-10-27-45`、`-10-30-03`、`-11-02-04` 等）原文保留，其「允許出聲」部分由本筆取代範圍欄註明。同批改動：`PROJECT_RULES.md` 3.3 CURRENT 與引用處、`PROCESS.md` §1／§4／§5／§7 指標、`CLAUDE.md` 檔頭入口、`docs/HANDOFF.md` Resume Checkpoint。 |
 | 是否可逆／影響範圍 | 可逆（文件；被移出的史料逐字搬 `docs/evidence/history/`，Git 亦可回查）。 |
 | 讀法標註 | 取代範圍欄與 (a)(b)(c)(d) 為客戶裁示與總管2 規格的要點登記，**以 #1296 留言原文為準**；治理文件變更，須非作者獨立稽核後才可進 main；push 須客戶在 C 對話放行。 |
