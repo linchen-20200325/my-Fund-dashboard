@@ -131,7 +131,7 @@ def test_unwired_note_and_footer_are_pending_wording_without_demo_or_approval_cl
         assert 'data-pending-wording="unwired_' in html
         text = _vis(html)
         assert not any(m in text for m in ("FAKE", "合成", "示範")) and not _FORBIDDEN.search(text), text
-    assert "尚未載入合法真資料" in _vis(ai.unwired_note_html())   # NOTE-LEAK-1364 N5：句首詞改為 G5 核准句子串 and "這不代表沒有風險" in _vis(ai.unwired_note_html())
+    assert "尚未載入合法真資料" in _vis(ai.unwired_note_html()) and "這不代表沒有風險" in _vis(ai.unwired_note_html())   # NOTE-LEAK-1364 N5：句首詞改為 G5 核准句子串
     assert not any(k in W.PREVIEW_PENDING_WORDING or W.is_approved(k) for k in vm.UNWIRED_WORDING)   # 不與既有字樣表重鍵、不冒充已核准
 
 
