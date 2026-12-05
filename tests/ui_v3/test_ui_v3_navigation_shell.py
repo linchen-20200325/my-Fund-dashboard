@@ -430,7 +430,13 @@ def test_app_renders_shell_with_five_pages_status_bar_cta_and_footer(monkeypatch
     assert 'data-shell="status-bar"' in main and 'data-shell="footer"' in main
     assert main.index('data-shell="status-bar"') < main.index("市場狀態")        # Status Bar 在頁首
     assert main.index("data-shell=\"footer\"") > main.index("data-card")          # 長說明在頁尾，不在首屏
-    assert W.text("preview_banner") not in main.split('data-shell="footer"')[0]
+    # NOTE-LEAK-1364 N2（總管2 方案 X）：頁尾 banner 改取已核准的 `shell_preview_tip`（單一來源）。原斷言「banner 字樣不在頁尾以前」不能照字面比
+    # （同一句也是頁首狀態列的 tooltip），改以元件／鍵定位：banner 元件只在頁尾、頁尾以前只有 tooltip 出現這句。
+    tip = rules.APPROVED_WORDING["shell_preview_tip"].text
+    assert W.text("shell_preview_tip") == tip and "preview_banner" not in W.PREVIEW_PENDING_WORDING      # banner＝核准字樣，暫行表沒有這個鍵
+    head, _, foot = main.partition('data-shell="footer"')
+    assert foot.startswith(f'>{tip}</div>')                                                              # banner 元件在頁尾，內容逐字等於核准字樣
+    assert 'data-shell="footer"' not in head and head.count(tip) == head.count(f'title="{tip}"')          # 頁尾以前沒有 banner 元件，這句只出現在 tooltip
     cta = [b for b in at.sidebar.button if b.label == W.text("shell_refresh_cta")]
     assert len(cta) == 1 and cta[0].disabled is True
     assert W.text("shell_refresh_unavailable") in side

@@ -9,7 +9,7 @@
 1. `FORBIDDEN`：任何畫面文字都不得命中（除非該句整句在 `MAINTAINED` 或 `PENDING_RULING`）。
 2. `MAINTAINED`（維持類）：GPT／客戶已核定或已核准規則表字樣，維持現狀、僅登記。要動須走客戶。
 3. `PENDING_RULING`（待 GPT 裁決，**暫列類**）：出處 #1296 comment 7426933290（NOTE-LEAK-1364）。N3、N5 已依總管2 讀回核可（comment 7431413609）改字並自本列移除；N4（改後仍含「PREVIEW」）與 N6（客戶逐字裁示）改列 `MAINTAINED`；
-   **N1、N2 暫留**（改成核准字樣會與既有「暫行字樣不得等於已核准字樣」守衛衝突，待總管2 裁決）；另有 N11、N12。
+   N1、N2 依總管2 方案 X（comment 7432090703）改取已核准的 `shell_preview_tip` 後亦已移除；目前只剩 N11、N12。
    ⚠️ **裁決並改字後，必須把對應列從這裡刪掉**——有 `render_required=True` 的列，字樣一消失本守衛就會紅（「過期白名單」檢查），
    這是刻意的：逼著裁決後清單同步，不讓暫列類變成永久豁免。
    **靜態放行綁「位置＋整句」（`Entry.locs`，見 `LOCS`）**：同一句出現在未登記的字樣表／鍵＝仍然判外露；過期檢查逐一檢查已登記位置
@@ -113,10 +113,6 @@ MAINTAINED: Tuple[Entry, ...] = (
 )
 
 PENDING_RULING: Tuple[Entry, ...] = (
-    Entry("N1-a20", "四格標籤為暫行字樣，尚未核准", "assets_preview_wording.a20_labels_note；" + REF),
-    Entry("N1-a50", "欄名與單位數顯示為暫行字樣，尚未核准", "assets_preview_wording.a50_labels_note；有資料路徑才渲染；" + REF, render_required=False),
-    Entry("N1-a60", "標題、欄名與說明句為暫行字樣，尚未核准", "assets_preview_wording.a60_labels_note；" + REF),
-    Entry("N2", "Preview 預覽（非正式頁面）：字樣標有虛線底線者為暫時字樣，待客戶定字", "preview_wording.preview_banner；" + REF),
     Entry("N11", "暫行字樣，尚未核准", "nas_diag_wording.pending_notice；NAS 診斷頁未掛主導覽，本次未渲染；本守衛靜態掃描新增發現；" + REF, render_required=False),
     Entry("N12", "判定規則待客戶裁示", "preview_wording.health_cov_pending_ruling；⚙️ 有快照路徑才渲染；本守衛靜態掃描新增發現；" + REF, render_required=False),
 )
@@ -135,10 +131,6 @@ LOCS = {
     "N9c": (("rules.APPROVED_WORDING", "shell_refresh_unavailable"),),
     "N9d": (("rules.APPROVED_WORDING", "shell_preview_tag"),),
     "U1": (("ui_v2/exp/logic.py", "_build_exp4"),),
-    "N1-a20": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a20_labels_note"),),
-    "N1-a50": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a50_labels_note"),),
-    "N1-a60": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a60_labels_note"),),
-    "N2": (("preview_wording.PREVIEW_PENDING_WORDING", "preview_banner"),),
     "N4": (("ai_demo.UNWIRED_WORDING", "unwired_footer"),),
     "N6": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "isin_note"),),
     "N11": (("nas_diag_wording.NAS_DIAG_WORDING", "pending_notice"),),

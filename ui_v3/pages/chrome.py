@@ -154,4 +154,4 @@ def render_footer() -> None:
     """長說明移到頁尾（不搶首屏）：Preview 與暫時字樣的說明。"""
     import streamlit as st
 
-    st.markdown(f'<div class="uv3-footer" data-shell="footer">{W.span("preview_banner")}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="uv3-footer" data-shell="footer">{W.span("shell_preview_tip")}</div>', unsafe_allow_html=True)
