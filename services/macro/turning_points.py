@@ -117,26 +117,45 @@ def detect_turning_points(fred_api_key: str = "", *, provenance_out: Optional[di
 
     _pv_series: dict = {}   # F1-S1:僅 provenance_out 啟動時使用(inner func 在 worker thread,dict 單鍵寫入)
 
+    def _pv_record(obj) -> dict:
+        """側車記錄:永不拋出(連匯入失敗也隔離);失敗 → log + status=error,拐點主輸出照舊。"""
+        try:
+            from services.macro.us_indicators import _prov_safe_record
+            return _prov_safe_record(obj)
+        except Exception as _e_pv:
+            print(f"[detect_turning_points/provenance] 側車記錄失敗(主輸出不受影響):"
+                  f"{type(_e_pv).__name__}: {_e_pv}")
+            return {"source": None, "obs_date": None, "fetched_at": None,
+                    "status": "error", "reason": type(_e_pv).__name__}
+
     def _fetch(sid, n):
         """`fetch_fred` 的薄包裝:行為與直接呼叫相同(例外照樣往上拋),只多記一筆 provenance。"""
         if provenance_out is None:
             return fetch_fred(sid, fred_api_key, n=n)
-        from services.macro.us_indicators import _prov_series_record
         try:
             df = fetch_fred(sid, fred_api_key, n=n)
         except Exception:
-            _pv_series[sid] = _prov_series_record(None)
+            _pv_series[sid] = _pv_record(None)
             raise
-        _pv_series[sid] = _prov_series_record(df)
+        _pv_series[sid] = _pv_record(df)
         return df
 
     def _finish_provenance() -> None:
         if provenance_out is None:
             return
-        from services.macro.us_indicators import PROV_SCHEMA, _prov_block
-        provenance_out["schema"] = PROV_SCHEMA
-        provenance_out["series"] = dict(_pv_series)
-        provenance_out["blocks"] = {k: _prov_block(c, _pv_series) for k, c in _TP_COMPONENTS.items() if k in out}
+        try:
+            from services.macro.us_indicators import PROV_SCHEMA, _prov_block
+            provenance_out["schema"] = PROV_SCHEMA
+            provenance_out["series"] = dict(_pv_series)
+            provenance_out["blocks"] = {k: _prov_block(c, _pv_series)
+                                        for k, c in _TP_COMPONENTS.items() if k in out}
+        except Exception as _e_pv:
+            print(f"[detect_turning_points/provenance] 拐點側車建構失敗(主輸出不受影響):"
+                  f"{type(_e_pv).__name__}: {_e_pv}")
+            provenance_out["schema"] = "us_block_provenance.v1"
+            provenance_out["series"] = dict(_pv_series)
+            provenance_out["blocks"] = {}
+            provenance_out["error"] = {"status": "error", "reason": type(_e_pv).__name__}
 
     if not fred_api_key:
         _finish_provenance()

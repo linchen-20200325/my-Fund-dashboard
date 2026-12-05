@@ -44,8 +44,31 @@ def _yf_series(ticker, n=400, *, with_attrs=True, fetched_at=_FIXED_FETCHED_AT):
 
 
 def _pmi(_key):
+    """真實 L1 形狀(`repositories/macro/alternate.py::fetch_ism_pmi`,前三個成功分支:MacroMicro 等):
+    只回 `date`(YYYY-MM-01)、不回 `dates`,但**有** `fetched_at`(F-PROV-1 v19.156)。"""
+    return {"value": 52.0, "date": "2026-06-01", "label": "MacroMicro ISM PMI",
+            "source": "MacroMicro:us-ism-mfg-pmi", "is_proxy": False, "series_id": "950",
+            "fetched_at": _FIXED_FETCHED_AT}
+
+
+def _pmi_phil_fed(_key):
+    """真實 L1 形狀(Phil Fed 代理分支):帶 `dates`／`values` 序列、`fetched_at`、`is_proxy=True`。"""
+    return {"value": 52.0, "date": "2026-06-01", "label": "Phil Fed 製造業擴散（轉 PMI 刻度）",
+            "source": "FRED:GACDFSA066MSFRBPHI:proxy", "is_proxy": True, "series_id": "GACDFSA066MSFRBPHI",
+            "fetched_at": _FIXED_FETCHED_AT, "dates": ["2026-05-01", "2026-06-01"], "values": [51.0, 52.0],
+            "proxy_note": "代理值"}
+
+
+def _pmi_edge_no_fetched_at(_key):
+    """**邊界情境(非 main L1 實際產出)**:帶 `dates`、不帶 `fetched_at`。只用來驗證『L1 沒給就記 None』。"""
     return {"value": 52.0, "dates": ["2026-05-01", "2026-06-01"], "values": [51.0, 52.0],
             "source": "MacroMicro", "is_proxy": False, "label": "ISM", "date": "2026-06"}
+
+
+def _pmi_fail_token(_key):
+    """真實 L1 全敗 token:`value=None`,仍帶 source／fetched_at(不得被側車採用)。"""
+    return {"value": None, "_err": "all sources failed", "source": "ISM:all-failed",
+            "fetched_at": _FIXED_FETCHED_AT}
 
 
 def _run(fred_fake=None, yf_fake=None, pmi_fake=_pmi, *, provenance_out=None, fn=None):
@@ -127,22 +150,38 @@ def test_有源_全fake下每個區塊ok_obs日與取得時間不是今天():
     assert set(blocks) == {k for k in R if k in us._BLOCK_COMPONENTS}
     assert prov["unmapped_blocks"] == [], "R 內有區塊沒進對映表:%s" % prov["unmapped_blocks"]
     for k, b in blocks.items():
-        if k == "PMI":          # PMI 的 L1(fetch_ism_pmi)不回 fetched_at → 見下一個測試
-            continue
         assert b["status"] == "ok", (k, b)
         assert b["source"] and b["obs_date"] and b["fetched_at"] == _FIXED_FETCHED_AT, (k, b)
     cpi = blocks["CPI"]
     assert cpi["source"] == "FRED:CPIAUCSL" and len(cpi["obs_date"]) == 10
     assert blocks["VIX"]["source"] == "Yahoo:^VIX"
-    assert blocks["PMI"]["source"] == "MacroMicro" and blocks["PMI"]["obs_date"] == "2026-06-01"
+    assert blocks["PMI"]["source"] == "MacroMicro:us-ism-mfg-pmi" and blocks["PMI"]["obs_date"] == "2026-06-01"
+    assert blocks["PMI"]["fetched_at"] == _FIXED_FETCHED_AT and blocks["PMI"]["status"] == "ok"
 
 
-def test_PMI的L1沒給fetched_at_記None不補值():
+def test_PMI_真實L1形狀_MacroMicro與PhilFed_皆為ok():
+    for fake, src in ((_pmi, "MacroMicro:us-ism-mfg-pmi"), (_pmi_phil_fed, "FRED:GACDFSA066MSFRBPHI:proxy")):
+        prov = {}
+        _run(pmi_fake=fake, provenance_out=prov)
+        pmi = prov["blocks"]["PMI"]
+        assert pmi["status"] == "ok", pmi
+        assert (pmi["source"], pmi["obs_date"], pmi["fetched_at"]) == (src, "2026-06-01", _FIXED_FETCHED_AT)
+
+
+def test_PMI_邊界情境_L1沒給fetched_at_記None不補值():
     prov = {}
-    _run(provenance_out=prov)
+    _run(pmi_fake=_pmi_edge_no_fetched_at, provenance_out=prov)
     pmi = prov["blocks"]["PMI"]
     assert pmi["fetched_at"] is None and pmi["status"] == "partial"
-    assert pmi["components"][0]["fetched_at"] is None
+    assert pmi["components"][0]["fetched_at"] is None and pmi["obs_date"] == "2026-06-01"
+
+
+def test_PMI_全敗token_不採其source與fetched_at_記missing():
+    prov = {}
+    R = _run(pmi_fake=_pmi_fail_token, provenance_out=prov)
+    assert "PMI" not in R
+    rec = prov["series"]["PMI"]
+    assert (rec["source"], rec["obs_date"], rec["fetched_at"], rec["status"]) == (None, None, None, "missing")
 
 
 def test_缺源_L1沒source欄_記None且status為partial不補值():
@@ -327,3 +366,110 @@ def test_拐點_沒有金鑰_回傳不變_區塊全missing_不取數():
     assert _same(with_side, base) is None
     assert set(prov["blocks"]) == set(tp._TP_COMPONENTS)
     assert all(b["status"] == "missing" for b in prov["blocks"].values())
+
+
+# ═══════════════════ SF2:「缺日期不得補今天」三個分支各自鎖定 ═══════════════════
+_TODAY = pd.Timestamp.now("UTC").strftime("%Y-%m-%d")
+
+
+@pytest.mark.parametrize("make", [
+    lambda: _fred_df("X").drop(columns=["date"]),                                   # 缺 date 欄
+    lambda: _fred_df("X").assign(date=pd.NaT),                                      # date 全 NaT
+    lambda: _fred_df("X").assign(date=""),                                          # date 空字串
+], ids=["缺date欄", "date為NaT", "date為空字串"])
+def test_DataFrame分支_缺日期_obs_date為None_不是今天(make):
+    r = us._prov_series_record(make())
+    assert r["obs_date"] is None and r["obs_date"] != _TODAY
+    assert r["source"] == "FRED:X" and r["fetched_at"] == _FIXED_FETCHED_AT      # 其餘欄位照 L1 給的
+    assert r["status"] == "partial"
+
+
+def test_Series分支_末點日期為NaT_obs_date為None_不是今天():
+    s = _yf_series("X", n=30)
+    s.index = pd.DatetimeIndex(list(s.index[:-1]) + [pd.NaT])
+    s.attrs["source"] = "Yahoo:X"
+    s.attrs["fetched_at"] = _FIXED_FETCHED_AT
+    r = us._prov_series_record(s)
+    assert r["obs_date"] is None and r["obs_date"] != _TODAY
+    assert r["status"] == "partial"
+
+
+@pytest.mark.parametrize("pmi", [
+    {"value": 52.0, "source": "MacroMicro:us-ism-mfg-pmi", "fetched_at": _FIXED_FETCHED_AT},                 # 無 date／dates
+    {"value": 52.0, "source": "S", "fetched_at": _FIXED_FETCHED_AT, "date": ""},                                # date 空
+    {"value": 52.0, "source": "S", "fetched_at": _FIXED_FETCHED_AT, "dates": [], "date": None},                 # dates 空
+], ids=["無日期鍵", "date空字串", "dates空list"])
+def test_PMI分支_缺日期_obs_date為None_不是今天(pmi):
+    prov = {}
+    _run(pmi_fake=lambda _k: pmi, provenance_out=prov)
+    rec = prov["series"]["PMI"]
+    assert rec["obs_date"] is None and rec["obs_date"] != _TODAY
+    assert rec["status"] == "partial"
+    assert prov["blocks"]["PMI"]["obs_date"] is None
+
+
+# ═══════════════════ SF3:側車自身失效不得改變主輸出 ═══════════════════
+def _boom(*_a, **_k):
+    raise RuntimeError("simulated sidecar failure")
+
+
+def test_側車記錄函式出錯_fetch_all_indicators主輸出逐項等於不傳參數(monkeypatch):
+    base = _run()
+    monkeypatch.setattr(us, "_prov_series_record", _boom)
+    prov = {}
+    with_side = _run(provenance_out=prov)
+    assert _same(with_side, base) is None
+    assert prov["series"], "側車仍要有紀錄(status=error),不是整個消失"
+    assert all(r["status"] == "error" and r["reason"] == "RuntimeError"
+               for k, r in prov["series"].items() if k != "PMI")
+    assert all(b["status"] == "error" for b in prov["blocks"].values()
+               if any(c["status"] == "error" for c in b["components"]))
+    assert not any(str(k).startswith("_prov") for k in with_side)
+
+
+def test_側車區塊建構出錯_fetch_all_indicators主輸出不變_側車記錄error(monkeypatch):
+    base = _run()
+    monkeypatch.setattr(us, "_prov_block", _boom)
+    prov = {}
+    with_side = _run(provenance_out=prov)
+    assert _same(with_side, base) is None
+    assert prov["blocks"] == {} and prov["error"] == {"status": "error", "reason": "RuntimeError"}
+
+
+def test_側車PMI記錄出錯_主輸出不變(monkeypatch):
+    base = _run()
+    monkeypatch.setattr(us, "_prov_status", _boom)
+    prov = {}
+    with_side = _run(provenance_out=prov)
+    assert _same(with_side, base) is None
+
+
+def test_側車記錄函式出錯_拐點五項主輸出逐項等於不傳參數(monkeypatch):
+    base = _run_tp()
+    assert all(v.get("source_ok") for v in base.values()), "對照組:五項都要算得出來,否則看不出被誤判成取數失敗"
+    monkeypatch.setattr(us, "_prov_series_record", _boom)
+    prov = {}
+    with_side = _run_tp(provenance_out=prov)
+    assert _same(with_side, base) is None
+    assert all(r["status"] == "error" for r in prov["series"].values())
+    assert set(prov["blocks"]) == set(tp._TP_COMPONENTS)
+    assert all(b["status"] == "error" for b in prov["blocks"].values())
+
+
+def test_側車區塊建構出錯_拐點主輸出不變_側車記錄error(monkeypatch):
+    base = _run_tp()
+    monkeypatch.setattr(us, "_prov_block", _boom)
+    prov = {}
+    with_side = _run_tp(provenance_out=prov)
+    assert _same(with_side, base) is None
+    assert prov["blocks"] == {} and prov["error"]["status"] == "error"
+
+
+def test_拐點_側車隔離函式本身也出錯_主輸出不變_記error(monkeypatch):
+    """連 `_prov_safe_record` 都壞掉(或匯入失敗)時,拐點端自己的 `_pv_record` 仍要隔離。"""
+    base = _run_tp()
+    monkeypatch.setattr(us, "_prov_safe_record", _boom)
+    prov = {}
+    with_side = _run_tp(provenance_out=prov)
+    assert _same(with_side, base) is None
+    assert all(r["status"] == "error" and r["reason"] == "RuntimeError" for r in prov["series"].values())

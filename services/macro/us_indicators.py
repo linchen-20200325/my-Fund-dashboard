@@ -298,27 +298,54 @@ def _prov_sink_get() -> Optional[dict]:
     return getattr(_PROV_TLS, "sink", None)
 
 
+def _prov_error_record(exc: BaseException) -> dict:
+    """側車自身出錯時的紀錄:全 None、status=error、附原因類別(不含訊息全文,避免外洩內部細節)。"""
+    return {"source": None, "obs_date": None, "fetched_at": None,
+            "status": "error", "reason": type(exc).__name__}
+
+
+def _prov_safe_record(obj) -> dict:
+    """`_prov_series_record` 的隔離版:**永不拋出**。
+
+    側車是加性旁路,它自己壞掉不得連帶改變主輸出(拐點五項會被誤當成取數失敗、
+    `fetch_all_indicators` 會整個炸掉)。失敗 → log + 記 status=error,主流程照舊。
+    """
+    try:
+        return _prov_series_record(obj)
+    except Exception as e:
+        print(f"[us_indicators/provenance] 側車記錄失敗(主輸出不受影響):{type(e).__name__}: {e}")
+        return _prov_error_record(e)
+
+
 def _prov_note(sid: str, obj) -> None:
-    """把某序列的 provenance 記進側車(只在 `provenance_out` 啟動時;否則什麼都不做)。"""
+    """把某序列的 provenance 記進側車(只在 `provenance_out` 啟動時;否則什麼都不做)。永不拋出。"""
     sink = _prov_sink_get()
     if sink is None:
         return
-    sink.setdefault("series", {})[str(sid)] = _prov_series_record(obj)
+    sink.setdefault("series", {})[str(sid)] = _prov_safe_record(obj)
 
 
 def _prov_note_pmi(pmi) -> None:
-    """PMI 走 `fetch_ism_pmi` 回傳 dict(非序列物件):取 source／dates 末點／fetched_at(L1 沒給就 None)。"""
+    """PMI 走 `fetch_ism_pmi` 回傳 dict(非序列物件):取 source／日期／fetched_at(L1 沒給就 None)。永不拋出。
+
+    真實 L1 形狀(`repositories/macro/alternate.py`,F-PROV-1 v19.156):成功分支皆回 `source`、`fetched_at`;
+    日期為 `date`(前三個分支只回 `date`)或另帶 `dates` 序列(取末點)。全敗 token(`value=None`)不採其 source／fetched_at。
+    """
     sink = _prov_sink_get()
     if sink is None:
         return
-    rec = {"source": None, "obs_date": None, "fetched_at": None}
-    if isinstance(pmi, dict) and pmi.get("value") is not None:
-        rec["source"] = _prov_clean(pmi.get("source"))
-        rec["fetched_at"] = _prov_clean(pmi.get("fetched_at"))
-        ds = pmi.get("dates")
-        d = _prov_clean(ds[-1]) if isinstance(ds, (list, tuple)) and len(ds) else _prov_clean(pmi.get("date"))
-        rec["obs_date"] = d[:10] if d else None
-    sink.setdefault("series", {})["PMI"] = _prov_status(rec)
+    try:
+        rec = {"source": None, "obs_date": None, "fetched_at": None}
+        if isinstance(pmi, dict) and pmi.get("value") is not None:
+            rec["source"] = _prov_clean(pmi.get("source"))
+            rec["fetched_at"] = _prov_clean(pmi.get("fetched_at"))
+            ds = pmi.get("dates")
+            d = _prov_clean(ds[-1]) if isinstance(ds, (list, tuple)) and len(ds) else _prov_clean(pmi.get("date"))
+            rec["obs_date"] = d[:10] if d else None
+        sink.setdefault("series", {})["PMI"] = _prov_status(rec)
+    except Exception as e:
+        print(f"[us_indicators/provenance] PMI 側車記錄失敗(主輸出不受影響):{type(e).__name__}: {e}")
+        sink.setdefault("series", {})["PMI"] = _prov_error_record(e)
 
 
 # 區塊 → 其值所依據的序列(程式碼逐區塊對照過;全 fake 測試鎖「對映序列確實被取用」與
@@ -351,7 +378,8 @@ def _prov_block(components: tuple, series: dict) -> dict:
     fas = [c["fetched_at"] for c in comps]
     st = {c["status"] for c in comps}
     return {
-        "status": "ok" if st == {"ok"} else ("missing" if st == {"missing"} else "partial"),
+        "status": ("error" if "error" in st else "ok" if st == {"ok"}
+                   else ("missing" if st == {"missing"} else "partial")),
         "source": "+".join(dict.fromkeys(srcs)) if srcs else None,
         "obs_date": min(dates) if all(d is not None for d in dates) else None,
         "fetched_at": min(fas) if all(f is not None for f in fas) else None,
@@ -376,14 +404,23 @@ def _with_block_provenance(fn):
             series = dict(_PROV_TLS.sink.get("series", {}))
         finally:
             _PROV_TLS.sink = prev_sink
-        provenance_out["schema"] = PROV_SCHEMA
-        provenance_out["series"] = series
-        provenance_out["blocks"] = {
-            k: _prov_block(_BLOCK_COMPONENTS[k], series)
-            for k in R if k in _BLOCK_COMPONENTS
-        }
-        provenance_out["unmapped_blocks"] = sorted(
-            k for k in R if not str(k).startswith("_") and k not in _BLOCK_COMPONENTS)
+        try:
+            provenance_out["schema"] = PROV_SCHEMA
+            provenance_out["series"] = series
+            provenance_out["blocks"] = {
+                k: _prov_block(_BLOCK_COMPONENTS[k], series)
+                for k in R if k in _BLOCK_COMPONENTS
+            }
+            provenance_out["unmapped_blocks"] = sorted(
+                k for k in R if not str(k).startswith("_") and k not in _BLOCK_COMPONENTS)
+        except Exception as e:
+            # 側車建構失敗必須與主輸出隔離:R 照舊回傳,側車記錄失敗原因並 log。
+            print(f"[us_indicators/provenance] 區塊側車建構失敗(主輸出不受影響):{type(e).__name__}: {e}")
+            provenance_out["schema"] = PROV_SCHEMA
+            provenance_out["series"] = series
+            provenance_out["blocks"] = {}
+            provenance_out["unmapped_blocks"] = []
+            provenance_out["error"] = {"status": "error", "reason": type(e).__name__}
         return R
     return wrapper
 
