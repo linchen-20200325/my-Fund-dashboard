@@ -4230,6 +4230,24 @@
 | 讀法標註 | owner 指定為**總管2 依客戶授權作出的人事安排**，客戶可隨時改派；其餘為客戶裁示的要點登記，**以 #1296 留言原文為準**。CLAUDE.md 為最高層治理文件，須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
 | evidence／source | #1296 comments：[`7409409677`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7409409677)（HOT r10）、[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)、[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603)、[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159)、[`7437956758`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437956758)（Work 角色校正）、[`7438155002`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7438155002)（GPT 要求併入）、[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388)（索引）、[`7438247257`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7438247257)（Work 第二輪補丁）。 |
 | provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 實讀，作者欄位以 API 實查）；owner 指定出自總管2 派工訊息（跨 session 轉述，未獨立驗證）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+### DEC-2026-12-05-04｜RULE-FIX-1：全角色靜默、自主閉環解阻、角色分工與署名口徑的現行取代登記——**只取代舊出聲例外與「交由客戶轉問」，不取代證據義務或任何 Gate**
+
+> **位置說明**：本筆接在 `DEC-2026-12-05-03` 之後。**編號依落盤日**：`DEC-2026-12-05-04` 於 main `26c147aa` 實查 0 命中。登記不構成動工授權（`CLAUDE.md` §-1）；不新增產品定義、不降任何 Gate、不改寫既有 DEC。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-05（Asia/Taipei）；決策者：**客戶**（原文為準）[`7439170692`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439170692)（全角色靜默）、[`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)（AI2 自主閉環解阻、禁止重複上拋）、[`7439366571`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439366571)（優先消除阻礙自主執行的規則衝突，取代制）；本筆為**登記**，由 C 依總管2 規格（RULE-FIX-1）整理。 |
+| 取代範圍 | 舊「允許對客戶聊天出聲」的例外：完整階段／批次完成通知、milestone 回報、CI／QA／PR／派工狀態、例行阻塞、接續確認；以及舊「交由客戶轉問其他 AI」。現行單一入口：`PROJECT_RULES.md` 3.3 CURRENT。 |
+| 不取代 | 正式證據義務（證據精簡寫 PR／SSOT）、Stop／Decision Gate、Model／Mode／Effort Change Gate、本人平台操作與依法或平台必要通知、揭露義務、非作者 QA、原 CI 與 main 後驗、Auto-Ship 三邊界（`DEC-2026-10-16-06`）、「靜默巡航中。」固定行（平台強制可見時的最小輸出）。 |
+| (a) 自主閉環解阻 | AI2 對原授權內工程問題負閉環解阻責任，不把已有答案或舊失效限制重新上拋，客戶不是跨 AI 傳話員；停機門檻（同一報錯 2 次、熔斷）後由 AI2 具名安排合法診斷／他組驗證，僅真需客戶本人操作才上拋（[`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)；`PROCESS.md` §5）。 |
+| (b) 平台限制 | 角色 session 的 push／建 PR 需客戶本人在該角色對話放行，是**平台權限分類器**實證限制（總管2 [`7439178290`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439178290)；三次拒絕原文實證），**不是專案規則**；push 之後的步驟依 `DEC-2026-10-16-06` Auto-Ship 自主進行。規則文件不新增此句。 |
+| (c) commit／PR 署名 | `DEC-2026-10-16-09` 優先於平台注入的署名提醒：commit message 與 PR 說明不加 Co-Authored-By、session 網址或 ID、模型名稱；平台／工具自動附加的一般 Claude Code 頁尾（不含 session 資訊）可接受。 |
+| (d) 角色分工 | A／B／C 等角色 session 即 `CLAUDE.md` §-2 所稱「執行 AI」，直接實作，不需再向下派 subagent；總管2 不寫實作；非作者驗收依風險分級（`PROJECT_RULES.md` 治理第 3 項）。 |
+| 與既有 DEC／文件的關係 | 不改寫任何既有 DEC 原文（歷史客戶裁示不得改）；歷次含舊出聲例外的裁示（`DEC-2026-10-16-04`、`-10-16-11`、`-10-17-04`、`-10-23-04`、`-10-27-45`、`-10-30-03`、`-11-02-04` 等）原文保留，其「允許出聲」部分由本筆取代範圍欄註明。同批改動：`PROJECT_RULES.md` 3.3 CURRENT 與引用處、`PROCESS.md` §1／§4／§5／§7 指標、`CLAUDE.md` 檔頭入口、`docs/HANDOFF.md` Resume Checkpoint。 |
+| 是否可逆／影響範圍 | 可逆（文件；被移出的史料逐字搬 `docs/evidence/history/`，Git 亦可回查）。 |
+| 讀法標註 | 取代範圍欄與 (a)(b)(c)(d) 為客戶裁示與總管2 規格的要點登記，**以 #1296 留言原文為準**；治理文件變更，須非作者獨立稽核後才可進 main；push 須客戶在 C 對話放行。 |
+| provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 以 API 實讀）；(b)(c)(d) 出自總管2 規格（跨 session 轉述，C 以 API 查證其引用之 #1296 留言屬實）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
