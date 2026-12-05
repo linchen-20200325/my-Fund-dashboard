@@ -79,6 +79,7 @@ def visible(html):
     return " ".join(p.parts)
 
 
+_TIP = rules.APPROVED_WORDING["shell_preview_tip"].text   # NOTE-LEAK-1364 N1：note 取已核准字樣（單一來源）
 ALL = list(SCENARIOS)
 A50_SCENARIOS = [n for n in ALL if model_of(n).a50.state == vm.A50_ROWS]
 STATUS_ONLY_SCENARIOS = [n for n in ALL if model_of(n).a50.state == vm.A50_STATUS_ONLY]
@@ -315,7 +316,10 @@ def test_every_pending_key_shown_exists_in_a_pending_table(name):
 
 def test_a20_labels_are_marked_provisional_on_screen():
     html = html_of("multi_currency")
-    assert 'data-a20="labels-note"' in html and "暫行" in visible(html)
+    # NOTE-LEAK-1364 N1（總管2 方案 X）：note 本身改為已核准字樣 `shell_preview_tip`（純文字、不標暫行）；四格標籤仍是暫行字樣、照樣標暫行
+    assert 'data-a20="labels-note"' in html
+    assert f'data-a20="labels-note">{_TIP}</div>' in html and "暫行" not in visible(html)
+    assert all(f'data-pending-wording="{k}"' in html for _, k in AW.A20_LABEL_KEYS)
 
 
 # ───────────────────────── 不讀分類欄位（施工 A） ─────────────────────────
@@ -475,12 +479,13 @@ def test_a50_field_labels_are_pending_wording_aligned_with_the_adapter_field_set
 
     assert [c for c, _ in AW.A50_FIELD_LABEL_KEYS] == list(adapter.PROVISIONAL_ROW_FIELDS) == FIELD_ORDER
     assert [AW.preview_wording(k).text for _, k in AW.A50_FIELD_LABEL_KEYS] == ["基金名稱", "基金代號", "幣別", "單位數"]
-    for key in [k for _, k in AW.A50_FIELD_LABEL_KEYS] + ["a50_title", "a50_labels_note"]:
+    for key in [k for _, k in AW.A50_FIELD_LABEL_KEYS] + ["a50_title"]:
         item = AW.preview_wording(key)
         assert item.status == "pending" and item.source.strip() and key not in rules.APPROVED_WORDING
         assert _a50_source_problems(item.source) == [], key   # 出處須明標「暫擬」，不得寫成「要點轉述」（#1259 S1）
     html = html_of("multi_currency")
-    assert "暫行字樣，尚未核准" in visible(html) and 'data-a50="labels-note"' in html
+    assert 'data-a50="labels-note"' in html and f'data-a50="labels-note">{_TIP}</div>' in html   # N1：note 是已核准字樣
+    assert "a50_labels_note" not in AW.ASSETS_PREVIEW_WORDING and "a50_labels_note" not in rules.APPROVED_WORDING
 
 
 @pytest.mark.parametrize("name", STATUS_ONLY_SCENARIOS)
@@ -970,7 +975,7 @@ def test_a60_state_attribute_domain_is_closed_over_scenarios_and_count_matrix():
 
 def test_every_a60_wording_is_pending_and_none_is_in_the_approved_table():
     keys = [k for k in AW.ASSETS_PREVIEW_WORDING if k.startswith("a60_")]
-    assert set(keys) == {"a60_title", "a60_labels_note", "a60_label_skipped_tabs", "a60_label_skipped_rows", "a60_state_read_failed", "a60_state_partial",
+    assert set(keys) == {"a60_title", "a60_label_skipped_tabs", "a60_label_skipped_rows", "a60_state_read_failed", "a60_state_partial",
                          "a60_state_complete_no_rows"}
     for key in keys:
         item = AW.preview_wording(key)
@@ -986,6 +991,8 @@ def test_a60_text_is_only_pending_spans_approved_status_and_counts(name):
     a60 = a60_of(name)
     rest = re.sub(r'<span class="uv3-pending" data-pending-wording="[a-z0-9_]+">.*?</span>', "", a60)
     rest = re.sub(r'<span class="uv3-st uv3-st-[a-z]+" data-status-key="[a-z_]+">.*?</span>', "", rest)
+    assert f'<div class="uv3-note" data-a60="labels-note">{_TIP}</div>' in rest   # N1：note 是已核准字樣 `shell_preview_tip`（純文字）
+    rest = rest.replace(f'<div class="uv3-note" data-a60="labels-note">{_TIP}</div>', "")
     assert re.fullmatch(r"[0-9\s]*", visible(rest)), visible(rest)   # 剩下的可見文字只有件數數字
     keys = re.findall(r'data-pending-wording="([^"]+)"', a60)
     assert keys and all(k in AW.ASSETS_PREVIEW_WORDING for k in keys)
@@ -994,7 +1001,8 @@ def test_a60_text_is_only_pending_spans_approved_status_and_counts(name):
 
 def test_a60_labels_note_is_visible_inside_the_collapsed_container_not_in_a_new_first_screen_element():
     a60 = a60_of("multi_currency")
-    assert 'data-a60="labels-note"' in a60 and "暫行字樣，尚未核准" in visible(a60) and "data-first-screen" not in a60
+    assert 'data-a60="labels-note"' in a60 and _TIP in visible(a60) and "data-first-screen" not in a60
+    assert f'data-a60="labels-note">{_TIP}</div>' in a60   # N1：已核准字樣（不是暫行 span）
 
 
 # ───────────────────────── 鍵盤停駐點：不得有 Streamlit 自動產生的標題錨點（UI-C 驗收缺陷 D1） ─────────────────────────

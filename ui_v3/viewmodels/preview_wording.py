@@ -172,8 +172,6 @@ _LIST = (
     _w("ai_status_text_rejected", "AI 文字未通過檢查：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
     _w("ai_status_ok", "AI 已回應：本示範頁不顯示 AI 文字，證據與規則結果不變", _SRC_EXEC),
     _w("ai_status_unknown", "AI 狀態無法判定：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
-    # 頁級
-    _w("preview_banner", "Preview 預覽（非正式頁面）：字樣標有虛線底線者為暫時字樣，待客戶定字", _SRC_EXEC),
 )
 
 def _index(items) -> Mapping[str, PendingWording]:
