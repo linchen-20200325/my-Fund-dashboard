@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -19,6 +20,16 @@ from services.macro._helpers import (  # noqa: F401
 )
 
 
+# F1-S1:拐點 key → 其值所依據的 FRED 序列(逐函式對照過;測試鎖「對映序列確實被取用」)。
+_TP_COMPONENTS = {
+    "pmi_diff": (FRED_AMTMNO, FRED_MNFCTRIRSA),
+    "yield_curve": (FRED_T10Y2Y,),
+    "hy_spread": (FRED_HY_SPREAD,),
+    "sahm_rule": (FRED_SAHM,),
+    "lei_cfnai": (FRED_CFNAI,),
+}
+
+
 def _yoy_pct(df: pd.DataFrame, periods: int = 12) -> pd.Series:
     """月頻 DataFrame → YoY %（與 12 個月前比較）。回傳 pd.Series（index=date, 值=%）。"""
     if df is None or df.empty or len(df) < periods + 2:
@@ -27,7 +38,7 @@ def _yoy_pct(df: pd.DataFrame, periods: int = 12) -> pd.Series:
     return (s / s.shift(periods) - 1.0) * 100.0
 
 
-def detect_turning_points(fred_api_key: str = "") -> dict:
+def detect_turning_points(fred_api_key: str = "", *, provenance_out: Optional[dict] = None) -> dict:
     """景氣拐點偵測 (v18.20)
 
     指標一：新訂單 YoY − 庫存 YoY（製造業 M3 調查代理 ISM 新訂單－庫存擴散）
@@ -49,6 +60,12 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
       "pmi_diff":    {signal, color, icon, value, prev, trend(list), label, note, source_ok},
       "yield_curve": {signal, color, icon, value, prev, trend(list), label, note, source_ok},
     }
+
+    F1-S1 側車(opt-in、加性):傳 `provenance_out`(dict)時,結束後寫入
+    `provenance_out["schema"]`／`["series"]`(逐序列 source／obs_date／fetched_at)／`["blocks"]`
+    (逐拐點 key,各成分最早日)。不傳 → 回傳值與原本逐位元組相同;傳了也**不改**任何拐點的
+    signal／value／prev／trend／note／source_ok。資料取自 `fetch_fred` 已回傳的 `source`／`fetched_at`／`date` 欄,
+    L1 沒給就 None(不補值、不以今天冒充)。
     """
     # `indicator_key` = 本拐點與 `fetch_all_indicators` 的**哪一個 key 是同一個
     # 經濟因子**(2026-08-05 稽核 🔴 必修 4;同本模組既有的 `superseded_by` pattern:
@@ -98,14 +115,38 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
         },
     }
 
+    _pv_series: dict = {}   # F1-S1:僅 provenance_out 啟動時使用(inner func 在 worker thread,dict 單鍵寫入)
+
+    def _fetch(sid, n):
+        """`fetch_fred` 的薄包裝:行為與直接呼叫相同(例外照樣往上拋),只多記一筆 provenance。"""
+        if provenance_out is None:
+            return fetch_fred(sid, fred_api_key, n=n)
+        from services.macro.us_indicators import _prov_series_record
+        try:
+            df = fetch_fred(sid, fred_api_key, n=n)
+        except Exception:
+            _pv_series[sid] = _prov_series_record(None)
+            raise
+        _pv_series[sid] = _prov_series_record(df)
+        return df
+
+    def _finish_provenance() -> None:
+        if provenance_out is None:
+            return
+        from services.macro.us_indicators import PROV_SCHEMA, _prov_block
+        provenance_out["schema"] = PROV_SCHEMA
+        provenance_out["series"] = dict(_pv_series)
+        provenance_out["blocks"] = {k: _prov_block(c, _pv_series) for k, c in _TP_COMPONENTS.items() if k in out}
+
     if not fred_api_key:
+        _finish_provenance()
         return out
 
     # v19.48 並行化：5 個拐點抽成 inner func + ThreadPoolExecutor，wallclock 2-4s → ~max 單拐點
     def _calc_pmi_diff() -> tuple[str, dict]:
         try:
-            df_new = fetch_fred(FRED_AMTMNO,     fred_api_key, n=60)
-            df_inv = fetch_fred(FRED_MNFCTRIRSA, fred_api_key, n=60)
+            df_new = _fetch(FRED_AMTMNO, 60)
+            df_inv = _fetch(FRED_MNFCTRIRSA, 60)
             ny = _yoy_pct(df_new)
             iy = _yoy_pct(df_inv)
             if ny.empty or iy.empty:
@@ -142,7 +183,7 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
 
     def _calc_yield_curve() -> tuple[str, dict]:
         try:
-            df_t = fetch_fred(FRED_T10Y2Y, fred_api_key, n=120)
+            df_t = _fetch(FRED_T10Y2Y, 120)
             if df_t.empty or len(df_t) < 30:
                 return "yield_curve", {}
             s = df_t.sort_values("date").set_index("date")["value"].astype(float).dropna()
@@ -175,7 +216,7 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
 
     def _calc_hy_spread() -> tuple[str, dict]:
         try:
-            df_hy = fetch_fred(FRED_HY_SPREAD, fred_api_key, n=400)
+            df_hy = _fetch(FRED_HY_SPREAD, 400)
             if df_hy.empty or len(df_hy) < 30:
                 return "hy_spread", {}
             s = df_hy.sort_values("date").set_index("date")["value"].astype(float).dropna()
@@ -205,7 +246,7 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
 
     def _calc_sahm() -> tuple[str, dict]:
         try:
-            df_sa = fetch_fred(FRED_SAHM, fred_api_key, n=36)
+            df_sa = _fetch(FRED_SAHM, 36)
             if df_sa.empty or len(df_sa) < 6:
                 return "sahm_rule", {}
             s = df_sa.sort_values("date").set_index("date")["value"].astype(float).dropna()
@@ -235,7 +276,7 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
 
     def _calc_lei() -> tuple[str, dict]:
         try:
-            df_lei = fetch_fred(FRED_CFNAI, fred_api_key, n=36)
+            df_lei = _fetch(FRED_CFNAI, 36)
             if df_lei.empty or len(df_lei) < 6:
                 return "lei_cfnai", {}
             s = df_lei.sort_values("date").set_index("date")["value"].astype(float).dropna()
@@ -280,6 +321,7 @@ def detect_turning_points(fred_api_key: str = "") -> dict:
             except Exception as e:
                 # 並行框架異常 — 不阻斷其他拐點
                 print(f"[detect_turning_points] parallel worker exception: {type(e).__name__}: {e}")
+    _finish_provenance()
     return out
 
 
