@@ -8,12 +8,13 @@
 
 1. `FORBIDDEN`：任何畫面文字都不得命中（除非該句整句在 `MAINTAINED` 或 `PENDING_RULING`）。
 2. `MAINTAINED`（維持類）：GPT／客戶已核定或已核准規則表字樣，維持現狀、僅登記。要動須走客戶。
-3. `PENDING_RULING`（待 GPT 裁決，**暫列類**）：出處 #1296 comment 7426933290（NOTE-LEAK-1364）N1–N6、N11、N12。
+3. `PENDING_RULING`（待 GPT 裁決，**暫列類**）：出處 #1296 comment 7426933290（NOTE-LEAK-1364）。N3、N5 已依總管2 讀回核可（comment 7431413609）改字並自本列移除；N4（改後仍含「PREVIEW」）與 N6（客戶逐字裁示）改列 `MAINTAINED`；
+   **N1、N2 暫留**（改成核准字樣會與既有「暫行字樣不得等於已核准字樣」守衛衝突，待總管2 裁決）；另有 N11、N12。
    ⚠️ **裁決並改字後，必須把對應列從這裡刪掉**——有 `render_required=True` 的列，字樣一消失本守衛就會紅（「過期白名單」檢查），
    這是刻意的：逼著裁決後清單同步，不讓暫列類變成永久豁免。
    **靜態放行綁「位置＋整句」（`Entry.locs`，見 `LOCS`）**：同一句出現在未登記的字樣表／鍵＝仍然判外露；過期檢查逐一檢查已登記位置
    （#1296 NOTE-LEAK-GUARD-SF2）。
-4. `PENDING_RULING_TERMS`：不在 `FORBIDDEN` 內、但屬待裁決用語的詞（「尚未接線」「PREVIEW」「已核准的」）。只准出現在 `PENDING_RULING`
+4. `PENDING_RULING_TERMS`：不在 `FORBIDDEN` 內、但屬待裁決用語的詞（「PREVIEW」「已核准的」；「尚未接線」已於 NOTE-LEAK-1364 升為 `FORBIDDEN`）。只准出現在 `PENDING_RULING`
    的整句裡——**凍結現狀、不讓這些用語擴散到新句子**。
 """
 
@@ -42,16 +43,17 @@ FORBIDDEN: Tuple[Tuple[str, str, str, str], ...] = (
     ("provisional_wording", r"暫行字樣", "暫行字樣，尚未核准", "暫時"),
     ("pending_customer", r"待客戶", "待客戶定字", "客戶"),
     ("provider_runtime", r"Provider／Runtime", "不呼叫 Provider／Runtime", "Provider"),
+    # NOTE-LEAK-1364 N5：總管2 讀回核可（#1296 comment 7431413609）後，「尚未接線」由待裁決用語升為禁詞；正式說法是 G5 核准句子串「尚未載入合法真資料」。
+    ("not_wired_phrase", r"尚未接線", "資料來源尚未接線", "尚未載入合法真資料"),
 )
 #: 守衛必須涵蓋的名稱（刪掉任何一個詞，`check_controls` 就紅——對應「刪一個禁詞 → 負控紅」）。
 REQUIRED_FORBIDDEN_NAMES = frozenset({
     "issue_ref", "dec_code", "bl_code", "pr_word", "poc_word", "hold_word", "nv_word", "phase_word", "gate_word", "section_sign",
-    "docs_path", "ssot_word", "fixture_word", "no_fake_word", "not_wired_code", "provisional_wording", "pending_customer", "provider_runtime",
+    "docs_path", "ssot_word", "fixture_word", "no_fake_word", "not_wired_code", "provisional_wording", "pending_customer", "provider_runtime", "not_wired_phrase",
 })   # 刻意寫死成字面集合（不從 FORBIDDEN 推導）：否則刪一個詞時這份必備清單會跟著縮、刪除就偵測不到
 
 #: (名稱, regex)：待裁決用語，只准出現在 `PENDING_RULING` 整句內。
 PENDING_RULING_TERMS: Tuple[Tuple[str, str, str], ...] = (
-    ("not_wired_phrase", r"尚未接線", "資料來源尚未接線"),
     ("preview_caps", r"PREVIEW", "PREVIEW · AI 未啟用"),
     ("approved_status", r"已核准的", "沒有已核准的來源"),
 )
@@ -101,6 +103,11 @@ MAINTAINED: Tuple[Entry, ...] = (
     Entry("N9c", "預覽版尚未開放更新資料", "rules.shell_refresh_unavailable；已核准規則表"),
     Entry("N9d", "PREVIEW 更新：", "rules.shell_preview_tag（表內全文 `PREVIEW`）；已核准規則表；畫面是 `PREVIEW <狀態> 更新：<時間>`，狀態文字動態",
           table_text="PREVIEW", rendered_regex=r"\APREVIEW (?=.*更新：\d\d-\d\d \d\d:\d\d)"),
+    Entry("N4", "PREVIEW · AI 未啟用 · 尚未載入合法真資料",
+          "ai_demo.UNWIRED_WORDING.unwired_footer；「PREVIEW」＝rules.shell_preview_tag（DEC-2026-11-03-11）；「尚未載入合法真資料」＝G5 客戶核准句子串"
+          "（#1296 comment 7409842452）；NOTE-LEAK-1364 替換、總管2 讀回核可 comment 7431413609"),
+    Entry("N6", "ISIN：尚未啟用（目前沒有已核准的 ISIN 對照來源）",
+          "exp_lookup_wording.isin_note；**客戶逐字裁示**：DEC-2026-11-01-02 G-E1、DEC-2026-11-17-03 G-4；NOTE-LEAK-1364 判不得替換、總管2 核可 comment 7431413609"),
     Entry("U1", U1_RENDERED, "ui_v2/exp/logic.py::_build_exp4；BL-0345 白名單保留的對客戶揭露句（內容含內部詞，見 #1296 更正註）",
           where="ui_v2", source_text=U1_SOURCE),
 )
@@ -110,16 +117,6 @@ PENDING_RULING: Tuple[Entry, ...] = (
     Entry("N1-a50", "欄名與單位數顯示為暫行字樣，尚未核准", "assets_preview_wording.a50_labels_note；有資料路徑才渲染；" + REF, render_required=False),
     Entry("N1-a60", "標題、欄名與說明句為暫行字樣，尚未核准", "assets_preview_wording.a60_labels_note；" + REF),
     Entry("N2", "Preview 預覽（非正式頁面）：字樣標有虛線底線者為暫時字樣，待客戶定字", "preview_wording.preview_banner；" + REF),
-    Entry("N3", "設定頁無 AI。不呼叫 Provider／Runtime，不產生任何 AI 文字。", "preview_wording.ai_no_ai_note；" + REF),
-    Entry("N4", "PREVIEW · AI 未啟用 · 資料來源尚未接線", "ai_demo.UNWIRED_WORDING.unwired_footer；" + REF),
-    Entry("N5-a00", "資料來源尚未接線：這裡沒有讀取任何持倉或設定，也不是未登入或讀取失敗", "assets_page.a00_not_wired；" + REF),
-    Entry("N5-ai-note", "資料來源尚未接線：目前沒有任何已核證的證據輸入，三個主題都尚未評估。這不代表沒有風險，只是沒有可供評估的證據；AI 未啟用，也不呼叫任何 AI。",
-          "ai_demo.UNWIRED_WORDING.unwired_note；" + REF),
-    Entry("N5-ai-summary", "總結｜資料來源尚未接線｜三個主題尚未評估", "ai_demo.UNWIRED_WORDING.unwired_summary；" + REF),
-    Entry("N5-ai-gap", "資料來源尚未接線：沒有任何可評估的證據。這是缺口，不是「沒有缺口」。", "ai_demo.UNWIRED_WORDING.unwired_gap；" + REF),
-    Entry("N5-exp-banner", "資料來源尚未接線：目前只檢查輸入格式，不查詢任何來源、不顯示任何基金資料", "exp_lookup_wording.page_unwired_banner；" + REF),
-    Entry("N5-exp-impact", "資料來源尚未接線：這次沒有查詢任何來源，不顯示任何基金欄位", "exp_lookup_wording.not_wired_impact；查詢送出後才渲染；" + REF, render_required=False),
-    Entry("N6", "ISIN：尚未啟用（目前沒有已核准的 ISIN 對照來源）", "exp_lookup_wording.isin_note；" + REF),
     Entry("N11", "暫行字樣，尚未核准", "nas_diag_wording.pending_notice；NAS 診斷頁未掛主導覽，本次未渲染；本守衛靜態掃描新增發現；" + REF, render_required=False),
     Entry("N12", "判定規則待客戶裁示", "preview_wording.health_cov_pending_ruling；⚙️ 有快照路徑才渲染；本守衛靜態掃描新增發現；" + REF, render_required=False),
 )
@@ -142,14 +139,7 @@ LOCS = {
     "N1-a50": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a50_labels_note"),),
     "N1-a60": (("assets_preview_wording.ASSETS_PREVIEW_WORDING", "a60_labels_note"),),
     "N2": (("preview_wording.PREVIEW_PENDING_WORDING", "preview_banner"),),
-    "N3": (("preview_wording.PREVIEW_PENDING_WORDING", "ai_no_ai_note"),),
     "N4": (("ai_demo.UNWIRED_WORDING", "unwired_footer"),),
-    "N5-a00": (("assets_page.ASSETS_PENDING_WORDING", "a00_not_wired"),),
-    "N5-ai-note": (("ai_demo.UNWIRED_WORDING", "unwired_note"),),
-    "N5-ai-summary": (("ai_demo.UNWIRED_WORDING", "unwired_summary"),),
-    "N5-ai-gap": (("ai_demo.UNWIRED_WORDING", "unwired_gap"),),
-    "N5-exp-banner": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "page_unwired_banner"),),
-    "N5-exp-impact": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "not_wired_impact"),),
     "N6": (("exp_lookup_wording.FUND_LOOKUP_PENDING", "isin_note"),),
     "N11": (("nas_diag_wording.NAS_DIAG_WORDING", "pending_notice"),),
     "N12": (("preview_wording.PREVIEW_PENDING_WORDING", "health_cov_pending_ruling"),),

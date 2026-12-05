@@ -26,6 +26,7 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_AI_PAGE = "「AI」頁名取自 DEC-2026-11-03-11 (4) 導覽短標；「不呼叫任何 AI」沿用 ai_demo.unwired_note 既有句尾；NOTE-LEAK-1364（總管2 讀回核可 #1296 comment 7431413609） N3 修頁名誤指（舊句寫「設定頁」）"
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ _LIST = (
     _w("ai_refused_title", "拒收（僅原因碼）", _SRC_EXEC),
     _w("ai_refused_note", "內容不讀取、不顯示", _SRC_EXEC),
     _w("ai_global_gaps_title", "全站缺口（含無固定主題的拒收缺口）", _SRC_EXEC),
-    _w("ai_no_ai_note", "設定頁無 AI。不呼叫 Provider／Runtime，不產生任何 AI 文字。", _SRC_EXEC),
+    _w("ai_no_ai_note", "AI 頁目前不呼叫任何 AI，也不產生任何 AI 文字。", _SRC_AI_PAGE),
     _w("ai_status_disabled", "AI 未啟用：證據、反證與缺口照常顯示", _SRC_EXEC),
     _w("ai_status_error", "AI 啟用但失敗（測試替身）：不顯示任何解釋文字，證據與規則結果不變", _SRC_EXEC),
     _w("ai_status_no_evidence", "無證據：不產生解釋", _SRC_EXEC),
