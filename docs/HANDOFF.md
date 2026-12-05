@@ -1,5 +1,5 @@
 # HANDOFF — 基金 New UI2 現行零記憶接手點
-> **目前狀態由 #1296 與下方最新 Resume Checkpoint 接續。** 12-05 的更新取代早期 main／PR／分支快照；耐久規則、具名 Gate 與未結義務繼續有效。新對話、compact、排程巡檢、Claude Code 接手及合併前均重查 GitHub；導航快照不作完成、CI 或獨立 QA 證明。 11-15～11-20 歷次交接全文見 §1 的「歷次導航」。涉及 Gate-D、D2、BL-0551、FX、OB-B 或逐頁掛載，裁決前核其條件、最新裁示與原證據。
+> **目前狀態由 #1296 與下方 Resume Checkpoint 第一則〈2026-12-05 現況〉接續。** 12-05 的更新取代早期 main／PR／分支快照；耐久規則、具名 Gate 與未結義務繼續有效。新對話、compact、排程巡檢、Claude Code 接手及合併前均重查 GitHub；導航快照不作完成、CI 或獨立 QA 證明。 11-15～11-20 歷次交接全文見 §1 的「歷次導航」。涉及 Gate-D、D2、BL-0551、FX、OB-B 或逐頁掛載，裁決前核其條件、最新裁示與原證據。
 >
 > 舊版錯誤將 #1163 當 Draft 且否認 S1 Code 已動工。舊版原文逐字留存在 `docs/evidence/history/2026-11-07_handoff_before_cold_start_resync.md`（NOT CURRENT）；不可用舊版文件、對話記憶、PR body 或排程回報推翻即時 GitHub 證據。本檔 2026-11-12 瘦身前全文（含逐則更新鏈與被劃線舊句）逐字留存在 `docs/evidence/history/2026-11-12_handoff_before_slimming.md`（NOT CURRENT）。
 >
