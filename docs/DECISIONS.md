@@ -4211,6 +4211,25 @@
 | 讀法標註 | 本筆是**客戶裁示的登記**，登記文字為 C 整理之要點，**逐條對應留言原文**；若要點與留言原文有出入，**以 #1296 留言原文為準**。須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
 | evidence／source | #1296 comments：[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)；既有分工紀錄 `c7430497833`（本筆未重讀）。 |
 | provenance | 兩則裁示以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 實讀，作者欄位以 API 實查）；C **未親見客戶對話本身**；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+
+### DEC-2026-12-05-03｜Governance Sync V1.0：原 Work 日常職責 owner 指定、三線動態平行、資源比例參考與跨專案 relay——**只更新角色／資源／派工／溝通，不覆蓋任何 Gate**
+
+> **位置說明**：本筆接在 `DEC-2026-12-05-02` 之後。**編號依落盤日**：`DEC-2026-12-05-03` 於 main `57960435` 與本分支實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；**不新增產品定義、不降任何 Gate、不改寫既有 DEC**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-05（Asia/Taipei）；**AI 總管2**（指定 owner／同步動作）**依客戶授權** [`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159) 第 2 節；其餘為客戶裁示的登記：[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603)、[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388)（治理同步索引 V1.0）。 |
+| 指定 owner（總管2 指定） | 原 ChatGPT Work 日常職責（CI 執行結果監看、失敗分類與根因分析、修復建議及重跑／PR 狀態追蹤；日常工程稽核與程式／文件差額檢查；一般測試、QA 與整合驗收、交付證據整理；日常真資料來源／技術研究與既有工作追蹤）**owner＝D**。**D 只監看與分析，不得把監看稱為 CI PASS（CI 由 GitHub Actions 執行），且不得自驗自己的作者產出**。**O＝優先承擔合格非作者獨立驗收**；O 為作者或不可用時，總管另指 D／P／G 等現有成員（驗收者與作者須真正獨立）。不新增角色、AI、工作池或排程（[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159) 第 2 節）。 |
+| Work 定位 | ChatGPT Work 僅額外專項（[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159) 第 3 節）：**雙專案一次性全面規範瘦身第二階段**＝**WAIT-QUOTA**（不取消、不改派、不假稱執行；[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603) C）。**第一階段候選補丁不等於 main 實際減量**（候選合計約減 6,603 字元／14,577 bytes，當時未證實套用、PR、CI、合併與 main 後驗——客戶原文；本筆未重驗）；不重研、不競寫。Work 額度未恢復不得阻塞基金施工，也不得要求客戶人工轉達。 |
+| 動態平行施工（永久） | 最多**三條**動態實作線；有合法 READY 即按依賴、Writer 與風險補位。**等待 CI、QA／稽核、PR、授權或部署只代表該線等待**，其他無依賴的合法 READY 須持續施工；終態後立即重算 READY 並補位；每個寫入範圍唯一 Writer；局部 HOLD 不凍結其他合法工作；不重派在途、不競寫、不重驗無差額項目（[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603) B）。 |
+| 資源比例（參考，非強制配額） | **團隊**＝80% 產品功能／真資料／OneBrain／正式交付；15% 必要解阻、整合與驗收；5% 文件安全瘦身。**ChatGPT Work**＝70% 解阻研究；25% 缺口查證；5% 文件瘦身。**兩種比例不得合併成單一比例**；產品有 READY 工作時一般文件清理可降至 0%；**比例不得犧牲必要安全／權利／資料正確性／正式驗收**（[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603) A、[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388) D）。 |
+| 跨專案溝通（relay） | 不經客戶傳話；**只在確有依賴時**向股票唯一 SSOT `#1199` 追加 `<!-- XPROJECT-RELAY:V1 -->`，含唯一 message_id、來源精確留言／HEAD、核實事實、最小請求、責任角色及 Gate；股票總管以 `<!-- XPROJECT-ACK:V1 -->` 回覆 ACCEPT／INFO／HOLD／NV 及證據；回覆再同步回來源 SSOT。**按 message_id 去重；不傳敏感資料；不混用金融規則；不替對方裁決；不直接越權喚醒對方 Claude；無差額不留言**（[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388) E）。**C 未實測 `#1199` 收件能力——NV**。 |
+| 不授權（皆不授權） | 不降任何 Gate：No-Fake、missing≠0、單一 Writer、兩輪同根因熔斷、資料權利／安全／金融語意／正式 Gate、非作者獨立驗收；原 Gate 明確要求的特定外部／雙組／Cloud E2E 能力 Claude 無法合法滿足時**不得**以自驗替代，標 HOLD／NV 並升級 GPT（[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159) 第 4 節）。**本筆不代表任何 CI、QA、稽核或產品功能已完成**；不放行任何既有 HOLD。GPT 仍為客戶唯一窗口與產品總管，Claude 總管為工程自主總管；超出原授權／金融語意／權利／安全／費用／部署／正式 Gate 者仍升級 GPT／客戶。 |
+| 與既有 DEC／文件的關係 | 不 supersede、不 amend 任何既有 DEC；與 `DEC-2026-12-05-01`（自主裁決授權補註）、`DEC-2026-12-05-02`（O 優先驗收＋產品交付優先）併讀；承 `c7430497833`（本筆未重讀）。`CLAUDE.md` 檔頭新增精簡索引塊；`docs/HANDOFF.md` 另有索引段（另一分支）。 |
+| 是否可逆／影響範圍 | 可逆（純文件登記，無刪除）。影響：`docs/DECISIONS.md`、`CLAUDE.md`（檔頭索引塊，不改既有條文）；HANDOFF 索引在另一分支。 |
+| 讀法標註 | owner 指定為**總管2 依客戶授權作出的人事安排**，客戶可隨時改派；其餘為客戶裁示的要點登記，**以 #1296 留言原文為準**。CLAUDE.md 為最高層治理文件，須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
+| evidence／source | #1296 comments：[`7409409677`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7409409677)（HOT r10）、[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)、[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603)、[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159)、[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388)（索引）。 |
+| provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 實讀，作者欄位以 API 實查）；owner 指定出自總管2 派工訊息（跨 session 轉述，未獨立驗證）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
