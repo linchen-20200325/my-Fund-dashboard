@@ -4179,6 +4179,22 @@
 | evidence／source | #1296 comments：`#7410281927`（客戶裁示紀錄）、`#7395261448`（F3 Q4–Q6 Decision Gate 卡）、`#7415938998`、`#7416580339`、`#7416725226`；契約包 O2 列與 A6（上列兩檔，以 main 上版本為準）；PR #1365。P 稽核列示之 R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False 等 HOLD 為 P 所述，**本筆未重驗**。 |
 | provenance | 客戶裁示為**要點轉述**（轉達人：Claude 總管2；客戶原話僅「核准前三項建議」）；稽核結論引自 P 的 GitHub 留言，**本筆未重核其測試數字**。本筆由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 
+
+### DEC-2026-12-05-01｜自主裁決授權落地補註（GOV-NOTE-1）：`PROJECT_RULES.md` 第 4 節單一入口＋他處指標——**一般工程／產品細節由總管2 裁決；具名 Gate 一字不降**
+
+> **位置說明**：本筆接在 `DEC-2026-12-04-02` 之後（第四節最末）。**編號依落盤日**：`DEC-2026-12-05-01` 於 main `57960435` 之 `docs/**`、`PROJECT_RULES.md` 實查 0 命中（推送前須重查）。登記不構成動工授權（`CLAUDE.md` §-1）；本筆只登記一則治理補註的存在與讀法，**不新增產品定義、不降任何 Gate**。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-05（Asia/Taipei）；**客戶**之常設自主授權（#1296 [`7416317693`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416317693)、[`7430840348`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7430840348)、[`7431817777`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7431817777)「落地」段；皆為 #1296 留言原文，**寫入者未親見客戶對話本身**）；**執行＝Claude 總管 AI2**（派工 [`7433828746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433828746) 之後續指令；治理批 GOV-NOTE-1）。 |
+| 決策內容摘要 | 在 `PROJECT_RULES.md` 第 4 節末加單一入口「2026-12-05 補註」：原核准藍圖／契約內、可逆、不改金融語意／門檻／資料權利／已核准強制視覺的一般工程與產品細節，由總管2 自主裁決並回存；客戶常設自主授權視為 `CLAUDE.md` §-1 所稱「明確指派」之藍圖內工作；GPT 保留重大藍圖／跨域契約／重大方向及超工程授權；先查答覆再問。他處僅加一行指標：`CLAUDE.md` §-1、§8.4 步驟 4、§-1.5.1b 裁決二；`PROCESS.md` 檔頭、§6、§7 (e)；`PROJECT_RULES.md` 第 6.1.3 節第 4 點、第 16 節第 8 點。 |
+| 定位依據（FACT） | O 唯讀研究 [`7433861716`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433861716)（GOV-READ-1）：repo 內 `CLAUDE.md`／`PROJECT_RULES.md`／`PROCESS.md`／`docs/DECISIONS.md` 對上列三則授權留言與 `GPT_NEEDED`／`CUSTOMER_NEEDED` 命中皆為 0，且有九組舊句可被讀成逐項請示；O 自陳「只有這幾處」不宣稱窮舉、未逐行通讀三檔全文。 |
+| 不授權（皆不授權） | **具名 Gate 一字不降**：UI 草稿先行（`CLAUDE.md` §-1.5.4）；`CLAUDE.md` §7 第 4 點（客戶要的那個數字的定義）；Model／Effort Change Gate（`PROJECT_RULES.md` 第 5.1 節）；第 4 節十項 Stop；Auto-Ship 邊界（`PROCESS.md` §4）；資料權利／Auth／Provider／PIT／金融語意／安全／隱私／正式部署；非作者 QA；merge；費用／外寄與不可替代本人權限。**不新增授權、不放行任何既有 HOLD**（R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False 等為他組所述，本筆未重驗）；**未動** O 清單中其餘條款（`PROCESS.md` §7 (a)～(c)、`PROJECT_RULES.md` §12／§13.6／第 4 節回修上限句、`CLAUDE.md` 歷史「請 user 覆核」句、§8.1／§8.5 註），留待稽核後另行判斷。 |
+| 與既有 DEC 的關係 | 不 supersede、不 amend 任何既有 DEC。承 `DEC-2026-10-16-03`（v1.0 Stop／Decision Gate 為統一請示邊界）與 `DEC-2026-10-16-05`（稽核分級）；兩筆原文一字不動。 |
+| 是否可逆／影響範圍 | 可逆（純文件補註與指標，無刪除；可由後續 commit 撤回）。影響：`PROJECT_RULES.md`、`CLAUDE.md`、`PROCESS.md`、`docs/DECISIONS.md` 四檔。 |
+| 讀法標註 | **總管讀法，可被客戶推翻**；治理文件變更，須**非作者獨立稽核**（`DEC-2026-10-16-05`）後才可進 main；push 與合併須客戶放行。 |
+| evidence／source | #1296 comments：[`7416317693`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416317693)、[`7430840348`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7430840348)、[`7431817777`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7431817777)、[`7433861716`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433861716)（O 的 GOV-READ-1）、[`7433828746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433828746)（總管2 派工）。 |
+| provenance | 授權為 #1296 留言**原文**（客戶原話以該三則所載為準，經 GPT／總管2 記載；寫入者未親見對話）；定位清單引自 O 的 GitHub 留言，**本筆未重核其行號**；補註文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
