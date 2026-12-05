@@ -35,7 +35,7 @@ from ui_v3.pages import assets, onebrain_slot  # noqa: E402
 from ui_v3.viewmodels import assets_page as vm  # noqa: E402
 from ui_v3.viewmodels import preview_wording as W  # noqa: E402
 
-_NOT_WIRED_TEXT = "資料來源尚未接線：這裡沒有讀取任何持倉或設定，也不是未登入或讀取失敗"   # 逐字（暫行字樣；改字必須同步改本常數）
+_NOT_WIRED_TEXT = "尚未載入合法真資料：這裡沒有讀取任何持倉或設定，也不是未登入或讀取失敗"   # 逐字（暫行字樣；改字必須同步改本常數）
 _EXPECTED_PRIMITIVE = {   # 硬編碼的預期封包（不從被測模組推導）
     "schema_version": 1, "status": "blocked", "blocked_reason": "holding_source_not_wired", "problems": [],
     "settings_status": {"alo_basis": "not_wired", "alo_target_weights": "not_wired", "alo_tolerance_pp": "not_wired", "alo_bucket_names": "not_wired"},
