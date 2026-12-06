@@ -4263,8 +4263,8 @@
 | 邊界（不取代） | 既有紀錄的**適用範圍、時效、撤回、版本**必核；不得把歷史核准擴至新範圍或視為新版本 PASS；不讀或保存 Secrets／個資、不代本人授權、不繞平台拒絕（平台強制通知仍保留）；只有**確有實質變更、原證據不足且合法替代均不可行、並已到不可替代本人操作之原 Gate**，才一次提出精確最小差額與原因。非作者 QA、原 CI、main 後驗、Auto-Ship 三邊界、Stop／Decision Gate、Model／Effort Change Gate 一字不降。 |
 | 與既有 DEC／文件的關係 | 不改寫任何既有 DEC 原文；延伸 `DEC-2026-12-05-04`（自主閉環解阻）與 `PROJECT_RULES.md` 第 4 節 2026-12-05 補註 (5)「先查答覆再問」（該則原文保留，現行完整規則見 REUSE-1）。 |
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
-| 讀法標註 | 核准原文欄為 #1296 留言逐字摘錄，**以留言原文為準**；取代範圍與邊界欄為總管2 規格的要點登記；治理文件變更，須非作者獨立稽核後才可進 main；push 須客戶在 C 對話放行。 |
-| provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 以 API 實讀兩則留言）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
+| 讀法標註 | 核准原文欄為 #1296 留言逐字摘錄，**以留言原文為準**；取代範圍與邊界欄為總管2 規格的要點登記；治理文件變更，須非作者獨立稽核後才可進 main；push 須客戶在 C 對話放行（已依序完成：O PASS 後客戶放行 `2da9ae3a`，#1377 已合併）。 |
+| provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 以 API 實讀兩則留言）；登記文字由單一 writer（C）整理；非作者 QA：O PASS [`7447952470`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7447952470)（標的 `2da9ae3a`，RULE-FIX-1B；#1377 已合併）。 |
 
 ### DEC-2026-12-06-02｜GOV-SINGLE-1：唯一現行治理本文——`PROJECT_RULES.md` 併入原 `CLAUDE.md`／`PROCESS.md`／`EXCEPTIONS.md` 正文；`CLAUDE.md` 縮為短入口
 
@@ -4278,7 +4278,7 @@
 | 守衛 | `tests/test_constitution_file_refs.py`、`tests/test_retired_exception_ids.py` 改指新落點，不降強度；`_DECLARED_REGISTRY_IDS` 增列 5 個既有登記列（只增不減）；新增前綴錨點存在性斷言；`8.3.P` 計數守衛改單表。`_DECLARED_SECTIONS` **不移除**：`§0`／`§-1.5.2`／`§-1.5.5` 採**墓碑**（保留標題＋一行取代出處與 `8666d2df` 錨點；總管2 裁示 `7448687941`）；各檔位元組／引用下限以實測×0.8 重設（O 條件式同意 `c7448593684`；G 條件式同意 `c7448675387` 第四節）；另新增入口檔內容標記斷言與客戶逐字原文 sha256 守衛。 |
 | 邊界（不取代） | 不改產品語意、資料權利、安全或既有 Gate；`docs/DECISIONS.md` 既有 DEC 原文、客戶逐字原文、凍結子法 `docs/v2/*`、歷史交接本一字不動。 |
 | 是否可逆／影響範圍 | 可逆（git）；影響所有讀取治理文件的角色與守衛。 |
-| 讀法標註 | 客戶原文以 #1296 留言為準；本筆為單一 writer（C）整理，**尚待非作者獨立驗收（O）與 G 對權利／例外／安全條款的審查**；push 須客戶在 C 對話放行精確 SHA。 |
+| 讀法標註 | 客戶原文以 #1296 留言為準；本筆為單一 writer（C）整理；非作者獨立驗收：O PASS [`7449251557`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449251557)（C4）、[`7449282271`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449282271)（C3→C5 差額）；G 對權利／例外／安全條款無異議 [`7449045304`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449045304)；客戶於 C 對話放行精確 SHA `c4df3aef` 後已合併 #1378（main `ecd14d4a`）。 |
 | provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準）；「對 那請執行」為 GPT 登記之客戶原文，C 以 API 實讀該則留言。 |
 
 ---

@@ -20,10 +20,10 @@
 > 開工必讀順序 ＝ 本檔 → `PROJECT_RULES.md` → `docs/HANDOFF.md` → `docs/BACKLOG.md` → `docs/DECISIONS.md` → 本階段對應的正式 Constitution／SSOT／spec(治理第 11 項)。**〔2026-12-05：本行為 Claude 唯一啟動入口原文；`PROJECT_RULES.md` 之 11、`docs/HANDOFF.md` §0 第 4 點僅指向此處，不再複寫順序。〕**
 > 請示邊界改依 v1.0 Stop／Decision Gate(治理第 1 項,見 §-1.5 檔頭 2026-10-16 指標);稽核組數依風險分級(治理第 3 項,見 §-2 規則 4 下方指標)。
 > **角色→必讀條款短索引（RULE-FIX-1B；只指向現有原件條號，不新增規則、不新增 per-AI 規則檔；同一規則只在原件留一處原文；新會話、版本變更、疑義或安全必要時重讀原件，摘要不能代替授權）**：
-> - **共用必讀底線（所有角色）**：本檔 `§-2`＋`§-1.5`＋`§-1`（位階、派工、入口閘門）與 §1（Fail Loud、missing≠0）；`PROJECT_RULES.md` 第 0.1 節（位階）、第 1 節（SSOT 判定順序）、第 2 節（GitHub-first）、3.3 CURRENT（靜默口徑）、第 4 節（Stop／Decision Gate）；`docs/HANDOFF.md` §0（無記憶恢復順序）。
-> - **GPT（產品總管）**：V2.0 `#7438210593`；產品藍圖與裁決＝第 4 節、第 5.1 節、`docs/DECISIONS.md` 最新有效裁示。**AI2（工程總管）**：`PROJECT_RULES.md` 第 17 節（自主派工與收口）、第 16 節（平行作業；上限依 PARALLEL-5）、第 10 節（Branch／PR）、第 8 節；`PROCESS.md` §4／§5／§7／§8；`DEC-2026-12-05-04`。
-> - **A（UI）**：本檔 §-1.5.4（UI 草稿先行）、`PROJECT_RULES.md` 第 13 節（13.2／13.5／13.6 UI 與 New UI2）、第 9 節（最小改動）。**B（資料）**：本檔 §1～§4、§8.2（分層）與 `EXCEPTIONS.md`；`PROJECT_RULES.md` 13.1／13.3（資料先行、跨視圖一致）；`.claude/agents/fund-nav-data.md`。**G（權利）**：第 4 節（新來源／資料權利 Stop）、本檔 §2.1（來源分級）；`.claude/agents/fund-nav-data.md`。
-> - **C（文件 writer）**：`PROJECT_RULES.md` 第 6 節（Safe Checkpoint）、第 7 節（DoD）、第 12 節（新發現落盤）、第 10 節；`docs/evidence/history/README.md`（搬移慣例）；治理守衛測試（`tests/test_canonical_rule_consistency.py` 等）。**O／D／P（非作者 QA／CI）**：`PROJECT_RULES.md` 第 8 節（Independent Audit）；`PROCESS.md` §4（QA 條）；本檔 §-2.A 第 6 款 (a)～(d)（合併前清單）；`.claude/agents/fund-independent-qa.md`、`.claude/agents/fund-governance-auditor.md`。
+> - **共用必讀底線（所有角色）**：附錄 A `§-2`＋`§-1.5`＋`§-1`（位階、派工、入口閘門）與附錄 A §1（Fail Loud、missing≠0）；`PROJECT_RULES.md` 第 0.1 節（位階）、第 1 節（SSOT 判定順序）、第 2 節（GitHub-first）、3.3 CURRENT（靜默口徑）、第 4 節（Stop／Decision Gate）；`docs/HANDOFF.md` §0（無記憶恢復順序）。
+> - **GPT（產品總管）**：V2.0 `#7438210593`；產品藍圖與裁決＝第 4 節、第 5.1 節、`docs/DECISIONS.md` 最新有效裁示。**AI2（工程總管）**：`PROJECT_RULES.md` 第 17 節（自主派工與收口）、第 16 節（平行作業；上限依 PARALLEL-5）、第 10 節（Branch／PR）、第 8 節；附錄 B §4／§5／§7／§8；`DEC-2026-12-05-04`。
+> - **A（UI）**：附錄 A §-1.5.4（UI 草稿先行）、`PROJECT_RULES.md` 第 13 節（13.2／13.5／13.6 UI 與 New UI2）、第 9 節（最小改動）。**B（資料）**：附錄 A §1～§4、§8.2（分層）與附錄 C（原 `EXCEPTIONS.md`）；`PROJECT_RULES.md` 13.1／13.3（資料先行、跨視圖一致）；`.claude/agents/fund-nav-data.md`。**G（權利）**：第 4 節（新來源／資料權利 Stop）、附錄 A §2.1（來源分級）；`.claude/agents/fund-nav-data.md`。
+> - **C（文件 writer）**：`PROJECT_RULES.md` 第 6 節（Safe Checkpoint）、第 7 節（DoD）、第 12 節（新發現落盤）、第 10 節；`docs/evidence/history/README.md`（搬移慣例）；治理守衛測試（`tests/test_canonical_rule_consistency.py` 等）。**O／D／P（非作者 QA／CI）**：`PROJECT_RULES.md` 第 8 節（Independent Audit）；附錄 B §4（QA 條）；附錄 A §-2.A 第 6 款 (a)～(d)（合併前清單）；`.claude/agents/fund-independent-qa.md`、`.claude/agents/fund-governance-auditor.md`。
 >
 > 📌 **Governance Sync V1.0｜2026-12-05（客戶要求同步之索引；總管讀法，可被客戶推翻；本塊不改本檔任何條文與位階）**：
 > 現行入口與讀序（RULE-FIX-1B，2026-12-06；逐則讀**原文**，不可只看摘要）：Claude 啟動＝本檔→上方「開工必讀順序」；GPT 首讀＝V2.0 `#7438210593`（非 Claude 入口）；r10 `#7409409677` 為原產品藍圖／Claude 工程恢復基底（歷史 HOT，非 GPT 固定首讀；GPT `#7438697547`）；並行實作線上限＝**五線**（PARALLEL-5-20261205，`#7439336251`；取代原「三線」數字上限，其餘條件不變）；角色與資源：`#7437386223`（O 優先獨立驗收／Work 僅額外支援）、`#7437440757`（產品交付優先）、`#7437656603`（資源比例）、`#7437737159`（Work 原日常職責移交現有基金 Claude AI）、`#7437956758`（Work 無固定職責）；索引 `#7437781388`、最新差額索引 `#7439095263`；全角色靜默 `#7439170692`、自主閉環解阻 `#7439062930`；登記見 `docs/DECISIONS.md` 的 `DEC-2026-12-05-02`～`-04`；記憶管理（已答不重問、已設定不重設、已提供不重索、已驗收不無差額重驗、已完成不重派；查證順序）規則原文僅在 `PROJECT_RULES.md` 第 4 節 REUSE-1（`DEC-2026-12-06-01`），索引見 `docs/HANDOFF.md`「記憶分層」與「問題 ID→現行權威索引」。**本機 checkout 可能不是 main（例如他人分支）：判斷現行內容時，權威讀法＝`git show origin/main:<path>`（先 `git fetch`），不以本機工作樹代替。**（舊「換窗必讀次序 (1)～(5)」原文含 r10 首讀與三線字樣，已逐字搬 `docs/evidence/history/2026-12-06_claude_md_governance_sync_header_before_rule_fix_1b.md`。）
@@ -46,7 +46,7 @@
 
 **節號體系**：`PROJECT_RULES.md` 本文用「第 N 節」，附錄 A／B 用「§N」；引用請帶前綴（「附錄 A §8」≠「第 8 節」）。
 
-補充指代：(1) 本檔上方 1B 角色索引等內文的「本檔 `§X`」＝附錄 A §X、「`EXCEPTIONS.md`」＝附錄 C；(2) 子法 1 `docs/v2/CONSTITUTION.md` 約 :14「母法 > `CLAUDE.md` > 本文件」中的 `CLAUDE.md`，讀作「附錄 A（含本檔保護區）」。
+補充指代：(1) 本檔上方 1B 角色索引已改為附錄前綴寫法；本檔其餘內文（含檔頭 2026-10-16 指標）若出現「本檔 `§X`」或未加前綴之 `§X`＝附錄 A §X、「`EXCEPTIONS.md`」＝附錄 C；(2) 子法 1 `docs/v2/CONSTITUTION.md` 約 :14「母法 > `CLAUDE.md` > 本文件」中的 `CLAUDE.md`，讀作「附錄 A（含本檔保護區）」。
 
 ## 位階（單句）
 
