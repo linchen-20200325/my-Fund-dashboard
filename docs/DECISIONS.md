@@ -4281,6 +4281,20 @@
 | 讀法標註 | 客戶原文以 #1296 留言為準；本筆為單一 writer（C）整理；非作者獨立驗收：O PASS [`7449251557`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449251557)（C4）、[`7449282271`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449282271)（C3→C5 差額）；G 對權利／例外／安全條款無異議 [`7449045304`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7449045304)；客戶於 C 對話放行精確 SHA `c4df3aef` 後已合併 #1378（main `ecd14d4a`）。 |
 | provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準）；「對 那請執行」為 GPT 登記之客戶原文，C 以 API 實讀該則留言。 |
 
+### DEC-2026-12-06-03｜階段管理與歷史清理延後：五階段順序、階段 5 非必要歷史清理待正式交付後處理（登記，不是刪除授權）
+
+> **位置說明**：本筆接在 `DEC-2026-12-06-02` 之後。編號依落盤日；`DEC-2026-12-06-03` 於 main 實查 0 命中，且 `docs/DECISIONS.md`、`PROJECT_RULES.md`、`docs/HANDOFF.md`、`docs/BACKLOG.md` 對本筆兩則來源留言（`7459078780`、`7459424491`）原為 0 命中，無等價 DEC 可併。登記不構成動工授權；不新增產品定義、不降任何 Gate、不改寫既有 DEC 原文。**階段定義單一原文在 `PROJECT_RULES.md` 第 16 節第 1 點**，本筆只登記裁示與來源。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-06（Asia/Taipei）。(1) 歷史清理延後：決策者**客戶**，原文 [`7459078780`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459078780)；(2) 五階段順序：**GPT 擬稿、經客戶轉交**（存檔 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)），**不是客戶親筆原話**；(3) 適用釐清：GPT [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)（GPT 對上述兩則的適用讀法，可被客戶推翻）。本筆為登記，由 C 依 AI2 差額 [`7459831636`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459831636) 整理。 |
+| 核准原文（逐字摘錄，以留言為準） | 「舊PR、已結案分支、舊Actions執行紀錄/日誌/Artifacts/可再生Cache及失效Workflow等非必要歷史清理，待正式產品交付完成並依原Gate驗收後再依既有低頻維護/安全瘦身流程處理。現階段不新增專項、排程、台帳或派工，不提前批量刪除，不占用治理收口及產品施工容量。」「此為優先序裁示，非刪除授權」。 |
+| 取代範圍 | 無取代任何既有條文；補上「階段 5 才處理非必要歷史清理」的指標：`PROJECT_RULES.md` 第 17 節第 4 點加指向階段 5 的指標，不改該點原文。 |
+| 邊界（不取代） | 原 SSOT、歷史原始證據、未結義務、現行 CI／取數／部署守衛保留；必要安全修復、在途 PR 合法收口與既有治理取代式整理不因此停止；屆時先查依賴、權利、證據與原具名刪除授權，未核不刪；不新增排程／游標／台帳／權限。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| 讀法標註 | 清理延後原文欄為 #1296 留言逐字摘錄；五階段順序為 GPT 擬稿經客戶轉交，身份如實標明；治理文件變更，須非作者獨立稽核後才可進 main。 |
+| provenance | 以客戶／GPT 名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準）；登記文字由單一 writer（C）整理。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
