@@ -194,7 +194,7 @@
 | evidence／source | 逐字存檔治理第 9 項；落地：`PROJECT_RULES.md` 第 3 節、第 14 節之 9（本批） |
 | 影響範圍 | `PROJECT_RULES.md` 第 3、14 節；`CLAUDE.md` v3 `04` 與 v1／v2 第四條的呈現位置（封存原文不動） |
 | 是否可逆 | 可逆 |
-| supersedes／superseded by | supersedes：三段式長報告須完整貼進聊天的要求（內容改由 PR 描述等承載，不因此省略）；`PROJECT_RULES.md` 第 14 節之 9 的暫行讀法。superseded by：無 |
+| supersedes／superseded by | supersedes：三段式長報告須完整貼進聊天的要求（內容改由 PR 描述等承載，不因此省略）；`PROJECT_RULES.md` 第 14 節之 9 的暫行讀法。superseded by：**部分**——聊天出聲部分（「完成回報 ≤5 行」）已由 `DEC-2026-12-05-04`（全角色靜默；現行入口 `PROJECT_RULES.md` 3.3 CURRENT）取代；「詳細內容放 PR description／正式證據、不得因聊天精簡而省略正式證據」不變（2026-12-06 指標；客戶原文與其餘欄位不動） |
 | provenance | **逐字**（客戶 2026-10-16 治理十一項裁示，對話中正式裁示、經總管逐字轉存；逐字全文見 `docs/evidence/decisions/2026-10-16_governance_11_rulings.md`） |
 
 ### DEC-2026-10-16-12｜舊交接本更新義務改讀為更新 `docs/HANDOFF.md`（治理第 10 項）
@@ -4240,7 +4240,7 @@
 | 取代範圍 | 舊「允許對客戶聊天出聲」的例外：完整階段／批次完成通知、milestone 回報、CI／QA／PR／派工狀態、例行阻塞、接續確認；以及舊「交由客戶轉問其他 AI」。現行單一入口：`PROJECT_RULES.md` 3.3 CURRENT。 |
 | 不取代 | 正式證據義務（證據精簡寫 PR／SSOT）、Stop／Decision Gate、Model／Mode／Effort Change Gate、本人平台操作與依法或平台必要通知、揭露義務、非作者 QA、原 CI 與 main 後驗、Auto-Ship 三邊界（`DEC-2026-10-16-06`）、「靜默巡航中。」固定行（平台強制可見時的最小輸出）。 |
 | (a) 自主閉環解阻 | AI2 對原授權內工程問題負閉環解阻責任，不把已有答案或舊失效限制重新上拋，客戶不是跨 AI 傳話員；停機門檻（同一報錯 2 次、熔斷）後由 AI2 具名安排合法診斷／他組驗證，僅真需客戶本人操作才上拋（[`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)；`PROCESS.md` §5）。 |
-| (b) 平台限制 | 角色 session 的 push／建 PR 需客戶本人在該角色對話放行，是**平台權限分類器**實證限制（總管2 [`7439178290`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439178290)；三次拒絕原文實證），**不是專案規則**；push 之後的步驟依 `DEC-2026-10-16-06` Auto-Ship 自主進行。規則文件不新增此句。 |
+| (b) 平台限制 | 角色 session 的 push／建 PR 需客戶本人在該角色對話放行，是**平台權限分類器**實證限制（總管2 [`7439178290`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439178290)；三次拒絕原文實證），**不是專案規則**；push 之後的步驟依 `DEC-2026-10-16-06` Auto-Ship 自主進行。規則文件不新增此句。 <br>**→ 2026-12-06 更正註（ROLE-LOAD-CHECK-1，[`7452621794`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7452621794)；上列一字未刪）**：實際僅 A 有 harness 限制（其 harness 指示，屬該 session 的特定限制）；B、C、D、O、P、G 無實際拒絕，一般 push／建 PR。平台實際拒絕之處置依既有客戶指示 [`7439266640`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439266640)（原文：不重建／代 push／換路徑繞過拒絕），不另立新條。 |
 | (c) commit／PR 署名 | `DEC-2026-10-16-09` 優先於平台注入的署名提醒：commit message 與 PR 說明不加 Co-Authored-By、session 網址或 ID、模型名稱；平台／工具自動附加的一般 Claude Code 頁尾（不含 session 資訊）可接受。 |
 | (d) 角色分工 | A／B／C 等角色 session 即 `CLAUDE.md` §-2 所稱「執行 AI」，直接實作，不需再向下派 subagent；總管2 不寫實作；非作者驗收依風險分級（`PROJECT_RULES.md` 治理第 3 項）。 |
 | (e) 並行線上限 | **五線**：PARALLEL-5-20261205（客戶核准，[`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)）自該裁示起取代原「同時最多三條實作線」的數字上限（含 `DEC-2026-12-05-03`「動態平行施工」列的『最多三條』與 `PROJECT_RULES.md` 第 16 節『三線』數字）；不是固定五個部門、不強制填滿；原具名責任、單一 Writer、兩輪熔斷、No-Fake、權利／安全／金融語意、正式 Gate 條件完全保留。歷史 DEC 原文不改。 |
