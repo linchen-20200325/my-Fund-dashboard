@@ -18,12 +18,13 @@
 
 | 本目錄檔名 | 原始大小（bytes） | 原始 sha256 | gzip 後大小（bytes） | gzip 後 sha256 |
 |---|---|---|---|---|
-| `20261014T101710Z_run38548232056_report.json.gz`（2026-12-06 移除 `raw_html_gzip_b64` 與 `text_excerpt_own` 後） | 494115 | `6fb672bc93f13aa8d42ca4c7e228bf5cc38f424496467a8af48b249acd548e5a` | 297193 | `cce1a4181b3b2416def0f20bb2b36022bc59c612fbfda85af1ca9ae052021888` |
+| `20261014T101710Z_run38548232056_report.json.gz`（2026-12-06 移除 `raw_html_gzip_b64`、`text_excerpt_own`、`title_tag_html`／`title_text` 後） | 491725 | `564766078f67c7e734f77b45b774a08dfc5e7b479c5e5dae26dbf5ee04c2d8f1` | 297899 | `43118aeeab75f75132fbe1efe268da29868508ee8881ad16a030b2a083d362c2` |
 | ~~同檔（2026-10-16 保存當時，含原站整頁 HTML）~~ | ~~755719~~ | ~~`a6b5a126f4f0bbc1b31930b9a5b259fe68577922e32365c454078f7c4dbaa3ce`~~ | ~~493680~~ | ~~`7d797f32f5557f969c76133fe0b5694752370a740db5bb30c63d8182b177ccb9`~~ |
 
 📌 **2026-12-06 MONEYDJ-RAW-1（方案 B；`#1296` AI2 派工，G 核條款、O 非作者 QA；有意識的變更，不是漏刪）**：本檔已移除報告內 36 個 `raw_html_gzip_b64` 欄位（原站整頁 HTML 的 base64），**保留** `raw_sha256`、`text_length`、`content_length_bytes` 等其餘欄位；JSON 以 `json.dumps(ensure_ascii=False, indent=1)` 加結尾換行重排（原檔格式即此，已逐項驗證）。**原站整頁文字因此不再存在於 main 目前的樹中**；歷史 commit 與 `probe/moneydj-basic-results` 分支**不動**（原保存格式「逐位元組不改」不再適用於本檔，上表舊列劃線保留）。
 📌 **同日追加（AI2 裁決，併入同批）**：報告內 `parse.name_table.text_excerpt_own` 與 `parse.name_table_candidates[].text_excerpt_own`（共 16 處，各約 1,200 字的原站表格文字摘錄）已移除，改存 `text_excerpt_own_len`（字元數）與 `text_excerpt_own_sha256`（該摘錄字串 UTF-8 的 sha256），不留任何摘錄文字。新舊欄位對照：`text_excerpt_own` → `text_excerpt_own_len`＋`text_excerpt_own_sha256`；沒有任何測試或程式讀取該欄。
-⚠️ **已知殘留（未處理，另報 AI2）**：`parse.title_tag_html`／`parse.title_text`（各 17 處，頁面 `<title>`：基金名稱＋投信名＋站名後綴）與 `fetch_log` 等程式紀錄仍在；TDCC 3-2 全清單屬另一來源，不在本批。
+📌 **同日再追加（AI2 裁決）**：`parse.title_tag_html`、`parse.title_text`（頁面 `<title>`，含站名後綴與 HTML）亦移除，改存 `title_tag_html_len`／`title_tag_html_sha256`、`title_text_len`／`title_text_sha256`（無 title 者為 `null`）；基金名稱等已解析事實仍在 `parse.fields`／`name_table.fields`（`parse` 本就有，不是由 title 推導）。對報告全文掃描（鍵名含 html／excerpt／snippet／title／text／body／content／raw_ 的字串欄位）後，已無其他原站頁面字串欄位；`snippet` 類欄位全為空陣列。
+⚠️ **範圍外、未處理**：`tdcc_3_2_extract.full_listing.data`（TDCC 開放資料清單，約 381 KB，另一來源）、程式紀錄 `fetch_log`／`error`（本機程式輸出，非原站頁面文字）。
 ⚠️ 驗證指令的第二行（`git show 39672f9…`）現在**不再等於**本檔；本檔與原報告的差別僅在上述欄位。原 gzip 後 493680 bytes 的 `check-added-large-files` 餘裕註記（離 512000 約 18KB）已隨檔案縮小而失效。
 
 ## 驗證指令（repo 根目錄執行）
@@ -33,7 +34,7 @@ gzip -dc docs/evidence/probe_moneydj_basic/20261014T101710Z_run38548232056_repor
 git show 39672f991b015b5996906ad8c4b24319d4690bfa:results/20261014T101710Z_run38548232056/report.json | sha256sum
 ```
 
-~~兩行輸出應相同，且等於上表「原始 sha256」。~~ → 2026-12-06 起：**第一行**應等於上表新列的「原始 sha256」`6fb672bc…`；第二行（原分支上的原報告）仍為 `a6b5a126…`，兩者**刻意不同**（差別見上方 MONEYDJ-RAW-1 說明）。
+~~兩行輸出應相同，且等於上表「原始 sha256」。~~ → 2026-12-06 起：**第一行**應等於上表新列的「原始 sha256」`56476607…`；第二行（原分支上的原報告）仍為 `a6b5a126…`，兩者**刻意不同**（差別見上方 MONEYDJ-RAW-1 說明）。
 
 ## 被 main 哪些地方引用（2026-10-16 以 `git grep` 查 run ID 與分支名，量測時 main ＝ `cac7c00`；不宣稱窮舉）
 
