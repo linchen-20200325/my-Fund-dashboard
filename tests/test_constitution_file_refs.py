@@ -99,7 +99,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #   (`test_guard_still_sees_the_whole_constitution`),見該處。
 CONSTITUTION_FILES: tuple[Path, ...] = (
     REPO_ROOT / "CLAUDE.md",         # ← 短入口（GOV-SINGLE-1：規則本文已併入 PROJECT_RULES.md）
-    REPO_ROOT / "PROJECT_RULES.md",  # ← 唯一規則本文：附錄 A（原 CLAUDE.md）／B（原 PROCESS.md）／C（原 EXCEPTIONS.md：`8.2.A`／`8.3.P`）
+    REPO_ROOT / "PROJECT_RULES.md",  # ← 唯一可編修規則本文：附錄 A（原 CLAUDE.md）／B（原 PROCESS.md）／C（原 EXCEPTIONS.md：`8.2.A`／`8.3.P`）
 )
 
 # 向後相容:檔內既有敘述與外部引用仍以 `CLAUDE.md` 為憲法主檔。
@@ -369,11 +369,11 @@ def test_constitution_has_no_dangling_file_references():
 #     逼人不敢退役。**那是反效果。**
 # ⚠️ 若哪天憲法真的瘦到 300 以下：**請改這個常數並在此寫下新的量測與理由**，
 #    不要把這條測試刪掉或改成 `>= 0`。刪掉它 = 把 2026-09-08 這個教訓一起刪掉。
-_MIN_LIVE_TIER1_REFS = 564
+_MIN_LIVE_TIER1_REFS = 566
 # ⬆️ GOV-SINGLE-1（2026-12-06）重設（O 條件式同意 c7448593684／G 書面同意 c7448675387 第四節）：
 #    `PROJECT_RULES.md` 併入 `CLAUDE.md` 正文／`PROCESS.md`／`EXCEPTIONS.md` 後，**一律以實測×0.8**（量測日 2026-12-06）：
-#    活 Tier-1：PROJECT_RULES 679→543、CLAUDE.md（短入口＋封存區）26→20、總和 705→564（≥ 原 300，只升不降）；
-#    位元組：PROJECT_RULES 605,153→484,100、CLAUDE.md 22,877→18,300；`_PER_FILE_FLOOR_MAX_SLACK` 仍 1.6。
+#    活 Tier-1：PROJECT_RULES 679→543、CLAUDE.md（短入口＋封存區）29→23、總和 708→566（≥ 原 300，只升不降）；
+#    位元組：PROJECT_RULES 605,858→484,686、CLAUDE.md 24,216→19,372；`_PER_FILE_FLOOR_MAX_SLACK` 仍 1.6。
 #    ⚠️ 數值會漂移：引用前請現場量，不要引用本註。
 
 # ── 第二道：per-file 下限 ──────────────────────────────────────────────
@@ -405,7 +405,7 @@ _MIN_LIVE_TIER1_REFS = 564
 # 本 repo 鼓勵把過期引用加刪除線退役，那會讓活的引用變少；貼著現值會把「正確退役」
 # 變成紅燈，逼人不敢退役。實測 `CLAUDE.md` 最近 25 個 commit 只有 1 步是負的、幅度 −6。
 _MIN_LIVE_TIER1_PER_FILE: dict[str, int] = {
-    "CLAUDE.md": 20,
+    "CLAUDE.md": 23,
     "PROJECT_RULES.md": 543,
 }
 
@@ -451,7 +451,7 @@ _PER_FILE_FLOOR_MAX_SLACK = 1.6
 #        wc -c CLAUDE.md EXCEPTIONS.md
 # 下限訂法：**現值 × 0.8**（第四輪稽核實測此值可讓三組掏空突變全紅、且基線零誤報）。
 _MIN_BYTES_PER_FILE: dict[str, int] = {
-    "CLAUDE.md": 18300,
+    "CLAUDE.md": 19372,
     # ⬆️ **2026-09-08 上調（#835）**：`131167` → `169138`。
     #    **這是收緊，不是放寬** —— 本表是**下限**（防掏空），只升不降。
     #    上調的**理由是這條守衛自己開的處方**：它在
@@ -468,7 +468,7 @@ _MIN_BYTES_PER_FILE: dict[str, int] = {
     #    「`max(現行下限, 現值×0.8)`」**較大的那一個**，也就是後者。
     #    ⇒ **記這一筆的理由**：一個看起來像推導、實際不是推導的算式，
     #      會讓下一個人拿 `163772` 來「訂正」這裡 —— **那會是一次放寬。**
-    "PROJECT_RULES.md": 484100,
+    "PROJECT_RULES.md": 484686,
 }
 
 
@@ -1083,3 +1083,24 @@ def test_client_verbatim_blocks_unchanged():
         assert got == want, (
             f"{sec} 客戶逐字原文位元組已改變：{got} != {want}\n"
             "⛔ 這三塊是客戶頒布原文，不得刪、改、搬、「優化」（Gate：BL-0538／DEC-2026-12-06-02）。")
+
+
+def test_tombstones_present_for_retired_sections():
+    """D5 墓碑（總管2 裁示 c7448687941；O 條件 c7448888066）：`§0`／`§-1.5.2`／`§-1.5.5` 標題必須還在，
+    且標題下一行是 `〔GOV-SINGLE-1 墓碑` 一行（取代出處＋`8666d2df` 錨點）。"""
+    import re as _re
+    txt = (REPO_ROOT / "PROJECT_RULES.md").read_text(encoding="utf-8")
+    for head in (r"## §0\. ", r"### §-1\.5\.2 ", r"### §-1\.5\.5 "):
+        m = _re.search(r"^" + head + r"[^\n]*\n(〔GOV-SINGLE-1 墓碑[^\n]*8666d2df:CLAUDE\.md:[^\n]*)", txt, _re.M)
+        assert m, f"墓碑缺失或格式不符：{head}（標題下一行須為〔GOV-SINGLE-1 墓碑…8666d2df:CLAUDE.md:行段…〕）"
+
+
+def test_position_declaration_is_not_flattened():
+    """G-5／P1／P2：0.1 必須同時保有——唯一可編修本文與保護區位階句、附錄 C 已登錄 EX 例外不因『牴觸取嚴』失效。"""
+    txt = (REPO_ROOT / "PROJECT_RULES.md").read_text(encoding="utf-8")
+    i = txt.index("### 0.1 位階宣告")
+    j = txt.index("### 0.2 射程")
+    sec = txt[i:j]
+    for must in ("唯一可編修的規則本文", "保護區位階等同附錄 A", "不因上述「牴觸取嚴」而失效",
+                 "不凌駕附錄 A 的任何一節", "`§-1.5` **不**凌駕 `§-1`"):
+        assert must in sec, f"0.1 位階宣告缺必要句：{must}"
