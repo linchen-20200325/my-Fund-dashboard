@@ -619,6 +619,8 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 - 交接本 §0.6 **C 級「自驗，不派稽核」只限低風險文件同步**（不命中上列任何一類的文件、說明、交接紀錄；與 `DEC-2026-10-16-05` 第一級同向）。
 - 跨級取最高級；級別由 AI 自判、寫進交接紀錄與 PR 說明，客戶認為判錯即覆寫。
 
+〔2026-12-06 取代註（置於風險分級清單之外；**這是 GPT 既有口徑 08 的執行引申讀法，不是新增風險分級**；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）：驗收不通過時，退回原責任人／原 writer，以同一問題 ID 追蹤，不得由驗收者代改；對應附錄 B §8「退回閘門」。〕
+
 **既有錨點**：`CLAUDE.md` §-2 規則 3／4（約 :38-39）、§-2.A 第 5 款「派工單本身納入稽核範圍」（約 :340）；`CLAUDE.md` v1 第一條第 3 點（約 :756 起）；交接本 §0.6（約 :58-99）；`PROCESS.md` §8 角色鏈與獨立性（約 :228-230）。
 
 ## 第 9 節｜Minimum Necessary Change／Scope Control
@@ -1036,15 +1038,16 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **出處**：`docs/DECISIONS.md` `DEC-2026-11-17-05`（要點轉述；經對話提示語轉達，repo 無逐字存檔，QA 無法核對，NOT VERIFIED；是否客戶本人〔待核〕）。本節只放要點並指向該 DEC；與既有條文的牴觸點與取嚴結論以該 DEC 為準。**治理文件變更，需獨立稽核。**
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；本節為長期協作要求，**不取代正在執行的工作，不改變任何既有 Stop／Decision Gate**，與第 3.3／5.1 節及 `CLAUDE.md` §-2 並存、牴觸取嚴。未改動 `CLAUDE.md` 一個字，未改動本檔既有條文。
 
-1. ~~固定採 **A 線資料安全、B 線資料契約、C 線 UI 開發**，三線平行推進。~~ 現行（GPT 讀法 [`7453235222`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453235222)，依客戶 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)；可被客戶推翻）：最多五條獨立實作線，READY 有容量即補位，非固定 A／B／C 分線、非強制填滿；唯讀／QA／CI 不占線；寫入納入容量並維持單一 writer；A／B／C／P／O／D／G 具名責任及既有授權不因此消失；每批三項的批次限制保留。具名分配僅為指標：見 #1296 最新「PARALLEL-5 五線重算」留言（目前 [`7453289639`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453289639)），不構成本條效力的一部分。**2026-12-06 起，下列 12-05 補註所稱「其餘條件不變」中的「固定 A／B／C 分線」一項，依上述讀法視為被取代；其餘條件不變。**〔2026-12-05 數字上限取代：並行實作線上限已由 PARALLEL-5-20261205（[`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)）改為每專案最多五條，其餘條件不變；登記見 `DEC-2026-12-05-04` (e)。〕
+1. ~~固定採 **A 線資料安全、B 線資料契約、C 線 UI 開發**，三線平行推進。~~ 現行（GPT 讀法 [`7453235222`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453235222)，依客戶 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)；可被客戶推翻）：最多五條獨立實作線，READY 有容量即補位，非固定 A／B／C 分線、非強制填滿；唯讀／QA／CI 不占線；寫入納入容量並維持單一 writer；已完成或收口的任務立即釋放該線容量（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉；取代註，2026-12-06）；A／B／C／P／O／D／G 具名責任及既有授權不因此消失；每批三項的批次限制保留。具名分配僅為指標：見 #1296 最新「PARALLEL-5 五線重算」留言（目前 [`7453289639`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453289639)），不構成本條效力的一部分。**2026-12-06 起，下列 12-05 補註所稱「其餘條件不變」中的「固定 A／B／C 分線」一項，依上述讀法視為被取代；其餘條件不變。**〔2026-12-05 數字上限取代：並行實作線上限已由 PARALLEL-5-20261205（[`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)）改為每專案最多五條，其餘條件不變；登記見 `DEC-2026-12-05-04` (e)。〕
+   〔2026-12-06 取代註（沿原 ID，不新增章節；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；AI2 分配 [`7459831636`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459831636)）：**階段定義與 READY 條件的唯一落點在本點。**來源身份如實標明：下列五階段順序為 GPT 擬稿、經客戶轉交（存檔 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)），**不是客戶親筆原話**；r05 核准引原錨 [`7454800534`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7454800534)；階段 5 延後引客戶原話 [`7459078780`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459078780)。**階段 1**＝治理／適用契約整理，以及 O／G／D 適用驗收、AI2 親核、GPT 內容核對成立 → **階段 2**＝合法產品切片 → 切片完成且適用工程證據成立 → **階段 3**＝產品整體驗收 → 原真資料／真 UI／OneBrain／金融／安全／Cloud 等適用驗收及正式授權 → **階段 4**＝交付上線驗收 → 正式交付完成後才進 **階段 5**＝非必要歷史清理（仍須原刪除 Gate；不是刪除授權）。階段不取消在途安全收口、必要維護或獨立研究，也不禁止各切片同步完成適用 QA；不得跳過具名 Gate、全域 Stop 或 Change Hard-Stop；無須重複啟動令，不等無關 HOLD。**READY**＝當前階段允許、權限、依賴、Gate、容量五項同時成立；階段 1 期間產品實作線暫緩（出處 GPT [`7456716409`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7456716409)），恢復條件＝階段驗收成立，不撤永久自主原則。**無法安排合法工作時**（含「暫不接續／暫不補位」）須同列實際原因、責任人、恢復條件，寫入 #1296／PR／`docs/HANDOFF.md`，不得只宣告等待（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）。當前階段屬動態事實，只在 `docs/HANDOFF.md` 寫一行並附證據。本註不新增授權、不降任何 Gate。〕
 2. 每條線獨立施工、獨立 QA、獨立驗收；共用檔案與分支須先做衝突檢查。（執行組註，2026-11-18：「獨立 QA」的稽核組數仍依第 8 節／`DEC-2026-10-16-05` 風險分級，不因「獨立」一詞改變。）
 3. 收到 ChatGPT 新提示語時，不得取消或重啟正在進行的工作，採增量整合（執行組註：Gate 觸發時仍依第 4 節停下）。
 4. 每個提出的問題均須建立工作閉環：問題、答覆、授權、施工、驗收、最終結案。
 5. 已回答≠已施工；已施工≠已驗收；已合併≠正式功能完成。
 6. 尚未完成的問題必須持續追蹤（執行組註：落在既有 `docs/BACKLOG.md`／`docs/HANDOFF.md`，不另立帳本），不得因新任務遺失。
-7. 某一線遇 Decision Gate 時，其他無衝突且已授權的工作照常；仍須遵守明定的全域 Stop Gate（第 4 節）。**Change Gate Hard-Stop（第 5.1 節）與第 4 節 Stop Gate 都使全線停下，「其他線照常」不適用於這兩者。** （2026-11-18 補註，執行組讀法，可被客戶推翻：第 7 點前半〔其他線照常〕適用於『僅送出 Decision Gate 卡、而未觸發 Stop Gate 或 Change Gate Hard-Stop 的情形』。）
+7. 某一線遇 Decision Gate 時，其他無衝突且已授權的工作照常；仍須遵守明定的全域 Stop Gate（第 4 節）。**Change Gate Hard-Stop（第 5.1 節）與第 4 節 Stop Gate 都使全線停下，「其他線照常」不適用於這兩者。** （2026-11-18 補註，執行組讀法，可被客戶推翻：第 7 點前半〔其他線照常〕適用於『僅送出 Decision Gate 卡、而未觸發 Stop Gate 或 Change Gate Hard-Stop 的情形』。）〔2026-12-06 取代註（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）：阻塞或 HOLD 解除後，恢復原任務於原恢復點，不重派、不另立新任務；解除一律依原 Gate／原裁示者判定，**本句不解除任何 Gate**。〕
 8. 所有 UI／UX 設計由 ChatGPT 負責；正式資料契約、資安與上位規則變更仍由客戶核准。**與 `CLAUDE.md` §-1.5.4（UI 線框須客戶拍板）並存取嚴，不自行廢除。** 📌 **2026-12-05 指標（GOV-NOTE-1；總管讀法，可被客戶推翻；本行原文不刪、不劃線）**：見 `PROJECT_RULES.md` 第 4 節末「2026-12-05 補註」。
-9. GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項。
+9. GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項。〔2026-12-06 取代註，沿原 ID（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈三〉；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)）：AI2 於每次提交後親自複查該 exact head 對 base 的實際 diff 與 CI；PASS 只對該 head 有效，新 head 依原差額重驗、不繼承舊 head 的 PASS；**AI2 親核不等於獨立驗收**；自驗只限第 8 節風險分級的普通低風險文字／說明／交接同步，治理規則等至少 1 組真正獨立稽核、資安／重大合規 2 組、跨級取最高，且不低於 `DEC-2026-10-16-05`、不取代原具名 QA／CI；原 Gate 不放寬。〕
 10. 維持每批最多三項工作（批內項數，與並行線數〔PARALLEL-5〕無關）及禁止碎碎念（第 3.1、13.4 第 5 點〔每批最多 3 項〕及第 3.3 節〔禁止碎碎念〕）。
 
 
@@ -1055,10 +1058,10 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. 唯一產品目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First；未完整交付不得結案。
 2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`，~~**回應開頭明示讀取版本與 `main`／PR `head_sha`**~~〔→ 2026-12-06 取代：讀取版本與 `main`／PR `head_sha` 寫入 #1296、PR 或 `docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）；「先 LIVE 讀 `CURRENT`」的讀取義務不變〕；禁憑記憶；基準落後須先對齊。
-3. 總管自主派工、不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。
-4. PR 清理**僅限**已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；**禁止為單純文件或孤立原型另開新 PR**；**不刪分支**；現役功能與凍結保全。
+3. 總管自主派工、不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。〔2026-12-06 取代註（僅引用；定義見第 16 節第 1 點）：階段驗收成立即自主進入下一階段，不等客戶再次啟動；需客戶本人者仍依第 4 節／5.1 Gate。〕
+4. PR 清理**僅限**已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；**禁止為單純文件或孤立原型另開新 PR**；**不刪分支**；現役功能與凍結保全。〔2026-12-06 指標：歷史 PR／分支／Actions／Cache 等非必要清理屬階段 5，見第 16 節第 1 點與 `DEC-2026-12-06-03`；本指標不是刪除授權。〕
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。
-6. 總管每輪必列**立即／條件式／暫不接續**角色；~~固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）~~〔→ 2026-12-06 取代：角色分配與接續通知寫入 #1296／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）〕。
+6. 總管每輪必列**立即／條件式／暫不接續**角色；~~固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）~~〔→ 2026-12-06 取代：角色分配與接續通知寫入 #1296／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）〕。〔2026-12-06 指標：無法安排合法工作時須寫原因、責任人、恢復條件，見第 16 節第 1 點。〕
 7. 硬底線不變：`missing ≠ 0`、`unknown ≠ safe`、`STALE ≠ fresh`、`FAKE ≠ 真實功能`、`CI PASS ≠ 產品交付`。
 
 ---
