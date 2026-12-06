@@ -15,8 +15,9 @@
    "kind": "real_code",
    "code": "ACCP138",
    "file": "moneydj_ACCP138_yp011000.html.gz",
-   "fixture_raw_sha256": "1c77f9068361117ef1d52e2ebdb28e6154d2cec52151dadb6ae679fe36df037d",
-   "gzip_bytes": 11735
+   "fixture_raw_sha256": "f578cbc78214fa00ab19767f6273a5b7dee0b86e306a9dd4cf93544ba275d2b5",
+   "gzip_bytes": 483,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -28,8 +29,9 @@
    "kind": "real_code",
    "code": "ACCP138",
    "file": "moneydj_ACCP138_yp011001.html.gz",
-   "fixture_raw_sha256": "55cf050db1bc9cefb1dc568819c9d0e152398655beaeb2e802165a310c851505",
-   "gzip_bytes": 11322
+   "fixture_raw_sha256": "95ec004d409c0360db0183ab45d3f24f167aee5faa85e80149b98695967b7321",
+   "gzip_bytes": 454,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -41,8 +43,9 @@
    "kind": "real_code",
    "code": "ACTI71",
    "file": "moneydj_ACTI71_yp011000.html.gz",
-   "fixture_raw_sha256": "4bef077e9a8188050155d74b138ab6a6648983c968213c59e275acd15879d81a",
-   "gzip_bytes": 11754
+   "fixture_raw_sha256": "19934ade54c6e4095f0a86dcbe483c2bbdcbb0644472aeb5f938a239db54592d",
+   "gzip_bytes": 495,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -54,8 +57,9 @@
    "kind": "real_code",
    "code": "ACTI71",
    "file": "moneydj_ACTI71_yp011001.html.gz",
-   "fixture_raw_sha256": "c0e6c41466ff9d095d8b9a0e904dd6f78f217b5a567ad926f5286f42cad38d48",
-   "gzip_bytes": 11437
+   "fixture_raw_sha256": "c78d53bf7d6e71b49489b567e52892b709d38a51bc1044e21a1eda1da0630273",
+   "gzip_bytes": 464,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -67,8 +71,9 @@
    "kind": "real_code",
    "code": "JFZA3",
    "file": "moneydj_JFZA3_yp011000.html.gz",
-   "fixture_raw_sha256": "0c05882c27cdd80e244441d58045073156025db8948a19933b5bd102debc7fd9",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "f66574597291f23d00ed74fd2c3c031edaa9924bc9fd82e102fc9e8c6801dd49",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -80,8 +85,9 @@
    "kind": "real_code",
    "code": "JFZA3",
    "file": "moneydj_JFZA3_yp011001.html.gz",
-   "fixture_raw_sha256": "b2ca5a59d504797212b42ee66697d09f1868f05d1282aa1937bb4b83b6ab5b50",
-   "gzip_bytes": 11852
+   "fixture_raw_sha256": "4158bce9e0636285045b2fb47c8b3f0bd3e284459aa7a17159865474cf204dce",
+   "gzip_bytes": 498,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -93,8 +99,9 @@
    "kind": "real_code",
    "code": "JFZA5",
    "file": "moneydj_JFZA5_yp011000.html.gz",
-   "fixture_raw_sha256": "594f06d77b77fb721f235e99a073a6c041056361cabd6d4fe653ea96fcd0c8ba",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "0b2e3f81ed3815890e43f8505ea73e34f4bb5eb2e7b7ffe7d6b85e808df83cea",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -106,8 +113,9 @@
    "kind": "real_code",
    "code": "JFZA5",
    "file": "moneydj_JFZA5_yp011001.html.gz",
-   "fixture_raw_sha256": "3229aa91764743824b440bb1ecee3aa34cdf6f9984ab411c82431f2caf66b1da",
-   "gzip_bytes": 11845
+   "fixture_raw_sha256": "1ee23a39cd2aa105e129b8c08dc6cf124f0be9eaaa8da5c2c2a6052beb21646d",
+   "gzip_bytes": 498,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -119,8 +127,9 @@
    "kind": "real_code",
    "code": "JFZA6",
    "file": "moneydj_JFZA6_yp011000.html.gz",
-   "fixture_raw_sha256": "ef8fdfc450d6a891c711f913077b936b408d306d5f2d033bb64b6f4dbe9dcae1",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "4d0f6edbfe01aae33d5207bf0522fa05de8c4676c513fa5ba771ff959d65de99",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -132,8 +141,9 @@
    "kind": "real_code",
    "code": "JFZA6",
    "file": "moneydj_JFZA6_yp011001.html.gz",
-   "fixture_raw_sha256": "f957fc981ec996472a031c0252b56bea2ab4a55f665e961ce340b4effcef3eb0",
-   "gzip_bytes": 11826
+   "fixture_raw_sha256": "9a85fba54ec86c2e7af7a5b6472b8431c2156cf823cb952e1e9921e7bed294a7",
+   "gzip_bytes": 467,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -145,8 +155,9 @@
    "kind": "real_code",
    "code": "JFZK2",
    "file": "moneydj_JFZK2_yp011000.html.gz",
-   "fixture_raw_sha256": "65529f3d61eda485755c410aba416bc06b04fe09cd46a667f99aaa58f60be62b",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "5834b03684b3a8a887721204282e86e752bb72874ae6ef73bf1ec9367148099a",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -158,8 +169,9 @@
    "kind": "real_code",
    "code": "JFZK2",
    "file": "moneydj_JFZK2_yp011001.html.gz",
-   "fixture_raw_sha256": "44f31ae8d852b4b54b6ed76465c241be40ece0529d3b31cfde3490071a70f821",
-   "gzip_bytes": 11842
+   "fixture_raw_sha256": "f5232b272bdbd608cd97c862dcdd7235d4aa1b0141ef195003dff0bda5879eaf",
+   "gzip_bytes": 498,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -171,8 +183,9 @@
    "kind": "real_code",
    "code": "JFZN3",
    "file": "moneydj_JFZN3_yp011000.html.gz",
-   "fixture_raw_sha256": "06d2c6520a77cfa8e72a57d4077d43730f506bf0b9fafdf08e7b8b6cd9cccd1a",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "346c35ed0cebab12bc22f4a72b492810586893659b2f9acaa71af7a73ed64a28",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -184,8 +197,9 @@
    "kind": "real_code",
    "code": "JFZN3",
    "file": "moneydj_JFZN3_yp011001.html.gz",
-   "fixture_raw_sha256": "f4b038be81975ca269a20ce72310fef553e00e52eee95e18f615b7fcd1a23f33",
-   "gzip_bytes": 11837
+   "fixture_raw_sha256": "ada2e35149622678e449a8fffde38ada514e3528bb52991ed6b8cdc8897c0123",
+   "gzip_bytes": 496,
+   "synthetic": true
   },
   {
    "page_type": "yp011000",
@@ -197,8 +211,9 @@
    "kind": "real_code",
    "code": "TLZF9",
    "file": "moneydj_TLZF9_yp011000.html.gz",
-   "fixture_raw_sha256": "1d0be8535b7ac2f7baa2b985b0e1d31c76ac5b62756d6f137b6f095d473b4ab0",
-   "gzip_bytes": 9263
+   "fixture_raw_sha256": "ee5a70a1015669b93a0c729f3c226c819f0fa80749493de6e49394dcc544f63a",
+   "gzip_bytes": 373,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -210,8 +225,9 @@
    "kind": "real_code",
    "code": "TLZF9",
    "file": "moneydj_TLZF9_yp011001.html.gz",
-   "fixture_raw_sha256": "5aceebb95ffce8c03865e3df97c67dd4396dab3a382a1e70cb366648920bd854",
-   "gzip_bytes": 11754
+   "fixture_raw_sha256": "537d3b9147b494b3321e26203814b20d71da39257c53c252955749828143b8e9",
+   "gzip_bytes": 493,
+   "synthetic": true
   },
   {
    "page_type": "yp011001",
@@ -227,7 +243,8 @@
    "note": "負控代碼已以 __CODE__ 取代；sha256 因此與報告不同，report_raw_sha256 指原始位元組",
    "file": "moneydj_no_data_page.html.gz",
    "fixture_raw_sha256": "3d1f49ca0a20c1711577f34720c224f1dec3848ab48bd2f5878eb22e8f5347cf",
-   "gzip_bytes": 26
+   "gzip_bytes": 26,
+   "synthetic": false
   },
   {
    "page_type": "yp011000",
@@ -242,8 +259,11 @@
    "placeholder_count": 19,
    "note": "負控代碼已以 __CODE__ 取代；sha256 因此與報告不同，report_raw_sha256 指原始位元組",
    "file": "moneydj_shell_page.html.gz",
-   "fixture_raw_sha256": "1d052a081592fcda2be4e74e94197f540034b48adf7612a608552c4163079255",
-   "gzip_bytes": 9260
+   "fixture_raw_sha256": "9038fea5a108db64a82e22eeccd7dcb7a2fe3ed3a25102c19b3ee4cebcfabb26",
+   "gzip_bytes": 374,
+   "synthetic": true
   }
- ]
+ ],
+ "fixture_kind": "synthetic",
+ "synthetic_note": "2026-12 MONEYDJ-RAW-1：fixture 已由原站整頁 HTML 改為「只含解析器所需結構」的最小合成 HTML（不含原站導覽、頁尾、版權文字）。`report_raw_sha256` 保留為原報告頁的雜湊（來源紀錄），不再等於 `fixture_raw_sha256`。「無資料」頁（3 個字）原樣保留。基金名稱、幣別、配息頻率、成立日期四欄的值與報告實測相同。"
 }

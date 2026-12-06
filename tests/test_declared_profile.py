@@ -1015,9 +1015,12 @@ class TestResetTdccEmpty:
 #
 # 來源：#961 探測報告 `origin/probe/moneydj-basic-results:results/20261014T101710Z_run38548232056/report.json`
 # （GitHub runner 直連；與 production 經 NAS 代理的路徑不同，**是否相同未驗**）。
-# `tests/fixtures/moneydj_basic/` 逐頁存 gzip 後的原始位元組（big5；gzip 是為了不讓 pre-commit 的空白修正動到內容）；
-# 真實代碼頁的 sha256 與報告逐頁相同（見 `manifest.json`，本段有測試核對）。負控代碼頁裡的代碼已換成 `__CODE__`，
-# 測試在執行時現編一個代碼代回去（本檔不寫任何具體的負控代碼）。
+# `tests/fixtures/moneydj_basic/` 逐頁存 gzip 後的位元組（big5；gzip 是為了不讓 pre-commit 的空白修正動到內容）。
+# ~~真實代碼頁的 sha256 與報告逐頁相同~~ → 2026-12-06 MONEYDJ-RAW-1（有意識的更正，不是漏刪；決策者：客戶方案 B／AI2 裁示）：
+# 各頁已改為**只含解析器所需結構的最小合成 HTML**（不含原站導覽、頁尾、版權）；`manifest.json` 的 `report_raw_sha256`
+# 只作原報告頁的來源紀錄，不再等於 fixture 雜湊（本段有測試核對）。舊寫法的理由（逐位元組取自真實回應）仍成立，
+# 被權衡掉的是它要求把原站整頁文字留在 repo；解析契約與負控一字未降，四欄期望值（`GOLDEN`）不變。
+# 負控代碼頁裡的代碼已換成 `__CODE__`，測試在執行時現編一個代碼代回去（本檔不寫任何具體的負控代碼）。
 
 import gzip as _gzip  # noqa: E402
 import hashlib as _hashlib  # noqa: E402
@@ -1087,10 +1090,26 @@ class TestGoldenFixtureFiles:
             raw = _fixture_bytes(e["file"])
             assert _hashlib.sha256(raw).hexdigest() == e["fixture_raw_sha256"]
             if e["kind"] == "real_code":
-                assert e["fixture_raw_sha256"] == e["report_raw_sha256"]
+                # MONEYDJ-RAW-1：fixture 已改為最小合成 HTML；report_raw_sha256 只作原報告頁的來源紀錄，
+                # 必為 64 位十六進位，且 fixture 位元組不得與原站整頁相同（防原站全文被放回來）。
+                assert e["synthetic"] is True
+                assert len(e["report_raw_sha256"]) == 64 and int(e["report_raw_sha256"], 16) >= 0
+                assert e["fixture_raw_sha256"] != e["report_raw_sha256"]
             assert (_FIX / e["file"]).stat().st_size < 100_000
         kinds = [e["kind"] for e in manifest["pages"]]
         assert kinds.count("real_code") == 16 and kinds.count("negative_control") == 2
+
+    def test_fixture全為最小合成_不含原站版權頁尾或整頁導覽(self):
+        manifest = json.loads((_FIX / "manifest.json").read_text(encoding="utf-8"))
+        assert manifest["fixture_kind"] == "synthetic" and "MONEYDJ-RAW-1" in manifest["synthetic_note"]
+        orig = {e["report_raw_sha256"] for e in manifest["pages"]}
+        for e in manifest["pages"]:
+            text = _fixture_bytes(e["file"]).decode("big5", errors="replace")
+            for banned in ("版權所有", "Copyright", "\u00a9", "facebook", "google-analytics", "免責聲明", "隱私權"):
+                assert banned not in text, (e["file"], banned)
+            if e.get("synthetic"):                  # 「無資料」頁（3 個字）原樣保留，不在此列
+                assert _hashlib.sha256(text.encode("big5")).hexdigest() not in orig
+            assert len(text) < 3000, e["file"]
 
     def test_真實頁面可見文字不印代碼_代碼只在屬性或script(self):
         from bs4 import BeautifulSoup
