@@ -31,3 +31,5 @@
 **基準 commit 注意**：基準 commit（`82ba783f`、`d6173220`）若因 squash merge 而不可得，守衛的逐位元組比對會 skip，僅剩 sha256 自洽檢查；因此本專案合併一律用一般 merge commit（保留 SHA）。
 
 2026-12-05 RULE-FIX-1（`DEC-2026-12-05-04`）：以下兩檔為**逐字搬出**之史料（無 MOVED 區塊標記；NOT CURRENT）：`2026-12-05_process_s4_auto_ship_history.md`（`PROCESS.md` §4 Auto-Ship 的四 repo 對照、重複三邊界原文與已結案暫行登記）、`2026-12-05_handoff_resume_checkpoint_before_rule_fix_1.md`（`docs/HANDOFF.md` 原第 7 行 2026-12-05 現況與原 :8–:16 九則 11 月歷史基準／已被取代基準）。
+
+2026-12-06 RULE-FIX-1B：`2026-12-06_claude_md_governance_sync_header_before_rule_fix_1b.md`（`CLAUDE.md` 檔頭 Governance Sync 塊原「換窗必讀次序 (1)～(5)」一行，逐字搬出；NOT CURRENT）。
