@@ -1761,7 +1761,7 @@ panic 全站統一 **30**(`_VIX_RED`)。
 | 模組 | VIX yellow | VIX panic | 版本 |
 |---|---|---|---|
 | `shared/macro_buckets._VIX_YELLOW / _VIX_RED`(SSOT) | **22** | **30** | 鏡像 `MACRO_THRESHOLDS.VIX` |
-| `services/macro_validation.DEFAULT_VIX_WARNING / _CRISIS` | **22** | **30** | C2-C v19.159(原 18 / 30) |
+| ~~`services/macro_validation.DEFAULT_VIX_WARNING / _CRISIS`~~ → `services/macro/validation.DEFAULT_VIX_WARNING / _CRISIS`(2026-12-06 路徑更正:v19.202 P2-2 拆檔後的現行位置,只更正路徑,不改欄值) | **22** | **30** | C2-C v19.159(原 18 / 30) |
 | `ui/helpers/macro_beginner_view._VIX_WARNING_THRESHOLD / _PANIC_THRESHOLD` | **22** | **30** | C2-B v19.158(原 20 / 30) |
 | `services/risk_radar.py::_signal_vix_level` | **22**(via `_VIX_YELLOW`) | **30**(via `_VIX_RED`) | C2-A v19.157(原 25 / 30) |
 | `services/macro_service.py` alert(`indicators[VIX] > _MB_VIX_YELLOW`) | **22** | — | C2-D v19.160(原 inline `> 25`) |
