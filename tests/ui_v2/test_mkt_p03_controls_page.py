@@ -173,4 +173,3 @@ def test_BL0289_正式模式欄位只填天數_畫面沒有基準日None():
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`（原本此處逐字重複一份 autouse fixture）
-

@@ -753,4 +753,3 @@ def test_H3_設定狀態不動整張卡_徽章與按鈕一併比(sheet, setup):
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`（原本此處逐字重複一份 autouse fixture）
-
