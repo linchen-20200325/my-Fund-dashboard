@@ -52,7 +52,7 @@ _SELF = Path(__file__).resolve()
 # **守衛不會紅燈,它會安靜地什麼都不做**。那正是本檔開頭在講的失效模式。
 _CONSTITUTION_FILES: tuple[Path, ...] = (
     _REPO / "CLAUDE.md",
-    _REPO / "EXCEPTIONS.md",   # ← `8.2.A` 例外表的現住址
+    _REPO / "PROJECT_RULES.md",   # ← 附錄 C（原 EXCEPTIONS.md）：`8.2.A` 例外表的現住址（GOV-SINGLE-1）
 )
 
 

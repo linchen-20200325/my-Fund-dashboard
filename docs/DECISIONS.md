@@ -4266,6 +4266,21 @@
 | 讀法標註 | 核准原文欄為 #1296 留言逐字摘錄，**以留言原文為準**；取代範圍與邊界欄為總管2 規格的要點登記；治理文件變更，須非作者獨立稽核後才可進 main；push 須客戶在 C 對話放行。 |
 | provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 以 API 實讀兩則留言）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 
+### DEC-2026-12-06-02｜GOV-SINGLE-1：唯一現行治理本文——`PROJECT_RULES.md` 併入原 `CLAUDE.md`／`PROCESS.md`／`EXCEPTIONS.md` 正文；`CLAUDE.md` 縮為短入口
+
+> **位置說明**：本筆接在 `DEC-2026-12-06-01` 之後。登記不構成動工授權；不新增產品定義、不降任何 Gate、不改寫既有 DEC 原文。**規則單一原文在 `PROJECT_RULES.md`（含附錄 A／B／C）**，本筆只登記裁示與取代範圍。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-06（Asia/Taipei）；決策者：**客戶**（原文為準）[`7440765685`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7440765685)（最新修訂段前兩點：重寫一份現行唯一治理本文、刪除已失效或完全被取代的舊文件）；[`7448107032`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7448107032)（GPT 登記客戶「對 那請執行」之執行核准）。 |
+| 取代範圍 | 原 `CLAUDE.md`（資料完整性憲法）、`PROCESS.md`、`EXCEPTIONS.md` 的**文字住址**：併入 `PROJECT_RULES.md` 附錄 A／B／C，節號、標題與條文照原樣保留（客戶逐字頒布原文零字改）；失效／重複／已被取代的敘事段刪除，回查錨點寫在各附錄開頭與刪除處（`8666d2df` 之 git 歷史）。`CLAUDE.md` 縮為短入口（開工必讀順序、錨點宣告、角色索引）。`PROCESS.md`、`EXCEPTIONS.md` 整檔以一般 `git rm` 刪除。 |
+| 錨點宣告 | 全 repo 他處的舊稱（「`CLAUDE.md` §X」＝附錄 A §X；「`PROCESS.md` §X」＝附錄 B §X；「`EXCEPTIONS.md` 8.2.A／8.3.P」＝附錄 C）靠 `CLAUDE.md` 入口與 `PROJECT_RULES.md` 附錄說明承接，不改寫他人歷史。 |
+| 守衛 | `tests/test_constitution_file_refs.py`、`tests/test_retired_exception_ids.py` 改指新落點，不降強度；`_DECLARED_REGISTRY_IDS` 增列 5 個既有登記列（只增不減）；新增前綴錨點存在性斷言；`8.3.P` 計數守衛改單表。`_DECLARED_SECTIONS` 移除 `§0`／`§-1.5.2`／`§-1.5.5` 三項與各檔位元組／引用下限重設，**須 O 與 G 書面同意**（O 條件式同意 `c7448593684`；G 另行）。 |
+| 邊界（不取代） | 不改產品語意、資料權利、安全或既有 Gate；`docs/DECISIONS.md` 既有 DEC 原文、客戶逐字原文、凍結子法 `docs/v2/*`、歷史交接本一字不動。 |
+| 是否可逆／影響範圍 | 可逆（git）；影響所有讀取治理文件的角色與守衛。 |
+| 讀法標註 | 客戶原文以 #1296 留言為準；本筆為單一 writer（C）整理，**尚待非作者獨立驗收（O）與 G 對權利／例外／安全條款的審查**；push 須客戶在 C 對話放行精確 SHA。 |
+| provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準）；「對 那請執行」為 GPT 登記之客戶原文，C 以 API 實讀該則留言。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）

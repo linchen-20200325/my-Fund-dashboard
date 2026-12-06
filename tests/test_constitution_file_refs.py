@@ -98,8 +98,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # → 故本檔除了讀多檔之外,另備一條 **liveness 下限**
 #   (`test_guard_still_sees_the_whole_constitution`),見該處。
 CONSTITUTION_FILES: tuple[Path, ...] = (
-    REPO_ROOT / "CLAUDE.md",
-    REPO_ROOT / "EXCEPTIONS.md",   # ← `8.2.A` 例外表 ＋ `8.3.P` 待判定表的現住址
+    REPO_ROOT / "CLAUDE.md",         # ← 短入口（GOV-SINGLE-1：規則本文已併入 PROJECT_RULES.md）
+    REPO_ROOT / "PROJECT_RULES.md",  # ← 唯一規則本文：附錄 A（原 CLAUDE.md）／B（原 PROCESS.md）／C（原 EXCEPTIONS.md：`8.2.A`／`8.3.P`）
 )
 
 # 向後相容:檔內既有敘述與外部引用仍以 `CLAUDE.md` 為憲法主檔。
@@ -401,7 +401,7 @@ _MIN_LIVE_TIER1_REFS = 300
 # 變成紅燈，逼人不敢退役。實測 `CLAUDE.md` 最近 25 個 commit 只有 1 步是負的、幅度 −6。
 _MIN_LIVE_TIER1_PER_FILE: dict[str, int] = {
     "CLAUDE.md": 150,
-    "EXCEPTIONS.md": 200,
+    "PROJECT_RULES.md": 200,
 }
 
 # ⚠️ **餘裕的 ratchet（雙向）** —— 這一條解的是稽核點名的「**餘裕隨檔案長大而增加**」：
@@ -463,7 +463,7 @@ _MIN_BYTES_PER_FILE: dict[str, int] = {
     #    「`max(現行下限, 現值×0.8)`」**較大的那一個**，也就是後者。
     #    ⇒ **記這一筆的理由**：一個看起來像推導、實際不是推導的算式，
     #      會讓下一個人拿 `163772` 來「訂正」這裡 —— **那會是一次放寬。**
-    "EXCEPTIONS.md": 169138,
+    "PROJECT_RULES.md": 169138,
 }
 
 
@@ -698,6 +698,8 @@ _DECLARED_REGISTRY_IDS: frozenset[str] = frozenset({
     #    也就是說它們有五輪的時間可以被靜默搬走而這條主防線看不到。
     #    **新增登記簿列的人要同時更新這裡**，否則新的一列天生不受保護。
     "P-CNHALIAS-1", "P-NAVSERIES-1", "P-ADRUNKNOWN-1",
+    # GOV-SINGLE-1（O 驗收 M2）：搬移當下最可能被靜默遺失的 5 列，**只增不減**（強化）
+    "P-FLOORSLACK-1", "P-GATEDLAYOUT-1", "P-HEDGESEMANTIC-1", "P-P05VERDICT-1", "P-POLICYREADDUPE-1",
     "P-ALIASSHAPE-1", "P-STALEDIV-1",
     # 2026-09-08 #833 第六輪（第四輪差異稽核抓出的三項）。
     # ⚠️ `P-COUNTGUARD-1` 記的正是「數這張表的那道守衛是 **fail-open**」——
@@ -958,63 +960,76 @@ def test_bare_filename_is_warning_not_failure(tmp_path):
     assert {r.cited for r, _ in warns} == {"tab1_macro.py", "tab3_portfolio.py"}
 
 
-# ══════════════════════════════════════════════════════════════════
-# ⭐ 2026-09-08（#833 第五輪）｜`8.3.P` 兩張表的**計數**，機器數一次
+# ═══════════════════════════════════════════════════════════
+# ⭐ `8.3.P` 待判定表的**計數**，機器數一次（GOV-SINGLE-1：兩段合為單表）
 #
-# **這一條是被真事故逼出來的**：#833 第三輪把三列新登記加進了
-# `EXCEPTIONS.md` 上面那張**自稱「逐位元組搬過來、一列都沒動」**的表，
-# 而下面那段計數（`上表 21 ＋ 本段 3 ＝ 24`）**一個字都沒改**
-# —— 實際變成 `24 + 3 = 27`。於是那張表的「純搬移」**從可自驗變成不可驗**，
-# 而且**四輪 CI 全綠**，因為**沒有任何守衛在數它**。
+# **這一條是被真事故逼出來的**（#833 第五輪）：往一張自稱「逐位元組搬過來」的表塞了
+# 三列新登記，而旁邊那段計數一個字都沒改，**四輪 CI 全綠**，因為沒有任何守衛在數它。
+# **一個只寫在散文裡的不變式，等於沒有不變式。**
 #
-# ⚠️ 那段文字自己就寫著「把兩批混在一起數，會讓『上表是純搬移』這個
-#    可自驗的事實變成不可驗」—— **寫在正上方三行，還是被踩了。**
-#    **一個只寫在散文裡的不變式，等於沒有不變式。**
-# ══════════════════════════════════════════════════════════════════
+# GOV-SINGLE-1 把原 `EXCEPTIONS.md` 併入 `PROJECT_RULES.md` 附錄 C 之後，「上表／本段」
+# 兩段分列取消（那兩段的區分只為了讓「上表是純搬移」可以用 `diff` 驗；檔案已不存在，
+# 該性質由 git 歷史承擔）；本守衛仍然 fail-closed：恰好 1 行生效宣告、宣告值＝機器實數。
+# ═══════════════════════════════════════════════════════════
 
-_SPLIT_HEADING: str = "### ⭐ 本篇搬入之後**新增**的待判定項"
 _ROW_ID_RE = __import__("re").compile(r"^\|\s*~*\*\*((?:EX|P|GAP)-[A-Z0-9]+(?:-[A-Z0-9]+)*)\*\*")
-_COUNT_RE = __import__("re").compile(
-    r"\*\*計數\*\*：上表 \*\*(\d+) 列\*\* ＋ 本段 \*\*(\d+) 列\*\* ＝ 本篇目前共 \*\*(\d+) 列\*\*")
+_COUNT_RE = __import__("re").compile(r"\*\*計數\*\*：本表共 \*\*(\d+) 列\*\*")
 
 
-def _p_table_counts(text: str) -> tuple[int, int]:
-    """`EXCEPTIONS.md` 的 `8.3.P` 上表 / 下表各有幾列登記。"""
-    upper = lower = 0
+def _p_table_count(text: str) -> int:
+    """`PROJECT_RULES.md` 附錄 C `#### 8.3.P` 底下有幾列登記（行首 `#` 會被當成章節標題）。"""
+    n = 0
     sec = ""
     for line in text.split("\n"):
         if line.startswith("#"):
             sec = line
-        if not _ROW_ID_RE.match(line):
-            continue
-        if sec.startswith("#### 8.3.P"):
-            upper += 1
-        elif sec.startswith(_SPLIT_HEADING):
-            lower += 1
-    return upper, lower
+        if _ROW_ID_RE.match(line) and sec.startswith("#### 8.3.P"):
+            n += 1
+    return n
 
 
-def test_the_two_p_tables_declared_counts_match_what_is_actually_there():
-    """⭐ 「上表 N ＋ 本段 M ＝ 共 T」必須與**實際列數**相符。
-
-    ⛔ 這不是為了數字好看：上表那張自稱**逐位元組搬過來**，
-    而「純搬移」是靠 `diff` 驗的 —— 一旦有人往上表塞新列，
-    那個 `diff` 就再也不會是空的，**而計數是唯一看得出來的地方**。
-    """
-    _exc = [f for f in CONSTITUTION_FILES if f.name == "EXCEPTIONS.md"]
-    assert _exc, f"CONSTITUTION_FILES 裡沒有 EXCEPTIONS.md：{[f.name for f in CONSTITUTION_FILES]}"
-    _txt = _exc[0].read_text(encoding="utf-8")
+def test_the_p_table_declared_count_matches_what_is_actually_there():
+    """⭐ 「本表共 N 列」必須與**實際列數**相符，且生效宣告恰好 1 行。"""
+    _pr = [f for f in CONSTITUTION_FILES if f.name == "PROJECT_RULES.md"]
+    assert _pr, f"CONSTITUTION_FILES 裡沒有 PROJECT_RULES.md：{[f.name for f in CONSTITUTION_FILES]}"
+    _txt = _pr[0].read_text(encoding="utf-8")
     # 只讀**沒有被劃掉**的那一行計數（劃掉的是歷史，不是現況）。
     _live = [m for line in _txt.split("\n") if not line.lstrip("> ").startswith("~~")
              for m in [_COUNT_RE.search(line)] if m]
     assert len(_live) == 1, (
         f"找到 {len(_live)} 行**生效中**的計數宣告，應該恰好 1 行。\n"
         "（0 行 ＝ 有人把它刪了或改了句式；>1 行 ＝ 有人新增一行卻沒把舊的劃掉。）")
-    _up_d, _lo_d, _tot_d = (int(x) for x in _live[0].groups())
-    _up_a, _lo_a = _p_table_counts(_txt)
-    assert (_up_d, _lo_d, _tot_d) == (_up_a, _lo_a, _up_a + _lo_a), (
-        f"計數對不上 —— 宣告：上表 {_up_d} ＋ 本段 {_lo_d} ＝ {_tot_d}；"
-        f"實際：上表 {_up_a} ＋ 本段 {_lo_a} ＝ {_up_a + _lo_a}。\n"
-        "⚠️ **上表增加就是警訊**：那張表自稱「逐位元組搬過來、一列都沒動」，\n"
-        "   新登記一律該放進下面那張「本篇搬入之後新增的」。\n"
-        "   驗法：`diff <(git show origin/main:EXCEPTIONS.md) EXCEPTIONS.md` 在上表區間內應為空。")
+    _declared = int(_live[0].group(1))
+    _actual = _p_table_count(_txt)
+    assert _declared == _actual, (
+        f"計數對不上 —— 宣告：本表共 {_declared} 列；實際：{_actual} 列。\n"
+        "新增／移除 `8.3.P` 登記列時，請同批更新「**計數**：本表共 **N 列**」那一行。")
+
+
+# ═══════════════════════════════════════════════════════════
+# ⭐ GOV-SINGLE-1：前綴錨點存在性斷言（附錄 A／B／C）
+#
+# 全 repo 他處寫的「`CLAUDE.md` §X」「`PROCESS.md` §X」「`EXCEPTIONS.md` 8.2.A／8.3.P」，
+# 靠 `PROJECT_RULES.md` 附錄的前綴錨點承接（見 `CLAUDE.md`「錨點宣告」）。
+# 錨點標題消失 ＝ 舊引用整批懸空 → 本斷言紅燈。
+# ═══════════════════════════════════════════════════════════
+_APPENDIX_HEADINGS = ("## 附錄 A｜", "## 附錄 B｜", "## 附錄 C｜")
+_APPENDIX_B_SECTIONS = tuple(f"### 附錄 B §{n} " for n in range(1, 9))
+
+
+def test_prefixed_appendix_anchors_present():
+    import re as _re
+    _pr = [f for f in CONSTITUTION_FILES if f.name == "PROJECT_RULES.md"]
+    assert _pr, "CONSTITUTION_FILES 裡沒有 PROJECT_RULES.md"
+    txt = _pr[0].read_text(encoding="utf-8")
+    missing = [h for h in _APPENDIX_HEADINGS if h not in txt]
+    missing += [h for h in _APPENDIX_B_SECTIONS if h not in txt]
+    # 附錄 A：§-2 … §8 標題（`## §…` 頂層形式）
+    for sec in ("§-2", "§-1.5", "§-1", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8"):
+        if not _re.search(r"^##\s+" + _re.escape(sec) + r"[.\s]", txt, _re.M):
+            missing.append("附錄 A " + sec)
+    # 附錄 C：8.2.A／8.3.P
+    for sec in ("8.2.A", "8.3.P"):
+        if not _re.search(_SECTION_ANCHOR_PREFIX + _re.escape(sec) + _SECTION_ANCHOR_SUFFIX, txt, _re.M):
+            missing.append("附錄 C " + sec)
+    assert not missing, f"PROJECT_RULES.md 前綴錨點缺失：{missing}\n舊引用（「CLAUDE.md §X」等）會整批懸空。"
