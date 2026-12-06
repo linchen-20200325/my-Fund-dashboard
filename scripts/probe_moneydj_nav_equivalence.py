@@ -42,7 +42,6 @@ CLI：`python scripts/probe_moneydj_nav_equivalence.py --out probe_out/moneydj_n
 from __future__ import annotations
 
 import argparse
-import base64
 import gzip
 import hashlib
 import itertools
@@ -78,8 +77,7 @@ SPACING_SEC = 1.0
 TIMEOUT_SEC = 20
 RETRIES = 1
 MAX_BYTES = 3 * 1024 * 1024
-RAW_HTML_MAX = 30_000          # 小於此值才把原始 HTML（gzip＋base64）放進報告
-SNIPPET_CHARS = 600
+SNIPPET_CHARS = 600            # 只用來決定「哪一段純文字」算長度＋sha256；片段文字本身不進報告（MONEYDJ-RAW-2）
 RECENT_POINTS = 12
 BLOCK_PROBE_N = 3              # 某路徑前 N 個請求都沒拿到 HTTP 200 → 判定該路徑被擋，停止該路徑
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -334,8 +332,8 @@ def product_mapping_section(observations: list) -> dict:
     只有當請求回來的 `ACDD01-EQTAL005` 頁面片段真的出現 EQTAL005 字樣才改 True。這些頁面只是原始觀測，不進 verdict。
     """
     raw = [o for o in observations if o.get("input") in RAW_ONLY_INPUTS]
-    seen = any(o.get("parse_status") == "ok" and "EQTAL005" in str((o.get("raw") or {}).get("snippet_text") or "")
-               and "ACDD01" in str((o.get("raw") or {}).get("snippet_text") or "") for o in raw)
+    seen = any(o.get("parse_status") == "ok" and (o.get("raw") or {}).get("has_eqtal005") is True
+               and (o.get("raw") or {}).get("has_acdd01") is True for o in raw)
     return {"product_code": "EQTAL005", "fund_code": BASELINE_INPUT, "provenance": "customer_confirmed_2026-10-29",
             "reference_evidence_url": PRODUCT_MAPPING_REFERENCE_URL,
             "mapping_verified_against_moneydj": True if seen else None,
@@ -373,19 +371,26 @@ def parse_basic_page(html: str) -> dict:
 
 
 def raw_evidence(body: bytes, html: str, series: list) -> dict:
-    """bounded、無 cookie／header 的原始證據參照：sha256＋長度＋純文字片段（＋小頁才附 gzip base64 原文）。"""
+    """bounded 的原始證據參照（MONEYDJ-RAW-2）：只有雜湊與長度，**不含任何網站原文**（無原始 HTML、無頁面片段）。
+
+    ~~舊版寫 `snippet_text`（純文字片段）與 `raw_html_gzip_b64`（小頁原文 gzip＋base64）~~ → 2026-12-06 有意識的更正，
+    不是漏刪（決策者：客戶方案 B／AI2 裁決）：原文再現不是證據必要條件，與 MONEYDJ-RAW-1 同原則。
+    `has_eqtal005`／`has_acdd01` 是在丟棄頁面文字之前就地算好的布林旗標（供 product_mapping 判斷），不是文字。
+    """
     from bs4 import BeautifulSoup
-    snippet = BeautifulSoup(html, "lxml").get_text(" ", strip=True)
+    text = BeautifulSoup(html, "lxml").get_text(" ", strip=True)
     ev = {"sha256": hashlib.sha256(body).hexdigest(), "length": len(body)}
     if series:
-        d, v = series[-1]
-        i = snippet.find(d[5:].replace("-", "/"))
+        d, _v = series[-1]
+        i = text.find(d[5:].replace("-", "/"))
         i = max(i - 80, 0) if i >= 0 else 0
-        ev["snippet_text"] = snippet[i:i + SNIPPET_CHARS]
+        snip = text[i:i + SNIPPET_CHARS]
     else:
-        ev["snippet_text"] = snippet[:SNIPPET_CHARS]
-    if len(body) <= RAW_HTML_MAX:
-        ev["raw_html_gzip_b64"] = base64.b64encode(gzip.compress(body)).decode()
+        snip = text[:SNIPPET_CHARS]
+    ev["snippet_len"] = len(snip)
+    ev["snippet_sha256"] = hashlib.sha256(snip.encode("utf-8")).hexdigest()
+    ev["has_eqtal005"] = "EQTAL005" in snip
+    ev["has_acdd01"] = "ACDD01" in snip
     return ev
 
 
@@ -396,13 +401,15 @@ def build_observation(*, input_code: str, base, kind: str, transport: str, url: 
            "http_status": resp.get("status"), "latency_ms": resp.get("latency_ms"),
            "error": resp.get("error"), "parse_status": "http_failed", "parser": parser_version,
            "fund_name": None, "nav": None, "nav_date": None, "currency": None, "source_timestamp": None,
-           "currency_source": None, "fund_name_source": None, "error_snippet": None,
+           "currency_source": None, "fund_name_source": None, "error_snippet_len": None, "error_snippet_sha256": None,
            "recent": [], "raw": None}
     body = resp.get("body")
     if resp.get("status") != 200 or not body:
-        if body:   # 非 200：留一小段遮蔽後的純文字，利於判讀（不存 header／cookie）
+        if body:   # 非 200：只留長度＋sha256（MONEYDJ-RAW-2：不存任何頁面文字、不存 header／cookie）
             txt = re.sub(r"<[^>]+>", " ", decode_body(body, resp.get("content_type")))
-            obs["error_snippet"] = mask_text(" ".join(txt.split())[:300], secret_literals())
+            snip = " ".join(txt.split())[:300]
+            obs["error_snippet_len"] = len(snip)
+            obs["error_snippet_sha256"] = hashlib.sha256(snip.encode("utf-8")).hexdigest()
         return obs
     html = decode_body(body, resp.get("content_type"))
     if kind == "basic_info":
