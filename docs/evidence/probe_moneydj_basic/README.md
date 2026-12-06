@@ -18,11 +18,12 @@
 
 | 本目錄檔名 | 原始大小（bytes） | 原始 sha256 | gzip 後大小（bytes） | gzip 後 sha256 |
 |---|---|---|---|---|
-| `20261014T101710Z_run38548232056_report.json.gz`（2026-12-06 移除 `raw_html_gzip_b64` 後） | 511843 | `053696f4cb44c8f4dd8068e7d99fa4f2c42054db6017c40d4f5b297ef83b4a20` | 298612 | `8297e8df1163440ad2c0e5d9dc3dfd62e182403cf5cac38755f672c94e252945` |
+| `20261014T101710Z_run38548232056_report.json.gz`（2026-12-06 移除 `raw_html_gzip_b64` 與 `text_excerpt_own` 後） | 494115 | `6fb672bc93f13aa8d42ca4c7e228bf5cc38f424496467a8af48b249acd548e5a` | 297193 | `cce1a4181b3b2416def0f20bb2b36022bc59c612fbfda85af1ca9ae052021888` |
 | ~~同檔（2026-10-16 保存當時，含原站整頁 HTML）~~ | ~~755719~~ | ~~`a6b5a126f4f0bbc1b31930b9a5b259fe68577922e32365c454078f7c4dbaa3ce`~~ | ~~493680~~ | ~~`7d797f32f5557f969c76133fe0b5694752370a740db5bb30c63d8182b177ccb9`~~ |
 
 📌 **2026-12-06 MONEYDJ-RAW-1（方案 B；`#1296` AI2 派工，G 核條款、O 非作者 QA；有意識的變更，不是漏刪）**：本檔已移除報告內 36 個 `raw_html_gzip_b64` 欄位（原站整頁 HTML 的 base64），**保留** `raw_sha256`、`text_length`、`content_length_bytes` 等其餘欄位；JSON 以 `json.dumps(ensure_ascii=False, indent=1)` 加結尾換行重排（原檔格式即此，已逐項驗證）。**原站整頁文字因此不再存在於 main 目前的樹中**；歷史 commit 與 `probe/moneydj-basic-results` 分支**不動**（原保存格式「逐位元組不改」不再適用於本檔，上表舊列劃線保留）。
-⚠️ **未處理的殘留（本批範圍只到 `raw_html_gzip_b64`）**：報告內 `parse.name_table*.text_excerpt_own` 仍各含約 1,200 字的原站表格文字摘錄；另標注給 AI2／G 判斷是否也須處理。
+📌 **同日追加（AI2 裁決，併入同批）**：報告內 `parse.name_table.text_excerpt_own` 與 `parse.name_table_candidates[].text_excerpt_own`（共 16 處，各約 1,200 字的原站表格文字摘錄）已移除，改存 `text_excerpt_own_len`（字元數）與 `text_excerpt_own_sha256`（該摘錄字串 UTF-8 的 sha256），不留任何摘錄文字。新舊欄位對照：`text_excerpt_own` → `text_excerpt_own_len`＋`text_excerpt_own_sha256`；沒有任何測試或程式讀取該欄。
+⚠️ **已知殘留（未處理，另報 AI2）**：`parse.title_tag_html`／`parse.title_text`（各 17 處，頁面 `<title>`：基金名稱＋投信名＋站名後綴）與 `fetch_log` 等程式紀錄仍在；TDCC 3-2 全清單屬另一來源，不在本批。
 ⚠️ 驗證指令的第二行（`git show 39672f9…`）現在**不再等於**本檔；本檔與原報告的差別僅在上述欄位。原 gzip 後 493680 bytes 的 `check-added-large-files` 餘裕註記（離 512000 約 18KB）已隨檔案縮小而失效。
 
 ## 驗證指令（repo 根目錄執行）
@@ -32,7 +33,7 @@ gzip -dc docs/evidence/probe_moneydj_basic/20261014T101710Z_run38548232056_repor
 git show 39672f991b015b5996906ad8c4b24319d4690bfa:results/20261014T101710Z_run38548232056/report.json | sha256sum
 ```
 
-~~兩行輸出應相同，且等於上表「原始 sha256」。~~ → 2026-12-06 起：**第一行**應等於上表新列的「原始 sha256」`053696f4…`；第二行（原分支上的原報告）仍為 `a6b5a126…`，兩者**刻意不同**（差別見上方 MONEYDJ-RAW-1 說明）。
+~~兩行輸出應相同，且等於上表「原始 sha256」。~~ → 2026-12-06 起：**第一行**應等於上表新列的「原始 sha256」`6fb672bc…`；第二行（原分支上的原報告）仍為 `a6b5a126…`，兩者**刻意不同**（差別見上方 MONEYDJ-RAW-1 說明）。
 
 ## 被 main 哪些地方引用（2026-10-16 以 `git grep` 查 run ID 與分支名，量測時 main ＝ `cac7c00`；不宣稱窮舉）
 
