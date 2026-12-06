@@ -33,3 +33,5 @@
 2026-12-05 RULE-FIX-1（`DEC-2026-12-05-04`）：以下兩檔為**逐字搬出**之史料（無 MOVED 區塊標記；NOT CURRENT）：`2026-12-05_process_s4_auto_ship_history.md`（`PROCESS.md` §4 Auto-Ship 的四 repo 對照、重複三邊界原文與已結案暫行登記）、`2026-12-05_handoff_resume_checkpoint_before_rule_fix_1.md`（`docs/HANDOFF.md` 原第 7 行 2026-12-05 現況與原 :8–:16 九則 11 月歷史基準／已被取代基準）。
 
 2026-12-06 RULE-FIX-1B：`2026-12-06_claude_md_governance_sync_header_before_rule_fix_1b.md`（`CLAUDE.md` 檔頭 Governance Sync 塊原「換窗必讀次序 (1)～(5)」一行，逐字搬出；NOT CURRENT）。
+
+2026-12-06 DEDUP-RULES-2 第 6a 批（純搬移；NOT CURRENT；逐字、無改寫）：`2026-12-06_handoff_nav_1115_1120.md`（`docs/HANDOFF.md` 原「歷次導航（11-15～11-20）」單行，基準 main `e36f9f66`，sha256 見該檔檔頭）；`2026-12-06_backlog_closed_rows.md`（`docs/BACKLOG.md` 狀態 closed 的 56 列＋§5 本文，基準 main `e36f9f66`；每列／區塊附 sha256，BL 編號不刪、原位留一行指標）。
