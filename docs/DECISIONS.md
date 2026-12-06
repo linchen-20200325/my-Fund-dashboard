@@ -2897,7 +2897,7 @@
 | supersedes／superseded by | **G5 對 `DEC-2026-10-27-09`**：該 DEC 的「淺色主內容＋深色側欄」仍是淺色模式／現行產品的契約；**僅就「未來深色模式下的主內容方向」被取代**（深色模式主內容改為深色），並非整份取代；`DEC-2026-11-10-07` G2 的現行產品方向同此範圍。**對 `DEC-2026-11-11-02`**：其 T1～T5、V1～V3 除 G1（T4 深色色票仍非正式）、G2（T3 session-only）、G3（T2 等設定頁）、G6（V2／V3／T5）的**重申與具體化**外一字未變；G4、G5 為其未涵蓋的新增裁示。正式 dark 實作仍須另立 DEC／Gate。 |
 | 仍未驗證 | **NOT RUN／NOT VERIFIED**：Cloud／WebView／真機／螢幕閱讀器／其他瀏覽器／持久化／Streamlit 1.59.1／真實 `ui_v3` 頁。PoC 的 9 項既有測試失敗（於乾淨 main 相同）**根因仍未驗證**，不得稱已解決。#1212 最終 head 上 informational Slow／Visual lane 因 runner apt-DNS 失敗而 **NOT RUN，不是 PASS**。PoC session-only 結果不變。 |
 | 影響範圍 | 文件登記（本筆、`docs/evidence/decisions/2026-11-11_new_ui2_dual_theme_six_rulings_g1_g6.md`、`docs/BACKLOG.md`、`docs/HANDOFF.md`）。BL-0545 仍全域唯一 NEXT；不新增 BL、不改 BL 狀態。 |
-| provenance | 客戶 2026-11-11 六項裁示（G1～G6，均選 A）經 ChatGPT 對話轉達，repo 內無逐字存檔、不可獨立核對；內容為要點轉述，轉達人：ChatGPT 協作助手；單組整理，未經第二組驗證；客戶可推翻。 |
+| provenance | 同本條「決策者／原話」欄所揭露（要點轉述；repo 內無逐字存檔、不可獨立核對；單組整理，未經第二組驗證；客戶可推翻）。 |
 | 是否可逆 | 可逆（客戶可推翻；本筆不含施工）。 |
 
 ---
@@ -3343,7 +3343,7 @@
 | 待客戶確認／未裁（NOT VERIFIED） | 本筆所有要點皆為轉述，**NOT VERIFIED**。三線的檔案／分支邊界清單與衝突檢查的具體做法未定；第 4 點「最終結案」由誰判定未定；A／B／C 線與既有 BL 編號的對映未定。 |
 | 影響範圍／可逆性 | 文件：本檔、`PROJECT_RULES.md`（新增第 16 節）。可逆。**治理文件變更，需獨立稽核**（治理規則等級，依 `DEC-2026-10-16-05` 至少一組真正獨立稽核）。 |
 | evidence／source | `PROJECT_RULES.md` §3.3／§5.1／§8／§13.4／第 15 節；`CLAUDE.md` §-2、§-1.5.4；`DEC-2026-10-16-03`～`-13`。 |
-| provenance | 要點轉述；單組作者草稿，尚待非作者獨立 QA。經對話提示語轉達自稱客戶之選擇；UI 設計文字由 ChatGPT 規劃，非客戶逐字裁示；原文僅存對話提示語、repo 無逐字存檔、QA 無法核對（NOT VERIFIED）；是否客戶本人〔待核〕。不得偽稱全文為客戶原話。（2026-11-18 補：稽核沿革以 `DEC-2026-11-17-04`／`-06` provenance 所載為準——`afab8e2c` 單組作者草稿 → 兩組非作者稽核後 `fb18ef0f` 修正 → 本 PR 三組非作者 QA〔依總管回報，未獨立查證〕；上句為登記當時狀態。） |
+| provenance | 要點轉述；單組作者草稿，尚待非作者獨立 QA。揭露同本條「日期／決策者」欄（經對話提示語轉達自稱客戶之選擇；非客戶逐字裁示；repo 無逐字存檔、QA 無法核對〔NOT VERIFIED〕；是否客戶本人〔待核〕）。不得偽稱全文為客戶原話。（2026-11-18 補：稽核沿革以 `DEC-2026-11-17-04`／`-06` provenance 所載為準——`afab8e2c` 單組作者草稿 → 兩組非作者稽核後 `fb18ef0f` 修正 → 本 PR 三組非作者 QA〔依總管回報，未獨立查證〕；上句為登記當時狀態。） |
 
 ---
 
@@ -4193,7 +4193,7 @@
 | 與既有 DEC 的關係 | 不 supersede、不 amend 任何既有 DEC。承 `DEC-2026-10-16-03`（v1.0 Stop／Decision Gate 為統一請示邊界）與 `DEC-2026-10-16-05`（稽核分級）；兩筆原文一字不動。 |
 | 是否可逆／影響範圍 | 可逆（純文件補註與指標，無刪除；可由後續 commit 撤回）。影響：`PROJECT_RULES.md`、`CLAUDE.md`、`PROCESS.md`、`docs/DECISIONS.md` 四檔。 |
 | 讀法標註 | **總管讀法，可被客戶推翻**；治理文件變更，須**非作者獨立稽核**（`DEC-2026-10-16-05`）後才可進 main；push 與合併須客戶放行。 |
-| evidence／source | #1296 comments：[`7416317693`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416317693)、[`7430840348`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7430840348)、[`7431817777`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7431817777)、[`7433861716`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433861716)（O 的 GOV-READ-1）、[`7433828746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433828746)（總管2 派工）。 |
+| evidence／source | #1296 comments：[`7433861716`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7433861716)（O 的 GOV-READ-1）；其餘（`7416317693`、`7430840348`、`7431817777`、`7433828746`）連結同本條「日期／決策者」欄所列。 |
 | provenance | 授權為 #1296 留言**原文**（客戶原話以該三則所載為準，經 GPT／總管2 記載；寫入者未親見對話）；定位清單引自 O 的 GitHub 留言，**本筆未重核其行號**；補註文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 
 ### DEC-2026-12-05-02｜基金驗收角色分工澄清＋產品交付優先派工排序——**O 優先承擔獨立驗收；Work 僅額外支援；派工以產品實際交付為第一優先**
@@ -4209,7 +4209,7 @@
 | 與既有 DEC／文件的關係 | 不 supersede、不 amend 任何既有 DEC；細化 `c7430497833`（既有分工紀錄）與既有「產品優先」規則，並與 `DEC-2026-12-05-01`（自主裁決授權補註）併讀，其「具名 Gate 一字不降」不變。`docs/HANDOFF.md` 現行段另有一行指標指回本筆（另一分支，見 `claude/c-ssot-sync-1205d`）。 |
 | 是否可逆／影響範圍 | 可逆（純文件登記，無刪除）。影響：`docs/DECISIONS.md`；HANDOFF 指標在另一分支。**客戶要求同步至「現行啟動／交接規範」**——C 已在 `docs/HANDOFF.md`（現行熱交接，開工必讀順序第三項）加指標；**未**改動 `PROJECT_RULES.md`／`CLAUDE.md`／`PROCESS.md` 本文（那會是治理條文變更，另需稽核與客戶放行）。 |
 | 讀法標註 | 本筆是**客戶裁示的登記**，登記文字為 C 整理之要點，**逐條對應留言原文**；若要點與留言原文有出入，**以 #1296 留言原文為準**。須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
-| evidence／source | #1296 comments：[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)；既有分工紀錄 `c7430497833`（本筆未重讀）。 |
+| evidence／source | #1296 comments：`7437386223`、`7437440757`（連結同本條「日期／決策者」欄所列）；既有分工紀錄 `c7430497833`（本筆未重讀）。 |
 | provenance | 兩則裁示以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 實讀，作者欄位以 API 實查）；C **未親見客戶對話本身**；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 
 ### DEC-2026-12-05-03｜Governance Sync V1.0：原 Work 日常職責 owner 指定、三線動態平行、資源比例參考與跨專案 relay——**只更新角色／資源／派工／溝通，不覆蓋任何 Gate**
@@ -4228,7 +4228,7 @@
 | 與既有 DEC／文件的關係 | 不 supersede、不 amend 任何既有 DEC；與 `DEC-2026-12-05-01`（自主裁決授權補註）、`DEC-2026-12-05-02`（O 優先驗收＋產品交付優先）併讀；承 `c7430497833`（本筆未重讀）。`CLAUDE.md` 檔頭新增精簡索引塊；`docs/HANDOFF.md` 另有索引段（另一分支）。 |
 | 是否可逆／影響範圍 | 可逆（純文件登記，無刪除）。影響：`docs/DECISIONS.md`、`CLAUDE.md`（檔頭索引塊，不改既有條文）；HANDOFF 索引在另一分支。 |
 | 讀法標註 | owner 指定為**總管2 依客戶授權作出的人事安排**，客戶可隨時改派；其餘為客戶裁示的要點登記，**以 #1296 留言原文為準**。CLAUDE.md 為最高層治理文件，須**非作者獨立稽核**後才可進 main；push 與合併須客戶放行。 |
-| evidence／source | #1296 comments：[`7409409677`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7409409677)（HOT r10）、[`7437386223`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437386223)、[`7437440757`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437440757)、[`7437656603`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437656603)、[`7437737159`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437737159)、[`7437956758`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437956758)（Work 角色校正）、[`7438155002`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7438155002)（GPT 要求併入）、[`7437781388`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7437781388)（索引）、[`7438247257`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7438247257)（Work 第二輪補丁）。 |
+| evidence／source | #1296 comments：[`7409409677`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7409409677)（HOT r10）；其餘留言（`7437386223`、`7437440757`、`7437656603`、`7437737159`、`7437956758`、`7438155002`、`7437781388`、`7438247257`）連結同本條「日期／決策者」與「Work 定位」欄所列。 |
 | provenance | 以客戶裁示名義發布於 #1296（各角色共用 GitHub 帳號，帳號本身不能獨立證明為客戶本人；以原文為準；C 實讀，作者欄位以 API 實查）；owner 指定出自總管2 派工訊息（跨 session 轉述，未獨立驗證）；登記文字由單一 writer（C）整理，**尚待非作者獨立 QA**；未經第二組驗證。 |
 ### DEC-2026-12-05-04｜RULE-FIX-1：全角色靜默、自主閉環解阻、角色分工與署名口徑的現行取代登記——**只取代舊出聲例外與「交由客戶轉問」，不取代證據義務或任何 Gate**
 
