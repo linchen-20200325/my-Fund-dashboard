@@ -236,11 +236,16 @@ def code_pattern(code: str) -> "re.Pattern":
 
 
 def code_snippets(text: str, code: str, n: int = SNIPPET_MAX, radius: int = SNIPPET_RADIUS) -> list:
-    """文字中代碼出現處的前後文（最多 n 筆），供人工判讀出現在哪裡。"""
+    """文字中代碼出現處的位置紀錄（最多 n 筆）：`offset`（出現位置）、`match_len`、`context_sha256`
+    （前後各 `radius` 字、空白壓縮後的 UTF-8 雜湊，供比對用）。
+    ~~回傳代碼前後文字串~~ → 2026-12-06 MONEYDJ-RAW-1（O N4；有意識的更正，不是漏刪；決策者：AI2 裁決）：
+    不再存任何前後頁面字串（原站文字不落檔）。"""
     out = []
     for m in code_pattern(code).finditer(text or ""):
         a, b = max(0, m.start() - radius), min(len(text), m.end() + radius)
-        out.append(re.sub(r"\s+", " ", text[a:b]).strip())
+        ctx = re.sub(r"\s+", " ", text[a:b]).strip()
+        out.append({"offset": m.start(), "match_len": m.end() - m.start(),
+                    "context_sha256": hashlib.sha256(ctx.encode("utf-8")).hexdigest()})
         if len(out) >= n:
             break
     return out

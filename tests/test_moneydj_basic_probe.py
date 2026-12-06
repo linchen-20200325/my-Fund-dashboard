@@ -942,6 +942,23 @@ def _assert_no_page_text(report_json: str, sentinel: str):
         assert banned not in report_json, banned
 
 
+def test_負控_代碼前後文片段不得含頁面字串_哨兵緊貼代碼():
+    """O N4：code_snippets 曾存代碼前後各 40 字的頁面文字。哨兵緊貼代碼（radius 內），輸出不得出現哨兵。"""
+    import uuid
+    sentinel = "ADJ" + uuid.uuid4().hex
+    rows = _ROWS_WITH_CODE + f"<tr><td>備註</td><td>{sentinel} {_CODE} {sentinel}</td></tr>"
+    html = _page(rows)
+    out = probe.analyze_html(html, _CODE)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert sentinel not in blob
+    snips = out["page_text_code_snippets"]
+    assert snips and all(set(x) == {"offset", "match_len", "context_sha256"} for x in snips)
+    assert all(isinstance(x["offset"], int) and x["match_len"] == len(_CODE) for x in snips)
+    for cand in out["name_table_candidates"]:
+        for key in ("code_snippets_incl_nested", "code_snippets_own"):
+            assert all(set(x) == {"offset", "match_len", "context_sha256"} for x in cand[key])
+
+
 def test_負控_報告輸出不含原站頁面文字_注入原始HTML即紅():
     import uuid
     sentinel = "SENT" + uuid.uuid4().hex                 # 執行期現編，不寫進任何檔案
