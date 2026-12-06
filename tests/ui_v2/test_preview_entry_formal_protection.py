@@ -36,7 +36,7 @@ from ui_v2 import health, plain  # noqa: E402
 
 no_secrets = PV.no_secrets
 settings_book = PV.settings_book
-_dormant_write_path = PV._dormant_write_path   # autouse：模擬唯讀解除，讓「存檔」正控真的寫得進去
+DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`：模擬唯讀解除，讓「存檔」正控真的寫得進去
 
 _SECRET = "zz-fake-secret-entry-guard"
 _MASK = "‹已遮蔽›"

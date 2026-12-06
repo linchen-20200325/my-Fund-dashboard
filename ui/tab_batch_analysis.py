@@ -142,15 +142,6 @@ def _rows_missing_late_columns(rows: dict) -> dict:
     return out
 
 
-def _rows_missing_freshness(rows: dict) -> int:
-    """回傳「成功但沒有淨值新鮮度欄」的列數(= 加欄前存的舊 checkpoint)。
-
-    保留供既有測試與 caller 使用;新的多欄版走 `_rows_missing_late_columns`。
-    """
-    return sum(1 for r in (rows or {}).values()
-               if isinstance(r, dict) and not _is_fail(r) and "淨值新鮮度" not in r)
-
-
 def _render_stale_schema_notice(rows: dict) -> None:
     """§1:讀回的舊 checkpoint 缺新欄 → 當場講清楚,不讓空白冒充「這檔沒資料」。"""
     _missing = _rows_missing_late_columns(rows)

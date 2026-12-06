@@ -1386,21 +1386,6 @@ def _build_exp2(
     ), page_health.DERIVED_BLOCK_STATE)
 
 
-def scenario_fallback_note(asked, used, label):
-    """網址給的情境名不認得時，畫面上要說的那一句。認得就回 `None`。
-
-    ⛔ **2026-09-24 第二輪稽核：閘門會安靜退回，而畫面上一個字都沒說。**
-    實測 `?scenario=sortnvav`（打錯）與 `?scenario=full` **渲染逐字相同**，
-    頁首還肯定地寫「情境 狀態 1｜全齊」——
-    **使用者看到的是一個他沒要求的畫面，而畫面不承認這件事。**
-    ⚠️ 這不違反 §1（沒有編造任何數值、資料層照舊 `raise KeyError`），
-    但它與本輪第 6、7 條**同形**：**真相寫在註解裡，畫面上沒有。**
-    """
-    if not asked or asked == used:
-        return None
-    return f"⚠ 網址給的情境名「{asked}」查無此情境，已退回「{label}」。"
-
-
 def column_for_label(label):
     """排序下拉顯示的字 → 欄位鍵（`不排序` → `None`）。
 
