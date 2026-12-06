@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from services.macro_validation import (
+from services.macro.validation import (
     SCORE_RULES,
     aggregate_score,
     calc_macro_score_series,
@@ -242,14 +242,14 @@ def _write_vix_parquet(cache_dir: Path, points: list[tuple]) -> None:
 
 def test_load_indicators_from_parquet_missing_dir(tmp_path: Path):
     """缺檔/不存在的目錄 → 回空 dict（不 raise）。"""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     out = load_indicators_from_parquet(tmp_path / "noexist")
     assert out == {}
 
 
 def test_load_indicators_from_parquet_empty_dir(tmp_path: Path):
     """存在但無 Parquet → 回空 dict。"""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     cache.mkdir()
     assert load_indicators_from_parquet(cache) == {}
@@ -257,7 +257,7 @@ def test_load_indicators_from_parquet_empty_dir(tmp_path: Path):
 
 def test_load_indicators_from_parquet_yield_spread(tmp_path: Path):
     """YIELD_10Y2Y = DGS10 - DGS2."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
         "DGS10": [("2024-01-01", 4.5), ("2024-01-02", 4.6)],
@@ -272,7 +272,7 @@ def test_load_indicators_from_parquet_yield_spread(tmp_path: Path):
 
 def test_load_indicators_from_parquet_yield_3m_spread(tmp_path: Path):
     """YIELD_10Y3M = DGS10 - DGS3MO."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
         "DGS10":  [("2024-01-01", 4.5)],
@@ -285,7 +285,7 @@ def test_load_indicators_from_parquet_yield_3m_spread(tmp_path: Path):
 
 def test_load_indicators_from_parquet_hy_direct(tmp_path: Path):
     """HY_SPREAD = BAMLH0A0HYM2 直接 level。"""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
         "BAMLH0A0HYM2": [("2024-01-01", 3.5), ("2024-01-02", 4.0)],
@@ -297,7 +297,7 @@ def test_load_indicators_from_parquet_hy_direct(tmp_path: Path):
 
 def test_load_indicators_from_parquet_m2_yoy(tmp_path: Path):
     """M2 用 12 個月 shift 算 YoY% — 至少 13 點才有第一個 YoY 值."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     # 13 個月，M2SL 從 100 線性升到 110 → YoY = 10%
     dates = pd.date_range("2023-01-01", periods=13, freq="MS")
@@ -312,7 +312,7 @@ def test_load_indicators_from_parquet_m2_yoy(tmp_path: Path):
 
 def test_load_indicators_from_parquet_m2_insufficient_history(tmp_path: Path):
     """M2 只有 < 13 點 → 不能算 YoY → 不在 output."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
         "M2SL": [(f"2024-{m:02d}-01", 100.0 + m) for m in range(1, 11)],   # 10 月
@@ -323,7 +323,7 @@ def test_load_indicators_from_parquet_m2_insufficient_history(tmp_path: Path):
 
 def test_load_indicators_from_parquet_unrate_direct(tmp_path: Path):
     """UNEMPLOYMENT = UNRATE 直接 level。"""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
         "UNRATE": [("2024-01-01", 3.8), ("2024-02-01", 3.9)],
@@ -335,7 +335,7 @@ def test_load_indicators_from_parquet_unrate_direct(tmp_path: Path):
 
 def test_load_indicators_from_parquet_vix_from_separate_file(tmp_path: Path):
     """VIX 從 vix_history.parquet 取（不在 fred_indicators 內）."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     _write_vix_parquet(cache, [("2024-01-01", 15.5), ("2024-01-02", 18.2)])
     out = load_indicators_from_parquet(cache)
@@ -345,7 +345,7 @@ def test_load_indicators_from_parquet_vix_from_separate_file(tmp_path: Path):
 
 def test_load_indicators_from_parquet_pmi_not_present(tmp_path: Path):
     """PMI 不該在 Parquet 載入結果中（PR #160 暫不抓 PMI）."""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     # 即使建好其他 series，PMI 也不該出現
     _write_fred_parquet(cache, {
@@ -358,7 +358,7 @@ def test_load_indicators_from_parquet_pmi_not_present(tmp_path: Path):
 
 def test_load_indicators_from_parquet_corrupt_file_graceful(tmp_path: Path):
     """壞 Parquet 檔不 raise — 印警告然後跳過。"""
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     cache = tmp_path / "data_cache"
     cache.mkdir()
     (cache / "fred_indicators.parquet").write_bytes(b"not_a_real_parquet")
@@ -449,7 +449,7 @@ def test_calc_macro_score_series_parquet_takes_precedence(tmp_path: Path):
     # 至少 phase 不該是「高峰」（score=10 是 indicators_now 全綠才會發生）
     # 但因 PMI/HY_SPREAD/Yield 都用 indicators_now，VIX 從 Parquet 50 → 較低
     # 我們驗 VIX series 從 Parquet 取（50 不是 10）
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     parquet_dict = load_indicators_from_parquet(cache)
     assert float(parquet_dict["VIX"]["series"].iloc[-1]) == 50.0
 

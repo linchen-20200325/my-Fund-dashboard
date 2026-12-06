@@ -75,7 +75,7 @@ def test_hy_spread_beginner_panic_values():
 
 def test_score_function_behavior_equivalence():
     """v19.169 後 SCORE_RULES["HY_SPREAD"] lambda 與原 inline (v<4 → 2.0, v>6 → -2.0) 等價."""
-    from services.macro_validation import SCORE_RULES
+    from services.macro.validation import SCORE_RULES
     _, fn = SCORE_RULES["HY_SPREAD"]
     assert fn(3.5) == 2.0           # tight
     assert fn(7.0) == -2.0          # wide
@@ -130,7 +130,7 @@ def test_portfolio_service_uses_ssot():
 
 
 def test_macro_validation_uses_ssot():
-    import services.macro_validation as mv
+    import services.macro.validation as mv
     src = open(mv.__file__, encoding="utf-8").read()
     assert "from shared.macro_thresholds_v2 import" in src
     assert "_HY_TIGHT" in src
@@ -210,7 +210,7 @@ def test_cpi_yoy_beginner_panic_values():
 
 def test_cpi_score_function_behavior_equivalence():
     """v19.178 後 SCORE_RULES["CPI"] lambda 與原 inline (1<v<2.5 → 1.0, v>4 → -1.0) 等價."""
-    from services.macro_validation import SCORE_RULES
+    from services.macro.validation import SCORE_RULES
     _, fn = SCORE_RULES["CPI"]
     assert fn(2.0) == 1.0           # ideal
     assert fn(5.0) == -1.0          # elevated
@@ -244,7 +244,7 @@ def test_cpi_macro_service_imports_ssot():
 
 def test_cpi_macro_validation_imports_ssot():
     """macro_validation 必須 import CPI_YOY_THRESHOLDS."""
-    import services.macro_validation as mv
+    import services.macro.validation as mv
     src = open(mv.__file__, encoding="utf-8").read()
     assert "CPI_YOY_THRESHOLDS" in src
     assert "_CPI_IDEAL_LOW" in src
@@ -426,7 +426,7 @@ def test_pmi_macro_buckets_uses_ssot():
 
 def test_pmi_macro_validation_uses_ssot():
     """services/macro_validation.py 必須 import PMI_THRESHOLDS."""
-    from services.macro_validation import _PMI_EXPANSION, _PMI_RECESSION, SCORE_RULES
+    from services.macro.validation import _PMI_EXPANSION, _PMI_RECESSION, SCORE_RULES
     assert _PMI_EXPANSION == 50.0
     assert _PMI_RECESSION == 45.0
     # 行為等價:>= 50 → +2.0;< 45 → -2.0;[45, 50) → -1.0

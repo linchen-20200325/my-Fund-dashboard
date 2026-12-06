@@ -2300,7 +2300,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 
 | 指標 | 合理範圍 | Evidence |
 |---|---|---|
-| PMI(採購經理指數) | [30, 70] | services/macro_validation.py SCORE_RULES |
+| PMI(採購經理指數) | [30, 70] | ~~services/macro_validation.py~~ → **`services/macro/validation.py`** SCORE_RULES(2026-12 DEDUP-CODE-B1:舊 shim 已刪,只更正路徑,語意未改) |
 | VIX | [5, 100] | ~~services/macro_validation.py:35-84~~ → **`services/macro/validation.py::SCORE_RULES`**(crisis=30, ~~warning=18~~ → **warning=22**)(見 §2.1 表下「2026-09-05 批次路徑更正」註,含本次 `warning` 值更正的完整理由) |
 | CPI YoY (%) | [-5, 20] | ~~services/macro_tw_local.py:150-157~~ → SSOT **`shared/signal_thresholds.py`** 的 `CPI_YOY_*_MAX_PCT`;consumer **`services/macro/tw_local.py`**(見 §2.1 表下「2026-09-05 批次路徑更正」註) |
 | US10Y (%) | [0, 20] | ~~repositories/macro_repository.py:180-195~~ → **`repositories/macro/fred.py::MACRO_THRESHOLDS`**(見 §2.1 表下「2026-09-05 批次路徑更正」註) |
@@ -2590,7 +2590,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 | **L0 Infra** | (跨層基底) | OAuth / Proxy / Cache / 跨層公用 | `infra/proxy.py`、`infra/oauth.py`、`infra/cache.py`(+ `_CACHE_REGISTRY`) |
 | **L0 Shared** | (跨層基底) | 常數 / TTL / FRED IDs / 色票(無 IO 純常數) | `shared/ttls.py`、`shared/fred_series.py`、`shared/colors.py` |
 | **L1 Repository** | **DataFetcher** | 外部資料抓取 / HTTP / 解析 / 快取(`@_ttl_cache`) | `repositories/macro_repository.py`、`repositories/fund/`(子套件:`sources` / `fund_orchestration` / `nav_metrics` / `fx_and_main`;⚠️ 本欄原寫 ~~`repositories/fund_repository.py`~~、~~`repositories/moneydj_fetcher.py`~~,**兩檔皆不存在** —— v19.200 P1-5 拆檔後的實際位置就是本子套件,(2026-08-28 路徑更正,量測日同日))、`repositories/news_repository.py`、`fund_fetcher.py`(根目錄,legacy shim)、`repositories/hot_money_repository.py`(P0-4-A 搬入)、~~`repositories/tw_macro_repository.py`(P0-4-B 搬入)~~(2026-08-28 Phase 1.4:production 0 caller,已實體刪除)|
-| **L2 Service** | **CalcEngine** | 業務邏輯純函式 / 評分 / 策略 / 模擬 / AI | `services/macro/` (11 子模組)、`services/health/` (5 子模組)、`services/calibration/` (4 子模組)、`services/fund_service.py`、`services/portfolio_service.py`、`services/ai_service.py`、`services/crisis_backtest.py`、`services/macro_validation.py`、~~`services/fund_batch.py`(v19.406 批次攤平器;v19.413 RETAINED-LEGACY)~~(**2026-09-05 路徑事實更正,有意識的更正,不是漏刪**;決策者:**AI 總管**。實測該檔不存在 ——已於 Phase 1.4 `149d1dd`(#730)因 production 0 caller 實體刪除。**L2 的分層歸屬與本列其餘成員一字未改**)、`services/fund_row.py`(v19.413 `process_one_fund` 下沉;健診+批次共用單檔 worker)、`services/capture_ratio.py`(v19.414 上/下檔捕捉率 + 操盤評分,純數學)、`services/rotation.py`(v19.415 輪動配對純邏輯)等 ~25 檔(v19.212 退 allocation_simulator,v19.251 退 valuation) |
+| **L2 Service** | **CalcEngine** | 業務邏輯純函式 / 評分 / 策略 / 模擬 / AI | `services/macro/` (11 子模組)、`services/health/` (5 子模組)、`services/calibration/` (4 子模組)、`services/fund_service.py`、`services/portfolio_service.py`、`services/ai_service.py`、`services/crisis_backtest.py`、~~`services/macro_validation.py`~~(舊 shim,2026-12 DEDUP-CODE-B1 已刪;實作在 `services/macro/` 子套件的 `validation.py`;只更正路徑,L2 歸屬未改)、~~`services/fund_batch.py`(v19.406 批次攤平器;v19.413 RETAINED-LEGACY)~~(**2026-09-05 路徑事實更正,有意識的更正,不是漏刪**;決策者:**AI 總管**。實測該檔不存在 ——已於 Phase 1.4 `149d1dd`(#730)因 production 0 caller 實體刪除。**L2 的分層歸屬與本列其餘成員一字未改**)、`services/fund_row.py`(v19.413 `process_one_fund` 下沉;健診+批次共用單檔 worker)、`services/capture_ratio.py`(v19.414 上/下檔捕捉率 + 操盤評分,純數學)、`services/rotation.py`(v19.415 輪動配對純邏輯)等 ~25 檔(v19.212 退 allocation_simulator,v19.251 退 valuation) |
 | **L3 UI** | **ComponentUI** | Streamlit Tab 渲染 + components + helpers | `app.py`(425 LOC,僅 orchestrator)+ `ui/tab*.py` + `ui/components/` + `ui/helpers/` |
 
 **硬規則(violation = 違憲)**:
@@ -2632,7 +2632,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
     強收會遺失教學資訊;VIX 教學表 22/30 與 v19.160 SSOT 數值巧合相同但 5 級結構仍應 inline。
     本檔語意分離為 feature 不是 bug。
   - ✅ **CPI(全收,v19.369 8/8 查證更正)**:`shared/macro_thresholds_v2.py:CPI_YOY_THRESHOLDS`
-    schema 落地(5 section);`services/macro_validation.py` SCORE_RULES 已對齊 score_function。
+    schema 落地(5 section);~~`services/macro_validation.py`~~ → **`services/macro/validation.py`**(舊 shim 已刪,只更正路徑)SCORE_RULES 已對齊 score_function。
     原記載「剩 2 處 logic inline」為**過時**:(1) score lambda 現於
     `services/calibration/macro_score.py:75 _s_cpi`,已吃 SSOT 常數(:58-60,v19.202 P2-2);
     (2) **`ui/helpers/macro/helpers.py`** 已用 `_CPI_BULL_HIGH`(同檔頂部從 `_CPI_THR` 讀)—— ~~原寫「`ui/helpers/macro/helpers.py:187` 已用 `_CPI_BULL_HIGH`(:28 從 `_CPI_THR` 讀)」~~,該檔實測僅 **184** 行、`_CPI_BULL_HIGH` 實際定義於檔頂、使用於同檔下半(見 §2.1 表下「2026-09-05 批次路徑更正」註)。

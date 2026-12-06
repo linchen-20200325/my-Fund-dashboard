@@ -9,7 +9,7 @@ from __future__ import annotations
 
 class TestScoreRule:
     def test_10y3m_three_zone(self):
-        from services.macro_validation import SCORE_RULES
+        from services.macro.validation import SCORE_RULES
         _w, fn = SCORE_RULES["YIELD_10Y3M"]
         assert fn(0.8) == 2.0, "正斜率 >0.5 → 多頭 +2"
         assert fn(0.3) == 0.0, "轉平 0~0.5 → 中性 0(原 bug 給 +2)"
@@ -18,7 +18,7 @@ class TestScoreRule:
 
     def test_10y3m_matches_10y2y_shape(self):
         """10Y-3M 與 10Y-2Y 同三段形狀(都用 0.5 / 0 邊界)。"""
-        from services.macro_validation import SCORE_RULES
+        from services.macro.validation import SCORE_RULES
         _, fn3m = SCORE_RULES["YIELD_10Y3M"]
         _, fn2y = SCORE_RULES["YIELD_10Y2Y"]
         for v in (0.8, 0.3, 0.0, -0.2):

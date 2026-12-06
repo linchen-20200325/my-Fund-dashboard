@@ -1,6 +1,6 @@
 """台股本地總經 fetcher 層 — Phase v19.24（2026-06-07）。
 
-A+B Step 2a：為 services/macro_tw_local.py 純函式層補上資料抓取能力，
+A+B Step 2a：為 services/macro/tw_local.py 純函式層補上資料抓取能力，
 4 個 fetcher 鏡像 stock dashboard `tw_macro.py`：
 
 - fetch_ndc_signal_history     : 國發會景氣對策信號（分數 9~45）

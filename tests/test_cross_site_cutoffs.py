@@ -23,7 +23,7 @@ user 改變主意,接受「日均閃黃」trade-off 換 SSOT 收斂單一值。
 def test_vix_yellow_all_aligned_to_ssot():
     """C2-A/B/C 完成:risk_radar + macro_beginner_view + macro_validation 全對齊 SSOT 22。
     C2-D 為文件結案(SPEC §16.1),不再有 site-level 收斂工作。"""
-    from services.macro_validation import DEFAULT_VIX_WARNING
+    from services.macro.validation import DEFAULT_VIX_WARNING
     from shared.macro_buckets import _VIX_YELLOW
     from ui.helpers.macro.beginner_view import _VIX_WARNING_THRESHOLD
 
@@ -63,7 +63,7 @@ def test_hy_yellow_intentional_spread():
 # ──────────────────────────────────────────────────────────
 def test_vix_panic_universal_30():
     """VIX panic=30 是真 SSOT,所有 3 個模組必須一致。任一處改 30 → CI 立擋。"""
-    from services.macro_validation import DEFAULT_VIX_CRISIS
+    from services.macro.validation import DEFAULT_VIX_CRISIS
     from shared.macro_buckets import _VIX_RED
     from ui.helpers.macro.beginner_view import _VIX_PANIC_THRESHOLD
 

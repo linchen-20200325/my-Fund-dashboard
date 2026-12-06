@@ -80,7 +80,7 @@ def test_make_vix_score_fn_custom_thresholds():
 
 
 def test_build_score_rules_overrides_only_vix():
-    from services.macro_validation import SCORE_RULES as BASE
+    from services.macro.validation import SCORE_RULES as BASE
     out = build_score_rules_with_overrides(BASE, vix_crisis=27.0, vix_warning=16.0)
     # VIX 用新閾值
     assert out["VIX"][1](15.0) == 1.0
@@ -366,7 +366,7 @@ def test_macro_validation_loader_reads_calibrated_json(tmp_path: Path, monkeypat
     }
     (tmp_path / "macro_thresholds_global.json").write_text(
         json.dumps(cfg), encoding="utf-8")
-    from services.macro_validation import _load_vix_calibrated_thresholds
+    from services.macro.validation import _load_vix_calibrated_thresholds
     c, w = _load_vix_calibrated_thresholds(tmp_path)
     assert c == 27.0
     assert w == 20.0
@@ -379,7 +379,7 @@ def test_macro_validation_loader_rejects_out_of_cap(tmp_path: Path):
     }
     (tmp_path / "macro_thresholds_global.json").write_text(
         json.dumps(cfg), encoding="utf-8")
-    from services.macro_validation import (
+    from services.macro.validation import (
         DEFAULT_VIX_CRISIS as D_C, DEFAULT_VIX_WARNING as D_W,
         _load_vix_calibrated_thresholds,
     )
@@ -394,7 +394,7 @@ def test_macro_validation_loader_rejects_warning_ge_crisis(tmp_path: Path):
     }
     (tmp_path / "macro_thresholds_global.json").write_text(
         json.dumps(cfg), encoding="utf-8")
-    from services.macro_validation import (
+    from services.macro.validation import (
         DEFAULT_VIX_CRISIS as D_C, DEFAULT_VIX_WARNING as D_W,
         _load_vix_calibrated_thresholds,
     )
@@ -403,7 +403,7 @@ def test_macro_validation_loader_rejects_warning_ge_crisis(tmp_path: Path):
 
 
 def test_macro_validation_loader_missing_file_returns_default(tmp_path: Path):
-    from services.macro_validation import (
+    from services.macro.validation import (
         DEFAULT_VIX_CRISIS as D_C, DEFAULT_VIX_WARNING as D_W,
         _load_vix_calibrated_thresholds,
     )
@@ -414,7 +414,7 @@ def test_macro_validation_loader_missing_file_returns_default(tmp_path: Path):
 def test_macro_validation_loader_corrupt_json_graceful(tmp_path: Path):
     (tmp_path / "macro_thresholds_global.json").write_text(
         "{not valid json", encoding="utf-8")
-    from services.macro_validation import (
+    from services.macro.validation import (
         DEFAULT_VIX_CRISIS as D_C, DEFAULT_VIX_WARNING as D_W,
         _load_vix_calibrated_thresholds,
     )
