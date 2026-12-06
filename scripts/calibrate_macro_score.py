@@ -152,7 +152,7 @@ def compute_score_series_with_overrides(
     為避免循環依賴 services/macro_validation，這裡複製 calc_macro_score_series
     的核心邏輯，只把 SCORE_RULES 換成 override 版本。
     """
-    from services.macro_validation import (
+    from services.macro.validation import (
         SCORE_RULES as _BASE_RULES, aggregate_score,
     )
 
@@ -688,7 +688,7 @@ def main():
 
     print("\n📊 calibrate_macro_score.py（D 案修正版 5 重 gate）起跑\n")
 
-    from services.macro_validation import load_indicators_from_parquet
+    from services.macro.validation import load_indicators_from_parquet
     indicators = load_indicators_from_parquet(CACHE_DIR)
     if not indicators:
         print(f"❌ {CACHE_DIR}/*.parquet 缺/壞，無 indicators 可校準")

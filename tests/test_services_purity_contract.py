@@ -73,10 +73,11 @@ CLAUDE.md §8.2 硬規則寫死了 L2 Service 的兩條：
 ⚠️ 本守衛看不到什麼（誠實列出,不讓後人事後才發現）
 ═══════════════════════════════════════════════════════════════════════════
 **A. 執行期改寫 module namespace —— 靜態分析的絕對盲區。**
-   `services/macro_composite_score.py` / `macro_validation.py` 兩個 shim 用
+   `services/macro_composite_score.py` shim 用
    `for _name in dir(_mod): globals()[_name] = getattr(_mod, _name)`
    把另一個模組的符號整包注入自己的 namespace。
-   **任何靜態守衛(包含本檔)對這兩檔注入進來的東西都是瞎的。**
+   **任何靜態守衛(包含本檔)對該檔注入進來的東西都是瞎的。**
+   (`services/macro_validation.py` 同型 shim 已於 DEDUP-CODE-B1 刪除,其 caller 全數改指 `services.macro.validation`。)
    ⚠️ 2026-08-31 更正:原文寫「**三個** shim」,第三個是
    `services/multi_factor_optimization.py` —— 該檔已於本日整檔刪除
    (auto_search 封閉死簇,production 0 caller;客戶 2026-08-31 授權死碼清理)。
@@ -935,9 +936,6 @@ NAMESPACE_INJECTION_DEBT: dict[str, str] = {
     "services/macro_composite_score.py::<module>":
         "向後相容 shim:`for _name in dir(_mod): globals()[_name] = getattr(_mod, _name)`。"
         "**靜態分析看不穿** —— 被注入的符號若帶 I/O,本檔上面所有規則都掃不到。",
-    "services/macro_validation.py::<module>":
-        "同型向後相容 shim,同樣用 globals() 整包注入,同樣是本檔所有規則的盲區。"
-        "被它注入的符號若帶 I/O,上面每一條規則都掃不到。",
 }
 
 

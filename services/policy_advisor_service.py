@@ -90,11 +90,6 @@ def _position_unknown(fund: dict) -> bool:
     return isinstance(_r, bool) or not isinstance(_r, (int, float))
 
 
-def _coverage_str(div: dict | None) -> str:
-    cov = (div or {}).get("coverage")
-    return f"{cov:.2f}" if isinstance(cov, (int, float)) else "N/A"
-
-
 def advise_fund(
     sigma_info: Optional[dict],
     dividend_info: Optional[dict],
