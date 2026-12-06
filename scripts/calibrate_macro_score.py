@@ -57,13 +57,13 @@ CACHE_DIR = Path("data_cache")
 # ════════════════════════════════════════════════════════════════
 # Threshold spec — 校準對象的單一閾值規格
 # ════════════════════════════════════════════════════════════════
-# C2-C v19.159:VIX 閾值預設改 import SSOT(對齊 services/macro_validation.py)
+# C2-C v19.159:VIX 閾值預設改 import SSOT(對齊 services/macro/validation.py)
 from shared.macro_buckets import _VIX_RED as _MB_VIX_RED, _VIX_YELLOW as _MB_VIX_YELLOW
 
 DEFAULT_VIX_CRISIS = _MB_VIX_RED         # = 30
 DEFAULT_VIX_WARNING = _MB_VIX_YELLOW     # = 22(C2-C 從 18 改 SSOT)
 
-# 越界守門(鏡像 services/macro_validation 重定 bound)
+# 越界守門(鏡像 services/macro/validation 重定 bound)
 VIX_CRISIS_CAP = (25.0, 35.0)
 VIX_WARNING_CAP = (18.0, 26.0)  # C2-C v19.159:原 (14, 22) → SSOT 重心 (18, 26)
 
@@ -149,7 +149,7 @@ def compute_score_series_with_overrides(
 ) -> pd.DataFrame:
     """套用閾值 overrides → 重算月度 macro_score 序列。
 
-    為避免循環依賴 services/macro_validation，這裡複製 calc_macro_score_series
+    為避免循環依賴 services/macro/validation，這裡複製 calc_macro_score_series
     的核心邏輯，只把 SCORE_RULES 換成 override 版本。
     """
     from services.macro.validation import (
