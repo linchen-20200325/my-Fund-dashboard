@@ -26,7 +26,7 @@ HY_SPREAD_THRESHOLDS = {
         "red_above": 6.0,
     },
     "score_function": {
-        # services/macro_validation.py:78 SCORE_RULES lambda
+        # services/macro/validation.py SCORE_RULES lambda
         # services/macro_score_calibration.py:54 _s_hy_spread
         "tight_below": 4.0,    # v < 4 → +2 (信用利差收斂,利多)
         "wide_above": 6.0,     # v > 6 → -2 (信用利差走闊,利空)
@@ -88,7 +88,7 @@ HY_SPREAD_THRESHOLDS = {
 # **NOT** a single threshold across sites — colocated SSOT for 4 use cases:
 #
 # 1. stoplight (UI 三燈) — repositories/macro_repository.py:198 MACRO_THRESHOLDS
-# 2. score_function (0-10 連續分數) — services/macro_validation.py:101 SCORE_RULES
+# 2. score_function (0-10 連續分數) — services/macro/validation.py SCORE_RULES
 # 3. inflection_detection (拐點訊號) — services/macro_service.py:208-210,253
 # 4. regime_classification (4 級景氣) — services/macro_service.py:1447-1449
 # 5. beginner_panic (教學警示) — ui/helpers/macro_beginner_view.py:315
@@ -105,7 +105,7 @@ CPI_YOY_THRESHOLDS = {
         "red_above": 4.0,
     },
     "score_function": {
-        # services/macro_validation.py:101 SCORE_RULES lambda
+        # services/macro/validation.py SCORE_RULES lambda
         # 1 < v < 2.5 → +1 (理想)/ v > 4 → -1 (過熱)
         "ideal_low": 1.0,      # v > 1.0 開始計入理想區
         "ideal_high": 2.5,     # v < 2.5 通膨健康
@@ -174,7 +174,7 @@ PMI_THRESHOLDS = {
     },
     "score_function": {
         # macro 分數函數(教科書枯榮線 50)
-        # services/macro_validation.py:102 SCORE_RULES["PMI"] lambda
+        # services/macro/validation.py SCORE_RULES["PMI"] lambda
         # services/macro_score_calibration.py:58 _s_pmi
         # 3 段:>= 50 → +2(擴張), [45,50) → -1(略弱), < 45 → -2(衰退)
         # 45 為「深度收縮」門檻(歷史衰退期常見區間 42-48)
@@ -311,8 +311,8 @@ FED_BS_THRESHOLDS = {
 #    - <48 收縮(-2):明確收縮
 TW_PMI_THRESHOLDS = {
     "tw_pmi_score": {
-        # services/macro_tw_local.py:205-214 (tpi_score_v2)
-        # services/macro_tw_local.py:323-332 (tpi_score_v3)
+        # services/macro/tw_local.py (tpi_score_v2)
+        # services/macro/tw_local.py (tpi_score_v3)
         "strong_above": 55.0,      # 強擴張(半導體擴產典型值)
         "expansion_above": 52.0,   # 溫和擴張(接近 TW 潛在增速)
         "neutral_above": 50.0,     # 教科書枯榮線(中性)
