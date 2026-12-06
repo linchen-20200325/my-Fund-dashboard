@@ -9,6 +9,7 @@ import ast
 import gzip
 import importlib.util
 import json
+import pytest
 from pathlib import Path
 
 
@@ -256,11 +257,12 @@ def test_fund_name_mismatch_flag_and_same_input_conflicts_surface():
     assert g2["same_input_conflicts"] and "same_input_conflicts" in g2["detail"]
 
 
-def test_non200_keeps_masked_snippet():
+def test_non200_keeps_only_len_and_hash():
     o = P.build_observation(input_code="X", base="X", kind="prod_nav30", transport="direct", url="u",
                             resp=dict(status=403, content_type="text/html", body="<html>Forbidden 拒絕</html>".encode(), error=None),
                             parser_version="v")
-    assert o["parse_status"] == "http_failed" and "Forbidden" in o["error_snippet"]
+    assert o["parse_status"] == "http_failed" and o["error_snippet_len"] and len(o["error_snippet_sha256"]) == 64
+    assert "error_snippet" not in o and "Forbidden" not in json.dumps(o, ensure_ascii=False)
 
 
 # ── 2026-10-29 最終整合裁示：觀察性裁定、baseline、product mapping ──
@@ -323,11 +325,11 @@ def test_baseline_verified_and_failed():
 
 
 def test_product_mapping_unverified_by_default_and_excluded_from_verdicts():
-    m = P.product_mapping_section([dict(_po("ACDD01-EQTAL005", "prod_nav30"), raw={"snippet_text": "只有 ACDD01 基金"})])
+    m = P.product_mapping_section([dict(_po("ACDD01-EQTAL005", "prod_nav30"), raw={"has_acdd01": True, "has_eqtal005": False})])
     assert m["product_code"] == "EQTAL005" and m["fund_code"] == "ACDD01" and m["provenance"] == "customer_confirmed_2026-10-29"
     assert m["mapping_verified_against_moneydj"] is None and m["status"] == "UNVERIFIED"
     assert m["reference_evidence_url"] == "https://m.moneydj.com/a1.aspx?a=acdd01" and m["excluded_from_verdicts"] is True
-    seen = P.product_mapping_section([dict(_po("ACDD01-EQTAL005", "prod_nav30"), raw={"snippet_text": "ACDD01 … EQTAL005"})])
+    seen = P.product_mapping_section([dict(_po("ACDD01-EQTAL005", "prod_nav30"), raw={"has_acdd01": True, "has_eqtal005": True})])
     assert seen["mapping_verified_against_moneydj"] is True
 
 
@@ -364,3 +366,31 @@ def test_name_evidence_states_platform_names_missing_and_never_claims_consistent
     for o in obs[1:]:
         o.update(fund_name="某基金", fund_name_source="platform_page")
     assert P.observational_assessment(obs)["name_evidence"]["platform_names_stated"] is True
+
+
+def _sentinel_html(sentinel: str, code: str = "ACDD01") -> bytes:
+    return (f"<html><body><p>{sentinel}</p><table><tr><td>{code}</td><td>EQTAL005</td></tr></table></body></html>").encode()
+
+
+def _assert_no_page_text(obj, sentinel: str):
+    blob = json.dumps(obj, ensure_ascii=False)
+    assert sentinel not in blob and "raw_html_gzip_b64" not in blob and "snippet_text" not in blob
+
+
+def test_report_contains_no_site_text_sentinel_negative_control():
+    """MONEYDJ-RAW-2：執行時隨機哨兵（不寫進任何文件）貼著代碼出現在頁面 → 報告任何位置都不得出現；有哨兵＋雜湊即可。"""
+    import secrets
+    sentinel = "SENT" + secrets.token_hex(8)
+    body = _sentinel_html(sentinel)
+    html = body.decode()
+    ev = P.raw_evidence(body, html, [])
+    _assert_no_page_text(ev, sentinel)
+    assert ev["has_acdd01"] is True and ev["has_eqtal005"] is True
+    assert ev["snippet_len"] > 0 and len(ev["snippet_sha256"]) == 64 and len(ev["sha256"]) == 64
+    bad = P.build_observation(input_code="X", base="X", kind="prod_nav30", transport="direct", url="u",
+                              resp=dict(status=403, content_type="text/html", body=body, error=None), parser_version="v")
+    _assert_no_page_text(bad, sentinel)
+    # 負控自證：若有人把片段文字寫回報告，本斷言必紅
+    leaked = dict(ev, snippet_text=sentinel)
+    with pytest.raises(AssertionError):
+        _assert_no_page_text(leaked, sentinel)

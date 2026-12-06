@@ -22,7 +22,7 @@ def _o(inp, date, nav, name="某基金", kind=None, transport="direct", ccy=None
     kind = kind or ("prod_nav30" if inp == "TLZF9" else "platform_wb")
     return {"input": inp, "base": "TLZF9", "kind": kind, "transport": transport, "parse_status": "ok", "http_status": 200,
             "nav": nav, "nav_date": date, "recent": [[date, nav]], "fund_name": name, "fund_name_source": "basic_info_url:u", "currency": ccy,
-            "currency_source": "basic_info_url:u" if ccy else None, "url": _URL[inp], "raw": {"snippet_text": "x"}}
+            "currency_source": "basic_info_url:u" if ccy else None, "url": _URL[inp], "raw": {"has_acdd01": False, "has_eqtal005": False}}
 
 
 def _basic_acdd(ok=True):
@@ -119,7 +119,7 @@ def test_prod_page_of_dashed_input_does_not_count_as_platform_evidence(tmp_path)
 
 def test_baseline_failed_and_mapping_observed_surface(tmp_path):
     obs = _day("2026-10-28")[:-2] + _basic_acdd(ok=False)
-    obs.append({**_o("TLZF9", "2026-10-28", 1.0), "input": "ACDD01-EQTAL005", "raw": {"snippet_text": "ACDD01 EQTAL005"}})
+    obs.append({**_o("TLZF9", "2026-10-28", 1.0), "input": "ACDD01-EQTAL005", "raw": {"has_acdd01": True, "has_eqtal005": True}})
     res, _ = _run(tmp_path, [("r1", obs)])
     assert res["acdd01_baseline_per_run"]["r1"] == "baseline_failed" and res["eqtal005_mapping_status"] == "OBSERVED_ON_PAGE"
 
