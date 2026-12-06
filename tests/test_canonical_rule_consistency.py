@@ -423,3 +423,66 @@ def test_market_current_chip_pointer_rejects_merged_chip_mutant():
     assert chip_current_problems(header.replace("基準日移到 Primary 圖旁的純文字揭露行", "基準日保留 chip"))
     # 歷史共用 chip 選項可以保留，不能讓歷史字串使此守衛假綠。
     assert "共用一枚 chip" in header
+
+
+# ---------------------------------------------------------------- 2026-12-06 靜默固定行單一本文回歸（DEDUP-RULES-2 第 5 批）
+_STRIKE = re.compile(r"~~.*?~~", re.S)
+_FIXED_LINE_RE = re.compile(r"[只僅]輸出(?:這|那|固定)?一行|固定一行|靜默巡航中")
+_CURRENT_AUTHORITY = "固定行處置（唯一本文"
+
+
+def _strip_current_and_strikes(text: str) -> str:
+    begin, end = "<!-- CURRENT-SILENT-BEGIN -->", "<!-- CURRENT-SILENT-END -->"
+    assert begin in text and end in text, "CURRENT-SILENT 標記缺失"
+    assert text.count("~~") % 2 == 0, "劃線 ~~ 不成對（會吞掉後文造成假綠）"
+    outside = text.split(begin, 1)[0] + text.split(end, 1)[1]
+    return _STRIKE.sub("", outside)
+
+
+def silent_fixed_line_problems(rules: str, others: tuple[str, ...] = ()) -> list[str]:
+    """固定行處置只准寫在 CURRENT-SILENT 區塊；其他位置（劃線歷史除外）不得再有同義主動規則，
+    且 CURRENT 區塊內「固定行處置（唯一本文」恰 1 次（不得有第二權威）。others＝CLAUDE.md、HANDOFF 等不含 CURRENT 標記的檔。"""
+    begin, end = "<!-- CURRENT-SILENT-BEGIN -->", "<!-- CURRENT-SILENT-END -->"
+    problems = [f"outside-current:{m}" for m in _FIXED_LINE_RE.findall(_strip_current_and_strikes(rules))]
+    block = rules.split(begin, 1)[1].split(end, 1)[0]
+    if block.count(_CURRENT_AUTHORITY) != 1:
+        problems.append(f"current-authority-count:{block.count(_CURRENT_AUTHORITY)}")
+    for t in others:
+        assert t.count("~~") % 2 == 0, "劃線 ~~ 不成對"
+        stripped = _STRIKE.sub("", t)
+        problems += [f"other:{m}" for m in _FIXED_LINE_RE.findall(stripped)]
+    return problems
+
+
+def section17_chat_output_problems(rules: str) -> list[str]:
+    """第 17 節不得再要求在客戶聊天「回應開頭明示」版本／固定極簡回報格式（劃線歷史除外）。"""
+    assert rules.count("~~") % 2 == 0, "劃線 ~~ 不成對"
+    start = rules.index("## 第 17 節｜")
+    nxt = rules.find("\n## ", start + 1)
+    section = _STRIKE.sub("", rules[start:nxt if nxt != -1 else len(rules)])
+    return [f"sec17:{p}" for p in ("回應開頭明示", "固定極簡回報格式") if p in section]
+
+
+def test_silent_fixed_line_single_authority_and_sec17_with_negative_controls():
+    rules = _read("PROJECT_RULES.md")
+    others = (_read("CLAUDE.md"), _read("docs/HANDOFF.md"))
+    assert silent_fixed_line_problems(rules, others) == []
+    assert section17_chat_output_problems(rules) == []
+    # 負控：非 CURRENT 位置新增未劃線的舊句型／同義句須紅
+    for extra in ("回合結束時同樣只輸出這一行。", "平台要求時只輸出固定一行。", "3.1 第 2 點固定一行「靜默巡航中。」照舊有效。", "平台要求時僅輸出固定一行。", "只輸出一行「靜默巡航中。」", "是被動輸出，仍只輸出那一行。"):
+        assert silent_fixed_line_problems(rules + "\n- " + extra + "\n")
+        assert silent_fixed_line_problems(rules, (others[0] + "\n- " + extra, others[1]))
+    # 負控：不成對 ~~ 須紅（不得被吞成假綠）
+    with pytest.raises(AssertionError):
+        silent_fixed_line_problems(rules + "\n~~孤立劃線\n只輸出這一行\n")
+    # 負控：標記缺失須明確失敗，不是 IndexError
+    with pytest.raises(AssertionError):
+        silent_fixed_line_problems("沒有標記的文字")
+    # 負控：CURRENT 內出現第二個權威須紅
+    two = rules.replace("<!-- CURRENT-SILENT-END -->", _CURRENT_AUTHORITY + "<!-- CURRENT-SILENT-END -->", 1)
+    assert silent_fixed_line_problems(two)
+    # 負控：第 17 節恢復未劃線的舊要求須紅
+    mutant = rules.replace("~~**回應開頭明示讀取版本與 `main`／PR `head_sha`**~~", "**回應開頭明示讀取版本與 `main`／PR `head_sha`**")
+    assert mutant != rules and section17_chat_output_problems(mutant)
+    mutant2 = rules.replace("~~固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）~~", "固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）")
+    assert mutant2 != rules and section17_chat_output_problems(mutant2)
