@@ -170,6 +170,76 @@ def test_cloud_capture_狀態與exit_code要讓人看得到():
     assert config.CI_FILE_PREFIX not in text   # 兩層不混用：Cloud 報告不出現 CI 檔名前綴
 
 
+# ── BL-0558：Cloud 目標參數化（世代標示；未登記網址 → NOT RUN，不得回落、不得假綠）──
+
+
+def test_CLOUD_TARGETS_每項皆有世代_且相容別名一致():
+    assert set(config.CLOUD_TARGETS) == {"b-line", "new-ui2"}
+    for entry in config.CLOUD_TARGETS.values():
+        assert set(entry) == {"generation", "entry", "url"}
+    assert config.CLOUD_TARGETS["b-line"]["generation"] == "ui_v2"
+    assert config.CLOUD_TARGETS["new-ui2"]["generation"] == "ui_v3"
+    assert config.CLOUD_PREVIEW_URL == config.CLOUD_TARGETS["b-line"]["url"]
+    assert config.DEFAULT_CLOUD_TARGET == "b-line"
+    new = config.CLOUD_TARGETS["new-ui2"]["url"]
+    assert new is None or (new.startswith("https://") and new.endswith(".streamlit.app/") and new != config.CLOUD_PREVIEW_URL)
+
+
+def test_未登記網址的目標_NOT_RUN_非0_不回落且不報captured(tmp_path, monkeypatch, capsys):
+    import cloud_capture as CC
+
+    monkeypatch.setitem(config.CLOUD_TARGETS["new-ui2"], "url", None)   # 現況（未登記）；明確釘住，與日後登記無關
+    called = []
+    monkeypatch.setattr(CC, "capture", lambda *a, **k: called.append((a, k)) or 0)
+    rc = CC.main(["--out", str(tmp_path), "--target", "new-ui2"])
+    assert rc == CC.EXIT_NOT_RUN and rc != 0 and rc not in (CC.EXIT_OK, CC.EXIT_UNDETERMINABLE, CC.EXIT_NOT_APP, CC.EXIT_USAGE)
+    assert called == []                                   # 沒有任何擷取、沒有回落到 b-line
+    out = capsys.readouterr().out
+    assert "NOT RUN" in out and "NOT VERIFIED" in out and "captured" not in out
+    report = (tmp_path / f"{config.CLOUD_FILE_PREFIX}__report.md").read_text(encoding="utf-8")
+    assert "new-ui2" in report and "ui_v3" in report and "NOT RUN" in report
+    assert config.CLOUD_PREVIEW_URL not in report and "ui_v2" not in report
+    assert not list(tmp_path.glob("*.png"))
+
+
+def test_標示由target驅動_不是寫死(tmp_path, monkeypatch):
+    import cloud_capture as CC
+
+    fake = "https://fake-target-for-unit-test.streamlit.app/"   # 僅存在於本測試的記憶體，不是登記
+    monkeypatch.setitem(config.CLOUD_TARGETS["new-ui2"], "url", fake)
+    seen = {}
+    monkeypatch.setattr(CC, "capture", lambda url, out, **k: seen.update(url=url, **k) or 0)
+    assert CC.main(["--out", str(tmp_path), "--target", "new-ui2"]) == 0
+    assert seen["url"] == fake and seen["target_name"] == "new-ui2" and seen["generation"] == "ui_v3"
+    text = CC.report_text(url=fake, outcome="captured", files=[], target="new-ui2", generation="ui_v3")
+    assert "new-ui2" in text and "ui_v3" in text and "ui_v2" not in text
+    # 換回 None → 回到 NOT RUN
+    monkeypatch.setitem(config.CLOUD_TARGETS["new-ui2"], "url", None)
+    assert CC.main(["--out", str(tmp_path), "--target", "new-ui2"]) == CC.EXIT_NOT_RUN
+
+
+def test_預設目標_b_line_行為不變_且單獨url標世代未宣告(tmp_path, monkeypatch):
+    import cloud_capture as CC
+
+    seen = {}
+    monkeypatch.setattr(CC, "capture", lambda url, out, **k: seen.update(url=url, **k) or 0)
+    assert CC.main(["--out", str(tmp_path)]) == 0
+    assert seen["url"] == config.CLOUD_PREVIEW_URL and seen["target_name"] == "b-line" and seen["generation"] == "ui_v2"
+    seen.clear()
+    assert CC.main(["--out", str(tmp_path), "--url", "https://x.example/"]) == 0
+    assert seen["target_name"] == "" and seen["generation"] == ""
+    text = CC.report_text(url="https://x.example/", outcome="captured", files=[], target="", generation="")
+    assert "世代：未宣告" in text
+
+
+def test_url與target互斥(tmp_path):
+    import cloud_capture as CC
+
+    with pytest.raises(SystemExit) as e:
+        CC.main(["--out", str(tmp_path), "--target", "b-line", "--url", "https://x.example/"])
+    assert e.value.code == 2
+
+
 # ── BL-0525 Batch C：🌍 頁專屬檢查（page="mkt"）──
 
 

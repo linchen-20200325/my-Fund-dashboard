@@ -49,6 +49,13 @@ def test_artifact名稱帶NOT_production標示_與config一致(job):
 def test_Cloud_capture預設不跑_只在手動dispatch(job):
     steps = [s for s in job["steps"] if "cloud_capture.py" in str(s.get("run", ""))]
     assert len(steps) == 1 and steps[0]["if"] == "github.event_name == 'workflow_dispatch'"
+    assert "--target b-line" in steps[0]["run"]           # BL-0558：明確指定目標；不傳 --url
+
+
+def test_pr_check_yml不出現ui_v3字樣():
+    """BL-0558：workflow 本體不得寫出世代字樣（`tests/ui_v3/test_ui_v3_preview_not_formal_guard.py` 同樣會擋；此為雙保險）。"""
+    text = (pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-check.yml").read_text(encoding="utf-8")
+    assert "ui_v3" not in text
 
 
 def test_截圖步驟設了輸出目錄_且沒有外部網路取數步驟(job):

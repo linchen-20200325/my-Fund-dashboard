@@ -272,7 +272,7 @@ jobs:
       # 「production-like Cloud capture blocked by current environment network policy」並 exit 0，不當成失敗。
       - name: Cloud capture (manual dispatch only; production-like)
         if: github.event_name == 'workflow_dispatch'
-        run: python tests/visual_fidelity/cloud_capture.py --out visual-fidelity-out/cloud
+        run: python tests/visual_fidelity/cloud_capture.py --out visual-fidelity-out/cloud --target b-line
 
       - name: Upload Cloud screenshots (production-like)
         if: github.event_name == 'workflow_dispatch'
