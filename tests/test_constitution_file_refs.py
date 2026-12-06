@@ -369,7 +369,12 @@ def test_constitution_has_no_dangling_file_references():
 #     逼人不敢退役。**那是反效果。**
 # ⚠️ 若哪天憲法真的瘦到 300 以下：**請改這個常數並在此寫下新的量測與理由**，
 #    不要把這條測試刪掉或改成 `>= 0`。刪掉它 = 把 2026-09-08 這個教訓一起刪掉。
-_MIN_LIVE_TIER1_REFS = 550
+_MIN_LIVE_TIER1_REFS = 564
+# ⬆️ GOV-SINGLE-1（2026-12-06）重設（O 條件式同意 c7448593684／G 書面同意 c7448675387 第四節）：
+#    `PROJECT_RULES.md` 併入 `CLAUDE.md` 正文／`PROCESS.md`／`EXCEPTIONS.md` 後，**一律以實測×0.8**（量測日 2026-12-06）：
+#    活 Tier-1：PROJECT_RULES 679→543、CLAUDE.md（短入口＋封存區）26→20、總和 705→564（≥ 原 300，只升不降）；
+#    位元組：PROJECT_RULES 605,153→484,100、CLAUDE.md 22,877→18,300；`_PER_FILE_FLOOR_MAX_SLACK` 仍 1.6。
+#    ⚠️ 數值會漂移：引用前請現場量，不要引用本註。
 
 # ── 第二道：per-file 下限 ──────────────────────────────────────────────
 # ⛔⛔ **射程：這三道數量下限（總／per-file／ratchet）擋的是「引用被靜默漏檢」，
@@ -400,11 +405,8 @@ _MIN_LIVE_TIER1_REFS = 550
 # 本 repo 鼓勵把過期引用加刪除線退役，那會讓活的引用變少；貼著現值會把「正確退役」
 # 變成紅燈，逼人不敢退役。實測 `CLAUDE.md` 最近 25 個 commit 只有 1 步是負的、幅度 −6。
 _MIN_LIVE_TIER1_PER_FILE: dict[str, int] = {
-    # GOV-SINGLE-1（2026-12-06；量測日同日，`61eca8e1` 之上）：CLAUDE.md 縮為短入口（實測 16 筆），
-    # 規則本文與全部活引用併入 PROJECT_RULES.md（實測 678 筆；合併前 CLAUDE.md＋EXCEPTIONS.md＝540 筆）。
-    # 下限＝實測×0.75（入口檔）／×0.8（PROJECT_RULES）；PROJECT_RULES 的 200→540 是**上調**（ratchet 要求）。
-    "CLAUDE.md": 12,
-    "PROJECT_RULES.md": 540,
+    "CLAUDE.md": 20,
+    "PROJECT_RULES.md": 543,
 }
 
 # ⚠️ **餘裕的 ratchet（雙向）** —— 這一條解的是稽核點名的「**餘裕隨檔案長大而增加**」：
@@ -449,7 +451,7 @@ _PER_FILE_FLOOR_MAX_SLACK = 1.6
 #        wc -c CLAUDE.md EXCEPTIONS.md
 # 下限訂法：**現值 × 0.8**（第四輪稽核實測此值可讓三組掏空突變全紅、且基線零誤報）。
 _MIN_BYTES_PER_FILE: dict[str, int] = {
-    "CLAUDE.md": 4800,
+    "CLAUDE.md": 18300,
     # ⬆️ **2026-09-08 上調（#835）**：`131167` → `169138`。
     #    **這是收緊，不是放寬** —— 本表是**下限**（防掏空），只升不降。
     #    上調的**理由是這條守衛自己開的處方**：它在
@@ -466,12 +468,7 @@ _MIN_BYTES_PER_FILE: dict[str, int] = {
     #    「`max(現行下限, 現值×0.8)`」**較大的那一個**，也就是後者。
     #    ⇒ **記這一筆的理由**：一個看起來像推導、實際不是推導的算式，
     #      會讓下一個人拿 `163772` 來「訂正」這裡 —— **那會是一次放寬。**
-    # GOV-SINGLE-1（2026-12-06；量測日同日；O 條件式書面同意 c7448593684／G 同意見該留言串）：
-    #   CLAUDE.md 227,721 → 4,800：該檔依客戶核准（#1296 c7440765685／c7448107032）縮為短入口，
-    #     被刪類別＝歷史／自陳敘事（回查 8666d2df:CLAUDE.md），規則本體位元組未減，併入 PROJECT_RULES.md。
-    #   EXCEPTIONS.md 169,138 → 併入 PROJECT_RULES.md（附錄 C）；PROJECT_RULES.md 169,138 → 489,000（實測×0.8）。
-    #   各檔下限合計 396,859 → 493,800（**合計上升**）。
-    "PROJECT_RULES.md": 489000,
+    "PROJECT_RULES.md": 484100,
 }
 
 
@@ -604,17 +601,12 @@ def test_per_file_floor_keys_match_registered_files_exactly():
 #   **擋不到「留下標題、把內文掏空」** —— 那需要另一種檢查，本檔沒有做。
 #   ⛔ 不得從本條全綠推論出「每一節的內容都還在」。
 _DECLARED_SECTIONS: tuple[str, ...] = (
-    # `PROJECT_RULES.md` 附錄 A（原 `CLAUDE.md`）頂層（`^## §…`）
-    # GOV-SINGLE-1（2026-12-06；O 條件式同意 c7448593684，G 同意見該留言串）移除三項：
-    #   `§0`（首次填寫紀錄）、`§-1.5.2`（全檔掃描逐條盤點）、`§-1.5.5`（方法與盲點自陳；含 -b／-c）
-    #   —— 三節皆為自陳／盤點／填寫紀錄，規則本體已在附錄 A 其餘各節；回查
-    #   `8666d2df:CLAUDE.md:2017–2062`（§0）、`:1726–1775`（§-1.5.2）、`:1885–1984`（§-1.5.5／-b）、
-    #   `:1667–1725`（§-1.5.5-c）。**不得再移除其他項**（附錄 A 標題維持 `## §…` 形式）。
-    "§-2", "§-1.5", "§-1", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8",
+    # `CLAUDE.md` 頂層（`^## §…`）
+    "§-2", "§-1.5", "§-1", "§0", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8",
     # `§-1.5` 底下承載**客戶逐字頒布原文與總管裁決**的小節 —— 這幾節是 B1 那次
     # 被整段剪走的東西，單看頂層 `§-1.5` 在不在並不夠。
     "§-1.5.0", "§-1.5.1", "§-1.5.1a", "§-1.5.1b", "§-1.5.1c",
-    "§-1.5.3", "§-1.5.4",
+    "§-1.5.2", "§-1.5.3", "§-1.5.4", "§-1.5.5",
     # 2026-09-08 搬到 `EXCEPTIONS.md` 的兩張表（`CLAUDE.md` 原位置留有同名指標段，
     # 兩邊任一個在即可 —— 這正是「留指標」這個慣例該有的效果）。
     "8.2.A", "8.3.P",
@@ -1046,3 +1038,48 @@ def test_prefixed_appendix_anchors_present():
         if not _re.search(_SECTION_ANCHOR_PREFIX + _re.escape(sec) + _SECTION_ANCHOR_SUFFIX, txt, _re.M):
             missing.append("附錄 C " + sec)
     assert not missing, f"PROJECT_RULES.md 前綴錨點缺失：{missing}\n舊引用（「CLAUDE.md §X」等）會整批懸空。"
+
+
+# ── GOV-SINGLE-1：入口檔與客戶逐字原文保護（總管2 裁示 c7448687941；G 條件 c7448675387 第四節）──────────
+_CLIENT_VERBATIM_SHA256 = {
+    "§-1.5.1": "e171601f82355f57b855f1992d293635aa66330d1a7fce17561017bd3e9dbd76",   # v1（2026-08-27 第一版）
+    "§-1.5.1a": "a2c00af92c50e3c6fc02e7c09a060f031f7632066b26ea0b1b5913d3d591e7b1",  # v2 精煉版
+    "§-1.5.1c": "3b4cbfde46004241ed12c1a39f1e9c6aa2320a712fbe09567d5e59b0d5cfa7fc",  # v3 運行手冊
+}
+_ENTRY_REQUIRED_MARKERS = (
+    "開工必讀順序 ＝ 本檔 → `PROJECT_RULES.md` → `docs/HANDOFF.md`",
+    "本行為 Claude 唯一啟動入口原文",          # 開工必讀順序原句（HANDOFF §0 第 4 點指向此處）
+    "**附錄 A §X**",                              # D1 前綴宣告（錨點宣告表）
+    "凌駕 `PROJECT_RULES.md` 其餘各節",           # 位階單句
+    "Governance Sync V1.0",
+    "不覆蓋產品藍圖、金融語意、資料權利、安全或既有 Gate",
+    "第 0 節永遠不准刪＝客戶 2026-09-28 裁示",
+)
+
+
+def _entry_text() -> str:
+    return (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+def test_entry_file_keeps_its_load_bearing_content():
+    """入口檔不得只靠位元組撐場：必讀順序原句、D1 前綴宣告、位階單句、Governance Sync 區塊與
+    「不覆蓋…資料權利、安全或既有 Gate」定位句，缺一即紅（G-3）。"""
+    txt = _entry_text()
+    missing = [m for m in _ENTRY_REQUIRED_MARKERS if m not in txt]
+    assert not missing, f"入口檔缺必要內容：{missing}"
+
+
+def test_client_verbatim_blocks_unchanged():
+    """⭐ G-8 / 總管2 裁示：客戶逐字頒布原文（v1／v2／v3）**不搬、不改**，留在 `CLAUDE.md` 封存區；
+    逐塊 sha256 必須與 `8666d2df:CLAUDE.md` 的原文塊一致（三個標題守衛＋位元組守衛）。"""
+    import hashlib
+    import re as _re
+    txt = _entry_text()
+    for sec, want in _CLIENT_VERBATIM_SHA256.items():
+        m = _re.search(r"^### " + _re.escape(sec) + r" 客戶逐字頒布原文[^\n]*\n\n(.*?)\n(?=\n### §|\n---|\Z)",
+                       txt, _re.S | _re.M)
+        assert m, f"CLAUDE.md 找不到封存區標題 `### {sec} 客戶逐字頒布原文`（客戶原文被搬走或標題被改）"
+        got = hashlib.sha256(m.group(1).encode("utf-8")).hexdigest()
+        assert got == want, (
+            f"{sec} 客戶逐字原文位元組已改變：{got} != {want}\n"
+            "⛔ 這三塊是客戶頒布原文，不得刪、改、搬、「優化」（Gate：BL-0538／DEC-2026-12-06-02）。")
