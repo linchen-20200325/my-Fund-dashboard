@@ -1104,3 +1104,41 @@ def test_position_declaration_is_not_flattened():
     for must in ("唯一可編修的規則本文", "保護區位階等同附錄 A", "不因上述「牴觸取嚴」而失效",
                  "不凌駕附錄 A 的任何一節", "`§-1.5` **不**凌駕 `§-1`"):
         assert must in sec, f"0.1 位階宣告缺必要句：{must}"
+
+
+# ── C5：附錄關鍵原句存在斷言（O NB1 c7448888066／c7449155930；總管2 指示）──────────────────
+# 守衛原本攔不住「單一附錄小節本文被掏空（含等長填充）」；PROCESS 獨有規則（防幻覺 >10 輪重讀、
+# 迴圈至多 3 次、同一報錯連 2 次停機）在原檔也無機器守護。本斷言對「小節＋關鍵原句」雙重定位：
+# 句子必須出現在**該小節範圍內**（不是全檔任一處），所以把句子搬到別處或填充小節都會紅。
+_APPENDIX_KEY_SENTENCES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    # key: (小節起始標題 regex, 下一個同級標題 regex, 必含原句)
+    "附錄 B §1（防幻覺）": (
+        r"^### 附錄 B §1 ", r"^### 附錄 B §2 ",
+        ("對話超過 10 輪時，修改程式碼前**必須重新讀取目標檔**（不准信任記憶）",)),
+    "附錄 B §5（停機門檻）": (
+        r"^### 附錄 B §5 ", r"^### 附錄 B §6 ",
+        ("針對同一個報錯，若連續重試 2 次未果，**立即停機**",)),
+    "附錄 B §7（迴圈上限）": (
+        r"^### 附錄 B §7 ", r"^### 附錄 B §8 ",
+        ("（同一問題至多 3 次）",)),
+    "附錄 A §2（Freshness／is_stale）": (
+        r"^## §2\. ", r"^## §3\. ",
+        ("過期 cache 回傳須帶 `is_stale` 旗標,**禁止**靜默返回",)),
+}
+
+
+def test_appendix_key_sentences_present_in_their_sections():
+    import re as _re
+    txt = (REPO_ROOT / "PROJECT_RULES.md").read_text(encoding="utf-8")
+    problems = []
+    for name, (start, nxt, sentences) in _APPENDIX_KEY_SENTENCES.items():
+        ms = _re.search(start, txt, _re.M)
+        if not ms:
+            problems.append(f"{name}：找不到小節標題")
+            continue
+        me = _re.search(nxt, txt[ms.end():], _re.M)
+        body = txt[ms.end(): ms.end() + me.start()] if me else txt[ms.end():]
+        for sent in sentences:
+            if sent not in body:
+                problems.append(f"{name}：小節內缺關鍵原句「{sent}」")
+    assert not problems, "附錄關鍵原句遺失（小節被掏空或原句被搬走）：\n" + "\n".join(problems)
