@@ -5,7 +5,7 @@
 
 - A. CI deterministic screenshot（`test_ci_fixture_screenshots.py`）：Playwright／Chromium、固定 fixtures、不打外部網路；
   desktop 與 390px；基本 layout 檢查；artifact upload。**automated safety net**，不是正式確認。
-- B. Streamlit Cloud screenshot（`cloud_capture.py`）：從下方 `CLOUD_PREVIEW_URL` 取 desktop 與 390px。
+- B. Streamlit Cloud screenshot（`cloud_capture.py`）：從下方 `CLOUD_TARGETS` 登記的目標（預設 `b-line`＝`CLOUD_PREVIEW_URL`）取 desktop 與 390px。
   **production-like Visual Fidelity confirmation**。目前執行環境連不到該網域時，只記錄
   `CLOUD_BLOCKED_NOTE`，不停批、不重複向客戶要 URL；環境放行後補正式 Cloud confirmation。
 
@@ -14,8 +14,26 @@
 
 from __future__ import annotations
 
-# B 線預覽站（客戶 2026-10-29 提供；公開網址，不是 secret）。
-CLOUD_PREVIEW_URL = "https://my-fund-dashboard-3atbdymetmxyi2fbkxujtv.streamlit.app/"
+# Cloud 擷取目標登記（BL-0558 方案 A）：每個目標自帶「世代」標示；網址只准登記在這裡。
+# - b-line：客戶 2026-10-29 提供的「B 線預覽站」（公開網址，不是 secret）；世代為 ui_v2。部署的 main file／SHA：NOT VERIFIED。
+# - new-ui2：New UI2 的 Cloud 目標，世代為 ui_v3。**網址／部署 SHA 尚未登記（url=None，NOT VERIFIED）**：
+#   擷取腳本遇到 None 一律 NOT RUN 並以非 0 結束，**不得**改用其他目標的網址冒充，也不得猜網址。
+#   登記需客戶提供並由 DECISIONS／BACKLOG 正式登記後才可填入。
+CLOUD_TARGETS = {
+    "b-line": {
+        "generation": "ui_v2",
+        "entry": "B 線預覽站（部署 main file：NOT VERIFIED）",
+        "url": "https://my-fund-dashboard-3atbdymetmxyi2fbkxujtv.streamlit.app/",
+    },
+    "new-ui2": {
+        "generation": "ui_v3",
+        "entry": "New UI2 Cloud 站（尚未登記）",
+        "url": None,
+    },
+}
+DEFAULT_CLOUD_TARGET = "b-line"
+# 相容別名：既有程式與測試讀 CLOUD_PREVIEW_URL；它就是 b-line 的網址。
+CLOUD_PREVIEW_URL = CLOUD_TARGETS["b-line"]["url"]
 
 # 兩個視窗：desktop 與 390px mobile（高度取常見手機高度；與 `tests/ui_v2/test_live_390_page.py` 的 390x844 一致）。
 VIEWPORTS = {

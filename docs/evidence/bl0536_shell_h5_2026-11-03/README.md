@@ -1,5 +1,8 @@
 # BL-0536 Navigation Shell＋H5 首屏量測（2026-11-03）
 
+> ⚠️ **過期註記（BL-0558，2026-12-06）**：本目錄的截圖與量測是 2026-11-03 在隔離環境對**當時的 `ui_v3` 離線 Preview** 取得（注入資料），**不是** Streamlit Cloud 驗收。`ui_v3` 目前沒有已登記的 Cloud URL／部署 SHA（NOT VERIFIED），Cloud 像素驗收 NOT RUN；`tests/visual_fidelity` 的 `b-line` 目標是 `ui_v2` B 線預覽站，**不得**拿它或本目錄的圖當 `ui_v3` 的 Cloud 證據。本註記只加警示，未改任何截圖或數字。
+
+
 ⚠️ **這些截圖與數字用的是測試端注入的人造資料，不是真實行情。** 每張圖頂端有黃字黑底標示 `INJECTED TEST DATA — NOT REAL MARKET DATA`。本環境對 Yahoo／FRED 的 HTTPS 受限，沒有對真實來源取數驗證。
 
 | 項 | 內容 |
