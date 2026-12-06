@@ -30,6 +30,7 @@ from __future__ import annotations
 import base64
 import fnmatch
 import gzip
+import hashlib
 import importlib.util
 import json
 import re
@@ -510,7 +511,11 @@ def test_analyze_表內有代碼_兩版綁定皆成立_最高經理費不讀():
     assert out["would_be_ok_old_rule"] is True
     assert out["would_be_ok_with_table_binding_own"] is True
     assert out["would_be_ok_with_table_binding_incl_nested"] is True
-    assert out["title_tag_html"] == "<title>基本資料</title>"
+    # MONEYDJ-RAW-1：title 原字串不落檔，只留長度與 sha256
+    assert "title_tag_html" not in out and "title_text" not in out
+    assert out["title_tag_html_len"] == len("<title>基本資料</title>")
+    assert out["title_tag_html_sha256"] == hashlib.sha256("<title>基本資料</title>".encode("utf-8")).hexdigest()
+    assert out["title_text_len"] == 4 and out["title_text_sha256"] == hashlib.sha256("基本資料".encode("utf-8")).hexdigest()
     # 2026-10-14 #967 修正輪：`would_be_ok_now` 改名 `would_be_ok_old_rule`（舊判準）；另加身分判準欄（不含最終網址檢查）
     assert out["identity_rule"] == {"problem": None, "name_table_count": 1, "populated_name_table_count": 1}
     assert out["would_be_ok_identity_rule"] is True
@@ -688,8 +693,9 @@ def test_run_逐網址記錄_成功失敗例外皆照錄():
     ok = recs[("www", "yp011001")]
     assert ok["outcome"] == "fetched" and ok["http_status"] == 200
     assert ok["final_url"] == "https://www.moneydj.com/final" and ok["round"] == 1
-    raw = gzip.decompress(base64.b64decode(ok["raw_html_gzip_b64"]))
-    assert raw == html.encode("big5", errors="replace") and ok["content_length_bytes"] == len(raw)
+    raw = html.encode("big5", errors="replace")      # MONEYDJ-RAW-1：原始頁面不落檔，只留長度與雜湊
+    assert "raw_html_gzip_b64" not in ok
+    assert ok["content_length_bytes"] == len(raw) and ok["raw_sha256"] == hashlib.sha256(raw).hexdigest()
     boom = recs[("tcb", "yp011000")]
     assert boom["outcome"] == "exception" and boom["error"]["type"] == "RuntimeError"
     bad = recs[("www", "yp011000")]
@@ -786,7 +792,12 @@ def test_tdcc_比中規則與正式函式相同_只看第一個非空代碼欄()
     assert ext["rows_mentioning_code_any_field"][_CODE]["count"] == 4
     full = ext["full_listing"]
     assert full["form"] == "full_json_gzip_b64"
-    assert json.loads(gzip.decompress(base64.b64decode(full["data"]))) == data
+    assert "data" not in full                       # MONEYDJ-RAW-1：清單本體不落檔
+    decoded = json.dumps(data, ensure_ascii=False).encode("utf-8")
+    assert full["decoded_json_bytes"] == len(decoded)
+    assert full["decoded_json_sha256"] == hashlib.sha256(decoded).hexdigest()
+    b64 = base64.b64encode(gzip.compress(decoded, mtime=0)).decode("ascii")
+    assert full["b64_bytes"] == len(b64) and full["data_sha256"] == hashlib.sha256(b64.encode("ascii")).hexdigest()
 
 
 def test_tdcc_太大改存精簡版_空快取寫明出處():
@@ -794,8 +805,8 @@ def test_tdcc_太大改存精簡版_空快取寫明出處():
     ext = probe.tdcc_listing_extract(data, [_CODE], full_max_b64=10)
     full = ext["full_listing"]
     assert full["form"] == "slim_code_and_name_gzip_b64"
-    slim = json.loads(gzip.decompress(base64.b64decode(full["data"])))
-    assert slim[0] == {"基金代碼": "C0", "境外基金代碼": None, "基金名稱": "名0"}
+    assert "data" not in full and len(full["data_sha256"]) == 64     # 精簡版本體也不落檔
+    assert full["kept_keys"] and full["b64_bytes"] > 0
     none = probe.tdcc_listing_extract(None, [_CODE])
     assert none["available"] is False and "public_calls" in none["note"]
 
@@ -912,18 +923,41 @@ def test_write_report_原子寫出_中途失敗不毀舊檔(tmp_path, monkeypatc
     assert not (tmp_path / "r.json.tmp").exists()
 
 
-def test_raw_html_超過上限截斷並標記(monkeypatch):
-    monkeypatch.setattr(probe, "MAX_RAW_BYTES", 100)
+def test_raw_html_不落檔_只記長度與雜湊():
+    """MONEYDJ-RAW-1：取回頁面後報告只留 raw_sha256／content_length_bytes，不含任何原始 HTML。
+    （取代舊的「超過上限截斷並標記」「上限為 1MB」兩條：原始頁面不再儲存，截斷與上限一併移除。）"""
     html = _page(_ROWS_WITH_CODE + "<tr><td>x</td></tr>" * 50)
     w = _World(fetch_map={u: _Resp(html) for (_h, _p, u) in _urls(_CODE)})
     rec = _run(w)["pages"][_CODE][0]
-    assert rec["raw_truncated"] is True
-    assert len(gzip.decompress(base64.b64decode(rec["raw_html_gzip_b64"]))) == 100
-    assert rec["content_length_bytes"] > 100
+    assert "raw_html_gzip_b64" not in rec and rec["raw_truncated"] is False
+    assert not hasattr(probe, "MAX_RAW_BYTES")
+    assert rec["content_length_bytes"] > 0 and len(rec["raw_sha256"]) == 64
 
 
-def test_raw_html_上限為1MB():
-    assert probe.MAX_RAW_BYTES == 1_000_000
+def _assert_no_page_text(report_json: str, sentinel: str):
+    """輸出中不得出現原站頁面文字（哨兵）、也不得有原始 HTML 欄位或標籤。"""
+    assert sentinel not in report_json
+    for banned in ("raw_html_gzip_b64", "<html", "<table", "<title>", '"text_excerpt_own"', '"title_tag_html"',
+                   '"title_text"'):
+        assert banned not in report_json, banned
+
+
+def test_負控_報告輸出不含原站頁面文字_注入原始HTML即紅():
+    import uuid
+    sentinel = "SENT" + uuid.uuid4().hex                 # 執行期現編，不寫進任何檔案
+    rows = _ROWS_WITH_CODE + f"<tr><td>備註</td><td>{sentinel}</td></tr>"
+    html = _page(rows).replace("<title>基本資料</title>", f"<title>基本資料{sentinel}</title>")
+    assert sentinel in html
+    w = _World(fetch_map={u: _Resp(html) for (_h, _p, u) in _urls(_CODE)})
+    report = _run(w)
+    blob = json.dumps(report, ensure_ascii=False)
+    _assert_no_page_text(blob, sentinel)                 # 正向：真實輸出乾淨
+    # 負控：把原始 HTML 或頁面文字塞回輸出，守衛必須變紅
+    rec = report["pages"][_CODE][0]
+    for tamper in ({"raw_html_gzip_b64": "x"}, {"leak": html}, {"leak": sentinel}):
+        dirty = json.dumps({**report, "pages": {_CODE: [{**rec, **tamper}]}}, ensure_ascii=False)
+        with pytest.raises(AssertionError):
+            _assert_no_page_text(dirty, sentinel)
 
 
 def test_候選表張數上限_總數另記並標截斷(monkeypatch):

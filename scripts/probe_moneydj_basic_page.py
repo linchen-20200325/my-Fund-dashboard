@@ -33,7 +33,7 @@ C2 擬以「**代碼以詞界出現在含『基金名稱』那張表自身的文
   `fetch_moneydj_basic_fields` **不呼叫**：原始頁那一輪的 ~~`would_be_ok_now`~~ `would_be_ok_old_rule`／
   `would_be_ok_identity_rule` 已涵蓋它的判準（後者不含最終網址檢查，見下），再呼叫會加倍請求。
 - TDCC 3-2：讀 `sources._tdcc_cache`（`fetch_tdcc_listing` 剛取到的同一份，**不另發請求**），比中規則與正式函式相同
-  （只看第一個非空代碼欄）；整份清單 gzip＋base64 存進報告，預估超過 2 MB 時改存欄名與每列代碼／名稱欄。
+  （只看第一個非空代碼欄）；~~整份清單 gzip＋base64 存進報告，預估超過 2 MB 時改存欄名與每列代碼／名稱欄。~~ → 2026-12-06 MONEYDJ-RAW-1：清單本體不落檔，只留 `data_sha256`、`decoded_json_bytes`／`decoded_json_sha256`。
 - 不寫任何試算表、不碰使用者設定、不呼叫任何寫入函式。唯一的輸出是 `--out` 指定的 JSON 檔。
 - 失敗只記錄不中止；例外原文照錄（§1 Fail Loud）。錯誤原文寫進報告前遮蔽 `PROXY_URL` 字面值與網址內帳密；
   **查詢字串刻意不遮**：本探測的端點，查詢字串只有基金代碼（`?a=`、`?FundCode=`），沒有金鑰。
@@ -51,7 +51,8 @@ C2 擬以「**代碼以詞界出現在含『基金名稱』那張表自身的文
 `pages[<代碼>]` 逐網址：`outcome`（`fetched`／`cooldown`／`http_failed`／`empty_response`／`exception`）、
 `http_status`（取回時為回應狀態碼；失敗時取自 `infra.proxy` 收尾 log 的 `last_seen_status`，來源記在
 `http_status_source`）、`final_url`、`redirect_history`、`content_length_bytes`、`text_length`、
-`raw_html_gzip_b64`（**原始位元組** gzip 後 base64；`raw_sha256` 為原始位元組雜湊）、`title_tag_html`（`<title>` 原文）、
+~~`raw_html_gzip_b64`（**原始位元組** gzip 後 base64；`raw_sha256` 為原始位元組雜湊）、`title_tag_html`（`<title>` 原文）、~~
+→ 2026-12-06 MONEYDJ-RAW-1（有意識的更正，不是漏刪；決策者：客戶方案 B／AI2 裁決）：**報告不再落檔任何原站頁面文字**——`raw_html_gzip_b64`、`text_excerpt_own`、`title_tag_html`／`title_text`、TDCC `full_listing.data` 一律不寫；只留長度與 sha256（`raw_sha256`／`content_length_bytes`、`text_excerpt_own_len`／`text_excerpt_own_sha256`、`title_*_len`／`title_*_sha256`、`full_listing.data_sha256`／`decoded_json_*`）。解析出的事實欄位（`fields` 等）照舊。舊寫法的理由（要能事後重解析原頁）仍成立，被權衡掉的是它要把原站整頁文字留在 repo。
 `parse`：
 - `fields`／`label_conflicts`：`_parse_label_table` 對整頁的結果；`page_text_mentions_code`：正式函式現行判準；
 - `name_table_candidates`：**每一張**單獨餵給 `_parse_label_table` 會回結果的表（含「基金名稱」且值非空），
@@ -119,14 +120,13 @@ WAIT_PAD_SEC = 1.0
 #: → 2026-10-14 更正（有意識的更正，不是漏刪；依 #961 修正輪稽核）：workflow 的 timeout-minutes 已改為 60，
 #:   扣 30 分鐘等待預算，其餘留給請求與前後步驟。舊句寫於逾時仍是 40 分鐘時，逾時調整後未同步。
 WAIT_BUDGET_SEC = 30 * 60
-#: 單頁原始位元組超過此值才截斷（並標 `raw_truncated`）。
+#: ~~單頁原始位元組超過此值才截斷（並標 `raw_truncated`）。~~ → 2026-12-06 MONEYDJ-RAW-1：原始頁面不再落檔，截斷與本常數一併移除。
 #: ~~1 MB：最多 9 代碼 × 4 網址 = 36 頁，base64 後上界約 49 MB，低於 GitHub 單檔 50 MB 警告線~~
 #: → 2026-10-14 更正（有意識的更正，不是漏刪；依 #961 修正輪稽核）：舊句沒算進 TDCC 清單。
 #:   **推算、非實量**：36 頁 × 1 MB × 4/3（base64）≈ 48.0 MB，加 TDCC 完整清單上限 2 MB
 #:   ≈ 50.0 MB（十進位）＝ 47.7 MiB，仍低於 GitHub 50 MiB 警告線；另有 JSON 其餘欄位的開銷未計。
 #:   ⚠️ TDCC 改存精簡版時沒有大小上限（精簡版只留代碼與名稱欄，預期遠小於 2 MB，未實量）。
 #: （原為 3 MB，依 #961 修正輪稽核下修；有意識的更正，不是漏刪）。
-MAX_RAW_BYTES = 1_000_000
 #: TDCC 整份清單 gzip＋base64 後的預估上限；超過改存精簡版。
 TDCC_FULL_MAX_B64_BYTES = 2_000_000
 SNIPPET_MAX = 5
@@ -265,6 +265,14 @@ def own_table_text(tbl) -> str:
     return c.get_text(" ")
 
 
+def _len_sha(key: str, text) -> dict:
+    """原站文字不落檔：只回 `<key>_len`（字元數）與 `<key>_sha256`（UTF-8 雜湊）；`None` → 兩者皆 None。
+    （2026-12-06 MONEYDJ-RAW-1。）"""
+    if text is None:
+        return {f"{key}_len": None, f"{key}_sha256": None}
+    return {f"{key}_len": len(text), f"{key}_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
+
+
 def analyze_html(html: str, code: str, probe_codes=(), dp=None) -> dict:
     """以 declared_profile 的正式解析函式分析一頁。不打網路。"""
     if dp is None:
@@ -297,7 +305,7 @@ def analyze_html(html: str, code: str, probe_codes=(), dp=None) -> dict:
             "probe_codes_mentioned_incl_nested": [c for c in probe_codes if code_pattern(c).search(incl)],
             "text_length_incl_nested": len(incl),
             "text_length_own": len(own),
-            "text_excerpt_own": re.sub(r"\s+", " ", own).strip()[:600],
+            **_len_sha("text_excerpt_own", re.sub(r"\s+", " ", own).strip()[:600]),   # 不落檔摘錄文字，只留長度與雜湊
         })
     chosen = candidates[0] if candidates else None
     if chosen is not None:
@@ -317,8 +325,8 @@ def analyze_html(html: str, code: str, probe_codes=(), dp=None) -> dict:
         "page_text_code_snippets": code_snippets(soup.get_text(" "), code),
         "looks_like_moneydj": is_valid_moneydj_page(html),
         "table_count": len(soup.find_all("table")),
-        "title_tag_html": str(soup.title) if soup.title is not None else None,
-        "title_text": soup.title.get_text() if soup.title is not None else None,
+        **_len_sha("title_tag_html", str(soup.title) if soup.title is not None else None),
+        **_len_sha("title_text", soup.title.get_text() if soup.title is not None else None),
         "name_table_candidate_count": len(candidates),
         "name_table_candidates": candidates[:NAME_TABLE_CANDIDATES_MAX],
         "name_table_candidates_truncated": len(candidates) > NAME_TABLE_CANDIDATES_MAX,
@@ -382,7 +390,7 @@ def probe_page(code: str, host: str, page: str, url: str, *, fetcher, pop_fail_k
            "http_status": None, "http_status_source": None, "final_url": None,
            "redirect_history": [], "content_type": None, "encoding": None,
            "content_length_bytes": None, "text_length": None,
-           "raw_sha256": None, "raw_truncated": False, "raw_html_gzip_b64": None,
+           "raw_sha256": None, "raw_truncated": False,
            "fetch_log": [], "parse": None, "parse_error": None, "error": None}
     skip, left, origin = waiter.check(url, f"page:{code}")
     if skip:
@@ -430,14 +438,10 @@ def probe_page(code: str, host: str, page: str, url: str, *, fetcher, pop_fail_k
                encoding=getattr(r, "encoding", None),
                content_length_bytes=len(content), text_length=len(text),
                raw_sha256=hashlib.sha256(content).hexdigest())
-    stored = content
-    if len(stored) > MAX_RAW_BYTES:
-        stored = stored[:MAX_RAW_BYTES]
-        rec["raw_truncated"] = True
-    rec["raw_html_gzip_b64"] = base64.b64encode(gzip.compress(stored, mtime=0)).decode("ascii")
+    # 2026-12-06 MONEYDJ-RAW-1：原始頁面不落檔（只留 raw_sha256 與 content_length_bytes）。
     try:
         rec["parse"] = analyzer(text, code, probe_codes)
-    except Exception as e:   # 解析例外照錄，頁面原文已存
+    except Exception as e:   # 解析例外照錄（頁面原文不落檔）
         rec["parse_error"] = _exc_record(e, secrets)
     return rec, True
 
@@ -470,7 +474,7 @@ def tdcc_matches(data, code: str, code_keys) -> list:
 
 def tdcc_listing_extract(data, codes, code_keys=("基金代碼", "境外基金代碼"),
                          name_keys=("基金名稱",), full_max_b64=TDCC_FULL_MAX_B64_BYTES) -> dict:
-    """TDCC 3-2 整份清單 → 總筆數、欄名、相關列，以及整份清單（gzip＋base64；太大改存精簡版）。"""
+    """TDCC 3-2 整份清單 → 總筆數、欄名、相關列，以及整份清單的長度與 sha256（本體不落檔；2026-12-06 MONEYDJ-RAW-1）。"""
     if data is None:
         return {"available": False,
                 "note": "sources._tdcc_cache 沒有 3-2，本探測不另發請求；失敗原文見 "
@@ -489,14 +493,17 @@ def tdcc_listing_extract(data, codes, code_keys=("基金代碼", "境外基金�
     full_json = json.dumps(data, ensure_ascii=False).encode("utf-8")
     full_b64 = base64.b64encode(gzip.compress(full_json, mtime=0)).decode("ascii")
     if len(full_b64) <= full_max_b64:
-        full = {"form": "full_json_gzip_b64", "b64_bytes": len(full_b64), "data": full_b64}
+        full = {"form": "full_json_gzip_b64", "b64_bytes": len(full_b64),
+                "data_sha256": hashlib.sha256(full_b64.encode("ascii")).hexdigest(),
+                "decoded_json_bytes": len(full_json), "decoded_json_sha256": hashlib.sha256(full_json).hexdigest()}
     else:
         slim = [{k: row.get(k) for k in tuple(code_keys) + tuple(name_keys)} if isinstance(row, dict)
                 else {"non_dict_row": repr(row)[:80]} for row in data]
         slim_b64 = base64.b64encode(gzip.compress(json.dumps(slim, ensure_ascii=False).encode("utf-8"),
                                                   mtime=0)).decode("ascii")
         full = {"form": "slim_code_and_name_gzip_b64", "full_b64_bytes_estimate": len(full_b64),
-                "kept_keys": list(code_keys) + list(name_keys), "b64_bytes": len(slim_b64), "data": slim_b64}
+                "kept_keys": list(code_keys) + list(name_keys), "b64_bytes": len(slim_b64),
+                "data_sha256": hashlib.sha256(slim_b64.encode("ascii")).hexdigest()}
     return {"available": True, "total_rows": len(data), "dict_rows": len(dict_rows),
             "non_dict_rows": len(data) - len(dict_rows), "columns": columns,
             "code_keys_used_by_declared_profile": list(code_keys),
