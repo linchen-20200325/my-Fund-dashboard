@@ -107,7 +107,7 @@ body,.stApp,[data-testid="stApp"]{{background:{page};color:{text}}}
 [data-testid="stMain"],[data-testid="stMain"] *,[data-testid="stHeader"],[data-testid="stHeader"] *{{color:inherit}}
 [data-testid="stSidebar"]{{background:{sb_bg};color:{sb_text};border-right:1px solid {sb_border}}}
 [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]{{border-color:{sb_border}}}
-/* D3② 補件（O c7476743386）：config.toml 的舊淡字色（40% 透明度）使停用的「更新資料」鈕在明亮底只剩約 1.07:1；
+/* D3② 補件（O c7476743386）：config.toml 的舊淡字色（四成透明度）使停用的「更新資料」鈕在明亮底只剩約 1.07:1；
    只在 ui_v3 樣式改用核准六映射內的側欄 text2（＝text.secondary 7.35:1），不動 config.toml、不加新色 */
 [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"],[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] *{{color:{sb_text2} !important}}
 /* 側欄目前頁的連結字色：Streamlit 以 primary 衍生一個淡紫（舊 theme）→ 改回側欄文字色；「目前頁」由粗體＋左側色條表示，不靠這個顏色 */
