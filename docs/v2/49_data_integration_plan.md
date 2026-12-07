@@ -287,7 +287,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | 方案 | 做法 | 與 `CLAUDE.md` §8.2 的關係 | 與交接檔 §12「不碰舊 repo 的 `.py`」的關係 | 評估 |
 |---|---|---|---|---|
 | A：經 L2 新轉換層 | 新建一個 L2 模組，呼叫 L1、把結果轉成第四節表列；ui_v2 只經由每頁一個 `source.py` 碰到它 | 合規：L3 → L2 → L1 | **需要放寬**：新建舊樹模組，並需改到幾支既有 L1（見 Q11 清單） | 本組建議，待 Q11 |
-| B：ui_v2 自建 adapter 直呼 L1 | adapter 放在 `ui_v2/` 底下，直接 import `repositories.*` | 違反「L3 不得直呼 L1」，需擴大 `EXCEPTIONS.md` 的 `EX-PASSTHRU-1` | 不新建舊樹檔，但錯誤出口與分頁吞例外的問題仍要改既有 L1 | 不建議 |
+| B：ui_v2 自建 adapter 直呼 L1 | adapter 放在 `ui_v2/` 底下，直接 import `repositories.*` | 違反「L3 不得直呼 L1」，需擴大 附錄 C 的 `EX-PASSTHRU-1` | 不新建舊樹檔，但錯誤出口與分頁吞例外的問題仍要改既有 L1 | 不建議 |
 | C：沿用既有 L2 門面 | 呼叫 `services/fund_service.py::get_latest_vix` 之類 | 合規 | 不必改 | 不足：這類門面只回單一數值或 `None`，吞掉錯誤原文（1.4 丙類），也不給序列 |
 
 既有先例，照實寫：`ui/views/page_02_health.py` 在模組頂端只 import `streamlit` 與 `ui.helpers` 系列，檔頭自陳「本檔禁 import `repositories/**`」；函式內另有延遲 import，對象含 `services.*`、`shared.signal_thresholds`、`ui.components.mutual_exclusion`、`ui.helpers.fund.checkup` 與 `ui.helpers.fund_grp_health.*`。**其中 `ui/helpers/fund_grp_health/ai.py` 內 import `repositories.news_repository`**，所以那一頁是「本檔不直接 import」，不是「整條呼叫鏈不經過 L1」。方案 A 若要比它嚴，隔離守衛就要看整條鏈，見 3.5。
@@ -300,7 +300,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 |---|---|---|
 | `services/v2_tables/`（新） | L2 | 每張表一個轉換函式；回傳 `{"rows": [...], "errors": {...}}`。本身不發請求、不碰檔案，只呼叫 L1 並轉形 |
 | `services/v2_tables` 內的欄位契約 | L2 | 第四節八張表的欄名與不可空欄清單，出口前逐列檢查。**真相源是 `44`，不是這份契約**：契約是 `44` 的鏡像，另寫一條測試比照 `tests/ui_v2/test_set_logic.py` 對 `ui_v2/set/fixtures.py::SPEC_TABLES` 的做法，從 `44` 逐欄重抽比對，漂了就紅。L2 不得 import `ui_v2`（上行），所以不能直接共用 `SPEC_TABLES` |
-| 設定與取數紀錄的讀寫（新） | L1 | `user_setting`、`fetch_log`（與 Q12 若裁定落地的 `market_indicator`）的持久化；形態比照 `EXCEPTIONS.md` 的 `EX-CRUD-1`，但 ui_v2 仍經 L2 呼叫 |
+| 設定與取數紀錄的讀寫（新） | L1 | `user_setting`、`fetch_log`（與 Q12 若裁定落地的 `market_indicator`）的持久化；形態比照 附錄 C 的 `EX-CRUD-1`，但 ui_v2 仍經 L2 呼叫 |
 | Q4 那兩張 `_` 分頁的讀取（新） | L1 | 讀持倉補充與保單資料兩張分頁；Sheets 讀取的短期快取放在這一層（4.4） |
 | `ui_v2/<頁>/source.py`（新，每頁一檔） | L3 | 組出該頁 `build_page_model` 需要的資料參數；接存檔與重新取數的後端。**只由 `app_<頁>_live.py` import，`page.py` 不 import 它**。真正的理由：`source.py` 經 `services.v2_tables` 會連到 `repositories.fund.*`，而 `repositories/fund/sources.py`、`fund_orchestration.py`、`nav_metrics.py` 都在模組頂端 `from bs4 import BeautifulSoup`；交接檔 §2 量測的驗收 venv（stvenv）沒有 `bs4`、也沒有 `pandera`，`page.py` 一旦 import 它，五支 `test_*_page.py` 在那個 venv 裡會在 import 階段就炸。（系統 lane 不受影響：五支 `test_*_page.py` 都有 `pytest.importorskip("streamlit")`，系統直譯器沒有 streamlit，整檔跳過。hld、exp 的字面守衛擋的是 `from services.` 這類字樣，`from . import source` 不會命中，所以那不是理由。）⚠️ 本組這一輪用的驗收 venv 有 `bs4`、`pandera`，與交接檔記載的 stvenv 不同，所以「會炸」是依交接檔推得，本組沒有在 stvenv 實跑 |
 | `ui_v2/app_<頁>_live.py`（新，每頁一檔） | L3 | **正式入口**：import 本頁 `source`，把載入函式傳給 `page.render(...)`。既有的 `ui_v2/app_<頁>.py` **維持原樣，當示範入口**（fixtures ＋ `?scenario=`）—— `ACCEPTANCE.md` 與既有測試指向的就是它 |

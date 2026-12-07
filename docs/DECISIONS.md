@@ -4460,6 +4460,17 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-16｜批 H：PROCESS.md／EXCEPTIONS.md 失效引用改指現行附錄、Effort 歷史敘述縮為單一現行句（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 授權直接做（GPT #1432 c7498892425；非受保護）。 |
+| 內容 | 不新增規則：(1) `PROJECT_RULES.md` 第 0～17 節正文與 `docs/BACKLOG.md` 現行索引對已不存在的 `PROCESS.md`／`EXCEPTIONS.md` 的引用，逐處改為現行附錄精確錨點（附錄 B §N／附錄 C），並移除指向舊檔的失效「約 :行號」；(2) 3.3 適用關係（L304）與 5.1 正確性界線（L379）的多重歷史否定敘述縮為引用 5.1 CURRENT 單一現行句，保留「真正必要手動切換才停受影響角色／任務」與原 Gate；(3) 現行設計文件 `docs/v2/20`／`49`／`50`／`71` 對 `EXCEPTIONS.md` 的規範性引用改指附錄 C。 |
+| 整合範圍（取代式） | 舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_h_replaced_history.md`（H1／H2／H3 區塊）；history README 補一行。`PROJECT_RULES.md` L645 的 `8666d2df:PROCESS.md:…` 為 commit 釘選的歷史路徑，保留；L87 的「附錄 B（原 `PROCESS.md`）」為對照說明，保留。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C 內文、frozen docs/v2（CONSTITUTION／44／57）、DECISIONS 舊條（append-only）、歷史交接本／STATE.md／TODO.md／docs/v2 歷史敘述（21／30／35／41／42／51 等，改字會偽造當時敘事，由附錄說明全域錨點宣告涵蓋）、原 Gate 與權利軸、E24–E27／D20。受保護處清單見 PR 本文。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
