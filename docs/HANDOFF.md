@@ -39,7 +39,7 @@
 | Code | ≤768px 五格同列頁首／無橫滑／≥48px；769px+ 原側欄；僅 🌍 可進、🤖 不開放；無效 sticky 已修 | #1164 **已 merged 到 main**，但 Preview-only ≠ Cloud 正式上線（2026-11-20：UI 來源適用性見 `PROJECT_RULES.md` §0.4「UI 來源與設計適用性」；B 線預覽 URL＝ui_v2 B 線預覽〔≠ PROJECT_RULES 13.6 的 app.py [新] 預覽頁〕，不用於 ui_v3 驗收，ui_v3 Cloud URL／部署 SHA NOT VERIFIED） |
 
 > - **歷次導航（11-15～11-20）**：逐字搬至 `docs/evidence/history/2026-12-06_handoff_nav_1115_1120.md`（NOT CURRENT；導航快照，使用前必須重查 GitHub；本行為指標）。
-## 2. 唯一 NEXT：BL-0545 真實覆蓋率合法輸入 Gate（BLOCKED：等使用者合法輸入；`DEC-2026-11-12-02` 維持暫停，不要求提供輸入）
+## 2. BL-0545 真實覆蓋率合法輸入 Gate（該具名任務的區域 blocker，非全專案停工；BLOCKED：等使用者合法輸入；`DEC-2026-11-12-02` 維持暫停，不要求提供輸入）
 
 唯一下一接手點：先查 #1296 最新有效裁示、main、Open PR 與 CI，依本檔最新 Resume Checkpoint 接續。以下為 2026-11-20 歷史觀測。已合併（觀測 main `72b64531`；各 PR 合併後 main push CI 結果**未查，以 GitHub 為準**）：#1294 OB-B[實作]（`9b64d9bd`）、#1295 方向 DEC（`b103e99c`）、#1297 ⚙️ 健康度線框[設計文件·未核准]（`b11fc76f`）、#1298 🌍 視覺批 2[實作]（`8ebb5290`）、#1299 💼／🔍 驗收[驗收·本機 Chromium＋fixture]＋D1 錨點修正（`b6603f23`）、#1302 色票三候選[設計文件·未核准]（`67a57798`）、#1304 追蹤帳（`921dbac4`）、#1303 OneBrain 線框[設計文件·未核准]（`72b64531`）；線框／候選皆未核准；Cloud／真機／第二組複驗 NOT VERIFIED。仍待裁示的最小 Gate 與全部未結項見 `docs/evidence/open_items_ledger_2026_11_20.md`（§4 最小 Gate 3 項＝⚙️ 健康度承接、💼 掛載、D2 S7 通路後綴；單組盤點、非授權）。**仍未授權**：Phase 7、真實 Provider、Digest、Risk Cap、健康度搬遷、💼🔍 掛載、FX 取數；登記不構成動工授權。其餘依 `open_work_inventory_2026_11_19.md` 平行追蹤；應先讀本檔最新同步段、`DECISIONS.md` 的 `DEC-2026-11-19-08`～`-11`、`DEC-2026-11-20-01`／`-02`及上述兩份 evidence。BL-0545 仍 BLOCKED：不執行 live、不要求憑證、不虛構結果；兩種自願合法輸入及暫停依 §2／§3。
 
@@ -68,10 +68,10 @@
 
 **外部事件追蹤（2026-11-13，來源：PR #1235 協作總管留言與總管讀 GitHub API；使用前重查）**
 > - **歷史搬移（2026-12-06，第 6c 批）**：外部事件追蹤（2026-11-13）三則（保留「狀態詞」一行於原位）已逐字搬至 `docs/evidence/history/2026-12-06_handoff_s2_s3_s3a_history.md` 區塊 H6c-02（NOT CURRENT；導航快照，使用前必須重查 GitHub；本行為指標）。
-- 狀態詞：CI_SUCCESS（有跑且成功）／CI_FAILED（有跑且測試失敗）／CI_BLOCKED_BILLING（Billing 拒絕啟動，需某 exact head 證據）／CI_NOT_VERIFIED（證據不足）。不得用舊 SHA 綠燈抵充新 head、不得放寬 CI 或改 runner／帳務預算；BL-0545 仍唯一全域 NEXT。
+- 狀態詞：CI_SUCCESS（有跑且成功）／CI_FAILED（有跑且測試失敗）／CI_BLOCKED_BILLING（Billing 拒絕啟動，需某 exact head 證據）／CI_NOT_VERIFIED（證據不足）。不得用舊 SHA 綠燈抵充新 head、不得放寬 CI 或改 runner／帳務預算；BL-0545 只是該具名任務（真實覆蓋率）的區域 blocker，不使其他已授權工作停工。
 
 **下一階段：New UI2 五頁＋資料契約雙軌（候選，非授權）**
-- BL-0545（BLOCKED，不要求客戶提供真實資料）仍是該具名任務的全域 NEXT，**只限制該任務**；其他已授權的合法 READY 工作由 AI2 依五線動態分配，不因它等待，也不因此新增授權（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）。**進度分類（2026-12-07 快照，使用前重查 GitHub）**：已合併＝#1417 與先前 P0 批；在途（皆 Draft，待 O／D／G 與 CI）＝文件 #1418／#1419／#1425；程式／測試 #1420（F5 ① 私人母集純函式，未掛載）、#1421（暗色切片）、#1422（純守衛批）；研究 #1423／#1424（r06 §10 替代來源矩陣與 TWSE／MOPS probe readout，不接入）；待裁／未放行＝原 HOLD（#1344／#1389／F1-S2／D2）與各具名 Gate。**五頁現況（2026-12-07；快照，使用前重查 GitHub）**：目標頁集合＝📊 市場／🎯 標的／💼 持有／👤 我的／🗂 資料與設定（客戶 [`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)）；main `IA_PAGES` 已為此五頁（#1404；「我的」可見不可進、🤖 頁已移除）；市場頁 8:4＋頁底靜態 OneBrain 槽（#1410／#1411，不是 AI 接線）；theme_pref 純邏輯未掛載（#1413）；[A] 未完成，不宣稱五頁完整交付；2026-11-17 舊逐頁快照見 `docs/evidence/new_ui2_five_page_status_2026_11_17.md`（歷史）。
+- BL-0545（BLOCKED，不要求客戶提供真實資料）仍是該具名任務的全域 NEXT，**只限制該任務**；其他已授權的合法 READY 工作由 AI2 依五線動態分配，不因它等待，也不因此新增授權（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）。**進度分類（2026-12-07 快照，使用前重查 GitHub）**：已合併＝#1417、#1419（D-F3 取代）與先前 P0 批；程式／測試 #1420（F5 ① 私人母集純函式，未掛載）、#1421（暗色切片）、#1422（純守衛批）；研究 #1423／#1424（r06 §10 替代來源矩陣與 TWSE／MOPS probe readout，不接入）；在途（皆 Draft，待 O／D／G 與 CI）＝文件 #1418／#1425；待裁／未放行＝原 HOLD（#1344／#1389／F1-S2／D2）與各具名 Gate。**五頁現況（2026-12-07；快照，使用前重查 GitHub）**：目標頁集合＝📊 市場／🎯 標的／💼 持有／👤 我的／🗂 資料與設定（客戶 [`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)）；main `IA_PAGES` 已為此五頁（#1404；「我的」可見不可進、🤖 頁已移除）；市場頁 8:4＋頁底靜態 OneBrain 槽（#1410／#1411，不是 AI 接線）；theme_pref 純邏輯未掛載（#1413）；[A] 未完成，不宣稱五頁完整交付；2026-11-17 舊逐頁快照見 `docs/evidence/new_ui2_five_page_status_2026_11_17.md`（歷史）。
 > - **歷史搬移（2026-12-06，第 6c 批）**：下一階段候選：BL-0544 追蹤主體 4 行（原 L75–78）已逐字搬至 `docs/evidence/history/2026-12-06_handoff_s2_s3_s3a_history.md` 區塊 H6c-03（NOT CURRENT；導航快照，使用前必須重查 GitHub；本行為指標）。
 > - **歷史搬移（2026-12-06，第 6c 批）**：下一階段候選：2026-11-13～11-14 逐日補記（11 則）已逐字搬至 `docs/evidence/history/2026-12-06_handoff_s2_s3_s3a_history.md` 區塊 H6c-04（NOT CURRENT；導航快照，使用前必須重查 GitHub；本行為指標）。
 - 其餘候選（BL-0532 殘餘、BL-0548 ②～⑦、BL-0542 G-1～G-5、BL-0547、~~D2 R-ID-1／R-NAV-1~~（2026-11-13 契約文字已核，`DEC-2026-11-13-06`）、~~R-NAV-2／R-NAV-5~~（2026-11-14 契約文字已核，`DEC-2026-11-14-07`；R-NAV-3 採 B 暫緩；其餘 13 列仍待〔2026-11-18：R-NAV-4 已核准 `DEC-2026-11-17-06`，其餘 12 列〕）、🔍 線框 Q1～Q9（Q1／Q7／Q8／Q9 方向已裁，其餘仍待）、找基金／設定／AI 頁）全部需客戶裁示，不列為可施工；每批最多三項，不為湊數。
@@ -84,7 +84,7 @@
 - **推遲清理：** Actions 執行紀錄清理（客戶對話提及，repo 內無對應盤點文件）尚未核准；停止此清理線，待最後死碼／歷史清理階段再處理，禁止現在刪除 Run。CLAUDE.md 大幅封存、B2／B3 不因此授權。
 - **CI／QA 接手：**（ChatGPT 協作助手保守讀法，非客戶裁示、可被客戶推翻；CI 修復的自主範圍仍依 `PROJECT_RULES.md` 第 4 節，超出既有授權者另行取得客戶批准）遇環境安裝錯誤先獨立診斷，若需要修復，須為有界最小的環境修復；CI 修復施工授權來源僅依 `PROJECT_RULES.md` 第 4 節，本段不新增授權；不可放寬 checks／測試／QA／Auto-Ship Gate；非作者 QA 與同 head CI 才能支撐 merge。B1 #1221～#1223 已合併，禁止重做。
 > - **歷史搬移（2026-12-06，第 6c 批）**：§3A 2026-11-12／13 階段證據落盤記錄（5 則；保留決策錨點、推遲清理、CI／QA 接手、「本文不是新全域 NEXT」於原位）已逐字搬至 `docs/evidence/history/2026-12-06_handoff_s2_s3_s3a_history.md` 區塊 H6c-05（NOT CURRENT；導航快照，使用前必須重查 GitHub；本行為指標）。
-- **本文不是新全域 NEXT：** BL-0545 仍是既有唯一全域 NEXT；本段只保存本次客戶對 P0 工作優先序和有限唯讀稽核的指示。資料庫／UI 正式施工須沿正式授權；不可由本段推導已核准新 Schema、provider、來源、金融計算或新 UI 頁接線。
+- **本文不是新全域 NEXT：** BL-0545 只是該具名任務（真實覆蓋率）的區域 blocker，不使其他已授權工作停工；本段只保存本次客戶對 P0 工作優先序和有限唯讀稽核的指示。資料庫／UI 正式施工須沿正式授權；不可由本段推導已核准新 Schema、provider、來源、金融計算或新 UI 頁接線。
 
 ## 4. 新對話／compact 後交接自驗
 

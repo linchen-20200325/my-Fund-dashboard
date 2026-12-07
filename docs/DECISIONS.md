@@ -4403,6 +4403,17 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-11｜第 5 節 Model／Mode／Effort 單一現行本文取代式整合（`DEC-2026-12-07-01` 之文件執行；登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**（`DEC-2026-12-07-01`，[`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）；文件整合指示：AI2 [`7486077997`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486077997)。 |
+| 內容 | 不新增規則；把與 5.1 CURRENT 同義重複或相牴觸的舊文移出本文：能力足夠（含降低或維持）＝靜默續行、可建議降級；確須升級或必要手動切換＝只停受影響角色／任務，依第 11 點範本回報並等「已切換／可以開始」；BL-0545 只是該具名任務的區域 blocker，非全專案停工（`docs/HANDOFF.md`）。 |
+| 整合範圍（取代式） | `PROJECT_RULES.md` 第 5 節前言、第 3、4、8、9、10 點與矩陣舊列、3.1 ④ 對照三處改為單一現行句；`docs/HANDOFF.md` 三行；舊文逐字入 `docs/evidence/history/2026-12-07_rules_s5_replaced_history.md`。 |
+| 保留未動／邊界 | 5.1 CURRENT 區塊、第 11 點範本、矩陣與選用規則、第 4 節全域 Stop、平台強制全域限制、各具名 Gate、獨立 QA 與作者隔離；`CLAUDE.md` 保護區不動；外部輸入與其他 HOLD 未解除。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
