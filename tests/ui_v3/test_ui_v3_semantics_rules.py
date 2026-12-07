@@ -165,6 +165,8 @@ def test_customer_ruling_wording_is_in_decisions_and_evidence_and_44_wording_is_
         if key in from_44:
             continue
         evidence = rules.EVIDENCE_SHELL_RULING if key.startswith("shell_") else rules.EVIDENCE_WORDING_RULING   # Shell 字樣出自 DEC-2026-11-03-11 的裁示檔
+        if key in ("shell_nav_short_ast", "shell_nav_short_exp", "shell_nav_short_my", "shell_nav_short_set"):
+            evidence = rules.EVIDENCE_S0_NAV_AMENDMENT   # S0 舊值（資產／找基金／AI／設定，出自 2026-11-03 裁示檔）→ 新值（持有／標的／我的／資料與設定）；錨點＝C 的 S0 amendment（PR 1397）
         assert evidence in item.doc_refs and rules.DOC_DECISIONS in item.doc_refs, key
 
 

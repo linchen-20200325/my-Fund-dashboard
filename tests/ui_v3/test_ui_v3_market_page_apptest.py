@@ -53,7 +53,7 @@ def pending_keys(at) -> set:
 def test_normal_page_renders_four_first_screen_answers_and_no_exception(monkeypatch):
     at = run(monkeypatch)
     assert not at.exception
-    assert [t.value for t in at.title] == ["🌍 市場與趨勢"]
+    assert [t.value for t in at.title] == ["📊 市場"]    # S0 新值（舊值「🌍 市場與趨勢」；客戶 c7471691818／C #1397）
     html = page_text(at)
     # 首屏採 C（DEC-2026-11-03-09）：市場狀態、是否需注意各一枚 `⬜ 無法判定`；資料新鮮度：一枚 `⬜ 門檻待裁示`（Q5 B）
     assert chips(at, "undetermined")[:2] == [rules.entry("undetermined").wording] * 2

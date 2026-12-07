@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """ui_v3 頁序／頁名／登錄守衛（80 第 7、9 節 navigation 測試；`DEC-2026-10-29-06`／`-07`、`DEC-2026-10-27-10`）。
 
-- 五個位置、頁序 🌍 → 💼 → 🔍 → 🤖 → ⚙️、不得有第六頁；
+- 五個位置、不得有第六頁；頁序（S0，客戶 c7471691818／C #1397）📊 市場 → 🎯 標的 → 💼 持有 → 👤 我的 → 🗂 資料與設定（舊：🌍 → 💼 → 🔍 → 🤖 → ⚙️）；
 - 🤖 在 Phase 7 前不得掛導覽（建構時就擋）；
 - ~~批 1 沒有任何已掛載頁（不做空殼）~~ → 2026-11-03 BL-0536 rendering 批：只有 🌍 `mkt` 已掛載（線框已核准＋已實作，只進 Preview App）；
   其餘四頁（💼／🔍／🤖／⚙️）仍未掛載（線框未核准，不做空殼）。日後每一頁核准並實作時，由該批有意識地改這裡；
@@ -19,27 +19,40 @@ from ui_v3.shell.registry import IA_PAGES, PageSlot
 
 
 def test_five_pages_in_ia_order():
-    assert [p.slug for p in IA_PAGES] == ["mkt", "ast", "exp", "ai", "set"]
-    assert [p.title for p in IA_PAGES] == ["🌍 市場與趨勢", "💼 我的資產", "🔍 找基金", "🤖 AI 投資總結", "⚙️ 設定"]
+    # 舊值 slug mkt／ast／exp／ai／set；title 🌍 市場與趨勢／💼 我的資產／🔍 找基金／🤖 AI 投資總結／⚙️ 設定 → 新值（契約錨點：客戶 c7471691818、D3 ① c7471411671、C #1397）
+    assert [p.slug for p in IA_PAGES] == ["mkt", "exp", "ast", "my", "set"]
+    assert [p.title for p in IA_PAGES] == ["📊 市場", "🎯 標的", "💼 持有", "👤 我的", "🗂 資料與設定"]
     assert len({p.slug for p in IA_PAGES}) == 5 and len({p.title for p in IA_PAGES}) == 5
 
 
-def test_ai_page_is_registered_only_as_unwired_before_phase7():
-    """CURRENT_PLAN r78（客戶 2026-11-27 逐字）：🤖 在 Phase 7 前只能以離線示範掛載（取代舊「恆未掛載」）；非示範掛載由建構子擋（見下方負控）。"""
-    ai = [p for p in IA_PAGES if p.slug == registry.AI_SLUG]
-    assert len(ai) == 1 and ai[0].registered is True and ai[0].data_mode == registry.DATA_MODE_UNWIRED      # No-Fake：🤖 預設掛「尚未接線」，不是示範；真實（real）掛載仍被建構子擋
-    assert ai[0].unregistered_reason is None
+def test_my_slot_is_visible_but_not_enterable_and_has_a_reason_and_no_page_for_ai_remains_in_navigation():
+    """S0／P1：「我的」＝未掛載（可見不可進、既有「開發中」）；🤖 已不在 IA_PAGES（D3 ① 移除獨立 AI 頁方向）。"""
+    my = [p for p in IA_PAGES if p.slug == "my"]
+    assert len(my) == 1 and my[0].registered is False and my[0].unregistered_reason == registry.REASON_WIREFRAME_PENDING
+    assert not [p for p in IA_PAGES if p.slug == registry.AI_SLUG]
 
 
-def test_all_five_pages_are_registered_and_no_page_is_offline_demo_only_assets_and_ai_are_unwired():
-    """已掛載＝🌍（BL-0536）、💼（unwired）、🔍（unwired）、🤖（unwired）、⚙️（BL-0540 Phase 1A）；
-    `offline_demo` 模式已不存在（No-Fake A3/A4）；任何頁都沒有未說明原因的未掛載。順序固定＝IA 順序。"""
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]
-    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "ast", "exp", "ai", "set"]
+def test_ai_phase7_anchor_is_migrated_equivalently_nothing_can_put_ai_back_as_real():
+    """Phase 7 錨點的等效遷移（舊斷言：IA 內的 🤖 槽 registered∧unwired 且無 reason；任何 real 掛載被建構子擋）。
+    新：IA 內沒有 🤖 槽（上一條），**且**建構子的 Phase 7 守衛原樣保留——日後有人把 ai 放回導覽也只能是 unwired（見 test_ai_slot_cannot_be_constructed…）。
+    負控：在記憶體內把 ai 槽放回 `IA_PAGES`，本檔的頁集合斷言必須轉紅。"""
+    fake = tuple(IA_PAGES) + (PageSlot(registry.AI_SLUG, "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED),)
+    assert [p.slug for p in fake] != ["mkt", "exp", "ast", "my", "set"] and len(fake) == 6
+    assert registry.AI_SLUG == "ai" and registry.REASON_PHASE7 == "phase7_onebrain_not_enabled"
+
+
+def test_registered_pages_and_unwired_pages_after_s0_and_no_page_is_offline_demo():
+    """已掛載＝📊、🎯（unwired 空態骨架，仍 real 模式的是 mkt／set）、💼（unwired）、🗂；「我的」未掛載（有原因）。
+    `offline_demo` 模式已不存在（No-Fake A3/A4）。順序固定＝IA 順序。舊值：registered＝mkt／ast／exp／ai／set；unwired＝ast／ai。"""
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "ast", "set"]
+    assert [p.slug for p in registry.assert_preview_ready()] == ["mkt", "exp", "ast", "set"]
     assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO") and registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)   # No-Fake：離線示範模式整個移除
-    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]       # 💼、🤖＝已掛載但資料來源尚未接線（如實空態）
+    assert [p.slug for p in IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast"]       # 💼＝已掛載但資料來源尚未接線（如實空態）；🤖 已移出
     for p in IA_PAGES:
-        assert p.registered is True and p.unregistered_reason is None, p.slug
+        if p.slug == "my":
+            assert p.registered is False and p.unregistered_reason == registry.REASON_WIREFRAME_PENDING
+        else:
+            assert p.registered is True and p.unregistered_reason is None, p.slug
 
 
 def test_preview_not_ready_when_nothing_is_registered(monkeypatch):
@@ -55,9 +68,9 @@ def test_preview_not_ready_when_nothing_is_registered(monkeypatch):
 def test_registered_pages_keep_ia_order_and_never_include_ai():
     """負控：模擬「前四頁之二已掛載」時，registered_pages 保持 IA 順序且仍不含 🤖（在記憶體內組，不改登錄表）。"""
     fake = (
-        PageSlot("mkt", "🌍 市場與趨勢", True),
-        PageSlot("ast", "💼 我的資產", False, registry.REASON_WIREFRAME_PENDING),
-        PageSlot("exp", "🔍 找基金", True),
+        PageSlot("mkt", "📊 市場", True),
+        PageSlot("ast", "💼 持有", False, registry.REASON_WIREFRAME_PENDING),
+        PageSlot("exp", "🎯 標的", True),
     )
     assert tuple(p.slug for p in fake if p.registered) == ("mkt", "exp")
 
@@ -84,18 +97,39 @@ def test_unregistered_slot_must_explain_why_and_registered_must_not():
         PageSlot("mkt", "x", True, registry.REASON_WIREFRAME_PENDING)
 
 
-def test_titles_match_ui_v2_preview_pages_verbatim():
+#: S0 跨 ui_v2 守衛的等效改寫（客戶 c7471691818：跨 ui_v2 守衛須有等效性；ui_v2 不改、凍結 44／57 不動）。
+#: 舊斷言：ui_v3 每個頁名與 ui_v2 預覽導覽逐字相同，且相對順序一致。S0 之後 ui_v3 頁名依客戶核准改名，故改為**明列對映表**——
+#: (1) ui_v2 預覽的 slug／頁名仍必須是下列「舊值」（ui_v2 有任何改動即轉紅）；(2) ui_v3 同 slug 的頁名必須是下列「新值」；(3) 兩邊 slug 集合的關係固定。
+_S0_TITLE_MAP = {"mkt": ("🌍 市場與趨勢", "📊 市場"), "ast": ("💼 我的資產", "💼 持有"), "exp": ("🔍 找基金", "🎯 標的"), "set": ("⚙️ 設定", "🗂 資料與設定")}
+
+
+def _ui_v2_pages():
     src = lib.read(lib.ROOT / "ui_v2" / "app_preview.py")
     pages = None
     for node in ast.walk(ast.parse(src)):
         if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "PAGES" for t in node.targets):
             pages = [(e.elts[0].value, e.elts[1].value) for e in node.value.elts]
     assert pages, "找不到 ui_v2/app_preview.py::PAGES（守衛失效）"
+    return pages
+
+
+def test_titles_map_to_ui_v2_preview_pages_through_the_approved_s0_rename_table():
+    pages = _ui_v2_pages()
     ours = {p.slug: p.title for p in IA_PAGES}
+    assert dict(pages) == {s: old for s, (old, _new) in _S0_TITLE_MAP.items()}, "ui_v2 預覽的頁名／slug 被改動（ui_v2 不在 S0 範圍；改動須另走原 Gate）"
     for slug, title in pages:
-        assert ours[slug] == title, (slug, ours[slug], title)
-    # 相對順序一致（ui_v2 預覽少了 🤖）
-    assert [s for s, _ in pages] == [p.slug for p in IA_PAGES if p.slug != registry.AI_SLUG]
+        assert ours[slug] == _S0_TITLE_MAP[slug][1], (slug, ours[slug], _S0_TITLE_MAP[slug][1])
+    assert [s for s, _ in pages] == ["mkt", "ast", "exp", "set"]                                      # ui_v2 順序不變（舊值）
+    assert [p.slug for p in IA_PAGES if p.slug in dict(pages)] == ["mkt", "exp", "ast", "set"]         # ui_v3 新順序（標的先於持有；r05）
+
+
+def test_negative_control_a_renamed_ui_v3_title_or_a_changed_ui_v2_title_turns_the_map_guard_red():
+    ours = {p.slug: p.title for p in IA_PAGES}
+    assert ours["exp"] != _S0_TITLE_MAP["exp"][0]                                                    # 舊頁名不得殘留
+    bad_v3 = dict(ours, exp="🔍 找基金")
+    assert bad_v3["exp"] != _S0_TITLE_MAP["exp"][1]
+    bad_v2 = dict(_ui_v2_pages()); bad_v2["exp"] = "🎯 標的"
+    assert bad_v2 != {s: old for s, (old, _n) in _S0_TITLE_MAP.items()}
 
 
 def test_unwired_mode_can_only_be_used_by_a_registered_page():

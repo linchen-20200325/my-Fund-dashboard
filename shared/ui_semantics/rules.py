@@ -205,6 +205,10 @@ MISSING_TEXT = ENTRIES["missing"].wording
 EVIDENCE_WORDING_RULING = "docs/evidence/decisions/2026-11-03_mkt_formal_wording_ruling.md"
 EVIDENCE_FIRST_SCREEN_RULING = "docs/evidence/decisions/2026-11-03_mkt_first_screen_C_and_wording_unify_ruling.md"
 EVIDENCE_SHELL_RULING = "docs/evidence/decisions/2026-11-03_shell_wording_and_degraded_first_screen_ruling.md"
+# S0（2026-12-07）共同導覽 Copy：客戶逐字核准（SSOT 留言 c7471691818）；DEC 與逐字檔由 C 的 S0 amendment（C 的 PR 1397）登記。**契約錨點**：下列兩個文件由 C 單 writer 維護，本檔只引用。
+EVIDENCE_S0_NAV_AMENDMENT = "docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md"
+S0_NAV_RULING_TEXT = "「📊 市場」「🎯 標的」「💼 持有」「👤 我的」「🗂 資料與設定」"
+S0_NAV_RULING_SOURCE = "客戶 2026-12-07 共同導覽 Copy 核准（SSOT 留言 c7471691818；DEC 與逐字存檔見 S0 amendment，C 的 PR 1397）"
 SHELL_RULING_SOURCE = "DEC-2026-11-03-11（客戶 2026-11-03 Shell 驗收裁示第四項定字；逐字存檔見 EVIDENCE_SHELL_RULING）"
 FIRST_SCREEN_RULING_SOURCE = "DEC-2026-11-03-09（客戶 2026-11-03 裁示用字統一；逐字存檔見 EVIDENCE_FIRST_SCREEN_RULING）"
 WORDING_RULING_SOURCE = "DEC-2026-11-03-07（客戶 2026-11-03 裁示；逐字存檔見 EVIDENCE_WORDING_RULING）"
@@ -233,6 +237,11 @@ def _shell(key: str, text: str, ruling_text: str = "") -> ApprovedWording:
     """全站 Navigation Shell 的正式字樣（客戶 2026-11-03 裁示第四項；`DEC-2026-11-03-11`）。"""
     return ApprovedWording(key, text, ruling_text or text, source=SHELL_RULING_SOURCE,
                            doc_refs=(DOC_DECISIONS, EVIDENCE_SHELL_RULING))
+
+
+def _s0nav(key: str, text: str) -> ApprovedWording:
+    """S0 共同導覽字樣（客戶 2026-12-07 c7471691818 逐字核准）：只引 C 的 S0 amendment 與 DECISIONS（本檔不自寫契約文件）。"""
+    return ApprovedWording(key, text, S0_NAV_RULING_TEXT, source=S0_NAV_RULING_SOURCE, doc_refs=(DOC_DECISIONS, EVIDENCE_S0_NAV_AMENDMENT))
 
 
 def _a44(key: str, text: str) -> ApprovedWording:
@@ -276,10 +285,11 @@ _APPROVED_LIST = (
     # 全站 Navigation Shell（客戶 2026-11-03 裁示第四項；`DEC-2026-11-03-11`）：正式用字只在這裡一份，`preview_wording.py` 不再留 Shell 字樣。
     _shell("shell_app_title", "基金投資儀表板"),
     _shell("shell_nav_short_mkt", "市場"),
-    _shell("shell_nav_short_ast", "資產"),
-    _shell("shell_nav_short_exp", "找基金"),
-    _shell("shell_nav_short_ai", "AI"),
-    _shell("shell_nav_short_set", "設定"),
+    _s0nav("shell_nav_short_ast", "持有"),
+    _s0nav("shell_nav_short_exp", "標的"),
+    _shell("shell_nav_short_ai", "AI"),   # 孤兒（🤖 導覽已於 S0 移除）；客戶 c7471691818：孤兒字串先保留
+    _s0nav("shell_nav_short_my", "我的"),
+    _s0nav("shell_nav_short_set", "資料與設定"),
     _shell("shell_nav_aria", "主要導覽"),
     _shell("shell_nav_soon", "開發中"),
     _shell("shell_nav_not_open", "尚未開放", "🤖：尚未開放"),   # 只用在 🤖（Phase 7 前不可進）；其餘未掛載頁用「開發中」

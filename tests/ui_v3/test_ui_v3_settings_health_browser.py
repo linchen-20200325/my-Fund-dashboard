@@ -49,7 +49,7 @@ _MEASURE = """() => {
     if (el.children.length) continue;
     if (el.textContent.trim() && parseFloat(getComputedStyle(el).fontSize) < 13) small.push(el.textContent.trim().slice(0, 20));
   }
-  const back = [...document.querySelectorAll('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]')].find(a => a.innerText.includes('市場與趨勢'));
+  const back = [...document.querySelectorAll('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]')].find(a => a.innerText.includes('市場') && !a.closest('.st-key-uv3-top-nav'));
   const bb = back ? back.getBoundingClientRect() : null;
   return {vw: document.documentElement.clientWidth, docScrollW: document.documentElement.scrollWidth,
           mainScrollW: main.scrollWidth, mainClientW: main.clientWidth, scopeText: scope ? scope.innerText : null,
@@ -96,7 +96,7 @@ def _go_settings(page, width):
 
 
 def _back_to_market(page):
-    page.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]', has_text="市場與趨勢").first.click()
+    page.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]', has_text="📊 市場").locator("visible=true").last.click()
     page.wait_for_selector(".uv3-statusbar", timeout=60000)
     page.wait_for_timeout(800)
 
@@ -110,7 +110,7 @@ def test_navigate_to_settings_shows_scope_rows_without_overflow_and_with_48px_ba
         rows, m = page.evaluate(_ROWS), page.evaluate(_MEASURE)
     finally:
         ctx.close()
-    assert m["title"] == "⚙️ 設定", m
+    assert m["title"] == "🗂 資料與設定", m
     assert "市場與利率" in m["scopeText"] and "不是全站" in m["scopeText"], m["scopeText"]
     assert len(rows) == 5 and {"ok", "failed"} <= {r["state"] for r in rows}, rows
     for r in rows:
@@ -142,14 +142,14 @@ def test_keyboard_reaches_only_enabled_links_with_visible_focus_and_enter_return
         checked = links
         assert checked and all(f["visible"] and f["outline"].startswith("solid") for f in checked), (
             "焦點外框必須可見", [(f["text"], f["outline"], f["shadow"]) for f in checked if not (f["visible"] and f["outline"].startswith("solid"))])
-        main_back = [f for f in focused if f["inMain"] and f["isLink"] and "市場與趨勢" in f["text"]]
+        main_back = [f for f in focused if f["inMain"] and f["isLink"] and "市場" in f["text"]]
         assert main_back, ("返回市場連結可由鍵盤到達", focused)
         # Enter 返回市場：重新對焦到主區的返回連結再按 Enter
-        page.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]', has_text="市場與趨勢").first.focus()
+        page.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]', has_text="📊 市場").locator("visible=true").last.focus()
         page.keyboard.press("Enter")
         page.wait_for_selector(".uv3-statusbar", timeout=60000)
         page.wait_for_timeout(800)
-        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "🌍 市場與趨勢"
+        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "📊 市場"
     finally:
         ctx.close()
 
@@ -169,7 +169,7 @@ def test_round_trip_keeps_the_same_rows(base_and_browser, width):
     finally:
         ctx.close()
     assert first == second and len(first) == 5, (first, second)           # 往返後逐列（key／state／reason／as_of／fetched_at／可見文字）逐值一致
-    assert market_title == "🌍 市場與趨勢"
+    assert market_title == "📊 市場"
 
 
 @pytest.mark.parametrize("width", [390, 1280])
@@ -183,7 +183,7 @@ def test_fresh_session_on_settings_url_has_no_rows_and_other_sessions_never_leak
             fresh.wait_for_selector('[data-health="no-snapshot"]', timeout=60000)
             rows, m = fresh.evaluate(_ROWS), fresh.evaluate(_MEASURE)
             assert rows == [] and "市場與利率" not in (m["scopeText"] or ""), (rows, m)
-            assert fresh.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]', has_text="市場與趨勢").count() == 1
+            assert fresh.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]:not(.st-key-uv3-top-nav a)', has_text="📊 市場").count() == 1
             assert m["docScrollW"] <= m["vw"]
         finally:
             fresh_ctx.close()
@@ -208,7 +208,7 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
     try:
         page.wait_for_selector(".uv3-statusbar", timeout=60000)
         disabled = page.evaluate(_DISABLED)
-        assert sorted(d["nav"] for d in disabled) == [], disabled   # CURRENT_PLAN r78 起五頁皆可進
+        assert sorted(d["nav"] for d in disabled) == ["my"], disabled   # S0 舊值 []（r78 起五頁皆可進）→ 新值 ["my"]：👤 我的＝可見不可進（客戶 c7471691818）
         assert all(d["aria"] == "true" and d["href"] is None for d in disabled), disabled
         forward, backward = [], []
         for _ in range(12):
@@ -219,16 +219,16 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
             backward.append(page.evaluate(_FOCUS))
         side_fwd = [f["text"] for f in forward if f and f["inSide"] and f["isLink"]]
         side_bwd = [f["text"] for f in backward if f and f["inSide"] and f["isLink"]]
-        assert any("市場" in x for x in side_fwd) and any("找基金" in x for x in side_fwd) and any("設定" in x for x in side_fwd), forward
+        assert any("市場" in x for x in side_fwd) and any("標的" in x for x in side_fwd) and any("設定" in x for x in side_fwd), forward
         def order(texts):
             seen = []
             for x in texts:
-                key = "mkt" if "市場" in x else "ast" if "資產" in x else "exp" if "找基金" in x else "set" if "設定" in x else "ai" if "AI" in x else None
+                key = "mkt" if "市場" in x else "ast" if "持有" in x else "exp" if "標的" in x else "set" if "設定" in x else None
                 if key and key not in seen:
                     seen.append(key)
             return seen
-        assert order(side_fwd) == ["mkt", "ast", "exp", "ai", "set"], ("Tab 順序＝🌍 → 💼（離線示範）→ 🔍 → 🤖（離線示範）→ ⚙️", side_fwd)
-        assert order(side_bwd) == ["set", "ai", "exp", "ast", "mkt"], ("Shift+Tab 順序反向＝⚙️ → 🤖 → 🔍 → 💼 → 🌍", side_bwd)
+        assert order(side_fwd) == ["mkt", "exp", "ast", "set"], ("S0 Tab 順序＝📊 → 🎯 → 💼 → 🗂（👤 我的為停用項、不可聚焦；舊：🌍 → 💼 → 🔍 → 🤖 → ⚙️）", side_fwd)
+        assert order(side_bwd) == ["set", "ast", "exp", "mkt"], ("Shift+Tab 順序反向＝🗂 → 💼 → 🎯 → 📊", side_bwd)
         every = [f for f in forward + backward if f]
         assert not any(f["disabled"] for f in every), ("焦點不得落在停用入口", [f for f in every if f["disabled"]])
         sidebar_links = [f for f in every if f["inSide"] and f["isLink"]]
@@ -237,16 +237,16 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
         page.locator('[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][href$="set"]').first.focus()
         page.keyboard.press("Enter")
         page.wait_for_selector('[data-health="scope"]', timeout=60000)
-        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "⚙️ 設定"
+        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "🗂 資料與設定"
         page.locator('[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:not([href$="set"])').first.focus()
         page.keyboard.press("Enter")
         page.wait_for_selector(".uv3-statusbar", timeout=60000)
         page.wait_for_timeout(800)
-        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "🌍 市場與趨勢"
+        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "📊 市場"
         # 設定 → 返回市場（主區連結）
         _go_settings(page, 1280)
         _back_to_market(page)
-        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "🌍 市場與趨勢"
+        assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "📊 市場"
         # 停用入口：嘗試 focus() 也不得取得焦點
         # （💼、🤖 皆為可進的離線示範頁，目前沒有停用入口；停用入口的焦點行為由 market_adaptation_browser 在「🤖 未掛載」fixture 下負責）
     finally:

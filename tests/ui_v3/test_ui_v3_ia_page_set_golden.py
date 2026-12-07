@@ -4,7 +4,7 @@
 目的：S0（頁集合改制）會同時改 slug 順序、頁名、🤖 槽。這份快照把「現在的頁集合」逐欄釘住，並把**與具體頁名無關**的結構不變量先固定，
 讓 S0 的 PR 只能**有意識地**改快照（diff 一眼可讀），而不是在多個守衛檔裡悄悄漂移。
 1. 黃金快照 `GOLDEN_IA`：`IA_PAGES` 每頁的 (slug, title, registered, unregistered_reason, data_mode)＋`nav_items` 每項的 (icon, name, available, short_key, soon_key)。
-   **S0 合併時必須同一個 PR 內改本檔的 `GOLDEN_IA`（連同 C 的契約 amendment 與 Copy 核定字串）**；本檔不預寫未核准的新字串。
+   S0（本 PR）已把快照更新為客戶核准的新頁集合；日後任何頁集合異動都必須同一個提交更新它。
 2. 結構不變量（S0 前後都必須成立，與頁名無關）：恰五頁、slug／title 各自唯一；導覽順序＝IA 順序；`available`＝`registered`；
    手機短標每個 ≤3 字（五格固定橫排的容量啟發式；實測見 `test_ui_v3_top_nav_browser`）；未掛載項的旁註只能是核准的兩個鍵之一；
    🤖（`ai` slug，若存在）永遠不得 `registered ∧ real`。
@@ -20,25 +20,25 @@ from shared.ui_semantics import rules
 from ui_v3.shell import nav, registry
 from ui_v3.shell.registry import IA_PAGES, PageSlot
 
-#: 現行（S0 前）頁集合。S0 的 PR 須在同一個提交內更新這份快照。
+#: S0 後的頁集合（客戶 c7471691818；契約錨點 C #1397）。舊值（S0 前）：mkt 🌍 市場與趨勢／ast 💼 我的資產／exp 🔍 找基金／ai 🤖 AI 投資總結／set ⚙️ 設定，ai 為 registered∧unwired。
 GOLDEN_IA = {
     "pages": (
-        ("mkt", "🌍 市場與趨勢", True, None, "real"),
-        ("ast", "💼 我的資產", True, None, "unwired"),
-        ("exp", "🔍 找基金", True, None, "real"),
-        ("ai", "🤖 AI 投資總結", True, None, "unwired"),
-        ("set", "⚙️ 設定", True, None, "real"),
+        ("mkt", "📊 市場", True, None, "real"),
+        ("exp", "🎯 標的", True, None, "real"),
+        ("ast", "💼 持有", True, None, "unwired"),
+        ("my", "👤 我的", False, registry.REASON_WIREFRAME_PENDING, "real"),
+        ("set", "🗂 資料與設定", True, None, "real"),
     ),
     "nav": (
-        ("🌍", "市場與趨勢", True, "shell_nav_short_mkt", "shell_nav_soon"),
-        ("💼", "我的資產", True, "shell_nav_short_ast", "shell_nav_soon"),
-        ("🔍", "找基金", True, "shell_nav_short_exp", "shell_nav_soon"),
-        ("🤖", "AI 投資總結", True, "shell_nav_short_ai", "shell_nav_not_open"),
-        ("⚙️", "設定", True, "shell_nav_short_set", "shell_nav_soon"),
+        ("📊", "市場", True, "shell_nav_short_mkt", "shell_nav_soon"),
+        ("🎯", "標的", True, "shell_nav_short_exp", "shell_nav_soon"),
+        ("💼", "持有", True, "shell_nav_short_ast", "shell_nav_soon"),
+        ("👤", "我的", False, "shell_nav_short_my", "shell_nav_soon"),
+        ("🗂", "資料與設定", True, "shell_nav_short_set", "shell_nav_soon"),
     ),
 }
 _SOON_KEYS = {"shell_nav_soon", "shell_nav_not_open"}
-_SHORT_MAX_CHARS = 3
+_SHORT_MAX_CHARS = 5   # S0：最長短標「資料與設定」5 字（客戶核准，等寬可折行；舊值 3）；實測容量見 test_ui_v3_top_nav_browser
 
 
 def _pages(pages=None):
@@ -106,7 +106,7 @@ def _replace(pages, slug, **kw):
 
 
 def test_negative_control_golden_catches_rename_reorder_and_flag_changes():
-    assert "pages_differ_from_golden" in golden_violations(_replace(IA_PAGES, "exp", title="🔍 標的"))
+    assert "pages_differ_from_golden" in golden_violations(_replace(IA_PAGES, "exp", title="🔍 找基金"))
     assert "pages_differ_from_golden" in golden_violations(tuple(reversed(IA_PAGES)))
     assert "pages_differ_from_golden" in golden_violations(_replace(IA_PAGES, "set", registered=False, unregistered_reason=registry.REASON_WIREFRAME_PENDING, data_mode="real"))
     assert "pages_differ_from_golden" in golden_violations(IA_PAGES[:4])
@@ -114,18 +114,19 @@ def test_negative_control_golden_catches_rename_reorder_and_flag_changes():
 
 def test_negative_control_invariants_catch_each_structural_violation():
     assert "not_exactly_five_pages" in invariant_violations(IA_PAGES + (PageSlot("zz", "🧪 第六頁", False, registry.REASON_WIREFRAME_PENDING),))
-    assert "slug_or_title_not_unique" in invariant_violations(_replace(IA_PAGES, "set", title="🔍 找基金"))
+    assert "slug_or_title_not_unique" in invariant_violations(_replace(IA_PAGES, "set", title="🎯 標的"))
     ai_real = list(IA_PAGES)
     # PageSlot 自己的建構檢查會擋 ai＋real；用 object.__setattr__ 繞過，證明**守衛本身**也抓得到
     bad = PageSlot("ai", "🤖 AI 投資總結", True, None, registry.DATA_MODE_UNWIRED)
     object.__setattr__(bad, "data_mode", registry.DATA_MODE_REAL)
     ai_real[3] = bad
     assert "ai_registered_real" in invariant_violations(tuple(ai_real))
+    assert "pages_differ_from_golden" in golden_violations(tuple(ai_real))                       # 把 🤖 放回導覽（取代「我的」）也會被快照抓到
 
 
 def test_negative_control_short_label_capacity(monkeypatch):
     patched = dict(rules.APPROVED_WORDING)
-    patched["shell_nav_short_exp"] = "找一檔基金"          # 以純字串補丁（守衛以 getattr(.., "text", ..) 同時接受物件與字串）
+    patched["shell_nav_short_exp"] = "找一檔基金的頁面"      # 以純字串補丁（S0 上限 5 字）（守衛以 getattr(.., "text", ..) 同時接受物件與字串）
     monkeypatch.setattr(rules, "APPROVED_WORDING", patched)
     assert "short_label_too_long:exp" in invariant_violations(IA_PAGES)
 

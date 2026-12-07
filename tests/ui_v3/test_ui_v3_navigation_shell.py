@@ -37,26 +37,29 @@ def status(level=LEVEL_OK, ok=5, total=5, failed=0, fetched="2026-11-03T06:00:00
 
 def test_nav_items_are_the_five_pages_in_ia_order_and_only_registered_are_available():
     items = nav.nav_items()
-    assert [i.slug for i in items] == ["mkt", "ast", "exp", "ai", "set"]
+    # S0（客戶 c7471691818；契約錨點 C #1397）：舊值 mkt／ast／exp／ai／set → 新值 mkt／exp／ast／my／set；🤖 槽由「我的」取代（可見不可進）
+    assert [i.slug for i in items] == ["mkt", "exp", "ast", "my", "set"]
     assert [i.title for i in items] == [p.title for p in IA_PAGES]
-    assert [i.slug for i in items if i.available] == [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]   # 🤖：CURRENT_PLAN r78 離線示範；💼：2026-11-25 離線示範頁（A-AST-MOUNT-FAKE-1）； ⚙️：BL-0540 Phase 1A（#7056447977）；🔍：Gate-M 方案 2a（#7073385776，本地 FAKE 頁）
+    assert [i.slug for i in items if i.available] == [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "ast", "set"]   # 🤖：CURRENT_PLAN r78 離線示範；💼：2026-11-25 離線示範頁（A-AST-MOUNT-FAKE-1）； ⚙️：BL-0540 Phase 1A（#7056447977）；🔍：Gate-M 方案 2a（#7073385776，本地 FAKE 頁）
     assert all(i.icon and i.name and i.title == f"{i.icon} {i.name}" for i in items)
 
 
-def test_unregistered_pages_are_visible_but_never_available_and_ai_only_available_as_demo():
+def test_unregistered_pages_are_visible_but_never_available_and_my_is_visible_but_not_enterable():
     items = {i.slug: i for i in nav.nav_items()}
-    assert all(items[s].available is True for s in ("mkt", "ast", "exp", "ai", "set"))
-    assert not hasattr(nav.NavItem, "demo") and "demo" not in {f.name for f in dataclasses.fields(nav.NavItem)}   # No-Fake：導覽項不再有示範旗標（💼、🤖 是「尚未接線」頁，頁內如實說明）
-    assert items["ai"].soon_key == "shell_nav_not_open"   # 未掛載時的標籤鍵仍是「尚未開放」（負控用）
-    # 負控：在記憶體內把 💼 改回未掛載，導覽項跟著不可進、不是示範；🤖 仍然無法被建構成已掛載（登錄表建構時就擋）
+    assert all(items[s].available is True for s in ("mkt", "exp", "ast", "set"))
+    assert items["my"].available is False and items["my"].soon_key == "shell_nav_soon"           # S0：「我的」可見不可進＋既有「開發中」（G1＝A）
+    assert "ai" not in items                                                                       # 🤖 獨立頁已移出導覽（D3 ①）；Phase 7 錨點的等效守衛在 test_ui_v3_page_registry_guard
+    assert not hasattr(nav.NavItem, "demo") and "demo" not in {f.name for f in dataclasses.fields(nav.NavItem)}   # No-Fake：導覽項不再有示範旗標（💼 是「尚未接線」頁，頁內如實說明）
+    # 負控：在記憶體內把 💼 改回未掛載，導覽項跟著不可進、不是示範；🤖 仍然無法被建構成已掛載（登錄表建構時就擋；舊斷言原樣保留）
     fake = tuple(PageSlot(p.slug, p.title, False, registry.REASON_WIREFRAME_PENDING) if p.slug == "ast" else p for p in IA_PAGES)
-    assert {i.slug for i in nav.nav_items(fake) if i.available} == {"mkt", "exp", "ai", "set"}
+    assert {i.slug for i in nav.nav_items(fake) if i.available} == {"mkt", "exp", "set"}
     with pytest.raises(ValueError):
         PageSlot("ai", "🤖 AI 投資總結", True)
 
 
 def test_split_title_does_not_guess():
-    assert nav.split_title("🌍 市場與趨勢") == ("🌍", "市場與趨勢")
+    assert nav.split_title("🌍 市場與趨勢") == ("🌍", "市場與趨勢")   # 純函式不隨頁名改動（舊輸入仍須同樣解析）
+    assert nav.split_title("📊 市場") == ("📊", "市場") and nav.split_title("🗂 資料與設定") == ("🗂", "資料與設定")
     assert nav.split_title("設定") == ("", "設定")
     assert nav.split_title("ab 設定") == ("", "ab 設定")
 
@@ -66,12 +69,17 @@ def test_short_label_keys_exist_for_every_page_and_are_approved_in_the_single_ss
     for item in nav.nav_items():
         assert W.is_approved(item.short_key) and item.short_key not in W.PREVIEW_PENDING_WORDING
         assert item.soon_key in rules.APPROVED_WORDING and item.soon_key not in W.PREVIEW_PENDING_WORDING
-    assert [W.text(i.short_key) for i in nav.nav_items()] == ["市場", "資產", "找基金", "AI", "設定"]
+    # 舊值 市場／資產／找基金／AI／設定 → 新值（依 mkt／exp／ast／my／set 序）；契約錨點：客戶 c7471691818 ＋ C #1397
+    assert [W.text(i.short_key) for i in nav.nav_items()] == ["市場", "標的", "持有", "我的", "資料與設定"]
+    assert rules.approved("shell_nav_short_ai").text == "AI" and rules.approved("shell_nav_not_open").text == "尚未開放"   # 孤兒字串先保留（客戶 c7471691818）
 
 
-def test_not_yet_open_label_is_not_open_for_ai_and_under_development_for_the_rest():
+def test_not_yet_open_label_is_under_development_for_every_unregistered_page_and_not_open_stays_reserved_for_ai():
     labels = {i.slug: W.text(i.soon_key) for i in nav.nav_items()}
-    assert labels == {"mkt": "開發中", "ast": "開發中", "exp": "開發中", "ai": "尚未開放", "set": "開發中"}
+    assert labels == {"mkt": "開發中", "exp": "開發中", "ast": "開發中", "my": "開發中", "set": "開發中"}
+    # 保留 🤖 專用的「尚未開放」鍵：若有人在記憶體內把 ai 槽放回，旁註鍵仍是 shell_nav_not_open（舊斷言等效保留）
+    ai_slot = (PageSlot("ai", "🤖 AI 投資總結", False, registry.REASON_PHASE7),)
+    assert nav.nav_items(ai_slot)[0].soon_key == "shell_nav_not_open"
 
 
 # ───────────────────────────── Status Bar／側欄／CTA 的純字串 ─────────────────────────────
@@ -342,8 +350,8 @@ def test_top_nav_is_not_a_second_router_and_uses_all_five_approved_labels():
     render_src = inspect.getsource(chrome.render_navigation)
     assert "nav.TOP_KEY" in render_src and "nav.BOTTOM_KEY" not in render_src
     assert "st.page_link" in render_src and "disabled_top_html" in render_src
-    assert [W.text(i.short_key) for i in nav.nav_items()] == ["市場", "資產", "找基金", "AI", "設定"]
-    assert {i.slug for i in nav.nav_items() if i.available} == {"mkt", "ast", "exp", "ai", "set"}
+    assert [W.text(i.short_key) for i in nav.nav_items()] == ["市場", "標的", "持有", "我的", "資料與設定"]    # 舊值 市場／資產／找基金／AI／設定
+    assert {i.slug for i in nav.nav_items() if i.available} == {"mkt", "exp", "ast", "set"}                 # 舊值含 ai
     css = nav.shell_css()
     assert ".st-key-uv3-bottom-nav" not in css
     assert "position:fixed" not in css
@@ -359,13 +367,19 @@ def test_sidebar_has_no_collapse_control_and_no_second_nav_on_desktop():
 def test_shell_wording_lives_only_in_the_rules_table_and_matches_the_client_ruling_verbatim():
     """單一 SSOT：`shell_*` 只在規則表；`preview_wording` 不留任何 Shell 鍵（舊暫擬定義已退役）。逐字出處守衛在 `test_ui_v3_semantics_rules`。"""
     shell_keys = [k for k in rules.APPROVED_WORDING if k.startswith("shell_")]
-    assert len(shell_keys) == 19
+    assert len(shell_keys) == 20     # 舊值 19；S0 新增 shell_nav_short_my（孤兒 shell_nav_short_ai／shell_nav_not_open 保留）
     assert not [k for k in W.PREVIEW_PENDING_WORDING if k.startswith("shell_")]
     evidence = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_SHELL_RULING).read_text(encoding="utf-8")
+    s0_keys = {"shell_nav_short_ast", "shell_nav_short_exp", "shell_nav_short_my", "shell_nav_short_set"}   # S0 共同導覽 Copy：出處改為客戶 c7471691818／C 的 S0 amendment
+    s0_doc = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_S0_NAV_AMENDMENT).read_text(encoding="utf-8")
     for key in shell_keys:
         item = rules.approved(key)
-        assert item.ruling_text in evidence and item.source == rules.SHELL_RULING_SOURCE, key
+        if key in s0_keys:
+            assert item.ruling_text in s0_doc and item.source == rules.S0_NAV_RULING_SOURCE and rules.EVIDENCE_S0_NAV_AMENDMENT in item.doc_refs, key
+        else:
+            assert item.ruling_text in evidence and item.source == rules.SHELL_RULING_SOURCE, key
     # 客戶裁示第四項列舉的整串（順序與分隔照裁示逐字）
+    # 歷史裁示檔（2026-11-03）的整串逐字仍必須存在（舊字樣的歷史出處不變）；現行短標由上面的 S0 出處斷言涵蓋
     assert "基金投資儀表板／市場、資產、找基金、AI、設定（短標）／開發中／🤖：尚未開放／PREVIEW／Preview｜非正式頁面／更新：{時間}／資料狀態／最後更新時間／更新資料／預覽版尚未開放更新資料／部分資料未取得（{n}／{m} 項已取得）／其中 {n} 項取數失敗／{n}／{m} 項已取得／主要導覽" in evidence
 
 
@@ -424,9 +438,9 @@ def test_app_has_exactly_five_navigable_pages_and_no_empty_shell_pages(monkeypat
     at = run(monkeypatch)
     # 導覽連結＝五頁（各：側欄一個＋頁首一個）；💼、🤖 為離線示範頁；沒有任何空殼頁
     links = [e for e in at.get("page_link")] if hasattr(at, "get") else []
-    assert len(links) == 10, links
-    assert sorted(l.proto.label for l in links) == sorted(["市場與趨勢", "市場", "我的資產", "資產", "找基金", "找基金", "AI 投資總結", "AI", "設定", "設定"])
-    assert [t.value for t in at.title] == ["🌍 市場與趨勢"]
+    assert len(links) == 8, links            # 舊值 10（五頁×2）；S0：「我的」可見不可進、沒有連結 → 四頁×2
+    assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"])
+    assert [t.value for t in at.title] == ["📊 市場"]
 
 
 def test_app_status_for_missing_failure_and_not_configured(monkeypatch):
