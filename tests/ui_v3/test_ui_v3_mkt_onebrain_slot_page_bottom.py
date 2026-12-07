@@ -31,7 +31,9 @@ def slot_position_violations(markdown_values: list) -> list:
 
 
 def _top_level(at) -> list:
-    return [str(c.value) for c in at.main.children.values() if getattr(c, "type", None) == "markdown"]
+    """頁面**所有**頂層區塊的序列：markdown 取其 HTML；非 markdown（expander、columns、radio…）以 `<type:xxx>` 佔位。
+    （D nit ①：舊版只收 markdown，槽之後若排了 expander 不會被報。）"""
+    return [str(c.value) if getattr(c, "type", None) == "markdown" else f"<type:{getattr(c, 'type', '?')}>" for c in at.main.children.values()]
 
 
 def _run(monkeypatch):
@@ -54,9 +56,19 @@ def test_negative_control_slot_in_old_position_is_flagged(monkeypatch):
     slot = next(v for v in values if _MARK in v)
     values.remove(slot)
     moved = values[:2] + [slot] + values[2:]          # 舊位置（比較圖卡後、Secondary 前的合成版）
+    assert moved != values + [slot] and len(values) > 2   # D nit ②：頁區塊數 ≤2 時移位等於沒動，負控會空轉；此處明確證明序列真的被改
     assert slot_position_violations(moved)
 
 
 def test_negative_control_duplicate_or_missing_slot_is_flagged():
     assert slot_position_violations(["a", "b"])                                  # 沒有槽
     assert slot_position_violations([f"<div {_MARK}>", f"<div {_MARK}>"])        # 兩個槽
+
+
+def test_negative_control_non_markdown_block_after_slot_is_flagged(monkeypatch):
+    """D nit ① 的負控：槽之後排一個 expander（非 markdown）——舊版（只統計 markdown）看不見，擴大統計後必須報出。"""
+    at = _run(monkeypatch)
+    values = _top_level(at)
+    assert slot_position_violations(values) == []
+    assert any(v.startswith("<type:") for v in values)      # 證明量測真的涵蓋非 markdown 頂層區塊
+    assert slot_position_violations(values + ["<type:expander>"])
