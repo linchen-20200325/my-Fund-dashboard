@@ -4449,6 +4449,16 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-14｜批 F：HANDOFF L74 進度分類改為實況（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（#1430 合併後下一文件批；O [`7492671491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7492671491) nit）。 |
+| 內容 | 不新增規則：`docs/HANDOFF.md` L74 進度分類中 #1429／#1430／#1431 由「在途」改列「已合併」，在途改為實況（#1344／#1389，均 HOLD）。 |
+| 整合範圍（取代式） | 僅 `docs/HANDOFF.md` L74；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_f_replaced_history.md`；history README 補一行。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C、frozen docs/v2、原 Gate 與權利軸、E24–E27／D20（待 GPT）。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
