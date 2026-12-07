@@ -375,6 +375,32 @@ def test_surface_mixed_timezone_inputs_fail_open():
     assert re_.surface_decision(e, rec, NOW, 24) == re_.SurfaceDecision(True, "input_invalid")
 
 
+def test_mixed_category_in_one_group_is_rejected_in_any_order():
+    a, b = ob(0, on=True, cat="general"), ob(1, on=True, cat="formal_risk")
+    for seq in ([a, b], [b, a]):
+        with pytest.raises(ValueError) as e:
+            run(seq)
+        assert str(e.value) == "inconsistent category"
+
+
+def test_same_category_across_different_rules_and_subjects_is_fine():
+    evs = run([ob(0, on=True, cat="general"), ob(1, on=True, cat="general"), ob(0, on=True, rule="R2", cat="formal_risk"), ob(1, on=True, rule="R2", cat="formal_risk")])
+    assert sorted(e.category for e in evs) == ["formal_risk", "general"]
+
+
+def test_event_fields_do_not_depend_on_input_order_for_mixed_private_and_versions():
+    s = [ob(0, on=True, private=True), ob(1, on=True), ob(2, on=True, ver="v2"), ob(3, on=True, ver="v2")]
+    assert run(s) == run(list(reversed(s)))
+
+
+def test_surface_future_surfaced_at_is_not_treated_as_cooldown():
+    e = mk_event()
+    rec = re_.SurfaceRecord(e.event_id, NOW + timedelta(days=11), e.severity_current, len(e.escalations))
+    assert re_.surface_decision(e, rec, NOW, 24) == re_.SurfaceDecision(True, "input_invalid")
+    rec0 = re_.SurfaceRecord(e.event_id, NOW, e.severity_current, len(e.escalations))
+    assert re_.surface_decision(e, rec0, NOW, 24) == re_.SurfaceDecision(False, "within_cooldown")   # 邊界：elapsed=0 仍是冷卻內
+
+
 # ── AST 鎖 ───────────────────────────────────────────────────────────────────────────────────────────
 def _tree():
     return ast.parse(inspect.getsource(re_))

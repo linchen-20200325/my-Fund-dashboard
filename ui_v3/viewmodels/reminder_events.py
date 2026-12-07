@@ -209,6 +209,8 @@ def _tail_reason(group: List[Observation], rows: List[Tuple[date, str, Optional[
 
 def _run_version(group: List[Observation], params: Params, evaluated_at: date) -> List[Event]:
     first = group[0]
+    if any(o.category != first.category for o in group):
+        raise ValueError("inconsistent category")           # fail closed：不依輸入順序取第一筆（category 決定是否適用冷卻）
     private = any(o.private for o in group)
     rows, bad = _collapse(group)
     episodes: List[_Ep] = []
@@ -405,6 +407,8 @@ def surface_decision(event: Event, last: Optional[SurfaceRecord], evaluated_at: 
         if not _is_int(cooldown_hours) or cooldown_hours < 0:
             return SurfaceDecision(True, "input_invalid")
         elapsed = (evaluated_at - last.surfaced_at).total_seconds()
+        if elapsed < 0:
+            return SurfaceDecision(True, "input_invalid")   # 顯示時間晚於評估時間（時鐘錯置）：不當作冷卻中
         if elapsed >= cooldown_hours * 3600:
             return SurfaceDecision(True, "cooldown_elapsed")
         return SurfaceDecision(False, "within_cooldown")
