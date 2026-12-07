@@ -375,7 +375,9 @@ def test_shell_wording_lives_only_in_the_rules_table_and_matches_the_client_ruli
     for key in shell_keys:
         item = rules.approved(key)
         if key in s0_keys:
-            assert item.ruling_text in s0_doc and item.source == rules.S0_NAV_RULING_SOURCE and rules.EVIDENCE_S0_NAV_AMENDMENT in item.doc_refs, key
+            # 逐字整串在 DECISIONS（DEC-2026-12-07-03）；契約錨點 amendment 文件以逐名對照表承載（每個短標都出現在其中）
+            decisions = (Path(__file__).resolve().parents[2] / rules.DOC_DECISIONS).read_text(encoding="utf-8")
+            assert item.ruling_text in decisions and item.text in s0_doc and item.source == rules.S0_NAV_RULING_SOURCE and rules.DOC_DECISIONS in item.doc_refs, key
         else:
             assert item.ruling_text in evidence and item.source == rules.SHELL_RULING_SOURCE, key
     # 客戶裁示第四項列舉的整串（順序與分隔照裁示逐字）

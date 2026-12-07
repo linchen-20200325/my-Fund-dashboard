@@ -241,7 +241,7 @@ def _shell(key: str, text: str, ruling_text: str = "") -> ApprovedWording:
 
 def _s0nav(key: str, text: str) -> ApprovedWording:
     """S0 共同導覽字樣（客戶 2026-12-07 c7471691818 逐字核准）：只引 C 的 S0 amendment 與 DECISIONS（本檔不自寫契約文件）。"""
-    return ApprovedWording(key, text, S0_NAV_RULING_TEXT, source=S0_NAV_RULING_SOURCE, doc_refs=(DOC_DECISIONS, EVIDENCE_S0_NAV_AMENDMENT))
+    return ApprovedWording(key, text, S0_NAV_RULING_TEXT, source=S0_NAV_RULING_SOURCE, doc_refs=(DOC_DECISIONS,))   # 逐字出處＝DEC-2026-12-07-03（main 的 docs/DECISIONS.md）；amendment 文件為契約錨點（逐名對照表），不含整串引號字樣
 
 
 def _a44(key: str, text: str) -> ApprovedWording:
