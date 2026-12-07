@@ -36,8 +36,13 @@ def test_ai_phase7_anchor_is_migrated_equivalently_nothing_can_put_ai_back_as_re
     """Phase 7 錨點的等效遷移（舊斷言：IA 內的 🤖 槽 registered∧unwired 且無 reason；任何 real 掛載被建構子擋）。
     新：IA 內沒有 🤖 槽（上一條），**且**建構子的 Phase 7 守衛原樣保留——日後有人把 ai 放回導覽也只能是 unwired（見 test_ai_slot_cannot_be_constructed…）。
     負控：在記憶體內把 ai 槽放回 `IA_PAGES`，本檔的頁集合斷言必須轉紅。"""
+    from test_ui_v3_ia_page_set_golden import golden_violations, invariant_violations   # 真守衛函式（不是註解）：放回 ai 必須讓它們回報
+    assert golden_violations(IA_PAGES) == [] and invariant_violations(IA_PAGES) == []      # 正向：現行頁集合乾淨
     fake = tuple(IA_PAGES) + (PageSlot(registry.AI_SLUG, "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED),)
     assert [p.slug for p in fake] != ["mkt", "exp", "ast", "my", "set"] and len(fake) == 6
+    assert golden_violations(fake) and invariant_violations(fake)                           # 負控：ai 槽放回→兩個守衛函式都轉紅
+    swapped = tuple(PageSlot(registry.AI_SLUG, "🤖 AI 投資總結", True, data_mode=registry.DATA_MODE_UNWIRED) if p.slug == "my" else p for p in IA_PAGES)
+    assert golden_violations(swapped)                                                       # 負控：以 ai 取代「我的」（五槽不變）也轉紅
     assert registry.AI_SLUG == "ai" and registry.REASON_PHASE7 == "phase7_onebrain_not_enabled"
 
 
@@ -113,23 +118,34 @@ def _ui_v2_pages():
     return pages
 
 
+def map_guard_violations(v2_pages, ours: dict, ours_order: list) -> list:
+    """真守衛函式（正向測試與負控共用）：ui_v2 預覽（舊值）↔ ui_v3（新值）的 S0 對映。回傳違規清單，空＝乾淨。"""
+    out = []
+    if dict(v2_pages) != {s: old for s, (old, _new) in _S0_TITLE_MAP.items()}:
+        out.append("ui_v2_pages_changed")            # ui_v2 不在 S0 範圍；改動須另走原 Gate
+    for slug, _title in v2_pages:
+        if ours.get(slug) != _S0_TITLE_MAP.get(slug, (None, None))[1]:
+            out.append(f"ui_v3_title_mismatch:{slug}")
+    if [s for s, _ in v2_pages] != ["mkt", "ast", "exp", "set"]:
+        out.append("ui_v2_order_changed")             # ui_v2 順序不變（舊值）
+    if [s for s in ours_order if s in dict(v2_pages)] != ["mkt", "exp", "ast", "set"]:
+        out.append("ui_v3_order_not_s0")              # ui_v3 新順序（標的先於持有；r05）
+    return out
+
+
 def test_titles_map_to_ui_v2_preview_pages_through_the_approved_s0_rename_table():
-    pages = _ui_v2_pages()
     ours = {p.slug: p.title for p in IA_PAGES}
-    assert dict(pages) == {s: old for s, (old, _new) in _S0_TITLE_MAP.items()}, "ui_v2 預覽的頁名／slug 被改動（ui_v2 不在 S0 範圍；改動須另走原 Gate）"
-    for slug, title in pages:
-        assert ours[slug] == _S0_TITLE_MAP[slug][1], (slug, ours[slug], _S0_TITLE_MAP[slug][1])
-    assert [s for s, _ in pages] == ["mkt", "ast", "exp", "set"]                                      # ui_v2 順序不變（舊值）
-    assert [p.slug for p in IA_PAGES if p.slug in dict(pages)] == ["mkt", "exp", "ast", "set"]         # ui_v3 新順序（標的先於持有；r05）
+    assert map_guard_violations(_ui_v2_pages(), ours, [p.slug for p in IA_PAGES]) == []
 
 
 def test_negative_control_a_renamed_ui_v3_title_or_a_changed_ui_v2_title_turns_the_map_guard_red():
-    ours = {p.slug: p.title for p in IA_PAGES}
-    assert ours["exp"] != _S0_TITLE_MAP["exp"][0]                                                    # 舊頁名不得殘留
-    bad_v3 = dict(ours, exp="🔍 找基金")
-    assert bad_v3["exp"] != _S0_TITLE_MAP["exp"][1]
-    bad_v2 = dict(_ui_v2_pages()); bad_v2["exp"] = "🎯 標的"
-    assert bad_v2 != {s: old for s, (old, _n) in _S0_TITLE_MAP.items()}
+    """負控：餵給**同一個**守衛函式的壞輸入必須讓它回報。"""
+    v2, ours = _ui_v2_pages(), {p.slug: p.title for p in IA_PAGES}
+    order = [p.slug for p in IA_PAGES]
+    assert "ui_v3_title_mismatch:exp" in map_guard_violations(v2, dict(ours, exp="🔍 找基金"), order)   # 舊頁名殘留
+    assert "ui_v2_pages_changed" in map_guard_violations([(s, "🎯 標的" if s == "exp" else t) for s, t in v2], ours, order)
+    assert "ui_v2_order_changed" in map_guard_violations(list(reversed(v2)), ours, order)
+    assert "ui_v3_order_not_s0" in map_guard_violations(v2, ours, ["mkt", "ast", "exp", "my", "set"])
 
 
 def test_unwired_mode_can_only_be_used_by_a_registered_page():

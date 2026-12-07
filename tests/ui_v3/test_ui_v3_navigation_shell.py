@@ -370,6 +370,7 @@ def test_shell_wording_lives_only_in_the_rules_table_and_matches_the_client_ruli
     assert len(shell_keys) == 20     # 舊值 19；S0 新增 shell_nav_short_my（孤兒 shell_nav_short_ai／shell_nav_not_open 保留）
     assert not [k for k in W.PREVIEW_PENDING_WORDING if k.startswith("shell_")]
     evidence = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_SHELL_RULING).read_text(encoding="utf-8")
+    # 互註：同一組 S0 逐字出處也在 test_ui_v3_semantics_rules.py::test_every_approved_plain_wording_appears_verbatim_in_each_cited_doc 與 test_customer_ruling_wording_is_in_decisions…（兩處必須同步；改一處須同改另一處）
     s0_keys = {"shell_nav_short_ast", "shell_nav_short_exp", "shell_nav_short_my", "shell_nav_short_set"}   # S0 共同導覽 Copy：出處改為客戶 c7471691818／C 的 S0 amendment
     s0_doc = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_S0_NAV_AMENDMENT).read_text(encoding="utf-8")
     for key in shell_keys:

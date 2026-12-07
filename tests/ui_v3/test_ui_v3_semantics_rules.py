@@ -165,6 +165,7 @@ def test_customer_ruling_wording_is_in_decisions_and_evidence_and_44_wording_is_
         if key in from_44:
             continue
         evidence = rules.EVIDENCE_SHELL_RULING if key.startswith("shell_") else rules.EVIDENCE_WORDING_RULING   # Shell 字樣出自 DEC-2026-11-03-11 的裁示檔
+        # 互註：S0 四鍵的逐字出處斷言另見 test_ui_v3_navigation_shell.py::test_shell_wording_lives_only_in_the_rules_table…（兩處必須同步）
         if key in ("shell_nav_short_ast", "shell_nav_short_exp", "shell_nav_short_my", "shell_nav_short_set"):
             assert rules.DOC_DECISIONS in item.doc_refs, key   # S0 舊值（出自 2026-11-03 裁示檔）→ 新值：逐字出處改為 DEC-2026-12-07-03（DECISIONS）；契約錨點＝C 的 S0 amendment（PR 1397）
             continue
