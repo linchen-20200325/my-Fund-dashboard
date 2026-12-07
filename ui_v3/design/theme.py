@@ -94,6 +94,44 @@ def pill_css() -> str:
 {opt}:has(input:focus-visible){{outline:2px solid {focus};outline-offset:2px}}"""
 
 
+def dark_native_css() -> str:
+    """D5（客戶核准 #1296 c7477770308）：**僅暗色模式、僅 ui_v3 scoped CSS** 對 Streamlit 原生元件逐件覆蓋（config.toml 的 theme 是共用淺色、客戶明示不動）。
+    逐件列名（每一件都有對應的真瀏覽器守衛；不用 JS、不改共享 config、不用 `:has()` 之類脆弱選擇器，只用 Streamlit 穩定的 `data-testid`／BaseWeb `data-baseweb`）：
+    ① 全頁 `color-scheme:dark`（原生捲軸／表單控制項）；② 按鈕（`stBaseButton-secondary*`，含表單送出與停用態）；③ 文字輸入（`stTextInput`）；
+    ④ 下拉／多選控制項（`stSelectbox`／`stMultiSelect` 的 `data-baseweb="select"`）與多選標籤（`data-baseweb="tag"`）；
+    ⑤ 下拉選單與彈出層（`data-baseweb="popover"`／`menu`／`listbox`，含頁首主選單）；⑥ expander（`stExpander`）；⑦ 單選（`stRadio`，圓點與標籤）。
+    色值一律取目前模式（暗色）的 token（`value()` 依模式），沒有任何新色碼；顏色只是輔助，選取／停用／焦點另有粗體、輪廓、實虛線等非顏色辨識（原語意不變）。
+    ⚠️ 原生 popover 小字 4.16:1 的歷史缺口（G4）不算 PASS：本檔只對真量測 ≥4.5 的項目宣稱達標。"""
+    if tokens.active_mode() != tokens.MODE_DARK:
+        return ""
+    page, surface, text, text2 = v("color.page.bg"), v("color.surface"), v("color.text.primary"), v("color.text.secondary")
+    border, accent, hover = v("color.card.border"), v("color.primary"), v("color.sidebar.bg2")
+    on_accent = v("color.pill.selected.text")
+    return f"""
+/* D5 暗色：原生元件逐件覆蓋（說明見 theme.dark_native_css） */
+[data-testid="stApp"]{{color-scheme:dark}}
+[data-testid="stMain"] [data-testid^="stBaseButton-secondary"]{{background:{surface};border:1px solid {border};color:{text}}}
+[data-testid="stMain"] [data-testid^="stBaseButton-secondary"] *{{color:inherit}}
+[data-testid="stMain"] [data-testid^="stBaseButton-secondary"]:disabled{{color:{text2};opacity:1;border-style:dashed}}
+[data-testid="stMain"] [data-testid^="stBaseButton-secondary"]:focus-visible{{outline:2px solid {accent};outline-offset:2px}}
+[data-testid="stTextInput"] input,[data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stTextInput"] [data-baseweb="base-input"]{{background:{surface};color:{text};border-color:{border}}}
+[data-testid="stTextInput"] input::placeholder{{color:{text2};opacity:1}}
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,[data-testid="stMultiSelect"] [data-baseweb="select"] > div{{background:{surface};color:{text};border-color:{border}}}
+[data-testid="stSelectbox"] [data-baseweb="select"] input,[data-testid="stMultiSelect"] [data-baseweb="select"] input{{color:{text}}}
+[data-testid="stSelectbox"] [data-baseweb="select"] svg,[data-testid="stMultiSelect"] [data-baseweb="select"] svg{{fill:{text2}}}
+[data-testid="stMultiSelect"] [data-baseweb="tag"]{{background:{accent};color:{on_accent}}}
+[data-testid="stMultiSelect"] [data-baseweb="tag"] *{{color:{on_accent}}}
+[data-testid="stMultiSelect"] [data-baseweb="tag"] svg{{fill:{on_accent}}}
+[data-baseweb="popover"],[data-baseweb="popover"] > div,[data-baseweb="popover"] [data-baseweb="menu"],[data-baseweb="popover"] ul,[data-baseweb="popover"] [role="listbox"]{{background:{surface};color:{text}}}
+[data-baseweb="popover"] li,[data-baseweb="popover"] [role="option"]{{background:{surface};color:{text}}}
+[data-baseweb="popover"] li:hover,[data-baseweb="popover"] [role="option"]:hover,[data-baseweb="popover"] [role="option"][aria-selected="true"]{{background:{hover}}}
+[data-baseweb="popover"] *{{color:inherit}}
+[data-testid="stExpander"] details{{background:{surface};border-color:{border}}}
+[data-testid="stExpander"] summary,[data-testid="stExpander"] summary *{{color:{text}}}
+[data-testid="stMain"] [data-testid="stRadio"] label,[data-testid="stMain"] [data-testid="stRadio"] label *{{color:inherit}}
+"""
+
+
 def app_css() -> str:
     """覆寫 Streamlit theme 色（只在 ui_v3 頁面；理由見檔頭）：主內容淺色、側欄深藍；primary 單選點；expander 邊線。"""
     page, text, primary = v("color.page.bg"), v("color.text.primary"), v("color.primary")
@@ -118,4 +156,4 @@ body,.stApp,[data-testid="stApp"]{{background:{page};color:{text}}}
 [data-testid="stMain"] label[data-testid="stRadioOption"]:not([data-selected="true"]) > div > div > div:first-child{{background-color:{v('color.card.border')} !important}}
 [data-testid="stMain"] label[data-testid="stRadioOption"]:not([data-selected="true"]) > div > div > div:first-child > div{{background-color:{v('color.surface')} !important}}
 [data-testid="stMain"] [data-testid="stExpander"] details{{border-color:{v('color.card.border')}}}
-"""
+{dark_native_css()}"""
