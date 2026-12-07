@@ -181,7 +181,7 @@ def _render_capture(model, out):
         markdown=lambda html, **k: calls.append(html), title=lambda *a, **k: None, divider=lambda: None,
         radio=lambda *a, **k: None, expander=lambda *a, **k: __import__("contextlib").nullcontext(),
         container=lambda *a, **k: __import__("contextlib").nullcontext(),   # G6：卡片容器（`st.container(key=…)`）
-        columns=lambda n: [__import__("contextlib").nullcontext() for _ in range(n if isinstance(n, int) else 1)],
+        columns=lambda n: [__import__("contextlib").nullcontext() for _ in range(n if isinstance(n, int) else len(n))],   # D3③：st.columns([8, 4]) 的寬度清單＝欄數（舊值：非 int 一律當 1 欄；假物件對齊 Streamlit 真 API，斷言不變）
         session_state={},
     )
     return fake, calls
