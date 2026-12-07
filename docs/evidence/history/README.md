@@ -56,4 +56,6 @@
 
 2026-12-07 P0 批 C（`DEC-2026-12-07-10`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_c_replaced_history.md`（`PROJECT_RULES.md` 3.1 第 1 條、§-1 相容三列、3.1 第 2 點與固定行多層補註；區塊 C19-*；基準 main `c99abd4c`；sha256／bytes 見區塊標記）。
 
-2026-12-07 P0 批 C（`DEC-2026-12-07-11`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s5_replaced_history.md`（`PROJECT_RULES.md` 第 5 節前言／第 3、4、8、9、10 點舊通知與等待文字、3.1 ④ 與其對照三處、`docs/HANDOFF.md` 六處（L11／L42／L58／L71／L74／L87）、`docs/BACKLOG.md` BL-0545／0548／0549 現行表列；區塊 R20-*（基準 `1a664d1c`）、R21-*（基準 `69a3b6ed`；3.1 ④／3.3／6.1.3／0.5 索引）、R22-*（基準 `5862ae1e`；現行入口指向、HANDOFF／BACKLOG 區域 blocker）、R23-*（基準 `d6822337`；HANDOFF L74）；sha256／bytes 見區塊標記）。
+2026-12-07 P0 批 C（`DEC-2026-12-07-11`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s5_replaced_history.md`（`PROJECT_RULES.md` 第 5 節前言／第 3、4、8、9、10 點舊通知與等待文字、3.1 ④ 與其對照三處、`docs/HANDOFF.md` 六處（L11／L42／L58／L71／L74／L87）、`docs/BACKLOG.md` BL-0545／0548／0549 現行表列；區塊 R20-*（基準 `1a664d1c`）、R21-*（基準 `69a3b6ed`；3.1 ④／3.3／6.1.3／0.5 索引）、R22-*（基準 `5862ae1e`；現行入口指向、HANDOFF／BACKLOG 區域 blocker）、R23-*（基準 `d6822337`；HANDOFF L74）、R24-*（基準 `5e4fc8b7`；HANDOFF L74 逐字）、R25-*（基準 `c63c1ff5`；#1418 合併後 main 的 HANDOFF L74 原行）；sha256／bytes 見區塊標記）。
+
+2026-12-07 P0 批 E（`DEC-2026-12-07-13`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_e_replaced_history.md`（`PROJECT_RULES.md` 每批 3 項／CI check-run 條數／停止必報與 blocker 路由／稽核組數／階段 1 暫緩；`docs/HANDOFF.md` 每批 3 項與 theme_pref 現況；區塊 E26-*；基準 main `041536b9`；sha256／bytes 見區塊標記）。
