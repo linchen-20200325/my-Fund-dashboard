@@ -17,12 +17,11 @@ from typing import Optional
 from shared.ui_semantics import rules
 from ui_v3.pages import chrome
 from ui_v3.pages.unloaded_note import unloaded_note_html
-from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
 from ui_v3.viewmodels import ai_demo as _vm
 from ui_v3.viewmodels.ai_demo import LENSES, STATE_UNWIRED, AiDemoView, TopicView
 
-PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "ai")
+PAGE_TITLE = "🤖 AI 投資總結"   # S0：🤖 已不在 IA_PAGES（頁檔保留、未掛載；Phase 7 前不得 real 掛載）
 KEY_TOPIC = "ai_demo_topic"      # None＝總結；否則為 LENSES 之一
 TOPIC_KEYS = {"risk_defense": "ai_topic_risk_defense", "cashflow": "ai_topic_cashflow", "trend_watch": "ai_topic_trend_watch"}
 _AI_STATUS_KEYS = {"disabled": "ai_status_disabled", "error": "ai_status_error", "no_evidence": "ai_status_no_evidence",

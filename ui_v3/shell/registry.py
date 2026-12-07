@@ -60,11 +60,11 @@ class PageSlot:
 
 # 頁序與頁名：80 第 7 節；與 ui_v2 預覽導覽的四頁逐字一致。
 IA_PAGES: Tuple[PageSlot, ...] = (
-    PageSlot("mkt", "🌍 市場與趨勢", True),   # 2026-11-03：線框已核准（DEC-2026-11-03-01）、Preview rendering 實作（BL-0536）
-    PageSlot("ast", "💼 我的資產", True, data_mode=DATA_MODE_UNWIRED),   # 僅本地 Preview 的 unwired 頁（資料來源尚未接線）；不讀個人持倉、不取數、沒有任何示範或假資料
-    PageSlot("exp", "🔍 找基金", True),   # 僅本地 Preview；頁內為 F3「尚未載入真資料」空態骨架，不接任何真來源（2026-11-22 Gate-M 方案 2a 的 FAKE 頁已於 No-Fake A2 移除；狀態更新，不是漏刪）
-    PageSlot(AI_SLUG, "🤖 AI 投資總結", True, data_mode=DATA_MODE_UNWIRED),   # 僅本地 Preview 的 unwired 頁；AI 恆未啟用、不呼叫 Provider；Phase 7 正式守衛（real 不得掛）保留
-    PageSlot("set", "⚙️ 設定", True),   # 2026-11-21：BL-0540 Phase 1A 客戶裁示（#7056447977）——僅本地 Preview、唯讀市場與利率健康度；不是全站、不是搬遷
+    PageSlot("mkt", "📊 市場", True),   # 2026-11-03：線框已核准（DEC-2026-11-03-01）、Preview rendering 實作（BL-0536）；2026-12-07 S0：頁名依客戶 c7471691818 核准（原「🌍 市場與趨勢」）
+    PageSlot("exp", "🎯 標的", True),   # 僅本地 Preview；頁內為 F3「尚未載入真資料」空態骨架，不接任何真來源（原「🔍 找基金」；S0 改序與改名，slug 不變）
+    PageSlot("ast", "💼 持有", True, data_mode=DATA_MODE_UNWIRED),   # 僅本地 Preview 的 unwired 頁（資料來源尚未接線）；不讀個人持倉、不取數、沒有任何示範或假資料（原「💼 我的資產」）
+    PageSlot("my", "👤 我的", False, REASON_WIREFRAME_PENDING),   # S0／P1：可見不可進＋既有「開發中」（G1＝A；客戶 c7471411671 ①、c7471691818）；無 renderer、無空殼頁；取代原 🤖 槽
+    PageSlot("set", "🗂 資料與設定", True),   # 2026-11-21：BL-0540 Phase 1A 客戶裁示（#7056447977）——僅本地 Preview、唯讀市場與利率健康度；不是全站、不是搬遷（原「⚙️ 設定」）
 )
 
 

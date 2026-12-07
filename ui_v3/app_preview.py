@@ -173,7 +173,7 @@ def main() -> None:
 
     pages = assert_preview_ready()
     st_pages: dict = {}   # `_render_set` 要連回 🌍 的 st.Page；頁建好後才填，執行時才讀
-    renderers = {"mkt": _render_mkt, "ast": _render_ast, "exp": _render_exp, "ai": _render_ai, "set": _holder_renderer(_render_set, st_pages)}
+    renderers = {"mkt": _render_mkt, "ast": _render_ast, "exp": _render_exp, "set": _holder_renderer(_render_set, st_pages)}
     missing = [p.slug for p in pages if p.slug not in renderers]
     if missing:
         raise NotImplementedError(f"已掛載的頁沒有 renderer：{missing}（不畫空殼）")

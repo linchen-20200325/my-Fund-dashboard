@@ -65,11 +65,7 @@ sys.path.insert(0, {str(_ROOT)!r}); sys.path.insert(0, {str(_HERE)!r})
 import streamlit as st
 import market_stubs as ms
 from ui_v3.adapters import market_page as adapter
-from ui_v3.shell import nav as _nav, registry as _registry
-# 這支測試的對象是 Shell 對「未掛載（停用）導覽項」的樣式與行為。CURRENT_PLAN r78 起 🤖 已以離線示範掛載、五頁全部可進，
-# 預設登錄表裡已沒有停用項，所以在這個測試用的 app 內把 🤖 還原成 r78 之前的未掛載狀態（只動記憶體、不改 repo 登錄表）。
-_registry.IA_PAGES = tuple(_registry.PageSlot(p.slug, p.title, False, _registry.REASON_PHASE7) if p.slug == "ai" else p for p in _registry.IA_PAGES)
-_nav.IA_PAGES = _registry.IA_PAGES
+# S0（客戶 c7471691818）：預設登錄表已原生含一個可見不可進的停用項（👤 我的），所以不再需要在測試 app 內把 🤖 還原成未掛載（舊：記憶體內 monkeypatch ai→停用；ai 已自頁集移除、該補丁會是空操作）。
 _SCENARIOS = {{"normal": {{}}, "tw_missing": dict(tw="missing"), "both_missing": dict(tw="missing", us="missing"),
               "us_failed": dict(us="error")}}
 _view, _table = ms.view(**_SCENARIOS[st.query_params.get("scenario", "normal")]), ms.table()
@@ -244,7 +240,7 @@ _SYNTH_WRAP = r"""
 }
 """
 
-_NAMES = ["市場", "資產", "找基金", "AI", "設定"]
+_NAMES = ["市場", "標的", "持有", "我的", "資料與設定"]   # S0 舊值 ["市場","資產","找基金","AI","設定"]
 _SCENARIOS = ("normal", "tw_missing", "both_missing", "us_failed")
 _WIDTHS = (390, 768, 1280)
 _BAD_TOKENS = ("NaN", "nan", "None", "null", "undefined", "Infinity")

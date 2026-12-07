@@ -76,6 +76,13 @@ class Env:
             def __init__(self, pages, **kw):
                 real_nav(pages, **kw)               # 真的登錄頁（page_link 只認已登錄的 st.Page）；之後由替身決定執行哪一頁
                 self.pages = pages
+                # S0（客戶 c7471691818；契約錨點 C #1397）：🤖 頁已移出導覽（不在 IA_PAGES、不在 st.navigation），但頁檔與 `app_preview._render_ai` 保留；
+                # 為了讓既有 🤖 的 Phase 7／No-Fake／缺值守衛（test_ui_v3_ai_unwired_apptest 等）**等效保住**，測試 harness 仍可「直接造訪」該頁函式（不經導覽、不掛進產品）。
+                if "ai" not in recorded:
+                    from types import SimpleNamespace
+                    from ui_v3 import app_preview as _ap
+                    from ui_v3.pages import ai as _ai_page
+                    recorded["ai"] = (lambda: _ap._render_ai(), SimpleNamespace(title=_ai_page.PAGE_TITLE))
                 self.selected = recorded[st.session_state.get(PAGE_KEY, "mkt")]
 
             @property
@@ -125,13 +132,13 @@ def test_direct_visit_without_snapshot_shows_not_evaluated_and_market_entry_and_
     env = Env(monkeypatch)
     at = env.visit(env.session(), "set")
     assert not at.exception
-    assert [t.value for t in at.title] == ["⚙️ 設定"]
+    assert [t.value for t in at.title] == ["🗂 資料與設定"]   # S0 新值（舊值「⚙️ 設定」；客戶 c7471691818／C #1397）
     text = md(at)
     assert 'data-health="no-snapshot"' in text and W.text("health_no_snapshot") in text
     assert 'data-health="scope"' not in text and not health_rows(at)         # 沒有範圍／計數／逐列：不偽造成功、不給總數
     assert env.calls == 0                                                      # 設定頁不取數
     assert vm.SNAPSHOT_KEY not in at.session_state
-    assert len([e for e in at.get("page_link") if e.proto.label == "🌍 市場與趨勢"]) == 1   # 返回市場入口
+    assert len([e for e in at.get("page_link") if e.proto.label == "📊 市場"]) == 1   # 返回市場入口
 
 
 # ── 2. 市場→設定 ─────────────────────────────────────────────────────────────
@@ -313,11 +320,12 @@ def test_only_market_search_and_settings_are_navigable_on_all_three_pages(monkey
         env.visit(at, slug)
         assert not at.exception
         links = sorted(l.proto.label for l in at.get("page_link"))
-        expected = sorted(["市場與趨勢", "市場", "我的資產", "資產", "找基金", "找基金", "AI 投資總結", "AI", "設定", "設定"] + (["🌍 市場與趨勢"] if slug == "set" else []))
+        # S0 新值（舊值：市場與趨勢／市場／我的資產／資產／找基金×2／AI 投資總結／AI／設定×2；「我的」可見不可進、沒有連結）
+        expected = sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"] + (["📊 市場"] if slug == "set" else []))
         assert links == expected, (slug, links)
         side = "\n".join(m.value for m in at.sidebar.markdown)
-        assert 'aria-disabled="true"' not in side   # CURRENT_PLAN r78 起五頁皆可進，沒有停用項
-        assert all(f'data-nav="{slug_}"' not in side for slug_ in ("set", "mkt", "exp", "ast", "ai"))     # 五個可進頁都不是禁用項（💼、🤖 只帶示範標示 data-nav-demo）
+        assert side.count('aria-disabled="true"') == 1 and 'data-nav="my"' in side   # 舊值：沒有停用項；S0：唯一停用項＝「我的」（可見不可進＋既有「開發中」）
+        assert all(f'data-nav="{slug_}"' not in side for slug_ in ("set", "mkt", "exp", "ast", "ai"))     # 四個可進頁與已移出的 🤖 都不是禁用項
 
 
 # ── 純 HTML：renderer 的列契約（沒有 Streamlit 也可跑）────────────────────────────

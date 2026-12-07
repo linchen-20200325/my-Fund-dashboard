@@ -271,8 +271,8 @@ def _mentions_page(node) -> bool:
 def test_the_page_is_mounted_only_through_the_unwired_branch_and_nothing_else_moved():
     """Gate-M 方案 2a（總管 #7073385776）：1326 時的『未掛載』斷言改為『只以唯一核可的方式掛載』——不是刪掉斷言。"""
     from ui_v3.shell import registry
-    assert [p.slug for p in registry.registered_pages()] == ["mkt", "ast", "exp", "ai", "set"]   # 2026-11-25：💼 離線示範（客戶方案甲）；2026-11-27：🤖 離線示範（CURRENT_PLAN r78）
-    assert {p.slug for p in registry.IA_PAGES if not p.registered} == set()
+    assert [p.slug for p in registry.registered_pages()] == ["mkt", "exp", "ast", "set"]   # S0 新值（舊值 mkt／ast／exp／ai／set；🤖 移出導覽，契約錨點 C #1397）
+    assert {p.slug for p in registry.IA_PAGES if not p.registered} == {"my"}              # 舊值 set()；「我的」可見不可進（無 renderer、無空殼）
     # 掛載點只有 app_preview.py 的 `_render_exp`（函式內 import），共用殼層與導覽沒有任何引用
     tree = ast.parse((ROOT / "ui_v3" / "app_preview.py").read_text(encoding="utf-8"))
     assert _functions_containing(tree, _mentions_page) == {"_render_exp_unwired"}   # No-Fake：FAKE 分支已移除，唯一掛載點是 unwired 分支（`_render_exp` 只做模式檢查再轉呼叫）

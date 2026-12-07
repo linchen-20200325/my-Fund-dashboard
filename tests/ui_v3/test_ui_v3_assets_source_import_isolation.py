@@ -241,6 +241,8 @@ def test_registry_has_no_new_page_and_preview_renderers_are_unchanged():
     # 2026-11-22：🔍 `exp` 因 Gate-M 方案 2a（總管 #7073385776）成為第三個已掛載頁（僅本地 Preview 的 FAKE 頁）；💼／🤖 仍不得掛載。
     # 2026-11-25：💼 `ast` 因 A-AST-MOUNT-FAKE-1（客戶 #1296 comment 7147974835 方案甲）以「離線示範頁」掛載（固定常數封包、不取數、不讀個人持倉）；🤖 仍不得掛載。
     # 2026-11-27：🤖 `ai` 因 CURRENT_PLAN r78（客戶限定授權）以「離線示範頁」掛載；非示範掛載由 PageSlot 建構子擋（見 test_ui_v3_page_registry_guard）。
-    assert registered == ["mkt", "ast", "exp", "ai", "set"], registered
+    # S0（客戶 c7471691818；契約錨點 C #1397）：舊值 mkt／ast／exp／ai／set → 新值 mkt／exp／ast／set（🤖 移出導覽；「我的」未掛載、可見不可進）。
+    assert registered == ["mkt", "exp", "ast", "set"], registered
+    assert [p.slug for p in registry.IA_PAGES if not p.registered] == ["my"]                                        # 未掛載者只有「我的」（有原因、無 renderer）
     assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO")                                                          # No-Fake：離線示範模式已整個移除
-    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]       # 💼、🤖＝已掛載但資料來源尚未接線
+    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast"]             # 💼＝已掛載但資料來源尚未接線（舊值含 ai；🤖 已移出導覽）
