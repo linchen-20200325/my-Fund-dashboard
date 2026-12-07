@@ -329,6 +329,27 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
         "EFFORT": ("第 4 節", "Gate"),
     }
     min_bytes = {"SILENT": 1500, "EFFORT": 1400}
+    # G #1440 c7499945209 M2：EFFORT 必須保有 DEC-2026-12-07-01（c7469103945）的兩條語意，
+    # 以語意樣式（非層疊原句）表達，改寫措辭只要意思仍在即可：
+    #   (a) 失敗／阻塞只停受影響的角色／任務（其餘照常）；(b) 能力足夠靜默續行、降級只是建議、不強制。
+    semantic = {
+        "SILENT": (),
+        "EFFORT": (
+            ("只停受影響角色／任務", r"只停受影響(?:的)?(?:角色|任務)"),
+            ("能力足夠靜默續行", r"能力足夠.{0,4}靜默續行"),
+            ("降級只是建議、不強制", r"可建議降級|降級.{0,6}(?:僅|只)?(?:是|為|屬)?建議"),
+            ("不強制降級", r"不[^，。；\n]{0,14}強制降級"),
+        ),
+    }
+    # 反義句（與 DEC-2026-12-07-01 相反）：任何位置出現即紅。
+    antonyms = {
+        "SILENT": (),
+        "EFFORT": (
+            ("全線停止", r"全線停止|使全線停(?!下)|整體停工|所有角色(?:一律)?停(?:工|手)"),
+            ("強制降級（未被否定）", r"(?<![不勿無]{1})(?<!不因高於最低需求而)強制降級(?!停工)"),
+            ("必須降級", r"必須(?:先)?降級|應強制降級|一律降級"),
+        ),
+    }
     forbidden = {
         "SILENT": ("3.3 完全取代 3.1／3.2", "允許回報 CI 等待進度"),
         "EFFORT": ("調低不停工", "Gate 後仍可工作", "為省 token 降低必要 High", "降級亦停手", "送出後全面停手", "任一需變更，升級或降級皆"),
@@ -343,7 +364,9 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
         historical = any(marker in sentence for marker in ("舊", "歷史", "superseded", "不得用於"))
         if old_rule and ("現行規則：" in sentence or not historical):
             revived.append(sentence)
-    return ([f"missing:{s}" for s in requirements[name] if s not in text]
+    sem_missing = [f"semantic-missing:{label}" for label, rx in semantic[name] if not re.search(rx, text)]
+    sem_anto = [f"antonym:{label}" for label, rx in antonyms[name] if re.search(rx, text)]
+    return ([f"missing:{s}" for s in requirements[name] if s not in text] + sem_missing + sem_anto
             + ([f"hollow:{len(text.encode('utf-8'))}"] if len(text.encode("utf-8")) < min_bytes[name] else [])
             + [f"revived:{s}" for s in forbidden[name] if s in text]
             + revived)
@@ -369,6 +392,18 @@ def test_operation_entries_and_mutants():
         effort + "歷史引文『等待期間不受影響的安全工作照常進行』已 superseded，不作現行。", "EFFORT"
     ) == []
     assert operation_entry_problems(effort[:200], "EFFORT")  # 區塊被掏空
+    # M2 反義突變（G c7499945209）：與 DEC-2026-12-07-01 相反的意思不得全綠
+    for mutant in (effort.replace("**只停受影響角色／任務**", "**全線停止**"),
+                   effort.replace("只停受影響角色／任務", "所有角色一律停工"),
+                   effort.replace("**能力足夠靜默續行**，不因高於最低需求而強制降級停工；可建議降級，", "**能力足夠即強制降級**；"),
+                   effort.replace("可建議降級", "必須降級"),
+                   effort.replace("不因高於最低需求而強制降級停工", "高於最低需求即強制降級")):
+        assert operation_entry_problems(mutant, "EFFORT"), mutant[-80:]
+    # 正控：改寫措辭但語意仍在 → 不誤紅（合法全文取代）
+    reworded = (effort.replace("只停受影響角色／任務", "只停受影響的任務")
+                      .replace("**能力足夠靜默續行**，不因高於最低需求而強制降級停工；可建議降級，但",
+                               "**能力足夠即靜默續行**，不強制降級；降級僅屬建議，且"))
+    assert operation_entry_problems(reworded, "EFFORT") == [], operation_entry_problems(reworded, "EFFORT")
     assert operation_entry_problems(effort.replace("第 4 節", "別處"), "EFFORT")  # Stop Gate 指標被拿掉
     for mutant in (effort.replace("只停受影響角色／任務", "Gate 後仍可工作"),
                    effort + "調低不停工。",

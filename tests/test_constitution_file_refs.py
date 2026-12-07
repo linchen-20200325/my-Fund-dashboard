@@ -378,6 +378,61 @@ _MIN_LIVE_TIER1_PER_ZONE: dict[str, int] = {
 }
 _ZONED_FILE = "PROJECT_RULES.md"
 
+# G #1440 c7499945209 M1：只用附錄標題行切邊界時，把標題上移 ~120KB（讓本文被算進附錄）再掏空附錄內容仍全綠。
+# 修法：以**內容錨點**固定邊界——各附錄的頂層節標題必須落在該附錄範圍內、依序出現，
+# 標題行到第一個節標題之間的前言不得膨脹（`_PREAMBLE_MAX_BYTES`），且**每一節各有 bytes 下限**（節實測×0.8，
+# 節段＝該節標題起算到下一個節標題前）。標題上移會使前言超限或節缺錨點；掏空會使節低於下限。
+# 錨點是標題文字（結構），非固定行號。⚠️ 下限只升不降；合法修訂須同 PR 重新量測並走 Gate。
+_ZONE_SECTIONS: dict[str, tuple[tuple[str, int], ...]] = {
+    "appendix_A": (
+        ("## §-2. ", 19_064), ("## §-1.5. ", 52_880), ("## §-1. ", 1_204), ("## §0. ", 425),
+        ("## §1. ", 872), ("## §2. ", 26_690), ("## §3. ", 8_724), ("## §4. ", 6_076),
+        ("## §5. ", 404), ("## §6. ", 1_729), ("## §7. ", 2_151), ("## §8. ", 13_413),
+    ),
+    "appendix_B": (
+        ("### 附錄 B §1 ", 865), ("### 附錄 B §2 ", 382), ("### 附錄 B §3 ", 1_741),
+        ("### 附錄 B §4 ", 8_345), ("### 附錄 B §5 ", 1_331), ("### 附錄 B §6 ", 1_758),
+        ("### 附錄 B §7 ", 3_233), ("### 附錄 B §8 ", 1_096),
+    ),
+    "appendix_C": (
+        ("#### 本附錄內「本檔」", 1_219), ("#### 8.2.A 前言", 2_076),
+        ("**8.2.A 已知例外清單**", 55_950), ("#### 8.3.P 尚未判定", 104_119),
+    ),
+}
+_PREAMBLE_MAX_BYTES = {"appendix_A": 3_000, "appendix_B": 4_000, "appendix_C": 4_000}
+
+
+def zone_anchor_problems(text: str) -> list[str]:
+    """內容錨點檢查：附錄各節標題須在該附錄內、依序、前言不膨脹、各節 ≥ 下限。"""
+    zones = split_rules_zones(text)
+    if zones is None:
+        return []  # 邊界缺失由 zone_floor_problems 另報
+    lines = text.split("\n")
+    problems: list[str] = []
+    for z, sections in _ZONE_SECTIONS.items():
+        first, last = zones[z]  # 1-based 含頭含尾；zone 首行＝附錄標題行
+        zs, ze = first - 1, last  # 0-based [zs, ze)
+        pos: list[int] = []
+        for anchor, _floor in sections:
+            hit = next((i for i in range(zs, ze) if lines[i].startswith(anchor)), -1)
+            if hit < 0:
+                problems.append(f"{z} 缺內容錨點 `{anchor.strip()}`（標題被刪、改名或移出附錄範圍）")
+            pos.append(hit)
+        if any(p < 0 for p in pos):
+            continue
+        if pos != sorted(pos) or len(set(pos)) != len(pos):
+            problems.append(f"{z} 內容錨點次序錯亂")
+            continue
+        pre = len("\n".join(lines[zs:pos[0]]).encode("utf-8"))
+        if pre > _PREAMBLE_MAX_BYTES[z]:
+            problems.append(f"{z} 標題到第一節之間的前言 {pre:,} bytes > 上限 {_PREAMBLE_MAX_BYTES[z]:,}（附錄標題疑被上移）")
+        for k, (anchor, floor) in enumerate(sections):
+            end = pos[k + 1] if k + 1 < len(pos) else ze
+            n = len("\n".join(lines[pos[k]:end]).encode("utf-8"))
+            if n < floor:
+                problems.append(f"{z} 節 `{anchor.strip()}` {n:,} bytes < 下限 {floor:,}（疑似被掏空）")
+    return problems
+
 
 def split_rules_zones(text: str) -> dict[str, tuple[int, int]] | None:
     """回傳各區的 1-based 行範圍 (first, last)；附錄標題缺失或次序錯亂回 None（呼叫端須判紅）。"""
@@ -421,6 +476,7 @@ def zone_floor_problems(text: str) -> list[str]:
             problems.append(f"{z} bytes {nbytes:,} < 下限 {_MIN_BYTES_PER_ZONE[z]:,}")
         if nrefs < _MIN_LIVE_TIER1_PER_ZONE[z]:
             problems.append(f"{z} 活 Tier-1 引用 {nrefs} < 下限 {_MIN_LIVE_TIER1_PER_ZONE[z]}")
+    problems += zone_anchor_problems(text)
     for z in _APPENDIX_ZONES:  # 本文刻意不設上界 ratchet（全文取代期間本文可大幅改寫）
         nbytes, nrefs = m[z]
         if nbytes > _MIN_BYTES_PER_ZONE[z] * _PER_FILE_FLOOR_MAX_SLACK:
@@ -1301,3 +1357,58 @@ def test_zone_floor_anchor_tampering_turns_red():
     assert zone_floor_problems(t + "\n## 附錄 C｜重複\n")  # 錨點不唯一
     swapped = t.replace("## 附錄 A｜", "## 附錄 Q｜", 1).replace("## 附錄 B｜", "## 附錄 A｜", 1).replace("## 附錄 Q｜", "## 附錄 B｜", 1)
     assert zone_floor_problems(swapped)  # 次序錯亂
+
+
+def test_zone_anchor_heading_shift_plus_hollowing_turns_red():
+    """G #1440 M1：把「## 附錄 A｜」標題上移約 120KB（本文被算進附錄）並掏空附錄 A 近半內容 → 必須紅。"""
+    t = _rules_text()
+    lines = t.split("\n")
+    a_first, _ = split_rules_zones(t)["appendix_A"]
+    a_idx = a_first - 1
+    head = lines[a_idx]
+    # 往上找約 120KB 的位置放標題
+    acc, k = 0, a_idx - 1
+    while k > 0 and acc < 120_000:
+        acc += len(lines[k].encode("utf-8")) + 1
+        k -= 1
+    shifted = lines[:k] + [head] + lines[k:a_idx] + lines[a_idx + 1:]
+    t2 = "\n".join(shifted)
+    # 掏空 A 約 48%：刪掉 §-1.5 的大半
+    zl = t2.split("\n")
+    s0 = next(i for i, l in enumerate(zl) if l.startswith("## §-1.5. "))
+    s1 = next(i for i, l in enumerate(zl) if l.startswith("## §-1. "))
+    cut = zl[:s0 + 1] + zl[s0 + 1 + (s1 - s0) * 3 // 4: s1] + zl[s1:]
+    t3 = "\n".join(cut)
+    old_style = [p for p in zone_floor_problems(t3) if "前言" not in p and "內容錨點" not in p and "節 " not in p]
+    assert zone_floor_problems(t3), "標題上移＋掏空仍全綠"
+    assert zone_anchor_problems(t3), "內容錨點未偵測到標題上移＋掏空"
+    # 只上移、不掏空：前言膨脹即紅
+    assert zone_anchor_problems("\n".join(shifted))
+    # 基準仍綠
+    assert zone_anchor_problems(t) == [] and zone_floor_problems(t) == []
+    del old_style
+
+
+def test_zone_anchor_each_section_hollowed_turns_red():
+    t = _rules_text()
+    lines = t.split("\n")
+    for z, sections in _ZONE_SECTIONS.items():
+        for anchor, floor in sections:
+            if floor < 800:
+                continue  # 極短節（<1KB）不逐節掏空，僅靠存在性與次序
+            zstart = split_rules_zones(t)[z][0] - 1
+            i = next(k for k in range(zstart, len(lines)) if lines[k].startswith(anchor))
+            j = i + 1
+            while j < len(lines) and not any(lines[j].startswith(a) for a, _ in sections if a != anchor) \
+                    and not lines[j].startswith("## 附錄"):
+                j += 1
+            mutated = "\n".join(lines[:i + 1] + ["（已刪）"] + lines[j:])
+            assert any(anchor.strip() in p for p in zone_anchor_problems(mutated)), (z, anchor)
+
+
+def test_zone_anchor_missing_or_reordered_heading_turns_red():
+    t = _rules_text()
+    assert zone_anchor_problems(t.replace("### 附錄 B §4 ", "### 附錄 B 第四 ", 1))
+    assert zone_anchor_problems(t.replace("#### 8.3.P 尚未判定", "#### 8.3.P 待判", 1))
+    swapped = t.replace("## §3. ", "## §Z. ", 1).replace("## §4. ", "## §3. ", 1).replace("## §Z. ", "## §4. ", 1)
+    assert zone_anchor_problems(swapped)
