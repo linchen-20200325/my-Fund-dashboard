@@ -4460,6 +4460,17 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-15｜批 G：DEC-2026-12-07-14 (5) 出處標示更正（追加；不改舊條；語意不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（批 G；O 非阻擋 nit）。 |
+| 內容 | 更正 `DEC-2026-12-07-14` (5) 的出處標示（該條 append-only，不改原文，以本條為準）：「局部阻塞不得擴大為全案停止」為客戶 2026-12-07【P0 治理文件根源矛盾修正｜真正取代式整合】原文，經 AI2 會話收受，**未見於 #1296 留言本體**（本檔未親見客戶原話，以 AI2 轉述為準）；[`7486077997`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486077997) 為 GPT 定點抽核，**非客戶原文**；[`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862) **不含此句**；stock #1199 comment 7486076358 為姊妹 repo，本 repo 未親見。停機範圍語意（停該任務／該線並上報 AI2，其他線繼續；真正全域 Stop 不變）不變，該套用屬總管讀法、可被客戶推翻；`PROCESS.md` §5／附錄 B §5 原文受保護、未同步。 |
+| 整合範圍（取代式） | `docs/HANDOFF.md` L7／L15 同類標示（原把 7486077997 列於「客戶」之下）精確更正；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_g_replaced_history.md`；history README 補一行。`PROJECT_RULES.md` 正文未標錯出處（L221 僅陳述範圍，未引留言 ID），未動。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C 與受保護區、`PROCESS.md`、frozen docs/v2、DECISIONS 舊條（append-only）、原 Gate 與權利軸、E24–E27／D20（待 GPT）。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
