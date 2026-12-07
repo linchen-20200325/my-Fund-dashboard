@@ -113,6 +113,8 @@ section[data-testid="stMain"]:focus-visible{{outline:2px solid currentColor;outl
     text-align:center;border-radius:0;font-size:12px;line-height:1.2;color:inherit;text-decoration:none;
     border-bottom:3px solid transparent}}
   .st-key-{TOP_KEY} a[data-testid="stPageLink-NavLink"] p{{font-size:12px !important;margin:0;white-space:normal}}
+  /* S0：「資料與設定」五字在最小字級 24px 下會折兩行；Streamlit 的標籤 span 預設 overflow:hidden（單行省略）→ 折行的第二行被強制裁切。改 visible 讓格高跟著內容長（不是縮字、不是截斷） */
+  .st-key-{TOP_KEY} a[data-testid="stPageLink-NavLink"] span{{overflow:visible !important;text-overflow:clip !important}}
   .st-key-{TOP_KEY} [class*="st-key-uv3-nav-now-top"] a[data-testid="stPageLink-NavLink"]{{font-weight:700;border-bottom:3px solid currentColor;
     text-decoration:underline;text-underline-offset:3px}}
   .st-key-{TOP_KEY} a[data-testid="stPageLink-NavLink"]:focus-visible{{outline:2px solid currentColor;outline-offset:-3px}}

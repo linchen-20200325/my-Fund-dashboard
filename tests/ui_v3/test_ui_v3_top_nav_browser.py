@@ -68,8 +68,10 @@ _MEASURE = r"""
 }
 """
 
-_NAMES = ["市場", "資產", "找基金", "AI", "設定"]
-_SOON = {"資產": "開發中", "找基金": "開發中", "AI": "尚未開放", "設定": "開發中"}
+# S0（客戶 c7471691818 核准）：舊值 ["市場","資產","找基金","AI","設定"] → 新值如下；契約錨點 docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md（C 的 #1397）。
+# 「我的」可見不可進（既有『開發中』）；『AI』頁已自頁集移除（Phase 7 錨點等效移動，見 test_ui_v3_page_registry_guard）。
+_NAMES = ["市場", "標的", "持有", "我的", "資料與設定"]
+_SOON = {"持有": "開發中", "標的": "開發中", "我的": "開發中", "資料與設定": "開發中"}
 
 
 @pytest.fixture(scope="module")
@@ -144,19 +146,18 @@ def test_mobile_top_nav_states_and_aria(base_and_browser):
             page.keyboard.press("Tab")
     finally:
         ctx.close()
-    now, ast, exp, ai, settings = m["cells"]       # 五頁順序：🌍 → 💼 → 🔍 → 🤖 → ⚙️；可進的是 🌍、💼（2026-11-25 離線示範頁）、🔍、⚙️（BL-0540 Phase 1A #7056447977；🔍 為 Gate-M 方案 2a 的本地 FAKE 頁 #7073385776）
+    now, exp, ast, my, settings = m["cells"]       # S0 五頁順序：📊 → 🎯 → 💼 → 👤 → 🗂（舊：🌍 → 💼 → 🔍 → 🤖 → ⚙️）；可進的是 🌍、💼（2026-11-25 離線示範頁）、🔍、⚙️（BL-0540 Phase 1A #7056447977；🔍 為 Gate-M 方案 2a 的本地 FAKE 頁 #7073385776）
     assert now["href"] is not None and now["ariaDisabled"] is None
     assert int(now["fw"]) >= 600 and now["deco"] == "underline" and float(now["bb"].replace("px", "")) >= 2, ("選取態不能只靠顏色", now)
     assert settings["href"] is not None and settings["ariaDisabled"] is None, ("⚙️ 是真連結", settings)
     assert exp["href"] is not None and exp["ariaDisabled"] is None, ("🔍 是真連結（本地 FAKE 頁）", exp)
     assert ast["href"] is not None and ast["ariaDisabled"] is None, ("💼 是真連結（離線示範頁），不是停用項", ast)
     assert demo_markers == [], ("只有 💼、🤖 帶『示範頁』標示（連結的同層兄弟、非 aria-disabled）", demo_markers)
-    assert _SOON[_NAMES[1]] not in ast["text"], ("💼 不得冒充『開發中』", ast)
-    # CURRENT_PLAN r78（客戶 2026-11-27）：🤖 以離線示範頁掛載＝可進的真連結、不是停用項、不冒充「尚未開放」
-    assert ai["href"] is not None and ai["ariaDisabled"] is None, ("🤖 是真連結（離線示範頁）", ai)
-    assert _SOON[_NAMES[3]] not in ai["text"], ("🤖 不得冒充『尚未開放』", ai)
+    assert _SOON[_NAMES[2]] not in ast["text"], ("💼 不得冒充『開發中』", ast)
+    # S0：👤 我的＝可見不可進（既有『開發中』停用項；aria-disabled、無 href、不可聚焦）
+    assert my["href"] is None and my["ariaDisabled"] == "true" and _SOON[_NAMES[3]] in my["text"], ("👤 我的必須是可見不可進的停用項", my)
     in_nav = [f for f in focus_path if f and f["inNav"]]
-    assert len(in_nav) == 5 and "市場" in in_nav[0]["text"] and "資產" in in_nav[1]["text"] and "找基金" in in_nav[2]["text"] and "AI" in in_nav[3]["text"] and "設定" in in_nav[4]["text"], ("頁首五格皆可聚焦（示範標示本身不可聚焦）", focus_path)
+    assert len(in_nav) == 4 and "市場" in in_nav[0]["text"] and "標的" in in_nav[1]["text"] and "持有" in in_nav[2]["text"] and "資料與設定" in in_nav[3]["text"], ("頁首可進四格依序可聚焦、停用的『我的』不可聚焦（示範標示本身不可聚焦）", focus_path)
     assert all(f["visible"] and f["outline"].startswith("solid") for f in in_nav), ("焦點外框必須可見", in_nav)
 
 

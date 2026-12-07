@@ -22,8 +22,12 @@ import _ui_v2_chromium  # noqa: E402  瀏覽器解析（CI 找不到要 fail）
 
 ENTRY_NEW = _HERE / "preview_cold_entry.py"
 ENTRY_OLD = _ROOT / "ui_v3" / "app_preview.py"
-ROUTES = (("/", "市場與趨勢"), ("/mkt", "市場與趨勢"), ("/ast", "我的資產"), ("/exp", "找一檔基金"), ("/ai", "AI 投資總結"), ("/set", "設定"))
-NAV_HREFS = ("", "ast", "exp", "ai", "set")
+# S0（客戶 c7471691818；契約錨點 docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md＝C 的 #1397）：
+# 舊 ROUTES 六條（/ /mkt /ast /exp /ai /set；h1 市場與趨勢／我的資產／找一檔基金／AI 投資總結／設定）→ 新 ROUTES 五條（/ai 隨頁集移除；`my` 停用不可進、無路由）。
+# （/exp 的 h1 仍為頁面自身標題「找一檔基金」：S0 只改導覽字串，未核准改頁面標題。）
+# 舊 NAV_HREFS ("", ast, exp, ai, set) → 新 ("", exp, ast, set)（可進的導覽目標；`my` 為停用項、無 href）。
+ROUTES = (("/", "市場"), ("/mkt", "市場"), ("/ast", "持有"), ("/exp", "找一檔基金"), ("/set", "資料與設定"))
+NAV_HREFS = ("", "exp", "ast", "set")
 INTERNAL_NAMES = ("chart svg", "nas diag", "onebrain slot", "settings health", "exp lookup", "ModuleNotFoundError", "Traceback")
 
 
@@ -112,7 +116,7 @@ def test_known_defect_old_entry_cold_deep_links_to_mkt_and_ai_are_wrong(route):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("route,title", [("/", "市場與趨勢"), ("/ast", "我的資產"), ("/exp", "找一檔基金"), ("/set", "設定")])
+@pytest.mark.parametrize("route,title", [("/", "市場"), ("/ast", "持有"), ("/exp", "找一檔基金"), ("/set", "資料與設定")])
 def test_old_entry_routes_that_do_not_collide_with_page_file_names_are_fine(route, title):
     out = _first_request(ENTRY_OLD, route, 1280, reload_once=False)
     snap = out["first"]

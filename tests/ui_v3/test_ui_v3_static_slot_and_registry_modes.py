@@ -22,7 +22,7 @@ from ui_v3.shell import registry  # noqa: E402
 
 def test_registry_has_only_real_and_unwired_modes_assets_and_ai_are_unwired_and_bad_combinations_are_rejected():
     assert not hasattr(registry, "DATA_MODE_OFFLINE_DEMO") and registry._DATA_MODES == (registry.DATA_MODE_REAL, registry.DATA_MODE_UNWIRED)   # No-Fake：沒有離線示範模式
-    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast", "ai"]
+    assert [p.slug for p in registry.IA_PAGES if p.data_mode == registry.DATA_MODE_UNWIRED] == ["ast"]      # S0：舊值 ["ast","ai"]（🤖 移出導覽；Phase 7 建構子守衛仍在，見下一行）
     with pytest.raises(ValueError):
         registry.PageSlot("ai", "🤖 AI 投資總結", True)   # Phase 7 守衛：🤖 真實（real）掛載仍禁
     with pytest.raises(ValueError):
