@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -27,6 +28,12 @@ _BEGIN = re.compile(
 )
 _ANY_BEGIN = re.compile(r"^<!-- (ROW|BLOCK)-BEGIN\b", re.M)
 _ANY_END = re.compile(r"^<!-- (ROW|BLOCK)-END\b", re.M)
+
+MANIFEST = Path(__file__).resolve().parent / "history_block_manifest.json"
+_HOW = (
+    "合法修訂（新增／搬移／刪除區塊）時，請在同一 PR 更新 tests/history_block_manifest.json "
+    "並走 Gate（AI2／客戶核可）；不得為了轉綠而逕自改清單。"
+)
 
 # 現況下限（防止整批標記被刪而守衛靜默通過）；實測 ROW 56＋BLOCK 180。
 _MIN_ROWS = 50
@@ -87,11 +94,52 @@ def test_row_and_block_hashes_match_content():
         problems += check_text(text, f.name)
         rows += len(re.findall(r"<!-- ROW-BEGIN ", text))
         blocks += len(re.findall(r"<!-- BLOCK-BEGIN ", text))
-    assert not problems, "history 區塊標記與內文不一致：\n" + "\n".join(problems)
+    assert not problems, "history 區塊標記與內文不一致：\n" + "\n".join(problems) + "\n" + _HOW
     assert rows >= _MIN_ROWS and blocks >= _MIN_BLOCKS, (
         f"ROW／BLOCK 區塊數量低於現況下限（ROW {rows}<{_MIN_ROWS}？BLOCK {blocks}<{_MIN_BLOCKS}？）；"
         "疑似整批標記被刪。"
     )
+
+
+def check_manifest(texts: dict[str, str], manifest: dict[str, list[str]]) -> list[str]:
+    """清單內每個「檔／類型:id」都必須仍存在（刪 1 個區塊即紅，不靠數量閾值）。"""
+    problems: list[str] = []
+    for fname, entries in manifest.items():
+        text = texts.get(fname)
+        if text is None:
+            problems.append(f"清單內的 history 檔消失：{fname}")
+            continue
+        present = {f"{k}:{i}" for k, i in re.findall(r"<!-- (ROW|BLOCK)-BEGIN id=(\S+) ", text)}
+        problems += [f"{fname} 缺區塊 {e}" for e in entries if e not in present]
+    return problems
+
+
+def _texts() -> dict[str, str]:
+    return {f.name: _read(f) for f in _history_files()}
+
+
+def test_every_manifest_block_still_present():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert sum(len(v) for v in manifest.values()) >= _MIN_ROWS + _MIN_BLOCKS, "清單本身被縮減"
+    problems = check_manifest(_texts(), manifest)
+    assert not problems, "history 區塊被刪除或改 id：\n" + "\n".join(problems) + "\n" + _HOW
+
+
+def test_negative_control_deleting_one_block_turns_manifest_red():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    texts = _texts()
+    assert check_manifest(texts, manifest) == []
+    for kind in ("ROW", "BLOCK"):
+        fname = next(f for f, es in manifest.items() if any(e.startswith(kind + ":") for e in es))
+        entry = next(e for e in manifest[fname] if e.startswith(kind + ":"))
+        bid = entry.split(":", 1)[1]
+        text = texts[fname]
+        i = text.index(f"<!-- {kind}-BEGIN id={bid} ")
+        j = text.index(f"<!-- {kind}-END id={bid} -->", i)
+        j = text.index("\n", j) + 1
+        cut = dict(texts, **{fname: text[:i] + text[j:]})  # 只刪 1 個區塊（含標記）
+        assert check_manifest(cut, manifest), f"刪 1 個 {kind} 區塊守衛未轉紅"
+    assert check_manifest({k: v for k, v in texts.items() if k != fname}, manifest)
 
 
 # ───────────────────────── 負控：篡改後必須轉紅 ─────────────────────────

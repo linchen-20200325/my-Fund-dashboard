@@ -82,7 +82,7 @@ A_HEADINGS = [
 ]
 A_SECTION_MIN = {  # 以 `##` 為界（含其下 `###`）
     "## §-2. ": 20_000, "## §-1.5. ": 56_000, "## §1. ": 900, "## §6. ": 1_800,
-    "## §7. ": 2_300, "## §2. ": 20_000, "## §3. ": 1_250, "## §4. ": 1_600,
+    "## §7. ": 2_300, "## §2. ": 30_000, "### 2.2 ": 2_500, "### 2.3 ": 4_400, "### 2.4 ": 1_050, "## §3. ": 1_250, "## §4. ": 1_600,
 }
 B_SECTION_MIN = {  # 以 `###` 為界
     "### 附錄 B §1": 900, "### 附錄 B §2": 400, "### 附錄 B §3": 1_800,
@@ -192,6 +192,12 @@ def check_frozen(read_bytes) -> list[str]:
     return problems
 
 
+_HOW = (
+    "合法修訂時，請在同一 PR 更新本檔常數（附證據）並走 Gate（AI2／客戶核可）；"
+    "不得為了轉綠而逕自調低。"
+)
+
+
 def _read_rules() -> str:
     return RULES.read_bytes().decode("utf-8")
 
@@ -203,12 +209,12 @@ def _read_repo(rel: str) -> bytes | None:
 
 def test_protected_zones_not_hollowed():
     problems = check_rules_text(_read_rules())
-    assert not problems, "受保護區疑似被掏空：\n" + "\n".join(problems)
+    assert not problems, "受保護區疑似被掏空：\n" + "\n".join(problems) + "\n" + _HOW
 
 
 def test_frozen_v2_files_not_shortened():
     problems = check_frozen(_read_repo)
-    assert not problems, "\n".join(problems)
+    assert not problems, "\n".join(problems) + "\n" + _HOW
 
 
 def _git_show(path: str) -> str | None:
@@ -239,7 +245,7 @@ def test_original_anchor_lines_still_retained():
         n = retained_original_lines(zones[z], originals[z])
         if n < floor:
             bad.append(f"附錄 {z} 保留原始 {ORIGIN_FILE[z]} 實質行 {n} < 下限 {floor}")
-    assert not bad, "\n".join(bad)
+    assert not bad, "\n".join(bad) + "\n" + _HOW
 
 
 # ───────────────────────── 負控：掏空後必須轉紅 ─────────────────────────
@@ -310,3 +316,14 @@ def test_nc_original_anchor_retention_counts_drop_when_zone_gutted():
     zone = _zones(_read_rules())["B"]
     assert retained_original_lines(zone, orig) >= ORIGIN_RETAINED_MIN["B"]
     assert retained_original_lines(zone[: len(zone) // 4], orig) < ORIGIN_RETAINED_MIN["B"]
+
+
+def test_nc_appendix_a_s2_subsection_hollowed():
+    """O 7499259430(B)：§2 子節（§2.2–2.4）各自掏空也要紅，不被 §2.1 的量掩蓋。"""
+    t = _read_rules()
+    for head, nxt in (("### 2.2 ", "### 2.3 "), ("### 2.3 ", "### 2.4 ")):
+        cut = _cut_between(t, head, nxt)
+        assert any(head.strip("# ").strip() in p or "§2" in p for p in check_rules_text(cut)), head
+    i = t.index("### 2.4 ")
+    j = t.index("\n## ", i)
+    assert check_rules_text(t[: i + 20] + t[j:])
