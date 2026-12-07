@@ -4460,6 +4460,17 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-17｜批 K：r06 藍圖完整性（跨頁返回實況、F5 私人四類母集邊界）（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（GPT #1432 c7499223320）。 |
+| 內容 | 不新增需求、不擴金融契約／權利／費用：(1) r06 §10 跨頁返回篩選實作由「未定」改實況：同 session 篩選契約已核，#1428（`6301545a`）、#1431 已合併（合併不等於交付）；#1427 七候選 Copy 仍 PENDING；真機／Cloud／身份切換為 NV 分列；(2) r06 L8 補明 F5 私人四類母集只供健康統計、不得取代 OneBrain 證據母集、不放行 OneBrain 讀私人資料／真讀／寫，已核持有影響白話分析與未核 private caller 分開。零分母／未知方向與精確 Copy 候選保留未動。 |
+| 整合範圍（取代式） | `docs/design/new_ui2_current_target_r06_2026_12_07.md` L8／L61；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_k_replaced_history.md`；history README 補一行。r05 仍有效義務逐列承接待 P 對照表（#1435），本批未含。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C、frozen docs/v2、DECISIONS 舊條（append-only）、BL-0575 既有查證項、權利軸（R2 UNKNOWN／R3 R4 False／LIVE_ENABLED=False／白名單空）、原 Gate。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
