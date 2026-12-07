@@ -78,11 +78,11 @@ def test_dark_values_are_fixtures_not_in_ui_v3_tokens():
     dark_only = pal.all_hex(pal.DARK) - pal.all_hex(pal.LIGHT)
     assert dark_only, "dark 與 light 完全相同（PoC 失效）"
     # old→new（客戶核准 #1296 c7477770308）：舊＝一個 PoC dark 值都不准進 tokens.py；新＝只准「核准 12 值」，PoC 研究候選仍擋。
+    # 負控由 test_poc_dual_theme_guard.py::test_poc_outside_approved_guard_negative_control 對真守衛函式驗證（D nit：原末行是恆真句，已刪）。
     from ui_v3.design import tokens
     leaked = sorted(h for h in dark_only if h in tokens_src and h not in tokens.DARK_APPROVED_HEX)
     assert not leaked, f"ui_v3 tokens.py 出現核准 12 值之外的 PoC dark 值：{leaked}"
     assert {"#a9b4c9", "#5a6c94"} & dark_only and not {"#a9b4c9", "#5a6c94"} & set(tokens.DARK_APPROVED_HEX)   # 負控前提：研究候選確為 PoC 獨有且不在核准內
-    assert [h for h in ("#a9b4c9 #5a6c94 " + tokens_src).split() if h.startswith("#") and h in dark_only and h not in tokens.DARK_APPROVED_HEX]   # 負控：塞入研究候選必被抓到
 
 
 def test_modes_and_default():
