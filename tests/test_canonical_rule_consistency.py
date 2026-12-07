@@ -323,11 +323,11 @@ def current_block(text: str, name: str) -> str:
 def operation_entry_problems(text: str, name: str) -> list[str]:
     requirements = {
         "SILENT": ("3.3", "四類回報一次", "GitHub final verification", "收緊而不取代 3.1／3.2", "3.2 第 3 點格式", "PENDING-GATE"),
-        "EFFORT": ("第 8 點", "第 9 點", "第 10 點", "第 11 點", "升級或降級皆", "送出後全面停手", "已切換／可以開始", "必要 High correctness 驗證不得降級", "途中能力不足依第 9 點立即停止", "真 Stop Gate 依第 4 節立即停止", "PENDING-GATE"),
+        "EFFORT": ("第 8 點", "第 9 點", "第 10 點", "第 11 點", "能力足夠靜默續行", "只停受影響角色／任務", "已切換／可以開始", "必要 High correctness 驗證不得降級", "途中能力不足依第 9 點立即停止", "真 Stop Gate 依第 4 節立即停止", "PENDING-GATE"),
     }
     forbidden = {
         "SILENT": ("3.3 完全取代 3.1／3.2", "允許回報 CI 等待進度"),
-        "EFFORT": ("調低不停工", "Gate 後仍可工作", "為省 token 降低必要 High"),
+        "EFFORT": ("調低不停工", "Gate 後仍可工作", "為省 token 降低必要 High", "降級亦停手", "送出後全面停手", "任一需變更，升級或降級皆"),
     }
     # 引述舊句並明寫其 superseded／不得適用，仍為合法保留。
     # 另增「現行規則」宣告不能靠保留正向 required 字串繞過。
@@ -357,8 +357,13 @@ def test_operation_entries_and_mutants():
     assert operation_entry_problems(
         effort + "歷史引文『等待期間不受影響的安全工作照常進行』已 superseded，不作現行。", "EFFORT"
     ) == []
-    for mutant in (effort.replace("送出後全面停手", "Gate 後仍可工作"),
-                   effort.replace("升級或降級皆", "調低不停工"),
+    for mutant in (effort.replace("只停受影響角色／任務", "Gate 後仍可工作"),
+                   effort.replace("只停受影響角色／任務", "單一角色變更使全線停止"),
+                   effort.replace("能力足夠靜默續行", "調低不停工"),
+                   effort.replace("能力足夠靜默續行", "能力足夠亦強制降級"),
+                   effort + "降級亦停手。",
+                   effort + "送出後全面停手。",
+                   effort + "任一需變更，升級或降級皆在下一完整階段停手。",
                    effort + "為省 token 降低必要 High",
                    effort + "現行規則：調低只標示、不停工。",
                    effort + "調低只標示、不停工。",
@@ -482,7 +487,7 @@ def test_silent_fixed_line_single_authority_and_sec17_with_negative_controls():
     two = rules.replace("<!-- CURRENT-SILENT-END -->", _CURRENT_AUTHORITY + "<!-- CURRENT-SILENT-END -->", 1)
     assert silent_fixed_line_problems(two)
     # 負控：第 17 節恢復未劃線的舊要求須紅
-    mutant = rules.replace("~~**回應開頭明示讀取版本與 `main`／PR `head_sha`**~~", "**回應開頭明示讀取版本與 `main`／PR `head_sha`**")
+    mutant = rules.replace("2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`；", "2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`，**回應開頭明示讀取版本與 `main`／PR `head_sha`**；")
     assert mutant != rules and section17_chat_output_problems(mutant)
-    mutant2 = rules.replace("~~固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）~~", "固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）")
+    mutant2 = rules.replace("6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配", "6. 總管每輪必列**立即／條件式／暫不接續**角色；固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）；角色分配")
     assert mutant2 != rules and section17_chat_output_problems(mutant2)
