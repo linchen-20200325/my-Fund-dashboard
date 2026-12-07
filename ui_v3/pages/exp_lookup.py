@@ -18,6 +18,7 @@ from html import escape
 from typing import Optional
 
 from ui_v3.design import theme
+import ui_v3.shell.filter_keep as fk
 from ui_v3.viewmodels.unloaded import UNLOADED_TEXT
 from ui_v3.viewmodels import exp_browse as B
 from ui_v3.viewmodels import exp_lookup_wording as W
@@ -424,6 +425,7 @@ def render_form() -> Optional[str]:
     """表單：單一輸入框 → 常駐 ISIN 說明 → 查詢鈕（st.form，Enter 與點擊等效）。送出時回傳輸入原值；否則 None。"""
     import streamlit as st
 
+    restore_filters(st.session_state)   # D-F3：所有 widget（含查詢輸入框與條件列）渲染之前先還原影子
     with st.form(KEY_FORM, border=False):
         raw = st.text_input(W.text("input_label"), key=KEY_INPUT, max_chars=MAX_INPUT_CHARS)
         st.markdown(isin_note_html(), unsafe_allow_html=True)
@@ -460,6 +462,56 @@ def _controls_from_session() -> tuple:
     return B.controls_from_inputs(rows, cols, None if sort == SORT_NONE else sort, state.get(KEY_BROWSE_DIR, "asc"))
 
 
+# ───────────────────────────── 換頁返回保留（D-F3 / DEC-2026-12-07-09；D-F1 範圍＝AI2 推薦集合）─────────────────────────────
+# 只存在同一 session 的影子鍵；不入網址／log／儲存／外送；重新整理（session 重建）回預設。條件列控件 key 依 `fl_bc_ids` 動態組出。
+MAX_CONDITION_ROWS = 50
+MAX_ROW_ID = 10_000
+_STATIC_SPECS = (
+    fk.KeepSpec(KEY_BROWSE_COLS, fk.subset_of(B.FIELD_KEYS)),
+    fk.KeepSpec(KEY_BROWSE_SORT, fk.one_of((SORT_NONE,) + tuple(B.FIELD_KEYS))),
+    fk.KeepSpec(KEY_BROWSE_DIR, fk.one_of(B.SORT_DIRECTIONS)),
+    fk.KeepSpec(KEY_BROWSE_IDS, fk.int_list(MAX_CONDITION_ROWS, MAX_ROW_ID)),
+    fk.KeepSpec(KEY_INPUT, fk.bounded_text(MAX_INPUT_CHARS)),
+)
+
+
+def _row_specs(ids) -> tuple:
+    specs = []
+    for i in ids:
+        kf, ko, kv = _row_keys(i)
+        specs += [fk.KeepSpec(kf, fk.or_none(fk.one_of(B.FIELD_KEYS))), fk.KeepSpec(ko, fk.or_none(fk.one_of(B.OPERATORS))),
+                  fk.KeepSpec(kv, fk.bounded_text(40))]
+    return tuple(specs)
+
+
+def _valid_ids(session) -> list:
+    ids = session[KEY_BROWSE_IDS] if KEY_BROWSE_IDS in session else None   # 只用 `in`／`[]`（與 filter_keep 同一最小介面，不依賴 .get）
+    return list(ids) if fk.int_list(MAX_CONDITION_ROWS, MAX_ROW_ID)(ids) else []
+
+
+def restore_filters(session) -> None:
+    """**所有 widget 渲染之前**呼叫：先還原 ids，再依還原後的 ids 還原各列控件，最後校正 next 編號（新列不撞舊編號）。"""
+    fk.keep(session, _STATIC_SPECS)
+    fk.keep(session, _row_specs(_valid_ids(session)))
+    fk.reconcile_next(session, KEY_BROWSE_IDS, KEY_BROWSE_NEXT)
+
+
+def save_filters(session) -> None:
+    """**widget 渲染之後**呼叫：把目前值抄進影子（只抄驗證通過的值）。"""
+    fk.remember(session, _STATIC_SPECS)
+    fk.remember(session, _row_specs(_valid_ids(session)))
+
+
+def forget_all_filters(session) -> tuple:
+    """身份切換（帳號／Active Sheet）用（G c7481818314 掛載條件）：清掉本頁全部影子與 widget 值（含 `fl_query_input`、各條件列）。回傳清掉的影子 key 名。"""
+    keys = [s.key for s in _STATIC_SPECS] + [s.key for s in _row_specs(_valid_ids(session))]
+    dropped = list(fk.forget(session, keys))
+    for k in keys + [KEY_BROWSE_NEXT]:
+        if k in session:
+            del session[k]
+    return tuple(dropped)
+
+
 def _add_condition() -> None:
     import streamlit as st
 
@@ -474,6 +526,7 @@ def _remove_condition(i: int) -> None:
     st.session_state[KEY_BROWSE_IDS] = [x for x in st.session_state.get(KEY_BROWSE_IDS, []) if x != i]
     for k in _row_keys(i):
         st.session_state.pop(k, None)
+    fk.forget(st.session_state, _row_keys(i))   # 刪除的條件列：影子一併清掉，否則下次返回會被救回來
 
 
 def _reset_controls() -> None:
@@ -482,6 +535,8 @@ def _reset_controls() -> None:
     for i in st.session_state.get(KEY_BROWSE_IDS, []):
         for k in _row_keys(i):
             st.session_state.pop(k, None)
+        fk.forget(st.session_state, _row_keys(i))
+    fk.forget(st.session_state, [sp.key for sp in _STATIC_SPECS if sp.key != KEY_INPUT])   # 重設只清篩選（含 ids 影子），不動查詢輸入框
     st.session_state[KEY_BROWSE_IDS] = []
     st.session_state[KEY_BROWSE_COLS] = list(B.FIELD_KEYS)
     st.session_state[KEY_BROWSE_SORT] = SORT_NONE
@@ -540,3 +595,4 @@ def render_browse(snapshot: Optional[B.BrowseSnapshot] = None) -> None:
     st.markdown(browse_results_html(view), unsafe_allow_html=True)
     st.markdown(import_slot_html(view.import_slot), unsafe_allow_html=True)
     st.button(W.text("import_button"), key=KEY_BROWSE_IMPORT, disabled=True, width="stretch")
+    save_filters(st.session_state)   # D-F3：widget 都渲染完才抄影子

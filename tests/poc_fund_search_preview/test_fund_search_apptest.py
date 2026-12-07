@@ -206,7 +206,7 @@ def test_session_state_only_conditions_return_to_initial_in_a_fresh_session():
 def test_exp1_has_only_checkboxes_no_save_button_and_no_save_wording():
     at = _run()
     assert len(at.checkbox) == COUNT and [b.label for b in at.button] == ["查詢"] and not at.text_area and len(at.text_input) == 1
-    assert not [w for w in S.SAVE_WORDS if w in _md(at)] and not [w for w in S.SAVE_WORDS if any(w in c.label for c in at.checkbox)]
+    assert not S.save_words_in(_md(at)) and not [w for w in S.SAVE_WORDS if any(w in c.label for c in at.checkbox)]
 
 
 def test_every_state_has_no_forbidden_word_for_all_inputs_and_scenarios():

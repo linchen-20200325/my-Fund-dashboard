@@ -4404,6 +4404,28 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-10｜取消「RECONCILE 一律禁 WAKE」現行限制；已核範圍內總管自主派工即指派（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，答覆「取消吧」，裁示 [`7482599725`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7482599725)；工作池與總管派工接續之客戶要求 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)(1)；A1–A8 限定常設授權 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034)。 |
+| 內容 | (1) 喚醒資格改依 [`7482599725`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7482599725) 之逐案安全核證；「RECONCILE 禁 WAKE」「僅 LIVE 才能 WAKE」「全部歷史追平才喚醒」不再是現行條件（歷史原件保留，RECONCILE／LIVE 僅代表歷史核證進度）。掃描範圍與指令：repo 根 `git grep -nE "禁WAKE|禁 WAKE|RECONCILE|一律禁醒|僅 ?LIVE" -- '*.md' ':!docs/evidence/history'`（全部追蹤中現行 `*.md`，含 docs/design、docs/evidence 現行段，排除 history 原件區）；結果僅本筆自身命中，其餘 0 命中（單組 grep，未經第二組驗證）；故本批對 WAKE 條文無需改字。(2) `PROJECT_RULES.md` 現行讀法：已核範圍內的下一批由總管自主派工即指派；範圍外或未核項仍不自行開新工作；`CLAUDE.md` §-1 保護區原文不動——此讀法為總管讀法，可被客戶推翻。 |
+| 整合範圍（取代式） | `PROJECT_RULES.md` 3.1 第 1 條、兼容性三列（§-1 相容句）、3.1 第 2 點、3.2 收緊句與 3.3 固定行處置之多層劃線補註改為單一現行句；`docs/HANDOFF.md` 全域 NEXT 句改為只限具名任務並刷新進度分類（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）；GOV-NOTE-1 唯一權威入口現況核實無需改字；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_c_replaced_history.md`。 |
+| 邊界（不取代） | 保留固定標記、唯一 decision_key、pending 先寫讀回、每案 24h≤24 次、間隔≥15 分、TTL 15 分、同根因兩輪熔斷、平台明示拒絕不繞及原安全／金融／權利／驗收 Gate；不新增排程／WAKE。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-11｜第 5 節 Model／Mode／Effort 單一現行本文取代式整合（`DEC-2026-12-07-01` 之文件執行；登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**（`DEC-2026-12-07-01`，[`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）；文件整合指示：AI2 [`7486077997`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486077997)。 |
+| 內容 | 不新增規則；把與 5.1 CURRENT 同義重複或相牴觸的舊文移出本文：能力足夠（含降低或維持）＝靜默續行、可建議降級；確須升級或必要手動切換＝只停受影響角色／任務，依第 11 點範本回報並等「已切換／可以開始」；BL-0545 只是該具名任務的區域 blocker，非全專案停工（`docs/HANDOFF.md`）。 |
+| 整合範圍（取代式） | `PROJECT_RULES.md` 第 5 節前言、第 3、4、8、9、10 點與矩陣舊列、3.1 ④ 對照三處、0.5 索引（L108）、3.1 ④ 說明與張力補註（L204／L205）、3.3 適用關係（L304／L305）、5.1 CURRENT 正確性段（L379）、稽核檢查項（L467）、6.1.3 第 3 點（L530）改為單一現行句；`docs/HANDOFF.md` L11／L42／L58／L71／L74／L87；`docs/BACKLOG.md` L867／L870／L871（BL-0545／0548／0549 現行表列）；行號為基準 head 當時行號；舊文逐字入 `docs/evidence/history/2026-12-07_rules_s5_replaced_history.md`。 |
+| 取代關係（append-only；舊 DEC 列原文不動） | `DEC-2026-10-25-03` 的「升降皆停手」「配置有變一律停手」與 `DEC-2026-11-02-04` 的「Gate 送出後安全工作不再進行」中，與「能力足夠靜默續行、只停受影響角色／任務」衝突的部分，已被 `DEC-2026-12-07-01` 取代；其餘（Hard-Stop 範本、模式納入、回覆用語「已切換／可以開始」）仍有效。第 3.1 表④、第 5 節各點與各引用處已改指現行。 |
+| 保留未動／邊界 | 5.1 CURRENT 區塊、第 11 點範本、矩陣與選用規則、第 4 節全域 Stop、平台強制全域限制、各具名 Gate、獨立 QA 與作者隔離；`CLAUDE.md` 保護區不動；外部輸入與其他 HOLD 未解除。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 ### DEC-2026-12-07-12｜批 D：r06／F5／S0 候選與硬限分列、零分母統一、8:4 條件式、五類狀態標示（登記；不降任何 Gate）
 
 | 欄位 | 內容 |

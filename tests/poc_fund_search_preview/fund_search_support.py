@@ -21,6 +21,15 @@ KEY_COND = "fs_cond_{n}"
 FORBIDDEN_WORDS = ("基金不存在", "查無基金", "查無此", "已確認", "推薦", "最佳", "排名", "精選", "NAV", "報酬", "績效", "領先", "落後")
 # 規格：暫時條件不得有存檔語彙。
 SAVE_WORDS = ("存檔", "儲存", "保存", "已存", "未存檔")
+# DEC-2026-12-07-09（D-F3）客戶已審字樣含否定式「不存檔」：AC-10 禁用字樣的**唯一明示例外**，只放行「整句完全相同」的出現（O F-2）；
+# 不刪詞、不放寬成子字串——少一字、多一字、拆句、或同畫面別處另有存檔語彙，一律照舊判違規。
+D_F3_SENTENCE = "本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。"
+
+
+def save_words_in(visible: str) -> list:
+    """畫面可見文字中的存檔語彙；先**整句**移除 D-F3 核准句（完全比對），其餘照舊以子字串判。"""
+    remainder = visible.replace(D_F3_SENTENCE, "")
+    return [w for w in SAVE_WORDS if w in remainder]
 NASTY_INPUTS = ("<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "\"'><b>x</b>", "$x^2$ **b** [a](http://example.invalid) `c`", "&amp; &lt;",
                 "a\\b \\$x\\$ \\\\ \\n \\<b>", "line1\nline2", "line1\n\nline2", "a\r\nb", "zero\u200bwidth\u200d\ufeffjoin", "\u202eevil\u202c rtl \u200fmark",
                 "emoji 😀🙂 ⚠️ 👨‍👩‍👧", "L" * 150 + "<b>")

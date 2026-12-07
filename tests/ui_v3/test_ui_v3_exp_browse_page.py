@@ -251,3 +251,12 @@ def test_negative_control_exp_key_guard_still_rejects_lookalike_session_keys():
     assert exp_key_ok("ui_v3_theme_mode") and exp_key_ok("ob_bundle") and exp_key_ok("fl_x")
     for bad in ("ui_v3_theme_mode2", "UI_V3_THEME_MODE", "ui_v3_theme", "ui_v3_theme_mode_x", "theme", "ob_bundle2", "x_ui_v3_theme_mode"):
         assert not exp_key_ok(bad), bad
+
+
+def test_exp_key_guard_allows_only_shadow_of_fl_keys_with_negative_controls():
+    """D-F3 接線：影子鍵例外只放行「`uv3_keep__` ＋ `fl_` 系 key」；任意 `uv3_keep__x`、他頁鍵的影子、巢狀影子、前綴變體、大小寫變體一律擋。"""
+    from exp_page_support import exp_key_ok
+
+    assert exp_key_ok("uv3_keep__fl_bc_cols") and exp_key_ok("uv3_keep__fl_query_input")
+    for bad in ("uv3_keep__x", "uv3_keep__uv3_mkt_view", "uv3_keep__uv3_keep__fl_x", "uv3_keep_fl_x", "UV3_KEEP__fl_x", "uv3_keep__", "xuv3_keep__fl_x"):
+        assert not exp_key_ok(bad), bad
