@@ -4389,6 +4389,8 @@
 | 核准字樣 | 「本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。」 |
 | 取代範圍 | `DEC-2026-11-14-02` (2) Q-A＝A 的「切換頁面清除」部分與 (12) W19 擬字；`exp_wireframe_approval_draft…` L7／L8；`open_decisions_ledger` EX-QA／EX-W19。**AC-10 例外（明示）**：核准字樣含否定式「不存檔」，視為 AC-10 禁用字樣之唯一明示例外，其餘處仍禁。**不變**：`DEC-2026-11-14-01`（本次瀏覽暫時、不存檔、不寫入）、Q-B＝A、重新載入回初始、W12 比較說明（比較區 session-only 屬另一承諾，未經本筆改動）。舊文逐字入 `docs/evidence/history/2026-12-07_df3_replaced_history.md`。 |
 | 實作邊界 | 只限同一 session `session_state`；不入網址／log／儲存／外送；值域與長度驗證、身份切換隔離（D-F1）；捲動位置非 V1.0 必達；實作與實測屬 [A]（#1415 filter_keep 後續），本筆不是實作或 merge 聲明；程式內舊字串（`poc/fund_search_fixture_preview/fund_search_wording.py` `exp1_note`）由 A 於實作批同步，本批不改程式。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
 
 ---
 
