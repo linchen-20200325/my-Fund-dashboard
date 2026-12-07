@@ -1,4 +1,4 @@
-# P0 批 C：PROJECT_RULES 第 5 節 Model／Mode／Effort 與 3.1 ④ 取代前原文＋HANDOFF 三行（逐字搬移；NOT CURRENT）
+# P0 批 C：PROJECT_RULES 第 5 節 Model／Mode／Effort 與 3.1 ④ 取代前原文＋HANDOFF／BACKLOG 現行表列（逐字搬移；NOT CURRENT）
 
 來源：`PROJECT_RULES.md`／`docs/HANDOFF.md` @ 分支 `1a664d1c`。逐字搬移；sha256／bytes 見區塊標記。**NOT CURRENT**：現行見原位（第 5 節 5.1 CURRENT 與第 11 點）；依據 `DEC-2026-12-07-01`、`DEC-2026-12-07-11`。
 
