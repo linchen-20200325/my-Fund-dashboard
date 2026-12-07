@@ -43,9 +43,9 @@ LIGHT = MappingProxyType({
     "hover_bg": "#e9eef8",         # PoC-only（ui_v3 沒有 hover token）
     "focus_ring": "#1a5fd0",       # PoC-only（＝primary）
     "disabled_text": "#6b7690",    # PoC-only
-    "sidebar_bg": "#101a33",       # ui_v3 color.sidebar.bg
-    "sidebar_text": "#e6edf3",     # ui_v3 color.sidebar.text
-    "sidebar_border": "#34466e",   # ui_v3 color.sidebar.border
+    "sidebar_bg": "#ffffff",       # ui_v3 color.sidebar.bg（D3② 明亮側欄：舊 #101a33）
+    "sidebar_text": "#172033",     # ui_v3 color.sidebar.text（舊 #e6edf3）
+    "sidebar_border": "#7f8ca6",   # ui_v3 color.sidebar.border（舊 #34466e）
     "tones": MappingProxyType({k: MappingProxyType(v) for k, v in _LIGHT_TONES.items()}),
 })
 

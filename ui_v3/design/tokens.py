@@ -79,7 +79,7 @@ PALETTE: Dict[str, str] = {
     "color.primary": "#1a5fd0",
     "color.card.border": "#7f8ca6",
     # D3②（客戶正式核准 #1296 c7475982071；DEC-2026-12-07-02）：明亮側欄六映射，只用既有 page 色值、零新色。
-    # 舊值（G3 候選 B 深色側欄）：bg #101a33／bg2 #18254a／text #e6edf3／text2 #aab6cf／accent #5fd3d0／border #34466e。
+    # 舊值（G3 候選 B 深色側欄）見 git 歷史（不在此重列色碼：PoC 守衛禁止 dark 值出現在本檔）。
     "color.sidebar.bg": "#ffffff",       # → color.surface
     "color.sidebar.bg2": "#f5f7fb",      # → color.page.bg（hover 底；對 surface 僅 ≈1.07，不單靠色彩表示 hover／選取）
     "color.sidebar.text": "#172033",     # → color.text.primary
