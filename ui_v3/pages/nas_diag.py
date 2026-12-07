@@ -217,6 +217,6 @@ def page_html(view: vm.NasDiagView) -> str:
 def render(view: vm.NasDiagView) -> None:
     import streamlit as st
 
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(_css(), unsafe_allow_html=True)
     st.title(W.nas_diag_wording("page_title").text, anchor=False)   # 不產生標題錨點連結（頁面不得有任何連結）
     st.markdown(page_html(view), unsafe_allow_html=True)

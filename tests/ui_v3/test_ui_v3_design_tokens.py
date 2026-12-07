@@ -161,6 +161,11 @@ def test_negative_controls_dark_sidebar_or_new_colour_is_flagged_by_the_same_gua
     assert sidebar_palette_violations({**values, "color.sidebar.bg2": "#18254a"})
     assert sidebar_palette_violations({**values, "color.sidebar.accent": "#5fd3d0"})      # 舊強調色＝新色（不在 page 色值內）
     assert sidebar_palette_violations({**values, "color.surface": "#101a33"})             # 深色主內容
+    # D #1412 nit：側欄 text／text2／border 錯值也必須被同一守衛抓到（原負控只涵蓋 bg／bg2／accent／surface）；錯值取「與對映 page 值不同但仍是合法色碼」
+    for name in ("color.sidebar.text", "color.sidebar.text2", "color.sidebar.border"):
+        wrong = "#000000" if values[name].lower() != "#000000" else "#ffffff"
+        assert sidebar_palette_violations({**values, name: wrong}) == [("側欄值不等於對映的 page 色值", name, {
+            "color.sidebar.text": "color.text.primary", "color.sidebar.text2": "color.text.secondary", "color.sidebar.border": "color.card.border"}[name])]
 
 
 def test_proposed_scales_are_verbatim_from_80_and_not_applied():

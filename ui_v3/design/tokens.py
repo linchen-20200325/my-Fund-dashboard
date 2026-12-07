@@ -8,6 +8,8 @@
   現值 1.7rem／1.2rem —— 都是客戶核准的偏離，不改 `proposed`）。
 - **唯一真相源**：`ui_v3/pages/mkt.py` 與 `ui_v3/shell/nav.py` 的 CSS 一律由本表經 `design/theme.py` 取值，不得另寫色碼或尺寸；
   `tests/ui_v3/test_ui_v3_design_tokens.py` 鎖「CSS 內出現的色碼都來自本表」。
+- **深色模式（客戶核准 #1296 c7477770308 D1／D2）**：下方「深色 palette」只含 12 個具名用途值；`value()` 依目前模式取值（預設明亮）；
+  其餘 token（尺寸、字級）兩模式相同。
 - ⚠️ `.streamlit/config.toml` 是全 repo 共用（正式入口與 `ui_v2` 也讀它），G3 批**沒有改它**；Preview 的淺色主內容／深色側欄色票由 ui_v3 自己的 CSS
   覆寫（只在 ui_v3 頁面注入），所以 config.toml 的舊值（`#f6f8fa`／`#0e1117`／`#1f6feb`…）**只**對 Old UI／`ui_v2` 有效。
 - 值的型別：尺寸＝帶單位字串（`"8px"`、`"1.7rem"`）；顏色＝`#rrggbb`；複合（card／chip／tone）＝唯讀 Mapping。
@@ -17,6 +19,7 @@
 """
 from __future__ import annotations
 
+import contextvars
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Dict, Optional, Tuple
@@ -177,9 +180,79 @@ VALUED_NAMES: Tuple[str, ...] = tuple(t.name for t in _TOKEN_LIST if t.value is 
 UNVALUED_BY_DESIGN: Tuple[str, ...] = tuple(t.name for t in _TOKEN_LIST if t.value is None)
 
 
-def value(name: str) -> object:
-    """取核准值；沒有值（或名字不存在）＝Fail Loud（不給預設，不回 None）。"""
+# ── 深色 palette（客戶正式核准 #1296 c7477770308：D1 只准 12 個具名「用途／值」，非整包；以明亮 token 為基底、同一權威入口）─────────────────
+# 12 個核准值（hex 小寫）：page.bg #0f1626／surface #172036／sidebar.bg #101a33／hover底 #18254a／主文字 #e6edf3／次要與停用文字 #aab6cf／
+# 主強調（選取、焦點）#5fd3d0／邊線 #7f8ca6／比較圖系列 1 #5b9dff、系列 2 #d06a00／警示黃 #e8b84a／異常紅 #ff8a7a。
+# 下表每個深色值都必須落在這 12 個之內（測試鎖）；**PoC 研究候選色值與亮晶片低對比方案不得入值（清單見 tests/poc_dual_theme）**；
+# tone／pill／hover／disabled 只是「在已核用途值內」的精確映射（顏色只是輔助：符號、字樣、粗體、輪廓、實虛線、末點標籤等原語意不變）。
+_SRC_DARK = "深色 palette（客戶 2026-12-07 正式核准 #1296 c7477770308 D1／D2；12 個具名用途值，其餘映射限在這 12 值之內）"
+MODE_LIGHT = "light"
+MODE_DARK = "dark"
+MODES = (MODE_LIGHT, MODE_DARK)
+DARK_APPROVED_HEX = ("#0f1626", "#172036", "#101a33", "#18254a", "#e6edf3", "#aab6cf", "#5fd3d0", "#7f8ca6", "#5b9dff", "#d06a00", "#e8b84a", "#ff8a7a")
+_D_PAGE, _D_SURFACE, _D_SIDEBAR, _D_HOVER, _D_TEXT, _D_TEXT2, _D_ACCENT, _D_BORDER, _D_S1, _D_S2, _D_YELLOW, _D_RED = DARK_APPROVED_HEX
+PALETTE_DARK: Dict[str, str] = {
+    "color.page.bg": _D_PAGE, "color.surface": _D_SURFACE, "color.text.primary": _D_TEXT, "color.text.secondary": _D_TEXT2,
+    "color.primary": _D_ACCENT, "color.card.border": _D_BORDER,
+    "color.sidebar.bg": _D_SIDEBAR, "color.sidebar.bg2": _D_HOVER, "color.sidebar.text": _D_TEXT, "color.sidebar.text2": _D_TEXT2,
+    "color.sidebar.accent": _D_ACCENT, "color.sidebar.border": _D_BORDER,
+}
+# tone：字／底／邊；晶片底取「頁底色」（比卡面更深，與淺色模式的「晶片比卡面深一階」同向）；警示黃／異常紅同時是字色與邊色；
+# neutral／grey 沿用淺色模式的「共用一組值」。
+TONE_VALUES_DARK: Dict[str, Dict[str, str]] = {
+    "neutral": {"text": _D_TEXT, "background": _D_PAGE, "border": _D_BORDER},
+    "grey": {"text": _D_TEXT, "background": _D_PAGE, "border": _D_BORDER},
+    "yellow": {"text": _D_YELLOW, "background": _D_PAGE, "border": _D_YELLOW},
+    "red": {"text": _D_RED, "background": _D_PAGE, "border": _D_RED},
+}
+# pill：未選＝卡面色＋邊線色外框；選取＝主強調底＋頁底色文字（GPT 重算 10.07:1）＋粗體；焦點環＝主強調。
+PILL_VALUES_DARK: Dict[str, str] = {
+    "color.pill.bg": _D_SURFACE, "color.pill.border": _D_BORDER, "color.pill.selected.bg": _D_ACCENT,
+    "color.pill.selected.text": _D_PAGE, "color.pill.focus": _D_ACCENT,
+}
+CHART_SERIES_DARK: Dict[str, str] = {"chart.series.1": _D_S1, "chart.series.2": _D_S2}
+
+
+def _dark_values() -> Dict[str, object]:
+    out: Dict[str, object] = {**PALETTE_DARK, **PILL_VALUES_DARK, **CHART_SERIES_DARK}
+    for tone in TONE_KEYS:
+        out[f"color.tone.{tone}"] = MappingProxyType(dict(TONE_VALUES_DARK[tone]))
+    return out
+
+
+DARK_VALUES: Dict[str, object] = _dark_values()
+
+# 目前模式：每個 Streamlit script run 在自己的執行緒／context 內由 `app_preview.main()` 設定（不是全域共享狀態，多 session 不互相污染）；預設淺色。
+_MODE: "contextvars.ContextVar[str]" = contextvars.ContextVar("uv3_theme_mode", default=MODE_LIGHT)
+
+
+def active_mode() -> str:
+    return _MODE.get()
+
+
+def use_mode(mode: str) -> "contextvars.Token[str]":
+    """設定目前 context 的模式（只接受 `light`／`dark`，其餘 Fail Loud——呼叫端應傳經 `theme_pref` 驗證過的值）；回傳可 `reset_mode` 的 token。"""
+    if mode not in MODES:
+        raise ValueError("mode 必須是 light 或 dark")
+    return _MODE.set(mode)
+
+
+def reset_mode(token: "contextvars.Token[str]") -> None:
+    _MODE.reset(token)
+
+
+def value_for(name: str, mode: str) -> object:
+    """指定模式的核准值；深色只有 `DARK_VALUES` 內的 token 有深色值，其餘（尺寸、字級…）兩種模式相同；沒有值＝Fail Loud。"""
+    if mode not in MODES:
+        raise ValueError("mode 必須是 light 或 dark")
     token = TOKENS[name]
+    if mode == MODE_DARK and name in DARK_VALUES:
+        return DARK_VALUES[name]
     if token.value is None:
         raise ValueError(f"token {name!r} 沒有核准值（見 UNVALUED_BY_DESIGN）")
     return token.value
+
+
+def value(name: str) -> object:
+    """取目前模式的核准值（預設淺色）；沒有值（或名字不存在）＝Fail Loud（不給預設，不回 None）。"""
+    return value_for(name, _MODE.get())
