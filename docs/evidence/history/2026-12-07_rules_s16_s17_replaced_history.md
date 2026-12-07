@@ -12,25 +12,25 @@
 〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)；以下為核准方案的執行口徑，非客戶逐字原文；可被客戶推翻）：第 7 點「全線停下」讀法改為**只阻依賴線**：Decision Gate／WAIT 與 Change Gate Hard-Stop（5.1）只停受影響角色／任務，無依賴的合法線照常；**第 4 節真正全域 Stop 與平台強制全域限制照舊使全線停下**。不降任何 Gate。〕
 <!-- BLOCK-END id=S16-P7 -->
 
-<!-- BLOCK-BEGIN id=S16-P8 source=PROJECT_RULES.md@9275f49d lines=1011-1012 sha256=30ecc2a27ac271b1ee8e40d3483823100147d54f3dc01bc83edb83a2218bf4ab bytes=863 -->
+<!-- BLOCK-BEGIN id=S16-P8 source=PROJECT_RULES.md@9275f49d lines=1012-1013 sha256=30ecc2a27ac271b1ee8e40d3483823100147d54f3dc01bc83edb83a2218bf4ab bytes=863 -->
 8. 所有 UI／UX 設計由 ChatGPT 負責；正式資料契約、資安與上位規則變更仍由客戶核准。**與 `CLAUDE.md` §-1.5.4（UI 線框須客戶拍板）並存取嚴，不自行廢除。** 📌 **2026-12-05 指標（GOV-NOTE-1；總管讀法，可被客戶推翻；本行原文不刪、不劃線）**：見 `PROJECT_RULES.md` 第 4 節末「2026-12-05 補註」。
    〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)；以下為核准方案的執行口徑，非客戶逐字原文；可被客戶推翻）：GPT 對 UI 設計的責任＝**產品方向與必要拍板前的審查**；**不是**禁止 AI2／A 在已授權藍圖內自主細化草稿。原客戶具名的視覺與契約 amendment 保留；與 `CLAUDE.md` §-1.5.4 並存取嚴不變。〕
 <!-- BLOCK-END id=S16-P8 -->
 
-<!-- BLOCK-BEGIN id=S16-P9 source=PROJECT_RULES.md@9275f49d lines=1012-1013 sha256=e83b287c3a74bd3df673c82fa983320f4804ee662300b3ce8fd9e9a7b494c453 bytes=1544 -->
+<!-- BLOCK-BEGIN id=S16-P9 source=PROJECT_RULES.md@9275f49d lines=1014-1015 sha256=e83b287c3a74bd3df673c82fa983320f4804ee662300b3ce8fd9e9a7b494c453 bytes=1544 -->
 9. GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項。〔2026-12-06 取代註，沿原 ID（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈三〉；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)）：AI2 於每次提交後親自複查該 exact head 對 base 的實際 diff 與 CI；PASS 只對該 head 有效，新 head 依原差額重驗、不繼承舊 head 的 PASS；**AI2 親核不等於獨立驗收**；自驗只限第 8 節風險分級的普通低風險文字／說明／交接同步，治理規則等至少 1 組真正獨立稽核、資安／重大合規 2 組、跨級取最高，且不低於 `DEC-2026-10-16-05`、不取代原具名 QA／CI；原 Gate 不放寬。〕
    〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)；以下為核准方案的執行口徑，非客戶逐字原文；可被客戶推翻）：**問題路由**：一般工程／CI／測試／派工／原授權內修正→AI2；規範矛盾、產品方向／驗收及原保留裁決→GPT；G 只做權利證據核證，不自行放行；具名本人 Gate 或不可替代操作由 AI2→GPT 集中最小差額交本人；已答事項查原文直接承接，不得再問。GPT 只在原保留範圍裁決，不成為逐 PR 必等的批准。不降任何 Gate。〕
 <!-- BLOCK-END id=S16-P9 -->
 
-<!-- BLOCK-BEGIN id=S16-P10 source=PROJECT_RULES.md@9275f49d lines=1013-1014 sha256=bd06fccbe69be65ee46a6d43ddb60d696953717027eb65ca9ea20f734be1786a bytes=590 -->
+<!-- BLOCK-BEGIN id=S16-P10 source=PROJECT_RULES.md@9275f49d lines=1016-1017 sha256=bd06fccbe69be65ee46a6d43ddb60d696953717027eb65ca9ea20f734be1786a bytes=590 -->
 10. 維持每批最多三項工作（批內項數，與並行線數〔PARALLEL-5〕無關）及禁止碎碎念（第 3.1、13.4 第 5 點〔每批最多 3 項〕及第 3.3 節〔禁止碎碎念〕）。
    〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)；以下為核准方案的執行口徑，非客戶逐字原文；可被客戶推翻）：本批治理修正可與合法產品施工並行，不因而退回階段 1 或停止無依賴工作；每批最多三項與禁止碎碎念照舊。〕
 <!-- BLOCK-END id=S16-P10 -->
 
-<!-- BLOCK-BEGIN id=S17-P3 source=PROJECT_RULES.md@9275f49d lines=1023-1023 sha256=f5bb254127a8923287e9efddb30e5729865ab92b2f6c7f548f759310bcf57c6e bytes=552 -->
+<!-- BLOCK-BEGIN id=S17-P3 source=PROJECT_RULES.md@9275f49d lines=1027-1027 sha256=f5bb254127a8923287e9efddb30e5729865ab92b2f6c7f548f759310bcf57c6e bytes=552 -->
 3. 總管自主派工、不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。〔2026-12-06 取代註（僅引用；定義見第 16 節第 1 點）：階段驗收成立即自主進入下一階段，不等客戶再次啟動；需客戶本人者仍依第 4 節／5.1 Gate。〕〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。〕
 <!-- BLOCK-END id=S17-P3 -->
 
-<!-- BLOCK-BEGIN id=S17-P5 source=PROJECT_RULES.md@9275f49d lines=1025-1025 sha256=92b34ff090a6dbc88f8c27a3918c9610916384afb26d55fe60349ec7f1e81584 bytes=325 -->
+<!-- BLOCK-BEGIN id=S17-P5 source=PROJECT_RULES.md@9275f49d lines=1029-1029 sha256=92b34ff090a6dbc88f8c27a3918c9610916384afb26d55fe60349ec7f1e81584 bytes=325 -->
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。〔2026-12-07 取代註（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：問題路由見第 16 節第 9 點；不新增角色與台帳。〕
 <!-- BLOCK-END id=S17-P5 -->
