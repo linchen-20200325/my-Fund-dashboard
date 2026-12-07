@@ -12,14 +12,16 @@
 4. 現行類別分母＝八個類別鍵（`HEALTH_CATEGORY_KEYS`）；覆蓋態四種（`covered／not_wired／not_evaluated／pending_ruling`）；`PHASE_1A_COVERAGE` 僅 market、rates 為 `covered`。**八類是類別數，不是「應有資料項」分母。**
 5. 現行唯一較細的「應有項」清單＝`services/v2_tables/market_view.py::DOMAIN_ORDER`（12 個 domain；其中 7 個固定為資料未備）與 B 線 `INDICATOR_SPECS`（7 鍵）。其餘六類（fund／nav／holdings／dividend／fx／macro_cycle）**沒有任何應有項清單**。
 
-## 2. 四軸契約
+## 2. 四軸契約（契約草案：除標「待裁」者外，仍屬 amendment 待驗收；〔2026-12-07 文字校正，O c7471997647 nit 1〕）
 
 | 軸 | 契約（本檔採用的最小定義） | 缺值／不可定義時 | 待裁（本檔不自定） |
 |---|---|---|---|
 | ① 取得完整度 | 分兩層：(a) 類別層＝既有八類；(b) 項目層＝每類「應有項」清單，以該類 L1／L2 已登記 domain／series 鍵為母集（market／rates 取 `DOMAIN_ORDER` 與 `INDICATOR_SPECS` 去重後；去重規則 NV）。分子＝`status==ok` 的項目數；「ok 但證據缺口」（`GAP_FIELDS`＝source／as_of／fetched_at）**另列**，現碼維持「算 ok、另列缺口」 | 無清單的類別，分母顯示「◇ 資料未備」，**不得寫成 0／0 或 100%**；`failed`／`not_configured`／`undetermined` 各自獨立，不合併成單一「未取得」 | ① 六類應有項清單內容；② 已知無核准來源的 domain 是否計入分母；③ 八類以外來源（Cboe／Stooq、FinMind 外資、新聞 RSS、AAII／DefiLlama）是否入分母；④「ok 但缺證據」是否算分子 |
 | ② 正確性 | **整軸定義待裁**。本檔只登記「可作未來輸入的既有確定性檢查類別」（schema 驗證、單位／幣別欄位、雙演算法對帳、範圍表、單位陷阱），**不是定義、不設門檻**。NAV 證據快照 `checks` 屬 #1344 Draft／HOLD，**不得引為現行** | 該軸無資料時顯示「⬜ 無法判定」或「軸名＋待裁」，**不顯示成「◇ 資料未備」**（原因是軸尚未裁示，不是缺資料）；**不得以取數成功推定「已驗」** | 整軸定義（F5 amendment／公式級 Gate）；哪些既有檢查算正確性；合理範圍是否為正確性判定的一部分。資料權利屬另軸、不入此軸分子 |
-| ③ 新鮮度 | 分母＝有 `as_of`（資料日）的 ok 列；無 `as_of` 者不判新鮮度。現行僅有 `services/v2_domain/freshness.py::delay_days`（取得日−資料日；**延遲，不是距今**），且現行 UI 不讀現在時間 | 無 `as_of`＝「◇ 資料未備」；有 `as_of` 無門檻＝只顯示天數與「⬜ 門檻待裁示」，**不判新舊、不寫「正常」** | 新鮮度門檻整組（Q-05）待裁；採「延遲」或「距今」待裁；既有數字（CLAUDE §2.4 三／七日、四五／七五日等）僅為**候選**，不得自動採用，亦不得與快取 TTL（`shared/ttls.py`）混用 |
+| ③ 新鮮度 | 分母＝有 `as_of`（資料日）的 ok 列；無 `as_of` 者不判新鮮度。現行僅有 `services/v2_domain/freshness.py::delay_days`（取得日−資料日；**延遲，不是距今**），且現行**新鮮度判定**不讀現在時間（〔文字校正，O nit 2〕：`ui_v3/pages/chrome.py` 另有 `datetime.now` 僅用於顯示日期、非新鮮度判定） | 無 `as_of`＝「◇ 資料未備」；有 `as_of` 無門檻＝只顯示天數與「⬜ 門檻待裁示」，**不判新舊、不寫「正常」** | 新鮮度門檻整組（Q-05）待裁；採「延遲」或「距今」待裁；既有數字（CLAUDE §2.4 三／七日、四五／七五日等）僅為**候選**，不得自動採用，亦不得與快取 TTL（`shared/ttls.py`）混用 |
 | ④ OneBrain 分析完整度 | **現況無分母**：`EvidenceBundle` 只有 approved／refused；real＝`admit([])`；無「應讀」母集、無版本、無有效期。分母須待 OneBrain 證據母集與 Digest／版本契約（BL-0527）定義後才成立 | producer 前＝「◇ 資料未備」；`card_status` 只有 partial／insufficient，**沒有「完整」**；反證覆蓋無分母 | 整軸分母與「未讀」狀態待裁；依賴 D2-G2／Digest schema HOLD 與權利核定；**不得先於它們宣稱可顯示完整度** |
+
+- **〔2026-12-07 補句，G c7471998026 W1〕** ①「取得完整度」高≠可用≠已授權；任何完整度數字旁不得暗示權利已核；逐來源權利值本版不顯示，不代表已放行。`ok`／`covered` 與權利核定無關。
 
 ## 3. 呈現與集中規則（承 r05／D3 已核准目標）
 
