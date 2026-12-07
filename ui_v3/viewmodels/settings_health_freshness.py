@@ -12,6 +12,9 @@
 - 缺值語意（missing≠0）：延遲算不出來時（沒有 `fetched_at`、或注入的算式拒絕輸入）`delay_days is None` 並帶原因碼，**不補 0、不以他欄代替**；
   類別未被評估（非 `covered`）→ 分母 `None`（無從計數≠0 項）。
 - 取得完整度的 `no_row`（F5 未定義）與本檔無關；本檔不處理 ①②④，也沒有比例／百分比／整體欄位、沒有除法。
+- **F5 未定義、待裁（不得配畫面字樣）**：原因碼 `fetched_at_missing`／`delay_unreadable` 與異常旗標 `negative_delay` 在 F5 ③ 皆無對映；
+  本檔只如實承載，不得據以配任何畫面字樣、顏色或燈號，呈現方式待裁。
+- **`BASIS_NONE_JUDGEABLE`（類別已評估、分母真的是 0）的呈現不得為「0／0」、百分比或「0 項新鮮」**；呈現方式待裁，本檔不自定。
 - **新鮮度資訊≠可用≠已授權**：有延遲日數不代表資料正確、可分析或已取得權利（另軸、另 Gate）。
 """
 from __future__ import annotations
@@ -33,13 +36,13 @@ __all__ = (
     "FreshnessRow", "CategoryFreshness", "FreshnessModel", "build_freshness",
 )
 
-REASON_FETCHED_AT_MISSING = "fetched_at_missing"   # 沒有取得時間：算不出延遲（不以現在、不以 as_of 代替）
-REASON_DELAY_UNREADABLE = "delay_unreadable"       # 注入的延遲算式拒絕了這組日期（格式／時區）；不補值
-ANOMALY_NEGATIVE_DELAY = "negative_delay"          # 取得日早於資料日：如實承載負值並標記，不修正、不判好壞
+REASON_FETCHED_AT_MISSING = "fetched_at_missing"   # F5 未定義，待裁；不得配畫面字樣。 沒有取得時間：算不出延遲（不以現在、不以 as_of 代替）
+REASON_DELAY_UNREADABLE = "delay_unreadable"       # F5 未定義，待裁；不得配畫面字樣。 注入的延遲算式拒絕了這組日期（格式／時區）；不補值
+ANOMALY_NEGATIVE_DELAY = "negative_delay"          # F5 未定義，待裁；不得配畫面字樣。 取得日早於資料日：如實承載負值並標記，不修正、不判好壞
 _REASONS = (REASON_FETCHED_AT_MISSING, REASON_DELAY_UNREADABLE)
 
 BASIS_NOT_EVALUATED = "not_evaluated"       # 類別未被評估：分母 None
-BASIS_NONE_JUDGEABLE = "none_judgeable"     # 類別已評估，但沒有「ok 且有 as_of」的列：分母是真的 0
+BASIS_NONE_JUDGEABLE = "none_judgeable"     # 分母 0 的呈現不得為 0／0、百分比或「0 項新鮮」，待裁。 類別已評估，但沒有「ok 且有 as_of」的列：分母是真的 0
 BASIS_JUDGEABLE = "judgeable"               # 有可承載延遲的列
 
 

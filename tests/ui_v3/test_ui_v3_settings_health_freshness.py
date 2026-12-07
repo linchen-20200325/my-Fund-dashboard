@@ -237,7 +237,7 @@ def test_negative_controls_the_structural_scans_turn_red_on_violations():
 
 def test_docstring_states_the_pending_rulings_and_not_usable_not_authorized():
     src = MODULE.read_text(encoding="utf-8")
-    for needle in ("待裁", "不讀現在時間", "不是距今", "Q-05", "新鮮度資訊≠可用≠已授權", "不判新舊"):
+    for needle in ("待裁", "不讀現在時間", "不是距今", "Q-05", "新鮮度資訊≠可用≠已授權", "不判新舊", "不得配畫面字樣", "不得為「0／0」"):
         assert needle in src, needle
 
 
@@ -248,3 +248,21 @@ def test_same_input_same_output_and_category_order_is_fixed():
     one = sf.build_freshness(health(rows), delay_fn=real_delay_days)
     two = sf.build_freshness(health(rows), delay_fn=real_delay_days)
     assert one == two and tuple(c.category_key for c in one.categories) == sh.HEALTH_CATEGORY_KEYS
+
+
+def test_module_has_no_screen_wording_in_runtime_string_constants():
+    """模組內可執行的字串常數（不含 docstring 與註解）不得出現畫面字樣：正常／百分比／0/0／「N 項新鮮」。"""
+    import ast
+    import inspect
+    tree = ast.parse(inspect.getsource(sf))
+    doc_ids = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                doc_ids.add(id(first.value))
+    consts = [n.value for n in ast.walk(tree)
+              if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc_ids]
+    for c in consts:
+        for banned in ("正常", "%", "0/0", "0／0", "項新鮮", "項正常"):
+            assert banned not in c, (banned, c)
