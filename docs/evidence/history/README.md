@@ -41,3 +41,5 @@
 2026-12-07 §0–17 取代批（`DEC-2026-12-07-01`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s16_s17_replaced_history.md`（`PROJECT_RULES.md` 第 16 節第 1／7／8／9／10 點與第 17 節第 3／5 點取代前原文，區塊 S16-P1／P7／P8／P9／P10、S17-P3／P5；基準 main `9275f49d`；sha256／bytes 見區塊標記）。
 
 2026-12-07 §0–17 取代批二（`DEC-2026-12-07-01`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s51_effort_s17_replaced_history.md`（`PROJECT_RULES.md` 5.1 CURRENT-EFFORT、第 10／11 點與其三則指標註、第 17 節第 2／6 點取代前原文，區塊 E12-*；基準 #1408 head 3a1a7c08；sha256／bytes 見區塊標記）。
+
+2026-12-07 13.2 第 1 點取代（PR #1405；NOT CURRENT）：`2026-12-07_rules_s132_point1_history.md`（`PROJECT_RULES.md` 13.2 第 1 點整行，區塊 S132-P1；基準 main `4870d658`；逐字、無改寫）。
