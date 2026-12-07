@@ -228,7 +228,7 @@ def test_private_flag_propagates_and_any_private_makes_the_group_private():
 def test_event_repr_never_contains_inputs_other_than_public_keys():
     (e,) = run([ob(0, on=True, subject="PUBLIC-KEY"), ob(1, on=True, subject="PUBLIC-KEY")])
     assert set(re_.Event.__dataclass_fields__).isdisjoint({"amount", "quantity", "cost", "pnl", "weight", "holding", "user", "owner", "account"})
-    assert "PUBLIC-KEY" in repr(e)
+    assert e.subject_key == "PUBLIC-KEY" and "PUBLIC-KEY" not in repr(e)   # 鍵可由欄位取得；repr 一律不含標的鍵（私人持倉鍵不得進日誌）
 
 
 # ── 未能核證（不是解除）──────────────────────────────────────────────────────────────────────────────
