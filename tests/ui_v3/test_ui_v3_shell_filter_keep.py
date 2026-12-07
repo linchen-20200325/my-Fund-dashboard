@@ -421,3 +421,51 @@ def test_the_only_session_operations_are_in_getitem_setitem_delitem():
 def test_public_surface_and_constants():
     assert set(fk.__all__) <= set(dir(fk))
     assert fk.SHADOW_PREFIX == "uv3_keep__" and fk.shadow_key("a") == "uv3_keep__a"
+
+
+# ── reconcile_next（O c7479675558：ids 還原而 next 重置 → 新列重用舊編號）─────────────────────────────────
+def _next_session(data):
+    return StrictSession({"fl_bc_ids", "fl_bc_next", "fl_bc_field_1", fk.shadow_key("fl_bc_field_1")}, data)
+
+
+def test_reconcile_next_fixes_reset_counter_after_ids_restored():
+    s = _next_session({"fl_bc_ids": [0, 2], "fl_bc_next": 0})   # next 被換頁清回 0
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") is True and s["fl_bc_next"] == 3
+
+
+def test_reconcile_next_sets_missing_counter_and_empty_ids():
+    s = _next_session({"fl_bc_ids": [4]})
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") and s["fl_bc_next"] == 5
+    s2 = _next_session({"fl_bc_ids": []})
+    assert fk.reconcile_next(s2, "fl_bc_ids", "fl_bc_next") and s2["fl_bc_next"] == 0
+
+
+def test_reconcile_next_never_lowers_a_larger_counter():
+    s = _next_session({"fl_bc_ids": [0, 2], "fl_bc_next": 9})
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") is False and s["fl_bc_next"] == 9
+
+
+@pytest.mark.parametrize("bad", [True, 2.0, "3", None, -1])
+def test_reconcile_next_rewrites_invalid_counter(bad):
+    s = _next_session({"fl_bc_ids": [1], "fl_bc_next": bad})
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") and s["fl_bc_next"] == 2
+
+
+@pytest.mark.parametrize("bad_ids", [(1,), "1", None, [True], [1.0], [-1], ["1"]])
+def test_reconcile_next_fails_closed_on_bad_ids(bad_ids):
+    s = _next_session({"fl_bc_ids": bad_ids, "fl_bc_next": 0})
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") is False and s["fl_bc_next"] == 0
+
+
+def test_reconcile_next_without_ids_touches_nothing():
+    s = _next_session({})
+    assert fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next") is False and "fl_bc_next" not in s
+
+
+def test_new_row_after_restore_does_not_collide_with_old_shadow():
+    """負控端到端：不校正時新列編號 0／1 會撞上現有列／舊影子；校正後新列編號 = max+1。"""
+    s = _next_session({"fl_bc_ids": [0, 2], "fl_bc_next": 0})
+    new_without = s["fl_bc_next"]
+    assert new_without in s["fl_bc_ids"]                       # 沒校正：撞現有列
+    fk.reconcile_next(s, "fl_bc_ids", "fl_bc_next")
+    assert s["fl_bc_next"] not in s["fl_bc_ids"] and s["fl_bc_next"] > max(s["fl_bc_ids"])

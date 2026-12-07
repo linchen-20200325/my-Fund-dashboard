@@ -15,7 +15,8 @@
 4. **還原前必驗證**：值不在原選項集合、型別不符、超長 → 丟棄影子、回預設，**不報錯、不回顯值**（避免 selectbox 因選項已變而拋例外，也避免未驗證的值進頁面）。
 5. **原值永不回顯**：沒有 f-string、`%`／`.format`、logging、print；例外訊息只有常數字樣。
 6. 驗證器本身出錯（拋例外）＝視為不合法（fail closed），不外洩例外內容。
-7. 範圍（D-F1）以 `recommended_keys()` 為預設（AI2 推薦集合）；**可由呼叫端配置**（傳不同 specs）；漂移守衛測試比對頁面常數。**文案（D-F3）不在本檔**。
+7. `fl_bc_next`（下一列編號）不進影子：還原 ids 後以 `reconcile_next` 校正為 max(ids)+1，新列不撞舊編號。
+8. 範圍（D-F1）以 `recommended_keys()` 為預設（AI2 推薦集合）；**可由呼叫端配置**（傳不同 specs）；漂移守衛測試比對頁面常數。**文案（D-F3）不在本檔**。
 
 不處理（誠實限制）：捲動位置（Streamlit 不還原，需 JS，G2／D3 已禁）；刷新後保留；🌍 三個 radio 與 🎯 動態條件列的真實頁面行為（尚待 AppTest／真瀏覽器，NV）；
 `fl_query_input` 是使用者輸入（可能反映關注標的）：預設納入但標為敏感（`include_query_input=False` 可關），值只在 session、有長度上限。
@@ -27,7 +28,7 @@ from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 __all__ = (
     "SHADOW_PREFIX", "shadow_key", "KeepSpec", "keep", "remember", "forget",
-    "one_of", "subset_of", "bounded_text", "int_list", "or_none", "recommended_keys",
+    "one_of", "subset_of", "bounded_text", "int_list", "or_none", "recommended_keys", "reconcile_next",
 )
 
 SHADOW_PREFIX = "uv3_keep__"   # 影子鍵的名字空間（widget key 一律不得以它開頭）
@@ -175,6 +176,26 @@ def forget(session: Any, keys: Iterable[str]) -> Tuple[str, ...]:
             del session[shadow]
             dropped.append(key)
     return tuple(dropped)
+
+
+def reconcile_next(session: Any, ids_key: str, next_key: str) -> bool:
+    """還原 ids 之後呼叫：保證「下一個列編號」> 現有最大編號，避免新列重用舊編號、撞到舊影子或現有列。
+
+    `next_key` 若已是 >= max(ids)+1 的整數就不動；否則（不在、型別錯、偏小）校正為 max(ids)+1（ids 空＝0）。
+    ids 不是「非負整數、無 bool」的 list（壞資料）→ 不動、回 False（fail closed，不猜）。回傳是否有改寫。
+    """
+    if ids_key not in session:
+        return False
+    ids = session[ids_key]
+    if not isinstance(ids, list) or any(type(i) is not int or i < 0 for i in ids):
+        return False
+    floor = max(ids) + 1 if ids else 0
+    if next_key in session:
+        cur = session[next_key]
+        if type(cur) is int and cur >= floor:
+            return False
+    session[next_key] = floor
+    return True
 
 
 # ── D-F1 預設範圍（AI2 推薦集合；可配置；與頁面常數的一致性由測試鎖）──────────────────────────────────────
