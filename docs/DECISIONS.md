@@ -4348,6 +4348,39 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；舊整行逐字入 `docs/evidence/history/2026-12-07_rules_s4_gov_note1_replaced_history.md`；須 O／G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-05｜D1–D5 暗色切換＋刷新後偏好記憶核准（登記；不是實作／merge 聲明）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 「核准基金 D1～D5 GPT 整合方案及上述具名候選色票，保留明亮預設、暗色切換及刷新後偏好記憶需求。依原安全、權利及驗收 Gate 完成精確映射與實測，不新增未核准色值或儲存機制，P0 文件取代及其他合法施工照常進行。」 |
+| 核准範圍 | D1 具名 12 用途／值（見 S0 amendment「D1–D5」節）；D2 `#5FD3D0` 深色選取／焦點、`#7F8CA6` 深色必要邊線；D3 **部分取代 `DEC-2026-11-11-03` G2 的 session-only**，只允許 S1 session_state＋S2 單一 theme 網址鏡像（八條必備見 S0 amendment）；D4 資料與設定頁資料健康度下方獨立外觀區塊；D5 僅 `ui_v3` scoped CSS 必要原生元件覆蓋。 |
+| 邊界（不取代） | `DEC-2026-11-11-03` 其餘（G1 未列色值不核准、G3～G6）不變；不新增未核色值或儲存機制；不動 STATUS_TONES、金融語意、資料來源／權利、私人資料、Phase 7／Gate-M、`.streamlit/config.toml`、部署；G4 對比（文字≥4.5、圖形≥3）、G7 Cloud／WebView／真機未驗如實標註；原 O＋D QA、P／G、exact-head CI、AI2 親核、main 後驗不減。歷史 DEC 原文不改，本筆為其部分取代的現行登記。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-06｜A1–A8 限定常設授權與保留 Gate 前置解阻（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 「核准 A1～A8，保留原安全、金融、權利、平台及驗收 Gate，採取代式更新」。 |
+| 核准範圍 | A1 UI 版面、A2 OneBrain 位置、A3 UI 文案、A4 舊版取數引擎、A5 長期阻塞、A6 Token、A7 跨案共用、A8 OneBrain 與提醒之限定範圍及六項前置解阻，現行正文為 `PROJECT_RULES.md` 第 4 節自主裁決入口 (8)。 |
+| 邊界（不取代） | 與歷史 Gate-D 同名 A1–A8 無關；原安全、金融、權利、平台、驗收 Gate 及未解除 HOLD 照舊；不新增排程／WAKE；研究與合成測試不是真實可用或上線證明。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-07｜F5 私人持倉作四類完整度計算母集核准（登記；原私人資料讀取 Gate 不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7479863480`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479863480)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 客戶對 GPT 詢問（問句為客戶引述 GPT 原文）「基金四軸資料健康是否允許使用你的私人基金持倉清單，作為基金基本資料、淨值、基金持股明細及配息資料的完整度計算母集？我建議核准，但限定私人隔離 Session 內使用，不公開、不外送、不寫入共用快取，原私人資料讀取 Gate 不變。」答覆：「核准」。 |
+| 核准範圍 | 僅核准基金基本資料、淨值、基金持股明細、配息資料四類完整度之計算母集用途，限同一身分私人隔離 session；現行契約位置＝F5 amendment `docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md`「私人持倉作完整度母集」節。 |
+| 邊界（不取代） | 不進公開 repo、`data_cache`／data 分支、URL、log、共用快取、跨案、OneBrain 母集或任何外送；不新增持久化或讀取／寫入授權；實際私人持倉／Sheets／NAS 讀取原 Gate／HOLD 不變；母集不等於來源權利核准、不觸發取數、不解除 R2／R3／R4／`LIVE_ENABLED`；未能合法取得或未定義清單時無法判定，零分母不顯示 0%／100%，確證無持倉與未取得分開。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
 ### DEC-2026-12-07-08｜CURRENT_TARGET r06 取代式整合（登記；不降任何 Gate，不是實作或 merge 聲明）
 
 | 欄位 | 內容 |
@@ -4355,7 +4388,7 @@
 | 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，正式定稿 [`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)（各角色共用 GitHub 帳號，以原文為準）；載體 `docs/design/new_ui2_current_target_r06_2026_12_07.md`（#1414）。 |
 | 內容 | r06 為現行唯一產品目標，r05 `7454800534` 降為歷史證據。兩項客戶微調：跨頁返回 V1.0 必達保留篩選條件、捲動位置非必達；新查詢標的無有效快取時先呈現確定性數據／圖表、OneBrain 由使用者手動點擊觸發。章節對映：客戶 6.2→r06 §2、4.2→r06 §6。 |
 | 整合範圍（取代式） | `PROJECT_RULES.md` 13.2 第 1 點、`docs/HANDOFF.md` 目標指標、S0／F5 amendment 之相衝突欄位、r06 內 F5 私人母集句（改為 `DEC-2026-12-07-07` 核准範圍）、`docs/BACKLOG.md` BL-0575；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_b_replaced_history.md`。 |
-| 保留未動 | 受保護契約（含 `DEC-2026-11-14-01` 與 D-F3 候選字樣「本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。」）只循原受保護契約取代程序，本批未改；歷史年限、摘要五項等候選待 GPT；CLAUDE.md 受保護區、frozen docs/v2/44／57、附錄 A／B／C 本文未動。 |
+| 保留未動 | 受保護契約（含 `DEC-2026-11-14-01`）只循原受保護契約取代程序；D-F3 字樣另由 `DEC-2026-12-07-09` 辦理；歷史年限、摘要五項等候選待 GPT；CLAUDE.md 受保護區、frozen docs/v2/44／57、附錄 A／B／C 本文未動。 |
 | 邊界（不取代） | 原 Gate、權利軸（R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`、白名單空）、#1344／#1389／F1-S2／D2 HOLD、Gate-M 不變；手動觸發按鈕須草稿先行＋Copy Gate＋Phase 7／caller／權利／額度 Gate；篩選保留不得走網址。 |
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
