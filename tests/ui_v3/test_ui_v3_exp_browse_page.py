@@ -242,3 +242,12 @@ def test_every_browse_session_key_is_in_the_fl_namespace_and_nothing_persists(mo
     keys = exp_keys(at)
     assert all(exp_key_ok(k) for k in keys), keys
     assert {k for k in keys if k.startswith("fl_bc_")} >= {page.KEY_BROWSE_IDS, page.KEY_BROWSE_COLS, page.KEY_BROWSE_SORT}
+
+
+def test_negative_control_exp_key_guard_still_rejects_lookalike_session_keys():
+    """D3 暗色切片：`exp_key_ok` 新增的 Shell 外觀鍵例外是**精確等於**，相近名稱、大小寫變體、前綴一律仍被擋（守衛未放寬成前綴規則）。"""
+    from exp_page_support import exp_key_ok
+
+    assert exp_key_ok("ui_v3_theme_mode") and exp_key_ok("ob_bundle") and exp_key_ok("fl_x")
+    for bad in ("ui_v3_theme_mode2", "UI_V3_THEME_MODE", "ui_v3_theme", "ui_v3_theme_mode_x", "theme", "ob_bundle2", "x_ui_v3_theme_mode"):
+        assert not exp_key_ok(bad), bad

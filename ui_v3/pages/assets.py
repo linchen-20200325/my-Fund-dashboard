@@ -303,6 +303,6 @@ def page_html(model: vm.AssetsPageModel) -> str:
 def render(model: vm.AssetsPageModel) -> None:
     import streamlit as st
 
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(_css(), unsafe_allow_html=True)
     st.title(PAGE_TITLE, anchor=False)   # 不產生標題錨點連結（與 nas_diag／🔍 預覽一致；避免多出看不見的 Tab 停駐點）
     st.markdown(page_html(model), unsafe_allow_html=True)

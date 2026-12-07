@@ -308,7 +308,9 @@ def lookup_card_html(view: FundLookupView, *, nav: Optional[ExpNavView] = None) 
 # ───────────────────────────── 「依條件篩選」正式 UI 骨架（F3；純函式 HTML 片段）─────────────────────────────
 # 沒有任何基金／淨值／N／M 數字：資料來源尚未載入時，本區只呈現如實的空態、暫存控件與停用的匯入介面。
 
-BROWSE_CSS = f"""
+def _browse_css() -> str:
+    """依目前模式（淺／深）組「依條件篩選」區 CSS；`BROWSE_CSS`＝淺色基準常數（只給測試用）。"""
+    return f"""
 <style>
 .fl-browse-state{{box-sizing:border-box;max-width:100%;margin:{theme.v("space.2")} 0;padding:{theme.v("space.2")};border:1px dashed {theme.v("color.card.border")};
 border-radius:{theme.v("radius.card")};color:{theme.v("color.text.primary")};overflow-wrap:anywhere}}
@@ -325,6 +327,9 @@ padding:{theme.v("space.1")} {theme.v("space.2")};margin-top:{theme.v("space.2")
 [data-testid="stButton"] button:focus-visible{{outline:2px solid {theme.v("color.primary")};outline-offset:2px}}
 </style>
 """
+
+
+BROWSE_CSS = _browse_css()
 
 _STATE_KEY = {B.BrowseState.NOT_LOADED: "browse_not_loaded", B.BrowseState.LOADED_EMPTY: "browse_loaded_empty",
               B.BrowseState.LOAD_FAILED: "browse_load_failed", B.BrowseState.REFUSED: "browse_refused",
@@ -412,7 +417,7 @@ def render_page_header_unwired() -> None:
 def render_css() -> None:
     import streamlit as st
 
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(_css(), unsafe_allow_html=True)
 
 
 def render_form() -> Optional[str]:
@@ -492,7 +497,7 @@ def render_browse(snapshot: Optional[B.BrowseSnapshot] = None) -> None:
     st.session_state.setdefault(KEY_BROWSE_COLS, list(B.FIELD_KEYS))
     st.session_state.setdefault(KEY_BROWSE_SORT, SORT_NONE)
     st.session_state.setdefault(KEY_BROWSE_DIR, "asc")
-    st.markdown(BROWSE_CSS, unsafe_allow_html=True)
+    st.markdown(_browse_css(), unsafe_allow_html=True)
     st.markdown(browse_title_html(), unsafe_allow_html=True)
     controls, sort_reset = _controls_from_session()
     view = B.build_browse_view(snapshot, controls)
