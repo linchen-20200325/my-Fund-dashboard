@@ -54,4 +54,4 @@
 
 2026-12-07 r06 取代整合（`DEC-2026-12-07-08`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_b_replaced_history.md`（13.2 第 1 點、HANDOFF、S0／F5 amendment 相衝突列、r06 F5 私人母集句；區塊 B17-*；基準 main `d672b9a7`／`c99abd4c`；sha256／bytes 見區塊標記）。
 
-2026-12-07 P0 批 D（`DEC-2026-12-07-12`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_d_replaced_history.md`（r06 L23／L27／L28／L40／L53、F5 L1／L9／L19／L20／L21／L26／L38、S0 L1／L46／L48／L50／L64／L68、BACKLOG BL-0565／0573／0575、HANDOFF L10／L11；區塊 D23-*／D24-*；基準 `95ec88d8`；sha256／bytes 見區塊標記）。
+2026-12-07 P0 批 D（`DEC-2026-12-07-12`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_d_replaced_history.md`（r06 L23／L27／L28／L40／L53、F5 L1／L9／L19／L20／L21／L26／L38、S0 L1／L46／L48／L50／L64／L68、BACKLOG BL-0565／0573／0575、HANDOFF L10／L11；區塊 D23-*／D24-*／D25-*（S0 L53 D1–D5 標題）；基準 `95ec88d8`；sha256／bytes 見區塊標記）。

@@ -1,4 +1,4 @@
-# New UI2 S0｜視覺／導航契約 amendment（D3 八項）｜2026-12-07｜已驗收範圍＝#1397 merge 版（O c7471737062／c7471762965、G c7471731737／c7471763650；e6a1af64）；D1–D5 為已核未實作（見該節）
+# New UI2 S0｜視覺／導航契約 amendment（D3 八項）｜2026-12-07｜已驗收範圍＝#1397 merge 版（O c7471737062／c7471762965、G c7471731737／c7471763650；e6a1af64）；D1–D5＝已實作未驗（#1421 已合併；Cloud／WebView／真機 NV；七條候選 Copy 仍 PENDING，見該節）
 
 > **性質**：amendment 文件，docs-only。把客戶已核准的 D3 視覺／版位八項寫成可供實作批引用的契約。**不修改** frozen `docs/v2/44_fund_ui_ssot.md`、`docs/v2/57_amendment_8_directional_judgment.md` 或任何 `docs/v2/` 檔一個字（沿既有 amendment 慣例，見 `docs/evidence/exp_amendment_c_draft_and_s0_preapplication_2026_11_14.md`）；與 frozen 文字衝突處，本檔記錄差異、不自行改寫原文。
 > **依據**：客戶核准 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（逐字：「核准基金 UI 方案」；D3 視覺及版位八項）；r05 [`7454800534`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7454800534)；A 的 D3 單頁彙整 v3 [`7471224204`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471224204)（內容來源）；G 權利邊界 v2 [`7471174093`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471174093)；GPT 階段 1 PASS [`7471380835`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471380835)；G1／G2 [`7469587069`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469587069)。
@@ -50,7 +50,7 @@ r06 與客戶核准 `7471411671` 載明（r05 為歷史證據）：全站四軸�
 - **現況（FACT，依 r05 歷史證據）**：基金設定頁目前僅市場／利率兩類 Phase 1A，非全站；根因為較舊階段性限制與較新 F5 完整產品目標未完成 amendment。
 - **F5 amendment 細節待 B 的覆蓋分母**（完整全站監控覆蓋待盤點）；本檔**不冒充已接線**、不列覆蓋數字、不改 Phase 1A 範圍。
 
-## D1–D5 暗色切換與刷新後偏好記憶（客戶核准 [`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)；`DEC-2026-12-07-05`；非已施工／驗收／上線）
+## D1–D5 暗色切換與刷新後偏好記憶（客戶核准 [`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)；`DEC-2026-12-07-05`；已實作未驗：#1421 已合併；尚未驗收／上線）
 
 - **D1 具名用途／值（僅以下 12 項，非整包未列色值；以 #1412 合併後的明亮 token 為基底另立具名深色 palette，同一權威 token 入口）**：page.bg `#0F1626`；surface `#172036`；sidebar.bg `#101A33`；hover 底 `#18254A`；主文字 `#E6EDF3`；次要／停用文字 `#AAB6CF`；主強調／選取／焦點 `#5FD3D0`；邊線 `#7F8CA6`；比較圖系列 1 `#5B9DFF`、系列 2 `#D06A00`；警示黃 `#E8B84A`；異常紅 `#FF8A7A`。tone／pill／hover／disabled 等精確映射由 AI2 在已核用途色值及原不變語意內完成並提交逐項背景／文字／邊線與實渲染證據；未列研究候選（例 `#A9B4C9`、`#5A6C94`）與 UNVALUED_BY_DESIGN 不得任意入值，不認列亮晶片低對比方案；超出具名用途／值或無法達標的精確差額才集中送裁。
 - **D2**：`#5FD3D0` 用於深色選取／焦點、`#7F8CA6` 為深色必要邊線；色彩只作輔助，符號／字樣／粗體／輪廓／實虛線／末點標籤等原語意不變。GPT 數學對比（文字／強調／邊線對新 page／surface）：主文字 15.28／13.71、次文字 8.86／7.95、accent 10.07／9.04、邊 5.33／4.79、系列 1 6.63／5.95、系列 2 4.94／4.43、黃 9.79／8.78、紅 7.88／7.07；系列 2 在卡面 4.43 只合圖形≥3，不當文字≥4.5；以上為數學核對，**非實機 PASS**。
