@@ -98,7 +98,7 @@ def app_css() -> str:
     """覆寫 Streamlit theme 色（只在 ui_v3 頁面；理由見檔頭）：主內容淺色、側欄深藍；primary 單選點；expander 邊線。"""
     page, text, primary = v("color.page.bg"), v("color.text.primary"), v("color.primary")
     sb_bg, sb_bg2, sb_text = v("color.sidebar.bg"), v("color.sidebar.bg2"), v("color.sidebar.text")
-    sb_border = v("color.sidebar.border")
+    sb_border, sb_text2 = v("color.sidebar.border"), v("color.sidebar.text2")
     return f"""
 body,.stApp,[data-testid="stApp"]{{background:{page};color:{text}}}
 [data-testid="stHeader"]{{background:{page}}}
@@ -107,6 +107,9 @@ body,.stApp,[data-testid="stApp"]{{background:{page};color:{text}}}
 [data-testid="stMain"],[data-testid="stMain"] *,[data-testid="stHeader"],[data-testid="stHeader"] *{{color:inherit}}
 [data-testid="stSidebar"]{{background:{sb_bg};color:{sb_text};border-right:1px solid {sb_border}}}
 [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]{{border-color:{sb_border}}}
+/* D3② 補件（O c7476743386）：config.toml 的舊淡字色（40% 透明度）使停用的「更新資料」鈕在明亮底只剩約 1.07:1；
+   只在 ui_v3 樣式改用核准六映射內的側欄 text2（＝text.secondary 7.35:1），不動 config.toml、不加新色 */
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"],[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] *{{color:{sb_text2} !important}}
 /* 側欄目前頁的連結字色：Streamlit 以 primary 衍生一個淡紫（舊 theme）→ 改回側欄文字色；「目前頁」由粗體＋左側色條表示，不靠這個顏色 */
 [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"],[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] *{{color:{sb_text}}}
 [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover{{background:{sb_bg2}}}

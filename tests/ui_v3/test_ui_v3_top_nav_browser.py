@@ -217,6 +217,16 @@ _SIDEBAR_MEASURE = r"""
     return {text: e.innerText.replace(/\s+/g, ' ').trim(), color: getComputedStyle(p).color, bg: s.backgroundColor, fw: s.fontWeight,
             blw: s.borderLeftWidth, blc: s.borderLeftColor, disabled: e.classList.contains('uv3-nav-disabled')};
   });
+  // O c7476743386：不只 NavLink——側欄內所有「可見」文字節點（brand、資料狀態、cta-note、按鈕…）逐一量
+  out.texts = []; const w = document.createTreeWalker(sb, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const t = w.currentNode.textContent.trim(); if (!t) continue; const e = w.currentNode.parentElement;
+    const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+    if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden') continue;
+    let hidden = false, op = 1, bg = null, n = e;
+    while (n && n !== document.documentElement) { const c = getComputedStyle(n); if (c.display === 'none') { hidden = true; break; }
+      op *= parseFloat(c.opacity); if (bg === null && c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') bg = c.backgroundColor; n = n.parentElement; }
+    if (hidden) continue;
+    out.texts.push({t: t.slice(0, 24), color: cs.color, bg: bg || out.bg, op}); }
   return out;
 }
 """
@@ -225,6 +235,15 @@ _SIDEBAR_MEASURE = r"""
 def _rgb(s):
     import re
     return tuple(int(x) for x in re.findall(r"\d+", s)[:3])
+
+
+def _blend(fg, bg, op=1.0):
+    """含 alpha（rgba 第四值）與祖先 opacity 的實際前景色（疊在 bg 上）。"""
+    import re
+    nums = [float(x) for x in re.findall(r"[\d.]+", fg)]
+    a = (nums[3] if len(nums) > 3 else 1.0) * op
+    f, b = _rgb(fg), _rgb(bg)
+    return "rgb(%d, %d, %d)" % tuple(round(f[i] * a + b[i] * (1 - a)) for i in range(3))
 
 
 def _lum(c):
@@ -252,6 +271,12 @@ def sidebar_render_violations(m):
         if int(it["fw"]) >= 700 and not it["disabled"]:
             if float(it["blw"].replace("px", "")) < 4 or _ratio(it["blc"], eff_bg) < 3:
                 out.append(("目前頁色條不足", it["text"]))
+    for tx in m.get("texts", []):
+        eff = _blend(tx["color"], tx["bg"], tx["op"])
+        if _ratio(eff, tx["bg"]) < 4.5:
+            out.append(("側欄文字對比 <4.5", tx["t"], _ratio(eff, tx["bg"])))
+    if len(m.get("texts", [])) < 8:
+        out.append(("側欄可見文字節點太少，量測可能失效", len(m.get("texts", []))))
     if not any(int(i["fw"]) >= 700 and not i["disabled"] for i in m["items"]):
         out.append(("找不到粗體目前頁", None))
     return out
@@ -267,7 +292,11 @@ def test_light_sidebar_real_render_contrast(base_and_browser, width):
         assert _rgb(m["bg"]) == (255, 255, 255), m          # 明亮預設
         # 負控：把側欄文字改回舊淡色（#aab6cf on 白 ≈2.1）→ 同一守衛必須抓到
         page.add_style_tag(content='[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] p{color:#aab6cf !important}')
-        assert any(v[0] == "文字對比 <4.5" for v in sidebar_render_violations(page.evaluate(_SIDEBAR_MEASURE)))
+        assert any(v[0] in ("文字對比 <4.5", "側欄文字對比 <4.5") for v in sidebar_render_violations(page.evaluate(_SIDEBAR_MEASURE)))
+        # 負控 2（O 補件）：只把 brand／cta-note／資料狀態 這類非 NavLink 文字改成淡色，擴量後必須抓到（舊守衛只量 NavLink 會漏）
+        page.add_style_tag(content='.uv3-brand,.uv3-cta-note,.uv3-side-block .uv3-label{color:#aab6cf !important}')
+        assert any(v[0] == "側欄文字對比 <4.5" and v[1] in ("基金投資儀表板", "預覽版尚未開放更新資料", "資料狀態")
+                   for v in sidebar_render_violations(page.evaluate(_SIDEBAR_MEASURE)))
     finally:
         ctx.close()
 
