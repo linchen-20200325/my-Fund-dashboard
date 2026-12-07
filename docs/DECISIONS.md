@@ -4381,6 +4381,18 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-08｜CURRENT_TARGET r06 取代式整合（登記；不降任何 Gate，不是實作或 merge 聲明）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，正式定稿 [`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)（各角色共用 GitHub 帳號，以原文為準）；載體 `docs/design/new_ui2_current_target_r06_2026_12_07.md`（#1414）。 |
+| 內容 | r06 為現行唯一產品目標，r05 `7454800534` 降為歷史證據。兩項客戶微調：跨頁返回 V1.0 必達保留篩選條件、捲動位置非必達；新查詢標的無有效快取時先呈現確定性數據／圖表、OneBrain 由使用者手動點擊觸發。章節對映：客戶 6.2→r06 §2、4.2→r06 §6。 |
+| 整合範圍（取代式） | `PROJECT_RULES.md` 13.2 第 1 點、`docs/HANDOFF.md` 目標指標、S0／F5 amendment 之相衝突欄位、r06 內 F5 私人母集句（改為 `DEC-2026-12-07-07` 核准範圍）、`docs/BACKLOG.md` BL-0575；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_b_replaced_history.md`。 |
+| 保留未動 | 受保護契約（含 `DEC-2026-11-14-01`）只循原受保護契約取代程序；D-F3 字樣另由 `DEC-2026-12-07-09` 辦理；歷史年限、摘要五項等候選待 GPT；CLAUDE.md 受保護區、frozen docs/v2/44／57、附錄 A／B／C 本文未動。 |
+| 邊界（不取代） | 原 Gate、權利軸（R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`、白名單空）、#1344／#1389／F1-S2／D2 HOLD、Gate-M 不變；手動觸發按鈕須草稿先行＋Copy Gate＋Phase 7／caller／權利／額度 Gate；篩選保留不得走網址。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
 ### DEC-2026-12-07-09｜D-F3：換頁返回保留篩選、重新整理回預設（取代 `DEC-2026-11-14-02` Q-A＝A 切頁清除；登記，不降任何 Gate）
 
 | 欄位 | 內容 |
