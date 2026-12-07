@@ -131,3 +131,24 @@
 <!-- BLOCK-BEGIN id=R20-HO74 source=docs/HANDOFF.md@1a664d1c lines=74-74 sha256=3bff9ac8b3512708c7fb4c2a8f769e68c71dc360baf9b63ea1843ec33efacde1 bytes=1484 -->
 - BL-0545（BLOCKED，不要求客戶提供真實資料）仍是該具名任務的全域 NEXT，**只限制該任務**；其他已授權的合法 READY 工作由 AI2 依五線動態分配，不因它等待，也不因此新增授權（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）。**進度分類（2026-12-07 快照，使用前重查 GitHub）**：已合併＝#1417 與先前 P0 批；在途（皆 Draft，待 O／D／G 與 CI）＝文件 #1418／#1419／#1425；程式／測試 #1420（F5 ① 私人母集純函式，未掛載）、#1421（暗色切片）、#1422（純守衛批）；研究 #1423／#1424（r06 §10 替代來源矩陣與 TWSE／MOPS probe readout，不接入）；待裁／未放行＝原 HOLD（#1344／#1389／F1-S2／D2）與各具名 Gate。**五頁現況（2026-12-07；快照，使用前重查 GitHub）**：目標頁集合＝📊 市場／🎯 標的／💼 持有／👤 我的／🗂 資料與設定（客戶 [`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)）；main `IA_PAGES` 已為此五頁（#1404；「我的」可見不可進、🤖 頁已移除）；市場頁 8:4＋頁底靜態 OneBrain 槽（#1410／#1411，不是 AI 接線）；theme_pref 純邏輯未掛載（#1413）；[A] 未完成，不宣稱五頁完整交付；2026-11-17 舊逐頁快照見 `docs/evidence/new_ui2_five_page_status_2026_11_17.md`（歷史）。
 <!-- BLOCK-END id=R20-HO74 -->
+
+<!-- BLOCK-BEGIN id=R21-L204 source=PROJECT_RULES.md@69a3b6ed lines=204-204 sha256=a07317883f3b8cc7d1151955b95f3236ac0bf7c8639f5f01ad7e93fce2d685fa bytes=371 -->
+- **④ 為什麼另列、不歸入 ③**：推理強度條款第 7 點寫明等待調整期間不受影響的安全工作照常進行，也就是它**不一定**擋住工作繼續；歸入 ③ 會被讀成「發了就要停下等」。故依該條款第 8 點（「屬於允許主動回報的情況」）另列為第四種。（文件組判讀，可被客戶推翻。）
+<!-- BLOCK-END id=R21-L204 -->
+
+<!-- BLOCK-BEGIN id=R21-L205 source=PROJECT_RULES.md@69a3b6ed lines=205-205 sha256=b0898b4c357342077eb591274032c9946ad0a8536607a38ac31cb9b7d5e907c5 bytes=507 -->
+  ⚠️ **2026-11-02 張力指標（本段原字保留；有意識的政策變更，不是漏刪；決策者：客戶，`DEC-2026-11-02-04`）**：客戶要求送出 Gate 後立即停下（客戶原字與「收尾先於 Gate」見 5.1 第 11 點）。執行組讀法（可被客戶推翻）：本段「安全工作照常進行」自此不再適用於 Gate 送出之後。舊表述的用意 —— 不因等待而浪費可安全完成的工作 —— 由「收尾先於 Gate」承接。見 5.1 第 11 點。
+<!-- BLOCK-END id=R21-L205 -->
+
+<!-- BLOCK-BEGIN id=R21-L305 source=PROJECT_RULES.md@69a3b6ed lines=305-305 sha256=145041004108a197b2e842d03dc3f6c6803ea65db0b40e8115519c200cc4181c bytes=638 -->
+**適用關係**：3.3 是操作入口，收緊而不取代 3.1／3.2；3.1 的已授權範圍、每批最多 3 項、揭露、~~固定一行~~（→ 2026-12-06：依本段「固定行處置」）與 3.2 的批次格式仍按各條適用。Effort 切換只走 5.1 CURRENT 入口；3.1／5.1 舊文中「調低只標示、不停工」已 superseded: `DEC-2026-10-25-03`；「Gate 送出後安全工作照常進行」不再適用，依 `DEC-2026-11-02-04` 立即停下。其餘原文與裁示證據保留，不把整節標成失效。BL-0538／BL-0541 歷史搬移仍為 PENDING-GATE，本次沒有搬移、刪除或更改 hash 保全鏈。
+<!-- BLOCK-END id=R21-L305 -->
+
+<!-- BLOCK-BEGIN id=R21-L530 source=PROJECT_RULES.md@69a3b6ed lines=530-530 sha256=24767098c6ae34f3bf8116e372a4814efdec35156c24b76122fba435a752d7cd bytes=513 -->
+3. **Model／Effort Change Gate**：回「🟡 需要客戶操作：是」＋建議切換到 <Model>／建議 Effort <Low／Medium／High>／原因一句話／~~切換完成後請回覆「改好了」~~ → 切換完成後請回覆「已切換／可以開始」，送出後立即停下（5.1 第 11 點；有意識的政策變更，不是漏刪；2026-11-02；決策者：客戶，`DEC-2026-11-02-04`；舊用語的用意與取捨理由見 5.1 第 7 點範本下方的 2026-11-02 指標；可被客戶推翻）。
+<!-- BLOCK-END id=R21-L530 -->
+
+<!-- BLOCK-BEGIN id=R21-L108 source=PROJECT_RULES.md@69a3b6ed lines=108-108 sha256=dbe212c91c98b7e43122c6c3d2d408414fe7433fca26f99e5990539b8f816c23 bytes=276 -->
+| Model／Minimum Sufficient Effort | 第 5 節 5.1（`DEC-2026-10-17-05`）；Change Gate 現行：5.1 第 10 點（`DEC-2026-10-25-03`）＋第 11 點 Hard-Stop（`DEC-2026-11-02-04`：含模式、送出 Gate 後立即停下、回覆「已切換／可以開始」才續） |
+<!-- BLOCK-END id=R21-L108 -->
+
