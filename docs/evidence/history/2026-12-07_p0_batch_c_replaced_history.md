@@ -26,3 +26,11 @@
 <!-- BLOCK-BEGIN id=C19-L290 source=PROJECT_RULES.md@c99abd4c lines=290-290 sha256=51926518f28034df0235839b58e423223b71d8b063eeddb6e124430e84ae5faa bytes=479 -->
 - ~~**3.1 第 2 點「回合必須結束、harness 要求可見文字、但沒有命中回報情形時，只輸出固定一行『靜默巡航中。』」照舊有效。** 本節「不發訊息」指的是**主動**發訊息；回合結束時 harness 強制要求可見文字，是被動輸出，不屬主動回報，仍只輸出那一行。~~〔→ 2026-12-06：固定行處置改依 3.3 CURRENT（整條含「被動輸出」說明已由其承接；原字保留供追溯）。〕
 <!-- BLOCK-END id=C19-L290 -->
+
+<!-- BLOCK-BEGIN id=C19-L329 source=PROJECT_RULES.md@c99abd4c lines=329-329 sha256=c850f9f1a2b0a8a91dde35ce02107fa523543464246c35eddeb1983413efc043 bytes=499 -->
+- **收緊 3.1／3.2，不取代**：3.2 第 1 點與本節第 1 點的 Decision Gate、blocker、Model／Effort 三類內容對得上（第四類〔完整 batch 完成〕之出聲已由上方 CURRENT 取代）；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成回報定為一次講完。3.2 第 3 點的格式、~~3.1 第 2 點固定一行「靜默巡航中。」照舊有效。~~〔→ 2026-12-06：固定行處置改依 3.3 CURRENT。〕
+<!-- BLOCK-END id=C19-L329 -->
+
+<!-- BLOCK-BEGIN id=C19-HO74 source=docs/HANDOFF.md@c99abd4c lines=74-74 sha256=8c37fd02f6b2661714729085c08aa7bc0b4bec381e736ac1d534882d0b082fbd bytes=744 -->
+- 唯一下一個全域 NEXT 仍為 BL-0545（BLOCKED，不要求客戶提供真實資料）。**五頁現況（2026-12-07；快照，使用前重查 GitHub）**：目標頁集合＝📊 市場／🎯 標的／💼 持有／👤 我的／🗂 資料與設定（客戶 [`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)）；main `IA_PAGES` 已為此五頁（#1404；「我的」可見不可進、🤖 頁已移除）；市場頁 8:4＋頁底靜態 OneBrain 槽（#1410／#1411，不是 AI 接線）；theme_pref 純邏輯未掛載（#1413）；[A] 未完成，不宣稱五頁完整交付；2026-11-17 舊逐頁快照見 `docs/evidence/new_ui2_five_page_status_2026_11_17.md`（歷史）。
+<!-- BLOCK-END id=C19-HO74 -->

@@ -4387,7 +4387,7 @@
 |---|---|
 | 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，答覆「取消吧」，裁示 [`7482599725`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7482599725)；A1–A8 限定常設授權 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034)。 |
 | 內容 | (1) 喚醒資格改依 [`7482599725`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7482599725) 之逐案安全核證；「RECONCILE 禁 WAKE」「僅 LIVE 才能 WAKE」「全部歷史追平才喚醒」不再是現行條件（歷史原件保留，RECONCILE／LIVE 僅代表歷史核證進度）。本檔現行條文實測無此類句子，故本批對 WAKE 條文無需改字。(2) `PROJECT_RULES.md` 現行讀法：已核範圍內的下一批由總管自主派工即指派；範圍外或未核項仍不自行開新工作；`CLAUDE.md` §-1 保護區原文不動——此讀法為總管讀法，可被客戶推翻。 |
-| 整合範圍（取代式） | `PROJECT_RULES.md` 3.1 第 1 條、兼容性三列（§-1 相容句）、3.1 第 2 點與 3.3 固定行處置兩處多層劃線補註改為單一現行句；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_c_replaced_history.md`。 |
+| 整合範圍（取代式） | `PROJECT_RULES.md` 3.1 第 1 條、兼容性三列（§-1 相容句）、3.1 第 2 點、3.2 收緊句與 3.3 固定行處置之多層劃線補註改為單一現行句；`docs/HANDOFF.md` 全域 NEXT 句改為只限具名任務並刷新進度分類（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）；GOV-NOTE-1 唯一權威入口現況核實無需改字；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_c_replaced_history.md`。 |
 | 邊界（不取代） | 保留固定標記、唯一 decision_key、pending 先寫讀回、每案 24h≤24 次、間隔≥15 分、TTL 15 分、同根因兩輪熔斷、平台明示拒絕不繞及原安全／金融／權利／驗收 Gate；不新增排程／WAKE。 |
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |

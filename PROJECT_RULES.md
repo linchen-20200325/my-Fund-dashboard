@@ -326,7 +326,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **4. 與既有規則的關係（文件組判讀，可被客戶推翻；未經第二組驗證）**
 
-- **收緊 3.1／3.2，不取代**：3.2 第 1 點與本節第 1 點的 Decision Gate、blocker、Model／Effort 三類內容對得上（第四類〔完整 batch 完成〕之出聲已由上方 CURRENT 取代）；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成回報定為一次講完。3.2 第 3 點的格式、~~3.1 第 2 點固定一行「靜默巡航中。」照舊有效。~~〔→ 2026-12-06：固定行處置改依 3.3 CURRENT。〕
+- **收緊 3.1／3.2，不取代**：3.2 第 1 點與本節第 1 點的 Decision Gate、blocker、Model／Effort 三類內容對得上（第四類〔完整 batch 完成〕之出聲已由上方 CURRENT 取代）；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成回報定為一次講完。3.2 第 3 點的格式與固定行處置見 3.3 CURRENT（唯一本文）。
 - **揭露義務不因靜默而消失**：同 3.2 第 4 節，未驗證與限制寫進 PR description、tests／audit evidence 與 `docs/HANDOFF.md`，不是省略。
 - **`CLAUDE.md` §-1**：相容。已核範圍內總管自主派工即指派、範圍外不自行開新工作（見 `DEC-2026-12-07-10`）。
 - `docs/HANDOFF.md` 只指向本節，不複製整段。
