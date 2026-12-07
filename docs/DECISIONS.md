@@ -4390,6 +4390,8 @@
 | 整合範圍（取代式） | `PROJECT_RULES.md` 13.2 第 1 點、`docs/HANDOFF.md` 目標指標、S0／F5 amendment 之相衝突欄位、r06 內 F5 私人母集句（改為 `DEC-2026-12-07-07` 核准範圍）、`docs/BACKLOG.md` BL-0575；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_b_replaced_history.md`。 |
 | 保留未動 | 受保護契約（含 `DEC-2026-11-14-01`）只循原受保護契約取代程序；D-F3 字樣另由 `DEC-2026-12-07-09` 辦理；歷史年限、摘要五項等候選待 GPT；CLAUDE.md 受保護區、frozen docs/v2/44／57、附錄 A／B／C 本文未動。 |
 | 邊界（不取代） | 原 Gate、權利軸（R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`、白名單空）、#1344／#1389／F1-S2／D2 HOLD、Gate-M 不變；手動觸發按鈕須草稿先行＋Copy Gate＋Phase 7／caller／權利／額度 Gate；篩選保留不得走網址。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
 
 ### DEC-2026-12-07-09｜D-F3：換頁返回保留篩選、重新整理回預設（取代 `DEC-2026-11-14-02` Q-A＝A 切頁清除；登記，不降任何 Gate）
 
