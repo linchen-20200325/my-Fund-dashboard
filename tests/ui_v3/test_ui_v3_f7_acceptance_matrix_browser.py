@@ -2,7 +2,7 @@
 """S8 F7 驗收骨架（只加守衛、不降任何既有守衛；BL-0573 F7；R05-SLICE-PLAN-1 c7466849369 S8）。
 
 補的缺口（既有 `test_ui_v3_cold_start_routes_browser.py` 只測 390／1280、只看例外／溢出／內部名／導覽目標）：
-1. **寬度矩陣加 1440**（F7：390／1280／1440）：每個已註冊頁（`/`、`/ast`、`/exp`、`/ai`、`/set`）在三個寬度都無例外、無橫向溢出、無頁面錯誤、無外部請求。
+1. **寬度矩陣加 1440**（F7：390／1280／1440）：每個已註冊頁（路由由 registry 衍生；現為 `/`、`/ast`、`/exp`、`/ai`、`/set`）在三個寬度都無例外、無橫向溢出、無頁面錯誤、無外部請求。
 2. **假值字面**：頁面可見文字不得出現 `nan`／`NaN`／`None`／`null`／`undefined`／`Infinity`（missing ≠ 0；缺值只能用規則表字樣，不可漏出程式內部值）。
 3. **AI-off**：頁面可見文字不得出現 Provider／模型名稱與「AI 分析中」；**OneBrain 槽內**不得出現暗示有證據母集／已授權的字樣（「已核證」「來源 N 項」…；G c7471174093 v2 的不可呈現清單；只掃槽內，🤖 頁「沒有任何已核證的證據輸入」是合法否定句）；
    OneBrain 靜態槽（`role="note"` 且含「OneBrain」）**一頁最多一個**（去重）。
@@ -24,7 +24,17 @@ _HERE = pathlib.Path(__file__).resolve().parent
 _ROOT = _HERE.parents[1]
 
 WIDTHS = (390, 1280, 1440)
-ROUTES = ("/", "/ast", "/exp", "/ai", "/set")
+def routes_from_registry(pages) -> tuple:
+    """路由由 registry 的**已註冊且可進**頁衍生（`mkt` 為 `/`，其餘 `/{slug}`）；未註冊（可見不可進）頁沒有路由。
+    不寫死頁清單：頁集合改變（例如 S0 把 ai 換成不可進的 my）時矩陣自動跟著 registry，不靠刪路由降低覆蓋。"""
+    return tuple("/" if p.slug == "mkt" else f"/{p.slug}" for p in pages if p.registered)
+
+
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from ui_v3.shell.registry import IA_PAGES  # noqa: E402
+
+ROUTES = routes_from_registry(IA_PAGES)
 
 _FAKE_VALUE = re.compile(r"(?<![A-Za-z0-9_])(nan|NaN|None|null|undefined|Infinity)(?![A-Za-z0-9_])")
 _PROVIDER = re.compile(r"(OpenAI|Gemini|Claude|Anthropic|GPT|ChatGPT|LLM)")
@@ -102,8 +112,14 @@ def test_fake_literal_scan_does_not_misfire_on_ordinary_text(body):
     assert violations({**_CLEAN, "body": body}) == []          # 詞界：不誤殺含 nan／None 子字串的字；真 0 也不是違規（真 0 ≠ missing，兩者本來就要能區分）
 
 
-def test_matrix_covers_three_widths_and_five_routes():
-    assert WIDTHS == (390, 1280, 1440) and len(ROUTES) == 5
+def test_matrix_covers_three_widths_and_every_registered_route():
+    assert WIDTHS == (390, 1280, 1440)
+    assert ROUTES == routes_from_registry(IA_PAGES) and "/" in ROUTES and len(ROUTES) == sum(1 for p in IA_PAGES if p.registered) >= 4
+    # 負控：registry 多一個已註冊頁→矩陣多一條；少一個→少一條（覆蓋跟著 registry 走，不被悄悄降低）
+    from ui_v3.shell.registry import PageSlot
+    extra = IA_PAGES + (PageSlot("zzz", "🧪 測試", True, None, "unwired"),)
+    assert len(routes_from_registry(extra)) == len(ROUTES) + 1
+    assert len(routes_from_registry(IA_PAGES[1:])) == len(ROUTES) - 1
 
 
 # ───────────── 慢速：真伺服器＋Chromium ─────────────
