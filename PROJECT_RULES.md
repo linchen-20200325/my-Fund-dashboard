@@ -212,12 +212,12 @@
 - agent／CI／audit 的普通狀態變化（某條 check 由 pending 變 success、某組稽核交回、某個 agent 開工或結束），本身不構成回報理由；它們只是完整階段的一部分，~~到 ① 才一起報。~~〔→ 2026-12-06：①（完整階段完成通知）在客戶聊天已由 3.3 CURRENT 取代，本句改依 3.3 CURRENT（完成證據寫 PR／SSOT，不在聊天出聲）；原字保留供追溯。〕
 - 回報寫「需要客戶回覆：否」之後，不得再為等待狀態另發訊息。〔→ 2026-12-06 指標：前提「有回報」已由 3.3 CURRENT 取代（完整階段不再對客戶聊天出聲）；本句改依 3.3 CURRENT，原字保留供追溯。〕
 - 推理強度不需要變更 —— 靜默，直接工作（第 5 節 5.1）。
-- harness 或系統的自動回饋，本身不構成回報理由。包括 stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事，例如各 check-run（現行 4 job：Fast／Schema／Slow／Visual，以 `.github/workflows/pr-check.yml` 為準）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。但事件內容若命中第 1 點 ②／③／④，例如 CI 紅燈且無法安全自修、`PROCESS.md` §5 停機門檻、GitHub 實況重大不一致，照該款立即回報；本條只說明「事件到達」這件事本身不是回報理由。（2026-10-17 增補；決策者：AI 總管，依客戶 2026-10-17 治理整理指示；總管讀法，可被客戶推翻；只把既有第 2 點的射程寫明白，沒有新增出聲情形。）
+- harness 或系統的自動回饋，本身不構成回報理由。包括 stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事，例如各 check-run（現行 4 job：Fast／Schema 為阻擋；Slow／Visual 為 `continue-on-error`，GitHub 仍可能顯示 clean，須逐條看 `conclusion`、紅燈照樣處置，不放寬；以 `pr-check.yml` 實際為準）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。但事件內容若命中第 1 點 ②／③／④，例如 CI 紅燈且無法安全自修、`PROCESS.md` §5 停機門檻、GitHub 實況重大不一致，照該款立即回報；本條只說明「事件到達」這件事本身不是回報理由。（2026-10-17 增補；決策者：AI 總管，依客戶 2026-10-17 治理整理指示；總管讀法，可被客戶推翻；只把既有第 2 點的射程寫明白，沒有新增出聲情形。）
 - **回合結束時的固定行處置**：見 3.3 CURRENT（唯一本文；本條不另立規則）。射程：只管「總管主動出聲」的回合；客戶在對話中提問或下指示時照常回答，只回答所問，不藉此附帶中間狀態（文件組判讀，可被客戶推翻）。客戶 2026-10-18 原話要點（派工單轉述的要點，非逐字對話；存檔 `docs/evidence/decisions/2026-10-17_silent_cruise_rule.md` 末尾）：「以下事件不得主動向我回報：commit / push 完成；audit 開始、進行中、等待複驗；CI 開始、running、等待結果；PR 等待 merge；下一批等待前一批完成；agent / worktree 的一般執行狀態」；「只有：一個完整工作階段已全部完成並驗證；真正 blocker 或需要客戶裁示；下一完整階段確實需要切換 Effort」。三項與第 1 點的對應（只做註明，第 1 點不改）：「完整工作階段已全部完成並驗證」→ ①；「真正 blocker 或需要客戶裁示」→ ②／③；「下一完整階段確實需要切換 Effort」→ ④。第 1 點 ② 的「高風險異常」（例：GitHub 實況重大不一致、資料可能被寫壞）不因客戶這次沒逐字提到而移除（文件組判讀，可被客戶推翻；未經第二組驗證）。（2026-10-18 增補，`DEC-2026-10-17-04` 該筆下方指標；起因：客戶 2026-10-18 指出總管把回合結束時的可見輸出寫成中間狀態回報；決策者：客戶（要點，經總管轉述，非逐字）／AI 總管（條文化措辭，可被客戶推翻）；只把既有第 2 點的射程寫明白，沒有新增出聲情形。）
 
 **3. 正例（應該回報）**
 
-- 一個 batch 的 PR 已合併、CI 各 check-run（現行 4 job：Fast／Schema／Slow／Visual，以 `pr-check.yml` 為準）conclusion 都看過、必要稽核已完成 → ①：完成證據寫入 PR／SSOT，不對客戶聊天出聲（依 3.3 CURRENT）。
+- 一個 batch 的 PR 已合併、CI 各 check-run（現行 4 job：Fast／Schema 為阻擋；Slow／Visual 為 `continue-on-error`，GitHub 仍可能顯示 clean，須逐條看 `conclusion`、紅燈照樣處置，不放寬；以 `pr-check.yml` 實際為準）conclusion 都看過、必要稽核已完成 → ①：完成證據寫入 PR／SSOT，不對客戶聊天出聲（依 3.3 CURRENT）。
 - 同一報錯連續重試 2 次未果（`PROCESS.md` §5 停機門檻）、同檔回修超過 2 輪（第 4 節客觀停手門檻）、GitHub 實況與交接紀錄重大不一致、發現資料可能被寫壞 → ②，立即回報，不等階段結束。
 - 命中第 4 節 Stop／Decision Gate 任一項、或 UI 草稿先行需要客戶拍板 → ③。
 - 下一項工作開始前判斷推理強度：確須升級或其他必要手動調整 → ④；能力足夠（含降低或維持）＝靜默續行（第 5 節 5.1 CURRENT；`DEC-2026-12-07-01`）。
@@ -524,7 +524,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 > **出處**：客戶要點轉述，經總管派工單轉達；repo 內無逐字存檔，以 `docs/DECISIONS.md` 該筆為準。
 
-1. **停止必報**：因任何原因停止工作且需客戶本人決策或平台操作時，才回覆「🔴 需要客戶回覆：是」；其餘 blocker 先向 AI2（總管2）上報、由其自主閉環解阻（3.3 CURRENT），不對客戶聊天出聲；回覆內容為＋停止原因（一句話，觸發哪個 Stop Gate）／目前停在哪裡（PR／branch／task／batch／commit）／需要客戶決定什麼（只列真正需裁示者）／建議選項（A／B 附推薦）／收到什麼回覆後可繼續。
+1. **停止必報**：因任何原因停止工作時，需客戶本人決策或平台操作者，才對客戶回覆「🔴 需要客戶回覆：是」＋停止原因（一句話，觸發哪個 Stop Gate）／目前停在哪裡（PR／branch／task／batch／commit）／需要客戶決定什麼（只列真正需裁示者）／建議選項（A／B 附推薦）／收到什麼回覆後可繼續；其餘 blocker 先向 AI2（總管2）上報、由其自主閉環解阻（3.3 CURRENT），不對客戶聊天出聲。
 2. **等待不是停止**：只等 CI／外部 job／review／GitHub 狀態更新且不需客戶操作 → 不得標「需要客戶回覆」，維持 Silent Autonomous Cruise（第 3 節 3.1），自行等待／重查。
 3. **Model／Effort Change Gate**：回「🟡 需要客戶操作：是」＋建議切換到 <Model>／建議 Effort <Low／Medium／High>／原因一句話／切換完成後請回覆「已切換／可以開始」，送出後只停受影響角色／任務（5.1 第 11 點；`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。
 4. **禁止**：突然停止無訊息；只說「等待回覆」不說等什麼；把 CI 等待誤當客戶 Stop Gate；已有既定規則可自行判斷卻丟回客戶；一般問題未先依 GitHub SSOT／本檔／`docs/DECISIONS.md`／ChatGPT 協作助手處理（現行經 AI2 路由，見 3.3 CURRENT）就停下。核心：能自行繼續就繼續；真的要停就一定明講。 📌 自主裁決見 `PROJECT_RULES.md` 第 4 節自主裁決入口（GOV-NOTE-1；唯一權威）。
@@ -635,12 +635,12 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **PR 與 merge**：
 
-- 直接 merge 屬常設授權，只在四條件全成立時：稽核過必修 0、CI 各 check-run 綠（現行 4 job，以 `pr-check.yml` 為準）、改動範圍與派工單相符、PR 說明無 session 網址（交接本第 7 節約 :4229）；用一般 merge commit、禁 squash（約 :4230）；不 force push（約 :4226）。
+- 直接 merge 屬常設授權，只在四條件全成立時：稽核過必修 0、CI 各 check-run 綠（現行 4 job：Fast／Schema 為阻擋；Slow／Visual 為 `continue-on-error`，GitHub 仍可能顯示 clean，須逐條看 `conclusion`、紅燈照樣處置，不放寬；以 `pr-check.yml` 實際為準）、改動範圍與派工單相符、PR 說明無 session 網址（交接本第 7 節約 :4229）；用一般 merge commit、禁 squash（約 :4230）；不 force push（約 :4226）。
 - **常設授權 supersede「未經我同意」字面規則（客戶治理第 4 項，`DEC-2026-10-16-06`）**：2026-09-28 之後的常設授權正式 supersede 交接本第 7 節〈沿用〉「未經我同意不准 commit／push／merge」（約 :4214）。符合既有 Auto-Ship／常設授權條件時，commit、push、PR、CI、audit、fix、merge 均可自主完成。**任一必要條件不成立，不得強行 merge**；force push、破壞性操作與不在常設授權內的高風險動作，依 Stop／Decision Gate（第 4 節）處理。
 - → **2026-11-02 重申（客戶，`DEC-2026-11-02-08`；同向重申，不是新規則）**：#1115～#1119 的 squash 合併與 AI 署名／session 網址 trailer 既有歷史不改寫、保持揭露（`docs/HANDOFF.md` Resume Checkpoint）；自 #1120 起合併一律用一般 merge commit，commit 不得含 AI co-author 或 session 網址 trailer。
 - **Auto-Ship 常設授權（單一原文；客戶 2026-08-27 裁示；四個 repo〔本 repo、`my-stock-dashboard`、`mynews`、`2026_strategy_0719`〕一律直接 merge）**：開 PR → CI → 稽核 → merge → `--delete-branch`（僅限該 PR 自身 head 分支），不必逐次請示。授權的是「不必再問一次」，不是「不必先驗」。三道邊界，一條都不鬆：
   1. **範圍限定不外溢**：只涵蓋上列流程。`git push --force`、重寫已推送歷史、直接 push 主線（繞過 PR）、刪除生產資料（含 Google Sheet 政策表、`data_cache/` 凍結快照）、正式下架仍在使用的既有功能、改動或停用正式排程（GitHub Actions cron）一律逐案請示（第 4 節 Gate）；既有／歷史 remote branch 的刪除走本節 Preservation Check。「Rebase 排程屬內部自決」只指尚未推送或本分支自用者，不得用來合理化 force-push。
-  2. **前置條件不得省**：「**四條件**」＝本節「PR 與 merge」首條所列（稽核過必修 0、CI 各 check-run（現行 4 job：Fast／Schema／Slow／Visual，以 `pr-check.yml` 為準）逐條 `conclusion` 為綠〔不看 `mergeable_state`；逐項清單見附錄 A §-2.A 第 6 款〕、改動範圍與派工單相符、PR 說明無 session 網址），任一不成立不得 merge；另須：強制驗證機制、接線驗證（Wiring Test）、測試自身可執行性（Test Liveness）照跑（附錄 B §4）；稽核依風險分級（`DEC-2026-10-16-05`／`-06`；低風險由總管自驗屬總管讀法，可被客戶推翻；治理規則、data semantics、investment meaning 等級以上須真正獨立稽核）；**跳過任一前置條件＝屬未經授權的不可逆操作，必須停下請示**；**實作者不得自己驗收自己，QA／UAT 為獨立 subagent**（附錄 A §-1.5.1、附錄 B §8）；測試只被 skip 不算過。
+  2. **前置條件不得省**：「**四條件**」＝本節「PR 與 merge」首條所列（稽核過必修 0、CI 各 check-run（現行 4 job：Fast／Schema 為阻擋；Slow／Visual 為 `continue-on-error`，GitHub 仍可能顯示 clean，須逐條看 `conclusion`、紅燈照樣處置，不放寬；以 `pr-check.yml` 實際為準）逐條 `conclusion` 為綠〔不看 `mergeable_state`；逐項清單見附錄 A §-2.A 第 6 款〕、改動範圍與派工單相符、PR 說明無 session 網址），任一不成立不得 merge；另須：強制驗證機制、接線驗證（Wiring Test）、測試自身可執行性（Test Liveness）照跑（附錄 B §4）；稽核依風險分級（`DEC-2026-10-16-05`／`-06`；低風險由總管自驗屬總管讀法，可被客戶推翻；治理規則、data semantics、investment meaning 等級以上須真正獨立稽核）；**跳過任一前置條件＝屬未經授權的不可逆操作，必須停下請示**；**實作者不得自己驗收自己，QA／UAT 為獨立 subagent**（附錄 A §-1.5.1、附錄 B §8）；測試只被 skip 不算過。
   3. **merge 完不算完**：合併後驗證（checkout `main` 並 pull、`git status`、`git log -1`、更新 `docs/HANDOFF.md`）＋**線上驗收**（**即附錄 B §4(4)「線上驗收 Deployment Verification」三步**：commit 對得上 → 手動 Reboot → log 找得到本批診斷訊息）照跑。
   統一的只有「merge 這個動作免請示」；禁止把「四 repo 已統一」讀成「統一之後都鬆了」。舊文回查：`8666d2df:PROCESS.md:155–166`、`8666d2df:CLAUDE.md:1042–1094`（接合 A1）。
 
