@@ -120,14 +120,9 @@ def test_open_multiselect_dropdown_is_readable(base_and_browser, theme):
     try:
         page = _open(ctx, base + "/exp" + ("?theme=dark" if theme == "dark" else ""))
         ms = page.locator('[data-testid="stMultiSelect"]').first
-        ms.locator('[role="button"][aria-label*="close by backspace"]').first.click()   # 取消一項，清單才有可列選項
-        page.wait_for_timeout(1500)
+        # 預設全選 → 清單無可列選項；用「清除全部」（Streamlit 1.59 的 svg[title="Clear all"]，已實測存在）清空後再開啟。
+        ms.locator('svg[title="Clear all"]').first.click(); page.wait_for_timeout(1500)
         ms.locator("input").first.click(); page.wait_for_timeout(900)
-        if not page.locator('[role="option"]').count():          # 單點未生效時改用清除全部（誠實：兩種路徑都試）
-            page.keyboard.press("Escape")
-            ms.locator('[aria-label*="Clear all"], [data-testid="stMultiSelectClearAll"], svg[title*="lear"]').first.click()
-            page.wait_for_timeout(1500)
-            ms.locator("input").first.click(); page.wait_for_timeout(900)
         _assert_options_readable(page.evaluate(_OPT_JS), theme)
     finally:
         ctx.close()
