@@ -105,7 +105,7 @@
 | GitHub-first Verification Gate | 第 2 節（2026-10-23 重申見第 6 節 6.1 第 6 點，`DEC-2026-10-23-04` G） |
 | Silent Autonomous Cruise | 第 3 節 3.1（`DEC-2026-10-17-04`）；2026-10-27 永久重申與嚴格執行：第 3 節 3.2（`DEC-2026-10-27-45`）；2026-10-30 收緊（No Progress Narration Gate）：第 3 節 3.3（`DEC-2026-10-30-03`）；2026-11-02 再收緊（五項點名禁止回報、完成回報須已做 GitHub final verification）：第 3 節 3.3 末尾指標（`DEC-2026-11-02-04`） |
 | Stop／Decision Gate | 第 4 節「現行」段（`DEC-2026-10-16-03`） |
-| Model／Minimum Sufficient Effort | 第 5 節 5.1（`DEC-2026-10-17-05`）；Change Gate 現行：5.1 第 10 點（`DEC-2026-10-25-03`）＋第 11 點 Hard-Stop（`DEC-2026-11-02-04`：含模式、送出 Gate 後受影響角色／任務停下、回覆「已切換／可以開始」才續） |
+| Model／Minimum Sufficient Effort | 第 5 節 5.1（`DEC-2026-10-17-05`）；現行單一定義＝5.1 CURRENT（`DEC-2026-12-07-01`：能力足夠靜默續行；確須升級或必要手動調整時只停受影響角色／任務，回覆「已切換／可以開始」才續；範本與矩陣見第 10、11 點） |
 | Minimum Sufficient Work | 第 9 節 9.1（`DEC-2026-10-24-04`） |
 | 多元解法與最小成本決策規則（Minimum-Cost Correct Path：先比較方案、禁止 sunk-cost、含 Model／Effort、預設內部不回報） | 第 9 節 9.2（`DEC-2026-11-03-05`） |
 | Save／Handoff Gate | 第 6 節 6.1（`DEC-2026-10-22-03`；補強 `DEC-2026-10-23-04` F／G；Final Save 禁止事項與零記憶接手測試 `DEC-2026-10-24-11`，6.1 第 7 點） |
