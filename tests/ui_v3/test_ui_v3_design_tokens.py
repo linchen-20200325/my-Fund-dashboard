@@ -46,8 +46,10 @@ APPROVED_SCALARS = {
     "radius.card": "8px", "elevation.none": "none",
     "color.page.bg": "#f5f7fb", "color.surface": "#ffffff", "color.text.primary": "#172033", "color.text.secondary": "#4a5670",
     "color.primary": "#1a5fd0", "color.card.border": "#7f8ca6",
-    "color.sidebar.bg": "#101a33", "color.sidebar.bg2": "#18254a", "color.sidebar.text": "#e6edf3",
-    "color.sidebar.text2": "#aab6cf", "color.sidebar.accent": "#5fd3d0", "color.sidebar.border": "#34466e",
+    # D3②（客戶正式核准 #1296 c7475982071；DEC-2026-12-07-02）：明亮側欄六映射。舊值→新值：
+    # bg #101a33→#ffffff（surface）／bg2 #18254a→#f5f7fb（page.bg）／text #e6edf3→#172033／text2 #aab6cf→#4a5670／accent #5fd3d0→#1a5fd0／border #34466e→#7f8ca6
+    "color.sidebar.bg": "#ffffff", "color.sidebar.bg2": "#f5f7fb", "color.sidebar.text": "#172033",
+    "color.sidebar.text2": "#4a5670", "color.sidebar.accent": "#1a5fd0", "color.sidebar.border": "#7f8ca6",
     # 🌍 視覺批 1（ChatGPT 總管／客戶 2026-11-20 授權）：單選 pill。色沿用上列色票同一組值（不新增新色）；
     # 圓角 999px＝膠囊；48px＝觸控下限（同頁首五格 TOUCH_MIN_PX）。
     "color.pill.bg": "#ffffff", "color.pill.border": "#7f8ca6", "color.pill.selected.bg": "#1a5fd0",
@@ -126,16 +128,39 @@ def test_value_accessor_fails_loud_without_a_default():
         tokens.value("space.99")
 
 
-def test_approved_palette_is_light_main_with_dark_blue_sidebar_and_no_dark_main():
-    """G2／`DEC-2026-10-27-09`：淺色主內容＋深色側欄；深色主內容不在範圍。"""
+def sidebar_palette_violations(values: dict) -> list:
+    """真守衛函式：D3② 明亮預設——主內容與側欄底都必須是亮色（亮度 >0.8）；側欄六值必須逐一等於對映的既有 page 色值（零新色）。"""
     def lum(h):
         c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    for name in ("color.page.bg", "color.surface"):
-        assert lum(tokens.value(name)) > 0.8, name
-    for name in ("color.sidebar.bg", "color.sidebar.bg2"):
-        assert lum(tokens.value(name)) < 0.05, name
+    out = []
+    for name in ("color.page.bg", "color.surface", "color.sidebar.bg", "color.sidebar.bg2"):
+        if lum(values[name]) <= 0.8:
+            out.append(("不是亮色", name))
+    for side, page in (("color.sidebar.bg", "color.surface"), ("color.sidebar.bg2", "color.page.bg"), ("color.sidebar.text", "color.text.primary"),
+                       ("color.sidebar.text2", "color.text.secondary"), ("color.sidebar.accent", "color.primary"), ("color.sidebar.border", "color.card.border")):
+        if values[side] != values[page]:
+            out.append(("側欄值不等於對映的 page 色值", side, page))
+    return out
+
+
+def test_approved_palette_is_light_main_and_light_sidebar_mapped_only_from_existing_page_colours():
+    """D3②（舊：G2／DEC-2026-10-27-09 淺色主內容＋深色側欄，斷言側欄亮度 <0.05）→ 明亮預設：側欄亦亮色且六值＝既有 page 色值；深色主內容仍不在範圍。"""
+    values = {n: tokens.value(n) for n in ("color.page.bg", "color.surface", "color.text.primary", "color.text.secondary", "color.primary",
+                                           "color.card.border", "color.sidebar.bg", "color.sidebar.bg2", "color.sidebar.text",
+                                           "color.sidebar.text2", "color.sidebar.accent", "color.sidebar.border")}
+    assert sidebar_palette_violations(values) == []
+
+
+def test_negative_controls_dark_sidebar_or_new_colour_is_flagged_by_the_same_guard():
+    values = {n: tokens.value(n) for n in ("color.page.bg", "color.surface", "color.text.primary", "color.text.secondary", "color.primary",
+                                           "color.card.border", "color.sidebar.bg", "color.sidebar.bg2", "color.sidebar.text",
+                                           "color.sidebar.text2", "color.sidebar.accent", "color.sidebar.border")}
+    assert sidebar_palette_violations({**values, "color.sidebar.bg": "#101a33"})          # 舊深色側欄底
+    assert sidebar_palette_violations({**values, "color.sidebar.bg2": "#18254a"})
+    assert sidebar_palette_violations({**values, "color.sidebar.accent": "#5fd3d0"})      # 舊強調色＝新色（不在 page 色值內）
+    assert sidebar_palette_violations({**values, "color.surface": "#101a33"})             # 深色主內容
 
 
 def test_proposed_scales_are_verbatim_from_80_and_not_applied():

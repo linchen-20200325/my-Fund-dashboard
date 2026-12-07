@@ -21,6 +21,8 @@ body,.stApp,[data-testid="stApp"]{{background:{p['page_bg']};color:{p['text']}}}
 [data-testid="stMain"],[data-testid="stMain"] *,[data-testid="stHeader"],[data-testid="stHeader"] *{{color:inherit}}
 [data-testid="stSidebar"],[data-testid="stSidebar"] > div{{background:{p['sidebar_bg']}}}
 [data-testid="stSidebar"],[data-testid="stSidebar"] *{{color:{p['sidebar_text']}}}
+/* D3② 明亮側欄：Streamlit 原生 caption 自帶 opacity .6，在白底只剩 4.36:1（<4.5）；側欄 caption 取消透明度（顏色仍是 sidebar_text，不加新色） */
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{{opacity:1}}
 [data-testid="stSidebar"]{{border-right:1px solid {p['sidebar_border']}}}
 [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]{{background:{p['sidebar_bg']};border:1px solid {p['sidebar_border']}}}
 

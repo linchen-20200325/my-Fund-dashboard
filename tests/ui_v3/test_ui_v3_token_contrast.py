@@ -60,6 +60,7 @@ def pairs() -> List[Tuple[str, Tuple[int, int, int], Tuple[int, int, int], float
         ("側欄文字 on 側欄底", sbt, sb, TEXT), ("側欄文字 on 側欄 secondary", sbt, sb2, TEXT),
         ("側欄次要文字 on 側欄底", sbt2, sb, TEXT), ("側欄次要文字 on 側欄 secondary", sbt2, sb2, TEXT),
         ("側欄強調 on 側欄底", accent, sb, UI), ("側欄強調 on 側欄 secondary", accent, sb2, UI),
+        ("側欄邊線 on 側欄底", _c("color.sidebar.border"), sb, UI),   # D3②：明亮映射後邊線 3.38:1 ≥3，改列入清單（舊深色 1.85 屬裝飾線、未列）
         ("primary on 卡面", primary, surf, UI), ("primary on 主背景", primary, page, UI), ("白色內點 on primary", surf, primary, UI),
         ("卡片邊線 on 主背景", border, page, UI), ("卡片邊線 on 卡面", border, surf, UI),
         ("圖刻度文字（opacity .7）on 卡面", over(t1, 0.7, surf), surf, TEXT), ("圖線與端點標籤 on 卡面", t1, surf, UI),
@@ -79,7 +80,7 @@ def pairs() -> List[Tuple[str, Tuple[int, int, int], Tuple[int, int, int], float
 
 
 # 裝飾性線條：不判 3:1（分隔／座標軸底線；資訊不靠它傳達）。列出來是為了「不是漏測」。
-DECORATIVE = ("側欄邊線 on 側欄底（分隔線、停用按鈕框）", "圖座標軸底線（opacity .35）on 卡面")
+DECORATIVE = ("圖座標軸底線（opacity .35）on 卡面",)   # D3②：側欄邊線已升格為受測配對（見 pairs）
 
 
 def failures(rows=None) -> List[Tuple[str, float, float]]:
@@ -96,7 +97,8 @@ def test_known_values_match_the_hand_computed_table():
     assert abs(ratio((0, 0, 0), (255, 255, 255)) - 21.0) < 1e-9
     expect: Dict[str, float] = {"主文字 on 卡面": 16.27, "次要文字 on 卡面": 7.35, "primary on 主背景": 5.45,
                                 "卡片邊線 on 主背景": 3.16, "pill 選取：文字 on 選取底": 5.85, "pill 未選：主文字 on pill 底": 16.27,
-                                "焦點環 on 卡面": 5.85, "焦點環 on 主背景": 5.45, "側欄文字 on 側欄底": 14.60, "chip red：字 on 底": 7.67}
+                                "焦點環 on 卡面": 5.85, "焦點環 on 主背景": 5.45, "側欄文字 on 側欄底": 16.27,   # D3② 舊值 14.60（深色側欄）→ 16.27（text.primary on surface）
+                                 "chip red：字 on 底": 7.67}
     got = {label: ratio(fg, bg) for label, fg, bg, _ in pairs()}
     for label, want in expect.items():
         assert abs(got[label] - want) < 0.01, (label, got[label], want)
