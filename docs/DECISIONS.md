@@ -4309,6 +4309,20 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）依 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945) 整理；治理文件變更，須非作者獨立稽核（O）與權利／授權邊界稽核（G）後才可進 main。 |
 
+### DEC-2026-12-07-02｜D3 基金 UI 視覺與版位八項核准（登記；只核版位／視覺，不是資料、權利、掛載或實作授權）
+
+> **位置說明**：本筆接在 `DEC-2026-12-07-01` 之後。`DEC-2026-12-07-02` 與核准留言 `7471411671` 於 main 實查 0 命中，無等價 DEC。登記不構成動工授權；不降任何 Gate。
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 「核准基金 UI 方案」 |
+| 讀法標註 | 該留言其餘文字（八項內容與邊界）為 GPT 彙整的核准範圍，**不是客戶逐字原文**；內容來源 A 的 D3 單頁彙整 v3 [`7471224204`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471224204)，權利邊界 G v2 [`7471174093`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471174093)。 |
+| 核准範圍 | D3 視覺及版位八項：五頁集合、共同主題與導覽、市場主圖 8 欄＋右 4 欄、頁底 OneBrain 第一層靜態槽、持有 A45、我的 M0–M6、標的 T0–T5、市場 MX 草稿位置；全站四軸健康集中為已核准目標。落盤於 `docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md`。 |
+| 邊界（不取代） | 精確頁名、短標、說明句、#1344 八原因／衝突碼仍依 Copy Gate；D1／D4–D7 原裁決；R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`、白名單；F1-S2／#1344／#1389／D2 HOLD；Gate-M；frozen 44／57 不改。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理文件變更，須非作者獨立稽核（O）與權利邊界稽核（G）後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
