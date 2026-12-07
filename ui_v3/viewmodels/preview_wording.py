@@ -125,7 +125,7 @@ _LIST = (
     _w("appearance_dark", "🌙 暗色", _SRC_EXEC),
     _w("appearance_now_light", "目前為「明亮」。", _SRC_EXEC),
     _w("appearance_now_dark", "目前為「暗色」。", _SRC_EXEC),
-    _w("appearance_note", "只改變外觀，不改任何資料。同一個網址重新整理或加入書籤時會保留這個選擇；不是永久記住，也不會同步到其他裝置；沒有參數的新分頁預設為明亮。換頁後馬上重新整理，也可能回到明亮。", _SRC_EXEC),
+    _w("appearance_note", "只改變外觀，不改任何資料。含有效主題設定的網址可在重新整理或加入書籤後保留外觀；不會永久記住，也不會同步到其他裝置。未帶主題設定的新分頁預設為明亮，換頁後立即重新整理也可能回到明亮。", _SRC_EXEC),
     # 第一層「各類別覆蓋」（F5；總管 #7309215507；線框 §5-B 類別名與類別層狀態詞皆待客戶定字，以下全為執行組暫擬 PENDING，不是正式字樣）
     _w("health_cat_title", "各類別覆蓋", _SRC_EXEC),
     _w("health_cat_market", "市場類", _SRC_EXEC),
