@@ -186,8 +186,9 @@ def check_frozen(read_bytes) -> list[str]:
             continue
         if len(data) < min_b:
             problems.append(f"{rel} {len(data)} bytes < 原始 {min_b}（凍結檔被刪減）")
-        if data.count(b"\n") + 1 < min_l:
-            problems.append(f"{rel} 行數 {data.count(b'\n') + 1} < 原始 {min_l}")
+        n_lines = data.count(b"\n") + 1
+        if n_lines < min_l:
+            problems.append(f"{rel} 行數 {n_lines} < 原始 {min_l}")
     return problems
 
 
