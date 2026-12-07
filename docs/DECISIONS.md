@@ -4454,9 +4454,9 @@
 | 欄位 | 內容 |
 |---|---|
 | 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（#1430 合併後下一文件批；O [`7492671491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7492671491) nit）。 |
-| 內容 | 不新增規則：`docs/HANDOFF.md` L74 進度分類中 #1429／#1430／#1431 由「在途」改列「已合併」，在途改為實況（#1344／#1389，均 HOLD）。 |
-| 整合範圍（取代式） | 僅 `docs/HANDOFF.md` L74；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_f_replaced_history.md`；history README 補一行。 |
-| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C、frozen docs/v2、原 Gate 與權利軸、E24–E27／D20（待 GPT）。 |
+| 內容 | 不新增規則：(1) `docs/HANDOFF.md` L74 進度分類中 #1429／#1430／#1431 由「在途」改列「已合併」，在途改為實況（#1344／#1389，均 HOLD）；(2) HANDOFF L7 移除過時資源比例索引、改指 `PROJECT_RULES.md` 第 16 節第 1 點唯一定義；(3) `PROJECT_RULES.md` 9.1 第 8 點「應主動降級」→「可建議降級（不強制）」對齊 5.1 CURRENT；(4) GOV-NOTE-1 (7) 驗收句語序改為單一明確句（語意不變）。依 P [`7494484904`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7494484904)（留言 ID 以 #1430 串為準）殘餘項 1／2／5。 |
+| 整合範圍（取代式） | `docs/HANDOFF.md` L7／L74、`PROJECT_RULES.md` L360／L587；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_f_replaced_history.md`；history README 補一行。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C 與受保護區（含 L1116／L2586／L2740／L2750／L2655／L2657）、frozen docs/v2、DECISIONS 舊條（append-only）、BL 歷史句、原 Gate 與權利軸、E24–E27／D20（待 GPT）。 |
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 
 ---
