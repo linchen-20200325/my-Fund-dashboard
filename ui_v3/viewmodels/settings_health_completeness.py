@@ -13,6 +13,11 @@
   · 空清單不是分母（拒絕）。
 - 本檔**沒有任何比例、百分比、整體健康、加權欄位**，也沒有除法（測試以 AST 鎖定）；不讀時間、不取數、不呼叫 AI、不含畫面字樣。
 - 不處理 ②正確性、③新鮮度、④OneBrain 分析完整度（F5 皆待裁或無分母）。
+- **`no_row` 是內部計數，F5 未定義、待裁（AI2 工程內部裁定 2026-12-07）**：F5 ① 只定義 ok／missing／failed／not_configured／undetermined；
+  「清單內沒有任何狀態列」這一類 F5 沒有寫。本檔把它獨立計數只為**不誤併入 missing**；它**不得配任何畫面字樣**、
+  不得被讀成 F5 已定義的狀態，須由 F5 後續 amendment 裁示後才可上畫面。
+- **取得完整度高≠可用≠已授權**（G W1）：本軸只說「應有項中有多少已取得」；資料正確性、新鮮度、分析完整度與資料權利（R2／R3／R4）
+  都是另軸或另 Gate，本檔不承載、不推論。
 """
 from __future__ import annotations
 
@@ -52,7 +57,10 @@ def _nonneg_int(name: str, value: object) -> int:
 
 @dataclass(frozen=True)
 class CompletenessCounts:
-    """清單內六個互斥數字，相加＝分母。`ok_with_gaps` 是 `obtained` 的子集（另列，不改變相加關係）。"""
+    """清單內六個互斥數字，相加＝分母。`ok_with_gaps` 是 `obtained` 的子集（另列，不改變相加關係）。
+
+    ⚠️ `no_row`（清單內沒有任何狀態列）是**內部計數，F5 未定義、待裁**；**不得配畫面字樣**，也不得被讀成 F5 已定義的狀態。
+    """
 
     obtained: int
     missing: int

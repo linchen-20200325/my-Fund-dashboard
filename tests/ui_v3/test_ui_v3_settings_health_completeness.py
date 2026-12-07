@@ -178,7 +178,8 @@ def test_invariant_violations_are_rejected_at_construction(build):
 # ───────── 沒有比例／整體欄位；模組內沒有除法 ─────────
 
 def test_no_ratio_percent_or_overall_field_anywhere():
-    banned = ("ratio", "percent", "pct", "overall", "score", "rate", "health", "grade", "weight")
+    banned = ("ratio", "percent", "pct", "overall", "score", "rate", "health", "grade", "weight",
+              "usable", "allowed", "authorized", "available_for", "permitted")   # G W1：完整度≠可用≠已授權
     for cls in (sc.CompletenessCounts, sc.CategoryCompleteness, sc.CompletenessModel):
         names = [f.name for f in dataclasses.fields(cls)] + [n for n in dir(cls) if not n.startswith("_")]
         assert not [n for n in names if any(b in n for b in banned)], (cls.__name__, names)
@@ -215,3 +216,41 @@ def test_module_imports_only_stdlib_and_ui_v3_viewmodels():
         elif isinstance(n, ast.ImportFrom):
             mods.add((n.module or "").split(".")[0])
     assert mods <= {"__future__", "dataclasses", "typing", "ui_v3"}, mods
+
+
+def test_negative_control_banned_name_detector_turns_red_on_usable_authorized_names():
+    banned = ("usable", "allowed", "authorized")
+    for name in ("usable_count", "is_allowed", "authorized_items", "data_usable"):
+        assert any(b in name for b in banned)
+
+
+def test_docstrings_carry_the_pending_ruling_and_the_not_usable_not_authorized_sentence():
+    src = (ROOT / "ui_v3" / "viewmodels" / "settings_health_completeness.py").read_text(encoding="utf-8")
+    assert "no_row" in src and "F5 未定義、待裁" in src and "不得配任何畫面字樣" in src and "不得配畫面字樣" in src
+    assert "取得完整度高≠可用≠已授權" in src
+
+
+def _identifiers(source: str) -> set:
+    names = set()
+    for n in ast.walk(ast.parse(source)):
+        if isinstance(n, ast.Name):
+            names.add(n.id)
+        elif isinstance(n, ast.Attribute):
+            names.add(n.attr)
+        elif isinstance(n, ast.arg):
+            names.add(n.arg)
+        elif isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            names.add(n.name)
+        elif isinstance(n, ast.keyword) and n.arg:
+            names.add(n.arg)
+    return names
+
+
+def test_ast_locks_out_usable_allowed_authorized_identifiers_in_the_module():
+    src = (ROOT / "ui_v3" / "viewmodels" / "settings_health_completeness.py").read_text(encoding="utf-8")
+    bad = [i for i in _identifiers(src) if any(b in i.lower() for b in ("usable", "allowed", "authorized", "permitted"))]
+    assert bad == []
+
+
+def test_negative_control_identifier_scan_catches_a_usable_field():
+    assert any("usable" in i for i in _identifiers("class X:\n    usable_count: int = 0\n"))
