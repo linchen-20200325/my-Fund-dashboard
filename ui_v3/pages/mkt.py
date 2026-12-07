@@ -411,42 +411,46 @@ def _render(model: MarketPageModel) -> None:
         md(summary_html(model))
 
     card = model.primary_card
-    with st.container(key=KEY_CARD_CHART):            # card.chart：Primary 圖卡（原生控制項在卡內，widget key 不變）
-        md(f'<div class="uv3-hd uv3-hd3" role="heading" aria-level="3">{W.span("title_compare") if model.view == VIEW_COMPARE else escape(card.title)}</div>')
-        st.radio(W.text("view_label"), PRIMARY_VIEWS, key=KEY_VIEW, horizontal=True,
-                 format_func=lambda v: W.text(_VIEW_LABEL_KEY[v]))
-        st.radio(W.text("period_label"), PERIODS, key=KEY_PERIOD, horizontal=True)
-        for note in disclosure_notes(model):
-            md(note)
-        chart = primary_chart_html(model)
-        if chart is not None:
-            md(chart)
-        else:
-            md(f'<div class="uv3-row">{W.span("chart_empty")}</div>')
-        for html in primary_notes_html(model.primary_notes):
-            md(html)
-        with st.expander(W.text("source_limits_title")):
-            md(source_limits_html(model))
-
-    onebrain_slot.render()   # MK-1：本頁唯一的 OneBrain 解釋槽（恆靜態「未啟用」；不接受任何證據投影）
-    columns = st.columns(len(model.secondary))
-    for column, secondary in zip(columns, model.secondary):
-        with column:
-            if secondary.key == "vix":
-                with st.container(key=KEY_CARD_SEC_VIX):
-                    md(secondary_html(secondary, "secondary_vix_title"))
+    # D3③（客戶核准 c7471411671；契約 docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md 第 3 列）：市場主圖 8 欄；既有 MKT-1～3 依據卡移右 4 欄，只移位。
+    # 手機（Streamlit 欄在窄寬自動堆疊）順序＝主欄（圖卡→Secondary）→右欄（依據卡），與舊單欄順序相同。
+    main_col, side_col = st.columns([8, 4])
+    with main_col:
+        with st.container(key=KEY_CARD_CHART):            # card.chart：Primary 圖卡（原生控制項在卡內，widget key 不變）
+            md(f'<div class="uv3-hd uv3-hd3" role="heading" aria-level="3">{W.span("title_compare") if model.view == VIEW_COMPARE else escape(card.title)}</div>')
+            st.radio(W.text("view_label"), PRIMARY_VIEWS, key=KEY_VIEW, horizontal=True,
+                     format_func=lambda v: W.text(_VIEW_LABEL_KEY[v]))
+            st.radio(W.text("period_label"), PERIODS, key=KEY_PERIOD, horizontal=True)
+            for note in disclosure_notes(model):
+                md(note)
+            chart = primary_chart_html(model)
+            if chart is not None:
+                md(chart)
             else:
-                # 利率卡：標題 → 子序列單選（卡內，兩張 Secondary 卡因此同在一條頂線）→ 內容。
-                # 單選的可見標籤收起（與卡標題「利率與信用」重複）；無障礙名稱仍是原標籤（radiogroup 的 aria-label）。
-                head, body = _secondary_parts(secondary, "secondary_rates_title", _RATES_LABEL[secondary.key])
-                with st.container(key=KEY_CARD_SEC_RATES):
-                    md(f'<div class="uv3-card-in" data-card="{escape(secondary.key)}">{head}</div>')
-                    st.radio(W.text("secondary_rates_title"), RATES_KEYS, key=KEY_RATES, horizontal=True,
-                             format_func=lambda k: W.text(_RATES_LABEL[k]), label_visibility="collapsed")
-                    md(f'<div class="uv3-card-in">{body}</div>')
-    md(f'<div class="uv3-note">{W.span("evidence_no_rule_note")}</div>')
-    for column, evidence in zip(st.columns(len(model.evidence_cards)), model.evidence_cards):
-        with column:
+                md(f'<div class="uv3-row">{W.span("chart_empty")}</div>')
+            for html in primary_notes_html(model.primary_notes):
+                md(html)
+            with st.expander(W.text("source_limits_title")):
+                md(source_limits_html(model))
+
+        onebrain_slot.render()   # MK-1：本頁唯一的 OneBrain 解釋槽（恆靜態「未啟用」；不接受任何證據投影）
+        columns = st.columns(len(model.secondary))
+        for column, secondary in zip(columns, model.secondary):
+            with column:
+                if secondary.key == "vix":
+                    with st.container(key=KEY_CARD_SEC_VIX):
+                        md(secondary_html(secondary, "secondary_vix_title"))
+                else:
+                    # 利率卡：標題 → 子序列單選（卡內，兩張 Secondary 卡因此同在一條頂線）→ 內容。
+                    # 單選的可見標籤收起（與卡標題「利率與信用」重複）；無障礙名稱仍是原標籤（radiogroup 的 aria-label）。
+                    head, body = _secondary_parts(secondary, "secondary_rates_title", _RATES_LABEL[secondary.key])
+                    with st.container(key=KEY_CARD_SEC_RATES):
+                        md(f'<div class="uv3-card-in" data-card="{escape(secondary.key)}">{head}</div>')
+                        st.radio(W.text("secondary_rates_title"), RATES_KEYS, key=KEY_RATES, horizontal=True,
+                                 format_func=lambda k: W.text(_RATES_LABEL[k]), label_visibility="collapsed")
+                        md(f'<div class="uv3-card-in">{body}</div>')
+    with side_col:
+        md(f'<div class="uv3-note">{W.span("evidence_no_rule_note")}</div>')
+        for evidence in model.evidence_cards:           # 右 4 欄：三張依據卡垂直堆疊（只移位；內容、來源、順序不變）
             md(f'<div class="uv3-card" data-card="{escape(evidence.code)}"><div class="uv3-hd uv3-hd4" role="heading" aria-level="4">{W.span(evidence.title_key)}</div>'
                + "".join(fact_html(f) for f in evidence.facts) + "</div>")
     with st.expander(W.text("missing_group_title", n=len(model.missing))):

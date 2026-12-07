@@ -968,7 +968,8 @@ def test_mutation_secondary_cards_pushed_off_alignment_or_forced_equal_are_flagg
 
 
 def test_mutation_chart_wider_than_720_is_flagged(base_and_browser):
-    m = _mutated(base_and_browser, "normal", 1280, css="svg.uv3-chart{max-width:none !important}")
+    # D3③：主圖卡改為 8 欄後卡內寬 < 720，原本只放開 svg max-width 的變異不再咬得到（舊值）；變異改為「同時放寬頁面容器」才能讓圖超過 720（斷言不變、仍須被判定函式報出）
+    m = _mutated(base_and_browser, "normal", 1920, css="svg.uv3-chart{max-width:none !important} .stMainBlockContainer,.block-container{max-width:2400px !important}")
     assert any("720" in v[0] for v in chart_violations(m))
 
 
@@ -1005,8 +1006,9 @@ def test_mutation_pill_visual_regressions_are_flagged(base_and_browser):
     assert any("單選色與 token 不符" in v[0] for v in pill_violations(m))
     m = _mutated(base_and_browser, "normal", 390, css=f"{opt} p{{color:#1f6feb !important}}")
     assert any("未選項文字色" in v[0] for v in pill_violations(m))
-    m = _mutated(base_and_browser, "normal", 1280, css="html body svg.uv3-chart{margin-left:0 !important;margin-right:0 !important}")
-    assert centered_violations(m, 1280)
+    # D3③：同上——卡內寬 < 720 時圖本來就填滿、置中無從失敗；放寬頁面容器後（卡內寬 > 720）拿掉自動邊界的變異才會使圖靠左（斷言不變）
+    m = _mutated(base_and_browser, "normal", 1920, css="html body svg.uv3-chart{margin-left:0 !important;margin-right:0 !important} .stMainBlockContainer,.block-container{max-width:2400px !important}")
+    assert centered_violations(m, 1920)
     m = _mutated(base_and_browser, "normal", 1280, css="html body svg.uv3-spark{width:160px !important}")
     assert any("沒有對齊卡內寬" in v[0] for v in spark_violations(m))
     m = _mutated(base_and_browser, "normal", 1280, css="html body svg.uv3-spark{height:40px !important;width:100% !important}",
