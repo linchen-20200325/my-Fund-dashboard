@@ -37,3 +37,5 @@
 2026-12-06 DEDUP-RULES-2 第 6a 批（純搬移；NOT CURRENT；逐字、無改寫）：`2026-12-06_handoff_nav_1115_1120.md`（`docs/HANDOFF.md` 原「歷次導航（11-15～11-20）」單行，基準 main `e36f9f66`，sha256 見該檔檔頭）；`2026-12-06_backlog_closed_rows.md`（`docs/BACKLOG.md` 狀態 closed 的 56 列＋§5 本文，基準 main `e36f9f66`；每列／區塊附 sha256，BL 編號不刪、原位留一行指標）。
 
 2026-12-06 DEDUP-RULES-2 第 6c／6b 批（逐字搬移；NOT CURRENT；區塊 sha256／bytes 見各檔）：`2026-12-06_handoff_s2_s3_s3a_history.md`（`docs/HANDOFF.md` 第 2／3／3A 節歷史段，區塊 H6c-01～05；基準 main `d73512a7`）；`2026-12-06_rules_s3_s5_s14_history.md`（`PROJECT_RULES.md` 第 3 節導言劃線段 S3-INTRO、5.1 第 7 點 S5-P7、第 14 節各之 N 主體 S14-1～11；基準 main `d9c10b50`）。
+
+2026-12-07 #1407 取代式改寫（`DEC-2026-12-07-02`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s05_theme_s0_f5_headers_history.md`（`PROJECT_RULES.md` 0.5 CURRENT 列舊整行、S0／F5 amendment 檔頭舊首行，區塊 T05-P2／T05-S0HDR／T05-F5HDR；基準 main `9275f49d`；sha256／bytes 見區塊標記）。
