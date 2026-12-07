@@ -362,5 +362,6 @@ def test_apptest_real_exp_page_never_shows_a_slot_and_never_writes_the_bundle_re
     at.button[0].click().run()
     assert not at.exception, at.exception
     assert 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)
-    keys = {k for k in at.session_state.filtered_state if not k.startswith(("fl_", "FormSubmitter:fl_"))}
+    from exp_page_support import exp_key_ok   # old→new（D-F3 接線）：額外允許 `uv3_keep__fl_*` 影子鍵（精確規則與負控在 test_ui_v3_exp_browse_page）；`ob_bundle` 等其他鍵仍一律不准
+    keys = {k for k in at.session_state.filtered_state if not k.startswith(("fl_", "FormSubmitter:fl_")) and not (k.startswith("uv3_keep__fl_") and exp_key_ok(k))}
     assert keys == set(), keys                                                                              # 🔍 不再碰共用根鍵 `ob_bundle`；只有 fl_ 系
