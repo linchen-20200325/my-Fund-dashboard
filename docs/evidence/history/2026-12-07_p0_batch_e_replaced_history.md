@@ -74,3 +74,15 @@
 <!-- BLOCK-BEGIN id=E27-HO23 source=docs/HANDOFF.md@e193cf51 lines=23-23 sha256=406df5aaf5582a16f96d4e8b476075d559584c3bfa8875687b9002918336d1c9 bytes=1251 -->
 | PARALLEL-5 | 有效（動態、非填滿） | 授權 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)；現行具名分配見 AI2 PARALLEL-5 五線重算 [`7453289639`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453289639)（以 #1296 最新線表留言為準）；舊分配 [`7450937198`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7450937198)＝歷史，已被該重算取代（B F1-S2 另依 [`7452993804`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7452993804) U1 處置）；F1-S2 checkpoint＝[`7440942370`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7440942370)（B 本機 head `c0143efe`、tree `4d41a769` ＋ payload sha256；2026-12-06 O 實測遠端分支不存在，以 U1 收口後的 #1296 回存為準，不得寫成已耐久保存），新產品暫緩（[`7451812464`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7451812464)），不寫成待客戶放行；F1-S3 仍待客戶 Q1（不變） | 上限五線；不涵蓋新取數／部署／排程授權 | 取代原「三線」數字上限 | 12-05 |
 <!-- BLOCK-END id=E27-HO23 -->
+
+<!-- BLOCK-BEGIN id=E28-PR-L220 source=PROJECT_RULES.md@3018e02a lines=220-220 sha256=7cec6c4aac754352fbf18d5be01c8fcfc3f3b9e466db0a92e8dc5168aee2fd57 bytes=178 -->
+- 一個 batch 的 PR 已合併、CI 三條 conclusion 都看過、必要稽核已完成 → ①：完成證據寫入 PR／SSOT，不對客戶聊天出聲（依 3.3 CURRENT）。
+<!-- BLOCK-END id=E28-PR-L220 -->
+
+<!-- BLOCK-BEGIN id=E28-PR-L638 source=PROJECT_RULES.md@3018e02a lines=638-638 sha256=dc5551cff9a5b79701139d702d3abba508743dc05fc8ef5274fc94d04d0a393f bytes=279 -->
+- 直接 merge 屬常設授權，只在四條件全成立時：稽核過必修 0、CI 三條綠、改動範圍與派工單相符、PR 說明無 session 網址（交接本第 7 節約 :4229）；用一般 merge commit、禁 squash（約 :4230）；不 force push（約 :4226）。
+<!-- BLOCK-END id=E28-PR-L638 -->
+
+<!-- BLOCK-BEGIN id=E28-HO74 source=docs/HANDOFF.md@3018e02a lines=74-74 sha256=4efa5d6895c0f4cdb15024a83b6848bf96eca8d4108f5a5a342c4b70cd828c8c bytes=1887 -->
+- BL-0545（BLOCKED，不要求客戶提供真實資料）只是該具名任務（真實覆蓋率）的區域 blocker，**只限制該任務**，不使其他已授權工作停工；其他已授權的合法 READY 工作由 AI2 依五線動態分配，不因它等待，也不因此新增授權（客戶 [`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862)）。**進度分類（2026-12-07 快照，使用前重查 GitHub）**：已合併＝#1417、#1418（r06 取代整合）、#1419（D-F3 取代）、#1420（F5 ① 私人母集純函式，未掛載）、#1421（暗色切片）、#1422（純守衛批）、#1423／#1424（研究：r06 §10 替代來源矩陣與 TWSE／MOPS probe readout，不接入）、#1426（提醒事件層×F5 私人完整度整合測試）、#1427（appearance_note 暫時字樣替換）與先前 P0 批；在途（Draft，待 O／D／G 與 CI）＝文件 #1425；程式 #1428（filter_keep 接線，D-F3）；待裁／未放行＝原 HOLD（#1344／#1389／F1-S2／D2）與各具名 Gate。**五頁現況（2026-12-07；快照，使用前重查 GitHub）**：目標頁集合＝📊 市場／🎯 標的／💼 持有／👤 我的／🗂 資料與設定（現行唯一產品目標 r06 [`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)；客戶 [`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)）；main `IA_PAGES` 已為此五頁（#1404；「我的」可見不可進、🤖 頁已移除）；市場頁 8:4＋頁底靜態 OneBrain 槽（#1410／#1411，不是 AI 接線）；theme_pref 已接線（#1421 已合併；Cloud／WebView／真機 NV）；[A] 未完成，不宣稱五頁完整交付；2026-11-17 舊逐頁快照見 `docs/evidence/new_ui2_five_page_status_2026_11_17.md`（歷史）。
+<!-- BLOCK-END id=E28-HO74 -->

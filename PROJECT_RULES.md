@@ -217,7 +217,7 @@
 
 **3. 正例（應該回報）**
 
-- 一個 batch 的 PR 已合併、CI 三條 conclusion 都看過、必要稽核已完成 → ①：完成證據寫入 PR／SSOT，不對客戶聊天出聲（依 3.3 CURRENT）。
+- 一個 batch 的 PR 已合併、CI 各 check-run（現行 4 job：Fast／Schema／Slow／Visual，以 `pr-check.yml` 為準）conclusion 都看過、必要稽核已完成 → ①：完成證據寫入 PR／SSOT，不對客戶聊天出聲（依 3.3 CURRENT）。
 - 同一報錯連續重試 2 次未果（`PROCESS.md` §5 停機門檻）、同檔回修超過 2 輪（第 4 節客觀停手門檻）、GitHub 實況與交接紀錄重大不一致、發現資料可能被寫壞 → ②，立即回報，不等階段結束。
 - 命中第 4 節 Stop／Decision Gate 任一項、或 UI 草稿先行需要客戶拍板 → ③。
 - 下一項工作開始前判斷推理強度：確須升級或其他必要手動調整 → ④；能力足夠（含降低或維持）＝靜默續行（第 5 節 5.1 CURRENT；`DEC-2026-12-07-01`）。
@@ -635,7 +635,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **PR 與 merge**：
 
-- 直接 merge 屬常設授權，只在四條件全成立時：稽核過必修 0、CI 三條綠、改動範圍與派工單相符、PR 說明無 session 網址（交接本第 7 節約 :4229）；用一般 merge commit、禁 squash（約 :4230）；不 force push（約 :4226）。
+- 直接 merge 屬常設授權，只在四條件全成立時：稽核過必修 0、CI 各 check-run 綠（現行 4 job，以 `pr-check.yml` 為準）、改動範圍與派工單相符、PR 說明無 session 網址（交接本第 7 節約 :4229）；用一般 merge commit、禁 squash（約 :4230）；不 force push（約 :4226）。
 - **常設授權 supersede「未經我同意」字面規則（客戶治理第 4 項，`DEC-2026-10-16-06`）**：2026-09-28 之後的常設授權正式 supersede 交接本第 7 節〈沿用〉「未經我同意不准 commit／push／merge」（約 :4214）。符合既有 Auto-Ship／常設授權條件時，commit、push、PR、CI、audit、fix、merge 均可自主完成。**任一必要條件不成立，不得強行 merge**；force push、破壞性操作與不在常設授權內的高風險動作，依 Stop／Decision Gate（第 4 節）處理。
 - → **2026-11-02 重申（客戶，`DEC-2026-11-02-08`；同向重申，不是新規則）**：#1115～#1119 的 squash 合併與 AI 署名／session 網址 trailer 既有歷史不改寫、保持揭露（`docs/HANDOFF.md` Resume Checkpoint）；自 #1120 起合併一律用一般 merge commit，commit 不得含 AI co-author 或 session 網址 trailer。
 - **Auto-Ship 常設授權（單一原文；客戶 2026-08-27 裁示；四個 repo〔本 repo、`my-stock-dashboard`、`mynews`、`2026_strategy_0719`〕一律直接 merge）**：開 PR → CI → 稽核 → merge → `--delete-branch`（僅限該 PR 自身 head 分支），不必逐次請示。授權的是「不必再問一次」，不是「不必先驗」。三道邊界，一條都不鬆：
