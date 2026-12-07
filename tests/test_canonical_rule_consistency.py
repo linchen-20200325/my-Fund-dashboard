@@ -327,7 +327,7 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
     # O #1440 c7500008366：短語意記號（只鎖關鍵詞、不鎖整句；允許改寫／合併層疊句）。
     # 合法全文取代若真改了某規則，須在同 PR 更新本清單並走 Gate（AI2／客戶核可）；不得為轉綠而逕自刪記號。
     requirements = {
-        "SILENT": ("三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項",
+        "SILENT": ("只輸出三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項",
                    "向 AI2（總管2）上報", "PENDING-GATE", "第 4 節"),
         "EFFORT": ("能力足夠靜默續行", "只停受影響角色／任務", "必要 High correctness 驗證不得降級",
                    "已切換／可以開始", "第 4 節", "不降任何 Gate", "Gate"),
@@ -343,6 +343,7 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
             ("能力足夠靜默續行", r"能力足夠.{0,4}靜默續行"),
             ("降級只是建議、不強制", r"可建議降級|降級.{0,6}(?:僅|只)?(?:是|為|屬)?建議"),
             ("不強制降級", r"不[^，。；\n]{0,14}強制降級"),
+            ("真 Stop Gate 依第 4 節立即停止", r"真 Stop Gate.{0,10}第 4 節.{0,8}立即停止"),
         ),
     }
     # 反義句（與 DEC-2026-12-07-01 相反）：任何位置出現即紅。
@@ -350,7 +351,7 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
         "SILENT": (),
         "EFFORT": (
             ("全線停止", r"全線停止|使全線停(?!下)|整體停工|所有角色(?:一律)?停(?:工|手)"),
-            ("強制降級（未被否定）", r"(?<![不勿無]{1})(?<!不因高於最低需求而)強制降級(?!停工)"),
+            ("強制降級（未被否定）", r"(?<![不勿無]{1})(?<!不因高於最低需求而)強制降級"),
             ("必須降級", r"必須(?:先)?降級|應強制降級|一律降級"),
         ),
     }
@@ -437,6 +438,10 @@ def test_operation_entries_o_semantic_mutants_and_marker_deletion():
     assert operation_entry_problems(silent, "SILENT") == [] and operation_entry_problems(effort, "EFFORT") == []
     cases = [
         ("SILENT", silent.replace("三類", "任意類")),
+        ("SILENT", silent.replace("只輸出三類", "輸出三類與其他任意內容")),  # R2
+        ("EFFORT", effort.replace("真 Stop Gate 依第 4 節立即停止", "真 Stop Gate 可忽略")),  # R1
+        ("EFFORT", effort.replace("真 Stop Gate 依第 4 節立即停止", "真 Stop Gate 依第 4 節可延後停止")),  # R1
+        ("EFFORT", effort + "高於最低需求即強制降級停工。"),  # R3：不再有「停工」後綴豁免
         ("SILENT", silent.replace("平台不強制時一個字也不輸出", "平台不強制時可輸出任何內容")),
         ("SILENT", silent.replace("靜默巡航中。", "（空）")),
         ("SILENT", silent.replace("真 blocker 先向 AI2（總管2）上報", "真 blocker 直接問客戶")),
@@ -450,11 +455,11 @@ def test_operation_entries_o_semantic_mutants_and_marker_deletion():
         ("EFFORT", "固定行處置（唯一本文 第 4 節 Gate " + "填充" * 700),  # 只留錨點詞＋填充至下限
         ("EFFORT", effort.replace("途中能力不足依第 9 點立即停止", "途中能力不足；依第 9 點立即停止")),  # 不同句
     ]
-    assert len(cases) == 13
+    assert len(cases) == 17
     for name, mutant in cases:
         assert operation_entry_problems(mutant, name), (name, mutant[:60])
     markers = {
-        "SILENT": ("三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項", "向 AI2（總管2）上報", "PENDING-GATE"),
+        "SILENT": ("只輸出三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項", "向 AI2（總管2）上報", "PENDING-GATE"),
         "EFFORT": ("能力足夠靜默續行", "只停受影響角色／任務", "必要 High correctness 驗證不得降級", "已切換／可以開始", "立即停止", "第 4 節", "不降任何 Gate"),
     }
     for name, base in (("SILENT", silent), ("EFFORT", effort)):
