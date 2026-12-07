@@ -182,8 +182,17 @@ def main() -> None:
     st.set_page_config(page_title=pages[0].title, page_icon="🌍", layout="wide", initial_sidebar_state="expanded")
     st_pages.update({p.slug: st.Page(renderers[p.slug], title=p.title, url_path=p.slug, default=i == 0) for i, p in enumerate(pages)})
     navigation = st.navigation(list(st_pages.values()), position="hidden")   # routing 只用 Streamlit；導覽畫面由 Shell 自畫
-    chrome.render_navigation(st_pages, next((p.slug for p in pages if p.title == navigation.title), None))   # 五頁導覽（側欄＋手機頁首 S1 五格）；未掛載的頁可見但不可進，不建空殼
-    navigation.run()
+    # 外觀模式（客戶 2026-12-07 核准 #1296 c7477770308；G 八條）：每次渲染先由 `theme_pref` 決定（S1 session_state＋S2 單一網址鍵 `theme` 鏡像；非法值 fail closed＝淺色），
+    # 再設為本次 script run 的 token 模式（contextvar，不是全域狀態）；渲染結束 reset，避免殘留到同一執行緒的下一次 run。
+    from ui_v3.design import tokens
+    from ui_v3.shell import theme_pref
+
+    mode_token = tokens.use_mode(theme_pref.resolve_theme(st.session_state, st.query_params).mode)
+    try:
+        chrome.render_navigation(st_pages, next((p.slug for p in pages if p.title == navigation.title), None))   # 五頁導覽（側欄＋手機頁首 S1 五格）；未掛載的頁可見但不可進，不建空殼
+        navigation.run()
+    finally:
+        tokens.reset_mode(mode_token)
 
 
 if __name__ == "__main__":
