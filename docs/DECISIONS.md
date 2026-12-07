@@ -4348,6 +4348,39 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；舊整行逐字入 `docs/evidence/history/2026-12-07_rules_s4_gov_note1_replaced_history.md`；須 O／G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-05｜D1–D5 暗色切換＋刷新後偏好記憶核准（登記；不是實作／merge 聲明）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 「核准基金 D1～D5 GPT 整合方案及上述具名候選色票，保留明亮預設、暗色切換及刷新後偏好記憶需求。依原安全、權利及驗收 Gate 完成精確映射與實測，不新增未核准色值或儲存機制，P0 文件取代及其他合法施工照常進行。」 |
+| 核准範圍 | D1 具名 12 用途／值（見 S0 amendment「D1–D5」節）；D2 `#5FD3D0` 深色選取／焦點、`#7F8CA6` 深色必要邊線；D3 **部分取代 `DEC-2026-11-11-03` G2 的 session-only**，只允許 S1 session_state＋S2 單一 theme 網址鏡像（八條必備見 S0 amendment）；D4 資料與設定頁資料健康度下方獨立外觀區塊；D5 僅 `ui_v3` scoped CSS 必要原生元件覆蓋。 |
+| 邊界（不取代） | `DEC-2026-11-11-03` 其餘（G1 未列色值不核准、G3～G6）不變；不新增未核色值或儲存機制；不動 STATUS_TONES、金融語意、資料來源／權利、私人資料、Phase 7／Gate-M、`.streamlit/config.toml`、部署；G4 對比（文字≥4.5、圖形≥3）、G7 Cloud／WebView／真機未驗如實標註；原 O＋D QA、P／G、exact-head CI、AI2 親核、main 後驗不減。歷史 DEC 原文不改，本筆為其部分取代的現行登記。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-06｜A1–A8 限定常設授權與保留 Gate 前置解阻（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 「核准 A1～A8，保留原安全、金融、權利、平台及驗收 Gate，採取代式更新」。 |
+| 核准範圍 | A1 UI 版面、A2 OneBrain 位置、A3 UI 文案、A4 舊版取數引擎、A5 長期阻塞、A6 Token、A7 跨案共用、A8 OneBrain 與提醒之限定範圍及六項前置解阻，現行正文為 `PROJECT_RULES.md` 第 4 節自主裁決入口 (8)。 |
+| 邊界（不取代） | 與歷史 Gate-D 同名 A1–A8 無關；原安全、金融、權利、平台、驗收 Gate 及未解除 HOLD 照舊；不新增排程／WAKE；研究與合成測試不是真實可用或上線證明。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-07｜F5 私人持倉作四類完整度計算母集核准（登記；原私人資料讀取 Gate 不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；決策者：**客戶**，核准留言 [`7479863480`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479863480)（各角色共用 GitHub 帳號，以原文為準）。 |
+| 核准原文（逐字） | 客戶對 GPT 詢問（問句為客戶引述 GPT 原文）「基金四軸資料健康是否允許使用你的私人基金持倉清單，作為基金基本資料、淨值、基金持股明細及配息資料的完整度計算母集？我建議核准，但限定私人隔離 Session 內使用，不公開、不外送、不寫入共用快取，原私人資料讀取 Gate 不變。」答覆：「核准」。 |
+| 核准範圍 | 僅核准基金基本資料、淨值、基金持股明細、配息資料四類完整度之計算母集用途，限同一身分私人隔離 session；現行契約位置＝F5 amendment `docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md`「私人持倉作完整度母集」節。 |
+| 邊界（不取代） | 不進公開 repo、`data_cache`／data 分支、URL、log、共用快取、跨案、OneBrain 母集或任何外送；不新增持久化或讀取／寫入授權；實際私人持倉／Sheets／NAS 讀取原 Gate／HOLD 不變；母集不等於來源權利核准、不觸發取數、不解除 R2／R3／R4／`LIVE_ENABLED`；未能合法取得或未定義清單時無法判定，零分母不顯示 0%／100%，確證無持倉與未取得分開。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
+
 ### DEC-2026-12-07-09｜D-F3：換頁返回保留篩選、重新整理回預設（取代 `DEC-2026-11-14-02` Q-A＝A 切頁清除；登記，不降任何 Gate）
 
 | 欄位 | 內容 |
@@ -4356,8 +4389,6 @@
 | 核准字樣 | 「本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。」 |
 | 取代範圍 | `DEC-2026-11-14-02` (2) Q-A＝A 的「切換頁面清除」部分與 (12) W19 擬字；`exp_wireframe_approval_draft…` L7／L8；`open_decisions_ledger` EX-QA／EX-W19。**AC-10 例外（明示）**：核准字樣含否定式「不存檔」，視為 AC-10 禁用字樣之唯一明示例外，其餘處仍禁。**不變**：`DEC-2026-11-14-01`（本次瀏覽暫時、不存檔、不寫入）、Q-B＝A、重新載入回初始、W12 比較說明（比較區 session-only 屬另一承諾，未經本筆改動）。舊文逐字入 `docs/evidence/history/2026-12-07_df3_replaced_history.md`。 |
 | 實作邊界 | 只限同一 session `session_state`；不入網址／log／儲存／外送；值域與長度驗證、身份切換隔離（D-F1）；捲動位置非 V1.0 必達；實作與實測屬 [A]（#1415 filter_keep 後續），本筆不是實作或 merge 聲明；程式內舊字串（`poc/fund_search_fixture_preview/fund_search_wording.py` `exp1_note`）由 A 於實作批同步，本批不改程式。 |
-| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
-| provenance | 單一 writer（C）整理；須 O／G 非作者驗收後才可進 main。 |
 
 ---
 
