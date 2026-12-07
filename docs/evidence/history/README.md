@@ -47,3 +47,5 @@
 2026-12-07 13.2 第 1 點取代（PR #1405；NOT CURRENT）：`2026-12-07_rules_s132_point1_history.md`（`PROJECT_RULES.md` 13.2 第 1 點整行，區塊 S132-P1；基準 main `4870d658`；逐字、無改寫）。
 
 2026-12-07 第 4 節自主裁決入口取代（`DEC-2026-12-07-04`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s4_gov_note1_replaced_history.md`（`PROJECT_RULES.md` 第 4 節 GOV-NOTE-1 補註舊整行，區塊 S4-GOVNOTE1；基準 `3e8abe2d`；sha256／bytes 見區塊標記）。
+
+2026-12-07 D-F3 取代（`DEC-2026-12-07-09`；逐字搬移；NOT CURRENT）：`2026-12-07_df3_replaced_history.md`（線框核准稿 L7／L8、ledger EX-QA／EX-W19、`DEC-2026-11-14-02` 摘要列；區塊 DF3-*；基準 main `b4e95f29`；sha256／bytes 見區塊標記）。
