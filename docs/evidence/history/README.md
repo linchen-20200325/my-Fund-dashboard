@@ -40,4 +40,6 @@
 
 2026-12-07 #1407 取代式改寫（`DEC-2026-12-07-02`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s05_theme_s0_f5_headers_history.md`（`PROJECT_RULES.md` 0.5 CURRENT 列舊整行、S0／F5 amendment 檔頭舊首行，區塊 T05-P2／T05-S0HDR／T05-F5HDR；基準 main `9275f49d`；sha256／bytes 見區塊標記）。
 
+2026-12-07 §0–17 取代批（`DEC-2026-12-07-01`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s16_s17_replaced_history.md`（`PROJECT_RULES.md` 第 16 節第 1／7／8／9／10 點與第 17 節第 3／5 點取代前原文，區塊 S16-P1／P7／P8／P9／P10、S17-P3／P5；基準 main `9275f49d`；sha256／bytes 見區塊標記）。
+
 2026-12-07 13.2 第 1 點取代（PR #1405；NOT CURRENT）：`2026-12-07_rules_s132_point1_history.md`（`PROJECT_RULES.md` 13.2 第 1 點整行，區塊 S132-P1；基準 main `4870d658`；逐字、無改寫）。
