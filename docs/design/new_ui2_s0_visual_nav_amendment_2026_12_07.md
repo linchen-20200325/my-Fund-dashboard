@@ -1,4 +1,4 @@
-# New UI2 S0｜視覺／導航契約 amendment（D3 八項）｜2026-12-07｜已驗收（O c7471737062／c7471762965、G c7471731737／c7471763650；#1397 merge e6a1af64）
+# New UI2 S0｜視覺／導航契約 amendment（D3 八項）｜2026-12-07｜已驗收範圍＝#1397 merge 版（O c7471737062／c7471762965、G c7471731737／c7471763650；e6a1af64）；D1–D5 為已核未實作（見該節）
 
 > **性質**：amendment 文件，docs-only。把客戶已核准的 D3 視覺／版位八項寫成可供實作批引用的契約。**不修改** frozen `docs/v2/44_fund_ui_ssot.md`、`docs/v2/57_amendment_8_directional_judgment.md` 或任何 `docs/v2/` 檔一個字（沿既有 amendment 慣例，見 `docs/evidence/exp_amendment_c_draft_and_s0_preapplication_2026_11_14.md`）；與 frozen 文字衝突處，本檔記錄差異、不自行改寫原文。
 > **依據**：客戶核准 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（逐字：「核准基金 UI 方案」；D3 視覺及版位八項）；r05 [`7454800534`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7454800534)；A 的 D3 單頁彙整 v3 [`7471224204`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471224204)（內容來源）；G 權利邊界 v2 [`7471174093`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471174093)；GPT 階段 1 PASS [`7471380835`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471380835)；G1／G2 [`7469587069`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469587069)。
@@ -43,11 +43,11 @@
 - **跨 `ui_v2` 相依守衛**若無等效性或涉及非核准行為，另走原 Gate；frozen 44／57 不改。
 - 本核准不是 merge／deploy 或已實作聲明；P3 Gate-M、P4／D2、#1344／#1389、F1-S2、R2 UNKNOWN／R3／R4 False、`LIVE_ENABLED=False`、Phase 7、真取數／金融／通知／部署等原 Gate 不變。
 
-## 全站四軸健康集中（r05 已核准目標，非已接線）
+## 全站四軸健康集中（r06 §3／D3 已核准目標；r05 為歷史證據，非已接線）
 
-r05 與客戶核准 `7471411671` 載明：全站四軸健康集中、完整明細、缺漏與診斷收合為**已核准目標，不削減**；各頁僅保留數值旁必要來源／日期／缺值與判讀限制及健康中心入口。
+r06 與客戶核准 `7471411671` 載明（r05 為歷史證據）：全站四軸健康集中、完整明細、缺漏與診斷收合為**已核准目標，不削減**；各頁僅保留數值旁必要來源／日期／缺值與判讀限制及健康中心入口。
 - **目標位置**：資料與設定頁（唯一全站總覽＋逐來源明細，進階診斷預設收合）。
-- **現況（FACT，依 r05）**：基金設定頁目前僅市場／利率兩類 Phase 1A，非全站；根因為較舊階段性限制與較新 F5 完整產品目標未完成 amendment。
+- **現況（FACT，依 r05 歷史證據）**：基金設定頁目前僅市場／利率兩類 Phase 1A，非全站；根因為較舊階段性限制與較新 F5 完整產品目標未完成 amendment。
 - **F5 amendment 細節待 B 的覆蓋分母**（完整全站監控覆蓋待盤點）；本檔**不冒充已接線**、不列覆蓋數字、不改 Phase 1A 範圍。
 
 ## D1–D5 暗色切換與刷新後偏好記憶（客戶核准 [`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)；`DEC-2026-12-07-05`；非已施工／驗收／上線）
@@ -61,11 +61,11 @@ r05 與客戶核准 `7471411671` 載明：全站四軸健康集中、完整明�
 
 ## r06 取代整合對照（客戶 [`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)；只列與本檔相關之差額，引用 r06 不複製）
 
-- **已一致**：市場主圖 8 欄＋重點 4 欄、頁底兩欄之後全寬單一 OneBrain 槽與 #1410／#1411 一致；其餘投資頁（標的／持有）尚無此結構，屬 r06 §2 目標，不改 runtime。
+- **分類**：市場頁＝已實作未驗（市場主圖 8 欄＋重點 4 欄、頁底兩欄之後全寬單一 OneBrain 槽，#1410／#1411；Cloud／視覺 NV）；其餘投資頁（標的／持有）＝已核未實作（r06 §2 目標；8:4 只在有主圖／側重點時適用），不改 runtime。
 - **僅目標、不改 runtime**：「我的」完整內容（候選池、觀察、綜合決策、提醒、帳號、本人風險期限偏好；r06 §2）；現行仍為可見不可進＋既有「開發中」。
 - **新增控制項須草稿先行＋Copy Gate**：新標的無有效快取時的 OneBrain 手動觸發按鈕（r06 §6）、資料與設定的通知偏好區塊（r06 §8）；按鈕不是放行，仍須 Phase 7／caller／權利／額度 Gate，不得併入現行批；D3 第 4 列靜態槽語意不變。
 - **跨頁返回保留篩選（V1.0 必達；捲動位置非必達）**：只可走 `session_state`，**不得寫入網址／query param**（沿 G [`7477543523`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477543523) 條件 3／4：網址僅 `theme`；不把私人資料／帳號／交易放網址）；不新增持久化。
-- 歷史年限、摘要上限（最多五項）、同類比較口徑等仍為候選／待核，見 r06 §10；本檔不改其語意。
+- 歷史年限、摘要呈現（五項內、每項 1–2 句）、同類比較口徑等皆為候選／待核，見 r06 §10（已補列）；本檔不改其語意。
 
 ## 追蹤與限制
 
