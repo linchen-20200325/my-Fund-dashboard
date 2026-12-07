@@ -144,12 +144,29 @@ def test_poc_test_file_names_are_unique_in_tests_tree():
     assert not dup, dup
 
 
+def poc_values_outside_approved(src_lower: str, poc_dark_only) -> list:
+    """PoC 暗色獨有值中，出現在 `src_lower` 且不在核准 12 值內者（負控見下方測試）。"""
+    from ui_v3.design import tokens
+    return sorted(h for h in poc_dark_only if h in src_lower and h not in tokens.DARK_APPROVED_HEX)
+
+
+def test_poc_outside_approved_guard_negative_control():
+    from ui_v3.design import tokens
+    approved = tokens.DARK_APPROVED_HEX[0]
+    assert poc_values_outside_approved(f"x = '{approved}'", {approved}) == []                  # 核准值放行
+    assert poc_values_outside_approved("x = '#a9b4c9'", {"#a9b4c9"}) == ["#a9b4c9"]            # 研究候選必擋
+    assert poc_values_outside_approved("x = '#5a6c94'", {"#5a6c94", approved}) == ["#5a6c94"]
+
+
 def test_tokens_and_config_not_touched_by_dark():
     sys.path.insert(0, str(_POC))
     from poc_palettes import DARK, LIGHT, all_hex
     tokens_src = (_ROOT / "ui_v3" / "design" / "tokens.py").read_text(encoding="utf-8").lower()
-    assert not [h for h in (all_hex(DARK) - all_hex(LIGHT)) if h in tokens_src]
-    for needle in ('"dark"', "'dark'", "dark_mode", "color.dark"):
+    # old→new（客戶核准 #1296 c7477770308 D1／D2：暗色正式入 tokens.py，但只准 12 個具名值）：
+    # 舊＝tokens.py 不得含任何 PoC 暗色獨有值；新＝不得含「核准 12 值之外」的 PoC 暗色值（研究候選如 #a9b4c9／#5a6c94 仍擋）。
+    # 舊的 '"dark"' 字面守衛移除：模式常數 MODE_DARK＝"dark" 是核准後的正式機制；dark_mode／color.dark 之類另立命名仍擋。
+    assert not poc_values_outside_approved(tokens_src, all_hex(DARK) - all_hex(LIGHT))
+    for needle in ("dark_mode", "color.dark"):
         assert needle not in tokens_src, needle
     cfg = (_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     live = "\n".join(ln for ln in cfg.splitlines() if not ln.lstrip().startswith("#"))

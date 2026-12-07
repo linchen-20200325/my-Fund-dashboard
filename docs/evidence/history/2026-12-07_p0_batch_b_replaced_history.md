@@ -1,6 +1,6 @@
 # P0 批 B：r06 取代整合前原文（逐字搬移；NOT CURRENT）
 
-來源：各檔 @ main `d672b9a7`。逐字搬移；sha256／bytes 見區塊標記。**NOT CURRENT**：現行條文見原位；依據 `DEC-2026-12-07-08`。
+來源：以各區塊 source 標記為準（r06／F5 區塊 @ main `d672b9a7`；PROJECT_RULES／HANDOFF／S0 區塊 @ main `c99abd4c`）。逐字搬移；sha256／bytes 見區塊標記。**NOT CURRENT**：現行條文見原位；依據 `DEC-2026-12-07-08`。
 
 
 <!-- BLOCK-BEGIN id=B17-R06-F5 source=docs/design/new_ui2_current_target_r06_2026_12_07.md@d672b9a7 lines=8-8 sha256=3e5b004a3b2693123097fb54eac1ac93267c1ceb36a682752620753b297329c4 bytes=1218 -->

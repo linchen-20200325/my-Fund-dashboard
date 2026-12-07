@@ -48,6 +48,8 @@
 
 2026-12-07 第 4 節自主裁決入口取代（`DEC-2026-12-07-04`；逐字搬移；NOT CURRENT）：`2026-12-07_rules_s4_gov_note1_replaced_history.md`（`PROJECT_RULES.md` 第 4 節 GOV-NOTE-1 補註舊整行，區塊 S4-GOVNOTE1；基準 `3e8abe2d`；sha256／bytes 見區塊標記）。
 
+2026-12-07 D-F3 取代（`DEC-2026-12-07-09`；逐字搬移；NOT CURRENT）：`2026-12-07_df3_replaced_history.md`（線框核准稿 L7／L8、ledger EX-QA／EX-W19、`DEC-2026-11-14-02` 摘要列；區塊 DF3-*；基準 main `b4e95f29`；sha256／bytes 見區塊標記）。
+
 2026-12-07 P0 批 A（`DEC-2026-12-07-06` 等；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_a_replaced_history.md`（`PROJECT_RULES.md` 0.4 頁面索引五列、0.1 刪除線行、0.5 CURRENT 列、13.2 第 1 點、第 4 節自主裁決入口、各處 GOV-NOTE-1 指標行，及 `docs/HANDOFF.md` 三處舊快照；區塊 B15-*；基準 main `17abcb8e`；sha256／bytes 見區塊標記）。
 
 2026-12-07 r06 取代整合（`DEC-2026-12-07-08`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_b_replaced_history.md`（13.2 第 1 點、HANDOFF、S0／F5 amendment 相衝突列、r06 F5 私人母集句；區塊 B17-*；基準 main `d672b9a7`／`c99abd4c`；sha256／bytes 見區塊標記）。

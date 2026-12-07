@@ -405,7 +405,7 @@ def _render(model: MarketPageModel) -> None:
     import streamlit as st
 
     md = lambda html: st.markdown(html, unsafe_allow_html=True)  # noqa: E731
-    md(CSS)
+    md(_css())   # 每次渲染依目前模式（淺／深）重組；模組層 CSS 常數＝淺色基準，只給測試用
     st.title(PAGE_TITLE, anchor=False)   # 不產生標題錨點連結（與 assets／nas_diag 一致；避免多出看不見、名稱為英文的 Tab 停駐點）
     with st.container(key=KEY_CARD_SUMMARY):          # card.summary：首屏狀態卡（只是容器；內容與順序同 81）
         md(summary_html(model))
