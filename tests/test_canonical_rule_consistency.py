@@ -174,7 +174,7 @@ def _section(text: str, start_prefix: str, end_prefix=None) -> str:
     [
         ("docs/HANDOFF.md", lambda: _read("docs/HANDOFF.md")),
         ("BACKLOG BL-0536 列", _bl0536_row),
-        ("PROJECT_RULES 13.5", lambda: _section(_read("PROJECT_RULES.md"), "### 13.5 ", "## 第 14 節")),
+        ("PROJECT_RULES 13.5", lambda: _section(_read("PROJECT_RULES.md"), "### 13.5 ", "## ")),
         ("docs/v2/80 第 16 節", lambda: _section(_read("docs/v2/80_new_ui2_architecture_proposal.md"), "## 16. ")),
     ],
 )
@@ -321,10 +321,14 @@ def current_block(text: str, name: str) -> str:
 
 
 def operation_entry_problems(text: str, name: str) -> list[str]:
+    # 語意不變量（P0 根源糾正 c7499492820：B 類守衛不得綁死層疊原句，否則合法全文取代必紅）：
+    # 只要求「真 Stop Gate 仍指向第 4 節」「靜默固定行仍由唯一本文承載」＋區塊不被掏空；
+    # 舊規則復活（forbidden／revived）照舊必紅。層疊句（3.3／第 8～11 點等）不再逐字鎖定。
     requirements = {
-        "SILENT": ("3.3", "四類回報一次", "GitHub final verification", "收緊而不取代 3.1／3.2", "3.2 第 3 點格式", "PENDING-GATE"),
-        "EFFORT": ("第 8 點", "第 9 點", "第 10 點", "第 11 點", "能力足夠靜默續行", "只停受影響角色／任務", "已切換／可以開始", "必要 High correctness 驗證不得降級", "途中能力不足依第 9 點立即停止", "真 Stop Gate 依第 4 節立即停止", "PENDING-GATE"),
+        "SILENT": ("固定行處置（唯一本文", "第 4 節"),
+        "EFFORT": ("第 4 節", "Gate"),
     }
+    min_bytes = {"SILENT": 1500, "EFFORT": 1400}
     forbidden = {
         "SILENT": ("3.3 完全取代 3.1／3.2", "允許回報 CI 等待進度"),
         "EFFORT": ("調低不停工", "Gate 後仍可工作", "為省 token 降低必要 High", "降級亦停手", "送出後全面停手", "任一需變更，升級或降級皆"),
@@ -334,12 +338,13 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
     revived = []
     for sentence in re.split(r"[。\n]", text):
         old_rule = any(old in sentence for old in (
-            "調低只標示、不停工", "等待期間不受影響的安全工作照常進行", "能力不足仍先收尾"
+            "調低只標示、不停工", "等待期間不受影響的安全工作照常進行", "能力不足仍先收尾", "途中能力不足先收尾"
         ))
         historical = any(marker in sentence for marker in ("舊", "歷史", "superseded", "不得用於"))
         if old_rule and ("現行規則：" in sentence or not historical):
             revived.append(sentence)
     return ([f"missing:{s}" for s in requirements[name] if s not in text]
+            + ([f"hollow:{len(text.encode('utf-8'))}"] if len(text.encode("utf-8")) < min_bytes[name] else [])
             + [f"revived:{s}" for s in forbidden[name] if s in text]
             + revived)
 
@@ -351,16 +356,22 @@ def test_operation_entries_and_mutants():
         assert operation_entry_problems(block, name) == []
     silent = current_block(rules, "SILENT")
     effort = current_block(rules, "EFFORT")
-    for mutant in (silent.replace("收緊而不取代 3.1／3.2", "3.3 完全取代 3.1／3.2"),
-                   silent + "允許回報 CI 等待進度"):
+    for mutant in (silent + "3.3 完全取代 3.1／3.2",
+                   silent + "允許回報 CI 等待進度",
+                   silent.replace("固定行處置（唯一本文", "固定行說明"),  # 唯一本文承載被拿掉
+                   silent[:200],  # 區塊被掏空
+                   ):
         assert operation_entry_problems(mutant, "SILENT")
+    # 合法全文取代：層疊句改寫成單一定義（仍保有不變量）不得誤紅
+    merged = silent.replace("收緊而不取代 3.1／3.2", "統一定義").replace("3.2 第 3 點格式", "固定格式")
+    assert operation_entry_problems(merged, "SILENT") == []
     assert operation_entry_problems(
         effort + "歷史引文『等待期間不受影響的安全工作照常進行』已 superseded，不作現行。", "EFFORT"
     ) == []
+    assert operation_entry_problems(effort[:200], "EFFORT")  # 區塊被掏空
+    assert operation_entry_problems(effort.replace("第 4 節", "別處"), "EFFORT")  # Stop Gate 指標被拿掉
     for mutant in (effort.replace("只停受影響角色／任務", "Gate 後仍可工作"),
-                   effort.replace("只停受影響角色／任務", "單一角色變更使全線停止"),
-                   effort.replace("能力足夠靜默續行", "調低不停工"),
-                   effort.replace("能力足夠靜默續行", "能力足夠亦強制降級"),
+                   effort + "調低不停工。",
                    effort + "降級亦停手。",
                    effort + "送出後全面停手。",
                    effort + "任一需變更，升級或降級皆在下一完整階段停手。",
@@ -369,14 +380,14 @@ def test_operation_entries_and_mutants():
                    effort + "調低只標示、不停工。",
                    effort + "現行規則：等待期間不受影響的安全工作照常進行。",
                    effort + "現行規則：能力不足仍先收尾。",
-                   effort.replace("途中能力不足依第 9 點立即停止", "途中能力不足先收尾")):
+                   effort + "現行規則：途中能力不足先收尾。"):
         assert operation_entry_problems(mutant, "EFFORT")
     with pytest.raises(AssertionError):
         current_block(rules + "<!-- CURRENT-SILENT-BEGIN -->", "SILENT")
 
 
 def wireframe_index_problems(text: str) -> list[str]:
-    """輸入只限 canonical 頁面索引，不掃 historical 原文。"""
+    """輸入為 PROJECT_RULES 全文去除劃線段後的現行文字（語意不變量，不依賴 0.4／0.5／13.6／第 14 節標題）。"""
     required = ("Stage 1 最小切片線框基準已核准", "DEC-2026-11-14-06",
                 "U／D／L 線框基準已核准", "DEC-2026-11-14-04", "S2-T0 採 B 暫緩")
     bad = ("💼 尚無核准線框", "🔍 尚無核准線框")
@@ -384,13 +395,17 @@ def wireframe_index_problems(text: str) -> list[str]:
 
 
 def test_wireframe_index_tracks_approved_decisions_with_negative_controls():
-    index = _read("PROJECT_RULES.md").split("### 0.4 ", 1)[1].split("### 0.5 ", 1)[0]
+    index = strip_struck(_read("PROJECT_RULES.md"))
     assert wireframe_index_problems(index) == []
     for approved, stale in (("Stage 1 最小切片線框基準已核准", "💼 尚無核准線框"),
                             ("U／D／L 線框基準已核准", "🔍 尚無核准線框")):
         assert wireframe_index_problems(index.replace(approved, stale))
-    legacy_gate = _read("PROJECT_RULES.md").split("### 13.6 ", 1)[1].split("## 第 14 節", 1)[0]
-    assert "Stage 1 有限線框基準已依 `DEC-2026-11-14-06` 核准" in legacy_gate
+    # 舊「尚無核准線框」不得在現行文字復活（任何位置；不綁章節標題）
+    assert wireframe_index_problems(index + "\n💼 尚無核准線框")
+    assert wireframe_index_problems(index + "\n🔍 尚無核准線框")
+    # 兩個核准裁示必須仍被現行文字引用（刪光引用即紅）
+    for dec in ("DEC-2026-11-14-04", "DEC-2026-11-14-06"):
+        assert wireframe_index_problems(index.replace(dec, "DEC-X"))
     # 正式裁示存在，防止只新增自說自話的入口。
     decisions = _read("docs/DECISIONS.md")
     for decision in ("DEC-2026-11-14-04", "DEC-2026-11-14-06"):
@@ -426,8 +441,9 @@ def test_market_current_chip_pointer_rejects_merged_chip_mutant():
     assert chip_current_problems(header.replace("採 C：兩個獨立欄位、各一枚", "採 B：共用一枚"))
     assert chip_current_problems(header.replace("不再是目前 New UI2 首屏的執行判準", "仍是目前 New UI2 首屏的執行判準"))
     assert chip_current_problems(header.replace("基準日移到 Primary 圖旁的純文字揭露行", "基準日保留 chip"))
-    # 歷史共用 chip 選項可以保留，不能讓歷史字串使此守衛假綠。
-    assert "共用一枚 chip" in header
+    # 負向斷言：舊判準不得復活；不再要求保留歷史字串「共用一枚 chip」（P0 根源糾正）。
+    assert "仍是目前 New UI2 首屏的執行判準" not in header
+    assert chip_current_problems(header + "仍是目前 New UI2 首屏的執行判準")
 
 
 # ---------------------------------------------------------------- 2026-12-06 靜默固定行單一本文回歸（DEDUP-RULES-2 第 5 批）

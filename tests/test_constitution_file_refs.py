@@ -355,6 +355,86 @@ def test_constitution_has_no_dangling_file_references():
 
 
 # ══════════════════════════════════════════════════════════════════════════
+# ⭐ PROJECT_RULES.md 分區下限（B1／B2；P0 根源糾正 c7499492820；AI2 派工 2026-12-07）
+# ══════════════════════════════════════════════════════════════════════════
+# 舊制把 `PROJECT_RULES.md` 當一整塊設總量下限（bytes 484686／活引用 543／總 566），
+# 附錄 A／B／C（受保護、約 398KB）與第 0～17 節（可全文取代）互相抵銷：本文縮小時，
+# 附錄必須被迫「不准動」才能維持總量——B 類守衛因此擋住合法全文取代。
+# 新制：**附錄 A／B／C 各自獨立下限**（現值×0.8，與舊法同比例；比舊制嚴——舊制附錄可被本文長大所抵銷，
+# 新制不行），**第 0～17 節（本文）另設獨立、合理的下限**，不再綁舊總量。
+# 本文下限＝舊制隱含的最小本文量（舊總下限 − 附錄實測：bytes 484686−398295≈86K；
+# 活引用 543−487≈56），即**不比舊制隱含值低**。分區邊界用結構錨點（`## 附錄 A｜`／`B｜`／`C｜` 標題行），
+# 不用固定行號。量測日 2026-12-07（基準 main 5d866d18）：
+#   bytes  本文 213,211／A 167,706／B 24,922／C 205,667；活 Tier-1 引用 本文 199／A 175／B 7／C 305。
+# ⚠️ 附錄下限只升不降；調整須附新量測並走 Gate（AI2／客戶核可）。⚠️ 數值會漂移，引用前現場量。
+_ZONE_NAMES = ("body", "appendix_A", "appendix_B", "appendix_C")
+_APPENDIX_ZONES = ("appendix_A", "appendix_B", "appendix_C")
+_ZONE_MARKERS = (("appendix_A", "## 附錄 A｜"), ("appendix_B", "## 附錄 B｜"), ("appendix_C", "## 附錄 C｜"))
+_MIN_BYTES_PER_ZONE: dict[str, int] = {
+    "body": 86_000, "appendix_A": 134_000, "appendix_B": 19_900, "appendix_C": 164_500,
+}
+_MIN_LIVE_TIER1_PER_ZONE: dict[str, int] = {
+    "body": 56, "appendix_A": 140, "appendix_B": 5, "appendix_C": 244,
+}
+_ZONED_FILE = "PROJECT_RULES.md"
+
+
+def split_rules_zones(text: str) -> dict[str, tuple[int, int]] | None:
+    """回傳各區的 1-based 行範圍 (first, last)；附錄標題缺失或次序錯亂回 None（呼叫端須判紅）。"""
+    lines = text.split("\n")
+    idx = []
+    for _name, prefix in _ZONE_MARKERS:
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            return None
+        idx.append(hits[0])
+    if not idx[0] < idx[1] < idx[2]:
+        return None
+    n = len(lines)
+    return {"body": (1, idx[0]), "appendix_A": (idx[0] + 1, idx[1]),
+            "appendix_B": (idx[1] + 1, idx[2]), "appendix_C": (idx[2] + 1, n)}
+
+
+def zone_measure(text: str) -> dict[str, tuple[int, int]] | None:
+    """各區 (bytes, 活 Tier-1 引用數)。"""
+    zones = split_rules_zones(text)
+    if zones is None:
+        return None
+    lines = text.split("\n")
+    refs = [r for r in parse_references(text) if not r.struck and r.is_tier1]
+    out = {}
+    for name, (a, b) in zones.items():
+        body = "\n".join(lines[a - 1:b])
+        out[name] = (len(body.encode("utf-8")), sum(1 for r in refs if a <= r.md_line <= b))
+    return out
+
+
+def zone_floor_problems(text: str) -> list[str]:
+    """分區下限檢查（下限＋附錄餘裕 ratchet）；純函式，供負控直接餵篡改文字。"""
+    m = zone_measure(text)
+    if m is None:
+        return ["找不到唯一且依序的 `## 附錄 A｜`／`B｜`／`C｜` 標題錨點（附錄邊界被改動）"]
+    problems = []
+    for z in _ZONE_NAMES:
+        nbytes, nrefs = m[z]
+        if nbytes < _MIN_BYTES_PER_ZONE[z]:
+            problems.append(f"{z} bytes {nbytes:,} < 下限 {_MIN_BYTES_PER_ZONE[z]:,}")
+        if nrefs < _MIN_LIVE_TIER1_PER_ZONE[z]:
+            problems.append(f"{z} 活 Tier-1 引用 {nrefs} < 下限 {_MIN_LIVE_TIER1_PER_ZONE[z]}")
+    for z in _APPENDIX_ZONES:  # 本文刻意不設上界 ratchet（全文取代期間本文可大幅改寫）
+        nbytes, nrefs = m[z]
+        if nbytes > _MIN_BYTES_PER_ZONE[z] * _PER_FILE_FLOOR_MAX_SLACK:
+            problems.append(f"{z} bytes {nbytes:,} 已遠高於下限（保護力衰減），請依 max(現行下限, 現值×0.8) 上調")
+        if nrefs > _MIN_LIVE_TIER1_PER_ZONE[z] * _PER_FILE_FLOOR_MAX_SLACK:
+            problems.append(f"{z} 引用 {nrefs} 已遠高於下限（保護力衰減），請上調")
+    return problems
+
+
+_ZONE_HOW = ("合法修訂時，請在同一 PR 現場重新量測、更新 `_MIN_*_PER_ZONE` 並走 Gate（AI2／客戶核可）；"
+             "附錄下限只升不降；⛔ 不得為了轉綠而逕自調低。")
+
+
+# ══════════════════════════════════════════════════════════════════════════
 # ⭐ liveness 下限 —— 本檔在 2026-09-08 拆檔前**沒有**這一條，而那正是它最大的洞
 # ══════════════════════════════════════════════════════════════════════════
 # 量測（量測日 2026-09-08，拆檔前 `CLAUDE.md` @ ba3b06d）：
@@ -369,7 +449,7 @@ def test_constitution_has_no_dangling_file_references():
 #     逼人不敢退役。**那是反效果。**
 # ⚠️ 若哪天憲法真的瘦到 300 以下：**請改這個常數並在此寫下新的量測與理由**，
 #    不要把這條測試刪掉或改成 `>= 0`。刪掉它 = 把 2026-09-08 這個教訓一起刪掉。
-_MIN_LIVE_TIER1_REFS = 566
+_MIN_LIVE_TIER1_REFS = 23 + sum(_MIN_LIVE_TIER1_PER_ZONE.values())  # 23＝CLAUDE.md 短入口；PROJECT_RULES 改依分區下限（見上）
 # ⬆️ GOV-SINGLE-1（2026-12-06）重設（O 條件式同意 c7448593684／G 書面同意 c7448675387 第四節）：
 #    `PROJECT_RULES.md` 併入 `CLAUDE.md` 正文／`PROCESS.md`／`EXCEPTIONS.md` 後，**一律以實測×0.8**（量測日 2026-12-06）：
 #    活 Tier-1：PROJECT_RULES 679→543、CLAUDE.md（短入口＋封存區）29→23、總和 708→566（≥ 原 300，只升不降）；
@@ -406,7 +486,7 @@ _MIN_LIVE_TIER1_REFS = 566
 # 變成紅燈，逼人不敢退役。實測 `CLAUDE.md` 最近 25 個 commit 只有 1 步是負的、幅度 −6。
 _MIN_LIVE_TIER1_PER_FILE: dict[str, int] = {
     "CLAUDE.md": 23,
-    "PROJECT_RULES.md": 543,
+    "PROJECT_RULES.md": sum(_MIN_LIVE_TIER1_PER_ZONE.values()),  # 分區制（各區下限另在 test 內逐區檢查）
 }
 
 # ⚠️ **餘裕的 ratchet（雙向）** —— 這一條解的是稽核點名的「**餘裕隨檔案長大而增加**」：
@@ -468,7 +548,7 @@ _MIN_BYTES_PER_FILE: dict[str, int] = {
     #    「`max(現行下限, 現值×0.8)`」**較大的那一個**，也就是後者。
     #    ⇒ **記這一筆的理由**：一個看起來像推導、實際不是推導的算式，
     #      會讓下一個人拿 `163772` 來「訂正」這裡 —— **那會是一次放寬。**
-    "PROJECT_RULES.md": 484686,
+    "PROJECT_RULES.md": sum(_MIN_BYTES_PER_ZONE.values()),  # 分區制（各區下限另在 test 內逐區檢查）
 }
 
 
@@ -818,7 +898,7 @@ def test_guard_still_sees_the_whole_constitution():
     too_slack = sorted(
         (f, n, _MIN_LIVE_TIER1_PER_FILE[f])
         for f, n in per_file.items()
-        if n > _MIN_LIVE_TIER1_PER_FILE[f] * _PER_FILE_FLOOR_MAX_SLACK
+        if f != _ZONED_FILE and n > _MIN_LIVE_TIER1_PER_FILE[f] * _PER_FILE_FLOOR_MAX_SLACK
     )
     assert not too_slack, (
         "下列憲法檔已經長到遠高於它自己的下限，**保護力正在安靜地衰減**："
@@ -831,6 +911,11 @@ def test_guard_still_sees_the_whole_constitution():
         "   照著做等於**放寬**。實測後果：最大可靜默搬走的連續區塊由 **56.9% 變成 73.8%**。\n"
         "   **一條寫在守衛裡的補救建議，自己是個放寬指令 —— 這是本檔踩過最貴的一次。**\n"
         "⛔ 不要改大 `_PER_FILE_FLOOR_MAX_SLACK` 來閉嘴 —— 那正好是這條要防的動作。")
+
+    # ── PROJECT_RULES 分區下限（附錄 A／B／C 各自獨立；本文另設）──
+    rules_text = dict(_read_constitution_files())[_ZONED_FILE]
+    zone_bad = [p for p in zone_floor_problems(rules_text) if "引用" in p or "錨點" in p]
+    assert not zone_bad, "PROJECT_RULES 分區活引用下限未過：\n" + "\n".join(zone_bad) + "\n" + _ZONE_HOW
 
 
 def test_constitution_files_have_not_been_gutted():
@@ -852,11 +937,16 @@ def test_constitution_files_have_not_been_gutted():
         "⛔ 不要為了讓測試變綠而直接把下限調到剛好通過。")
 
     too_slack = sorted((f, n, _MIN_BYTES_PER_FILE[f]) for f, n in sizes.items()
-                       if n > _MIN_BYTES_PER_FILE[f] * _PER_FILE_FLOOR_MAX_SLACK)
+                       if f != _ZONED_FILE and n > _MIN_BYTES_PER_FILE[f] * _PER_FILE_FLOOR_MAX_SLACK)
     assert not too_slack, (
         "下列憲法檔已遠大於它自己的位元組下限，**保護力正在安靜地衰減**："
         + "、".join(f"{f} {n:,} > {lo:,}×{_PER_FILE_FLOOR_MAX_SLACK}" for f, n, lo in too_slack)
         + "\n**請把下限往上調**：取 `max(現行下限, 現值×0.8)`（**只升不降**），並註明量測日。")
+
+    # ── PROJECT_RULES 分區 bytes 下限（附錄 A／B／C 各自獨立；本文另設）──
+    zone_bad = [p for p in zone_floor_problems((REPO_ROOT / _ZONED_FILE).read_text("utf-8"))
+                if "bytes" in p or "錨點" in p]
+    assert not zone_bad, "PROJECT_RULES 分區位元組下限未過：\n" + "\n".join(zone_bad) + "\n" + _ZONE_HOW
 
 
 def test_every_exemption_is_still_needed():
@@ -1142,3 +1232,72 @@ def test_appendix_key_sentences_present_in_their_sections():
             if sent not in body:
                 problems.append(f"{name}：小節內缺關鍵原句「{sent}」")
     assert not problems, "附錄關鍵原句遺失（小節被掏空或原句被搬走）：\n" + "\n".join(problems)
+
+
+# --------------------------------------------------------------------------
+# 分區下限的負控（B1／B2；P0 根源糾正 c7499492820）：突變後轉紅、還原後轉綠
+def _rules_text() -> str:
+    return (REPO_ROOT / _ZONED_FILE).read_text("utf-8")
+
+
+def _replace_zone(text: str, zone: str, new_body: str) -> str:
+    lines = text.split("\n")
+    a, b = split_rules_zones(text)[zone]
+    return "\n".join(lines[:a - 1] + new_body.split("\n") + lines[b:])
+
+
+def _zone_text(text: str, zone: str) -> str:
+    a, b = split_rules_zones(text)[zone]
+    return "\n".join(text.split("\n")[a - 1:b])
+
+
+def test_zone_floors_baseline_green_and_restorable():
+    t = _rules_text()
+    assert zone_floor_problems(t) == []
+    gutted = _replace_zone(t, "appendix_C", _zone_text(t, "appendix_C")[:50_000])
+    assert zone_floor_problems(gutted)
+    assert zone_floor_problems(t) == []  # 還原後轉綠
+
+
+def test_zone_floor_each_appendix_gutted_turns_red():
+    t = _rules_text()
+    for zone in _APPENDIX_ZONES:
+        z = _zone_text(t, zone)
+        head = z.split("\n", 1)[0]
+        mutated = _replace_zone(t, zone, head + "\n\n（已刪）")
+        assert any(zone in p for p in zone_floor_problems(mutated)), zone
+
+
+def test_zone_floor_blocks_old_offset_loophole():
+    """舊制漏洞：附錄縮小可被本文長大抵銷。新制各區獨立，仍須紅。"""
+    t = _rules_text()
+    half = _zone_text(t, "appendix_A")[:70_000]
+    padded_body = _zone_text(t, "body") + "\n" + ("填充 " * 40_000)
+    mutated = _replace_zone(_replace_zone(t, "appendix_A", half), "body", padded_body)
+    assert len(mutated.encode("utf-8")) > len(t.encode("utf-8"))  # 總量反而更大
+    assert any("appendix_A" in p for p in zone_floor_problems(mutated))
+
+
+def test_zone_floor_allows_legit_body_full_rewrite_but_not_emptying():
+    t = _rules_text()
+    rewritten = "# PROJECT_RULES（全文取代後）\n" + "\n".join(
+        f"規則 {i}｜`tests/test_constitution_file_refs.py` 引用" for i in range(2600))
+    ok = _replace_zone(t, "body", rewritten)
+    assert zone_floor_problems(ok) == [], zone_floor_problems(ok)  # 本文大幅改寫（縮至約 150KB）不誤紅
+    emptied = _replace_zone(t, "body", "# PROJECT_RULES\n（本文已刪）")
+    problems = zone_floor_problems(emptied)
+    assert any("body" in p for p in problems)  # 清空本文仍紅
+
+
+def test_zone_floor_body_citation_loss_turns_red():
+    t = _rules_text()
+    no_refs = _replace_zone(t, "body", "\n".join("規則說明" * 10 for _ in range(4000)))
+    assert any("body 活 Tier-1" in p for p in zone_floor_problems(no_refs))
+
+
+def test_zone_floor_anchor_tampering_turns_red():
+    t = _rules_text()
+    assert zone_floor_problems(t.replace("## 附錄 B｜", "## 附錄 X｜", 1))
+    assert zone_floor_problems(t + "\n## 附錄 C｜重複\n")  # 錨點不唯一
+    swapped = t.replace("## 附錄 A｜", "## 附錄 Q｜", 1).replace("## 附錄 B｜", "## 附錄 A｜", 1).replace("## 附錄 Q｜", "## 附錄 B｜", 1)
+    assert zone_floor_problems(swapped)  # 次序錯亂
