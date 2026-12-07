@@ -404,7 +404,7 @@ def test_every_scenario_builds_fresh_objects_and_unknown_scenario_is_an_error():
 
 def test_exp1_wording_has_no_save_vocabulary_and_section_title_is_pending():
     html = R.exp1_head_html() + R.divider_html()
-    assert not [w for w in S.SAVE_WORDS if w in S.text_of(html)]
+    assert not S.save_words_in(S.text_of(html))
     assert "依條件篩選" in html and "本次瀏覽暫時條件" in html and 'data-block="exp-divider"' in html
 
 

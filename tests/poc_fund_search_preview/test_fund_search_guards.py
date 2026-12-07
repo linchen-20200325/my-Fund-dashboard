@@ -290,7 +290,7 @@ def test_wording_never_contains_a_forbidden_word_or_a_save_word():
     for key, item in W.FUND_SEARCH_PENDING.items():
         visible = item.text
         assert not [w for w in S.FORBIDDEN_WORDS if w in visible], (key, visible)
-        assert not [w for w in S.SAVE_WORDS if w in visible], (key, visible)
+        assert not S.save_words_in(visible), (key, visible)
 
 
 def test_isin_note_is_symbol_free_and_marked_pending():
@@ -402,3 +402,17 @@ def test_readme_pending_word_table_lists_every_pending_key():
     text = (POC / "README.md").read_text(encoding="utf-8")
     missing = [k for k in W.FUND_SEARCH_PENDING if f"`{k}`" not in text]
     assert missing == [], missing
+
+
+def test_save_words_exception_is_exact_whole_sentence_only_with_negative_controls():
+    """O F-2：D-F3 核准句只在「整句完全相同」時放行；其餘（缺字、多字、拆句、別處另有存檔語彙）一律照舊違規。"""
+    ok = S.D_F3_SENTENCE
+    assert S.save_words_in(ok) == []                                         # 整句放行
+    assert S.save_words_in("前 " + ok + " 後") == []                          # 整句出現在較長文字中仍只放行該句
+    assert S.save_words_in(ok.replace("不存檔、", "")) == []                   # 去掉「不存檔」整段＝已無存檔語彙（不是例外在放行）
+    assert S.save_words_in("不存檔、不跨裝置。") == ["存檔"]                      # 只留尾半句＝子字串，不放行
+    assert S.save_words_in(ok[:-1]) == ["存檔"]                                # 少一字（缺句號）＝不是整句
+    assert S.save_words_in(ok.replace("會保留", "將保留")) == ["存檔"]            # 改一詞＝不是核准句
+    assert S.save_words_in(ok + " 已儲存") == ["儲存"]                           # 句外另有存檔語彙仍抓（整句放行不連帶放行別處）
+    assert S.save_words_in("未存檔") == ["存檔", "未存檔"]                         # 他處的「未存檔」照舊違規
+    assert S.save_words_in("按下存檔 " + ok.replace("保留", "留存")) == ["存檔"]   # 近似句＋句外存檔語彙不放行

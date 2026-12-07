@@ -20,6 +20,7 @@ from typing import Optional
 from shared.ui_semantics import rules
 from ui_v3.design import theme, tokens
 from ui_v3.pages import chart_svg, onebrain_slot
+from ui_v3.shell import filter_keep as fk
 from ui_v3.shell import nav
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
@@ -45,6 +46,9 @@ KEY_PERIOD, KEY_VIEW, KEY_RATES = "uv3_mkt_period", "uv3_mkt_view", "uv3_mkt_rat
 # 卡片容器的 key（Streamlit 會給外層 `st-key-<key>` class；CSS 與瀏覽器守衛以它辨識）。
 KEY_CARD_SUMMARY, KEY_CARD_CHART = "uv3-card-summary", "uv3-card-chart"
 KEY_CARD_SEC_VIX, KEY_CARD_SEC_RATES = "uv3-card-sec-vix", "uv3-card-sec-rates"
+# 換頁返回保留（D-F3 / DEC-2026-12-07-09）：影子鍵只在同一 session、不入網址／log／儲存；值先驗證（不在選項內＝丟棄回預設）。
+KEEP_SPECS = {KEY_VIEW: fk.KeepSpec(KEY_VIEW, fk.one_of(PRIMARY_VIEWS)), KEY_PERIOD: fk.KeepSpec(KEY_PERIOD, fk.one_of(PERIODS)),
+              KEY_RATES: fk.KeepSpec(KEY_RATES, fk.one_of(RATES_KEYS))}
 _VIEW_LABEL_KEY = {"compare": "view_compare", "vix": "view_vix", "us10y": "view_us10y", "us2y": "view_us2y"}
 
 
@@ -385,6 +389,7 @@ def selected_controls() -> tuple:
     """讀（並在第一次設定預設）目前選的 `(period, view, rates_key)`。controls 的 widget 稍後以同一組 key 畫出。"""
     import streamlit as st
 
+    fk.keep(st.session_state, KEEP_SPECS.values())   # widget 渲染之前、setdefault 之前：先還原影子（widget key 已在 session 就不動）
     st.session_state.setdefault(KEY_PERIOD, DEFAULT_PERIOD)
     st.session_state.setdefault(KEY_VIEW, DEFAULT_PRIMARY_VIEW)
     st.session_state.setdefault(KEY_RATES, DEFAULT_RATES_KEY)
@@ -420,6 +425,7 @@ def _render(model: MarketPageModel) -> None:
             st.radio(W.text("view_label"), PRIMARY_VIEWS, key=KEY_VIEW, horizontal=True,
                      format_func=lambda v: W.text(_VIEW_LABEL_KEY[v]))
             st.radio(W.text("period_label"), PERIODS, key=KEY_PERIOD, horizontal=True)
+            fk.remember(st.session_state, (KEEP_SPECS[KEY_VIEW], KEEP_SPECS[KEY_PERIOD]))   # 兩個 radio 都渲染完才抄影子
             for note in disclosure_notes(model):
                 md(note)
             chart = primary_chart_html(model)
@@ -446,6 +452,7 @@ def _render(model: MarketPageModel) -> None:
                         md(f'<div class="uv3-card-in" data-card="{escape(secondary.key)}">{head}</div>')
                         st.radio(W.text("secondary_rates_title"), RATES_KEYS, key=KEY_RATES, horizontal=True,
                                  format_func=lambda k: W.text(_RATES_LABEL[k]), label_visibility="collapsed")
+                        fk.remember(st.session_state, (KEEP_SPECS[KEY_RATES],))
                         md(f'<div class="uv3-card-in">{body}</div>')
     with side_col:
         md(f'<div class="uv3-note">{W.span("evidence_no_rule_note")}</div>')
@@ -489,3 +496,13 @@ def _taipei(stamp: str) -> str:
     if moment.tzinfo is None:
         return stamp
     return moment.astimezone(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M")
+
+
+def forget_all_filters(session) -> tuple:
+    """身份切換（帳號／Active Sheet）用：清掉本頁全部保留的影子與 widget 值（G c7481818314 掛載條件）。回傳清掉的 key 名。"""
+    keys = tuple(KEEP_SPECS)
+    dropped = list(fk.forget(session, keys))
+    for k in keys:
+        if k in session:
+            del session[k]
+    return tuple(dropped)

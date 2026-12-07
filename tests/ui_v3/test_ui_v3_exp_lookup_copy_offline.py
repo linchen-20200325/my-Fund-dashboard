@@ -152,7 +152,7 @@ def test_unknown_wording_key_is_an_error_not_a_guess():
 
 # ───────────────────────── 隔離守衛（AST） ─────────────────────────
 
-PAGE_ALLOWED = ("ui_v3.design", "ui_v3.viewmodels.fund_lookup", "ui_v3.viewmodels.exp_nav", "ui_v3.viewmodels.exp_lookup_wording", "ui_v3.viewmodels.exp_browse", "ui_v3.viewmodels.unloaded", "html", "typing", "__future__")
+PAGE_ALLOWED = ("ui_v3.design", "ui_v3.viewmodels.fund_lookup", "ui_v3.viewmodels.exp_nav", "ui_v3.viewmodels.exp_lookup_wording", "ui_v3.viewmodels.exp_browse", "ui_v3.viewmodels.unloaded", "ui_v3.shell.filter_keep", "html", "typing", "__future__")   # old→new（D-F3 接線）：新增**精確** `ui_v3.shell.filter_keep`（影子鍵純函式模組；它自身有 AST 鎖：只 import 標準庫）；`ui_v3.shell.registry` 等其餘 shell 仍擋（見下方負控）
 WORD_ALLOWED = ("shared.ui_semantics", "ui_v3.viewmodels.preview_wording", "html", "types", "typing", "__future__")
 
 
@@ -194,7 +194,7 @@ def test_import_allowlists_hold_for_both_files():
 
 @pytest.mark.parametrize("src", ["import requests\n", "import os\n", "import socket\n", "import subprocess\n", "import json\n", "import importlib\n",
                                  "from services import fund_search\n", "from repositories.fund import sources\n", "from infra.proxy import fetch_url\n",
-                                 "from ui_v3.adapters.fund_lookup import lookup_fund\n", "from ui_v3.shell.registry import IA_PAGES\n",
+                                 "from ui_v3.adapters.fund_lookup import lookup_fund\n", "from ui_v3.shell.registry import IA_PAGES\n", "from ui_v3.shell import registry\n", "import ui_v3.shell.nav\n", "import ui_v3.shell.filter_keep_evil\n",
                                  "from ui_v3.app_preview import main\n", "import gspread\n", "import yfinance\n", "from ui import sidebar\n"])
 def test_negative_control_import_checker_turns_red(src):
     assert import_violations(src, PAGE_ALLOWED, True)

@@ -63,7 +63,7 @@ _LIST = (
     _w("section_exp_title", "依條件篩選"),
     _w("exp0_title", "篩選結果"),
     _w("exp1_title", "本次瀏覽暫時條件"),
-    _w("exp1_note", "這些條件只在本次瀏覽生效，離開本頁後會清除"),
+    _w("exp1_note", "本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。"),
     _w("cond_label", "FAKE 條件 {n}"),
     _w("exp2_title", "結果清單"),
     _w("exp7_title", "篩選軌跡"),
