@@ -99,7 +99,7 @@ def dark_native_css() -> str:
     逐件列名（每一件都有對應的真瀏覽器守衛；不用 JS、不改共享 config、不用 `:has()` 之類脆弱選擇器，只用 Streamlit 穩定的 `data-testid`／BaseWeb `data-baseweb`）：
     ① 全頁 `color-scheme:dark`（原生捲軸／表單控制項）；② 按鈕（`stBaseButton-secondary*`，含表單送出與停用態）；③ 文字輸入（`stTextInput`）；
     ④ 下拉／多選控制項（`stSelectbox`／`stMultiSelect` 的 `data-baseweb="select"`）與多選標籤（`data-baseweb="tag"`）；
-    ⑤ 下拉選單與彈出層（`data-baseweb="popover"`／`menu`／`listbox`，含頁首主選單 `stMainMenuPopover`，該容器不帶 data-baseweb 故另列）；⑥ expander（`stExpander`）；⑦ 單選（`stRadio`，圓點與標籤）。
+    ⑤ 下拉選單與彈出層（`data-baseweb="popover"`／selectbox 的 `role="group"` 與 `*VirtualDropdown`／`menu`／`listbox`，含頁首主選單 `stMainMenuPopover`，該容器不帶 data-baseweb 故另列）；⑥ expander（`stExpander`）；⑦ 單選（`stRadio`，圓點與標籤）。
     色值一律取目前模式（暗色）的 token（`value()` 依模式），沒有任何新色碼；顏色只是輔助，選取／停用／焦點另有粗體、輪廓、實虛線等非顏色辨識（原語意不變）。
     ⚠️ 原生 popover 小字 4.16:1 的歷史缺口（G4）不算 PASS：本檔只對真量測 ≥4.5 的項目宣稱達標。"""
     if tokens.active_mode() != tokens.MODE_DARK:
@@ -126,6 +126,14 @@ def dark_native_css() -> str:
 [data-baseweb="popover"] li,[data-baseweb="popover"] [role="option"]{{background:{surface};color:{text}}}
 [data-baseweb="popover"] li:hover,[data-baseweb="popover"] [role="option"]:hover,[data-baseweb="popover"] [role="option"][aria-selected="true"]{{background:{hover}}}
 [data-baseweb="popover"] *{{color:inherit}}
+/* Streamlit 1.59 的 selectbox 沒有 data-baseweb 屬性：控制項是 `role="group"`、開啟的清單是 `*VirtualDropdown`（真瀏覽器實測；上面 data-baseweb 規則對它不生效） */
+[data-testid="stSelectbox"] [role="group"],[data-testid="stMultiSelect"] [role="group"]{{background:{surface};color:{text};border-color:{border}}}
+[data-testid="stSelectbox"] [role="group"] *,[data-testid="stMultiSelect"] [role="group"] *{{color:inherit}}
+[data-testid="stSelectbox"] [role="group"]:focus-within,[data-testid="stMultiSelect"] [role="group"]:focus-within{{border-color:{accent};box-shadow:0 0 0 1px {accent}}}
+[data-testid="stSelectbox"] input::placeholder,[data-testid="stMultiSelect"] input::placeholder{{color:{text2};opacity:1}}
+[data-testid$="VirtualDropdown"]{{background:{surface};color:{text};border:1px solid {border}}}
+[data-testid$="VirtualDropdown"] [role="option"]{{background:{surface};color:{text}}}
+[data-testid$="VirtualDropdown"] [role="option"]:hover,[data-testid$="VirtualDropdown"] [role="option"][aria-selected="true"]{{background:{hover}}}
 [data-testid="stMainMenuPopover"]{{background:{surface};color:{text};border:1px solid {border}}}
 [data-testid="stMainMenuPopover"] *{{color:inherit}}
 [data-testid="stMainMenuPopover"] [data-testid^="stMainMenuItem"]:hover{{background:{hover}}}
