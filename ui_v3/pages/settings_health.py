@@ -42,7 +42,8 @@ def css() -> str:
             f"{link}:focus-visible{{outline:2px solid {focus};outline-offset:2px}}"
             f".uv3-health-row .uv3-row{{overflow-wrap:anywhere}}"
             f".uv3-health-label{{font-size:{caption};color:{text2};margin-right:6px}}"
-            f".uv3-health-scope{{margin:.4rem 0;line-height:1.55}}</style>")
+            f".uv3-health-scope{{margin:.4rem 0;line-height:1.55}}"
+            f".uv3-appearance-note{{font-size:{caption};color:{text2};line-height:1.5;margin:.15rem 0;overflow-wrap:anywhere}}</style>")
 
 
 def _missing_html() -> str:
@@ -149,7 +150,7 @@ def render_appearance() -> None:
         st.radio(W.text("appearance_label"), tokens.MODES, index=tokens.MODES.index(mode), key=APPEARANCE_RADIO_KEY, horizontal=True,
                  format_func=lambda m: W.text(_MODE_LABEL_KEY[m]), on_change=_on_appearance_change)
         md(appearance_now_html(mode))
-        md(f'<div class="uv3-note" data-appearance="note">{W.span("appearance_note")}</div>')
+        md(f'<div class="uv3-appearance-note" data-appearance="note">{W.span("appearance_note")}</div>')
 
 
 def render(model: Optional[vm.SettingsHealthModel], *, market_page: object = None) -> None:

@@ -8,6 +8,8 @@
   現值 1.7rem／1.2rem —— 都是客戶核准的偏離，不改 `proposed`）。
 - **唯一真相源**：`ui_v3/pages/mkt.py` 與 `ui_v3/shell/nav.py` 的 CSS 一律由本表經 `design/theme.py` 取值，不得另寫色碼或尺寸；
   `tests/ui_v3/test_ui_v3_design_tokens.py` 鎖「CSS 內出現的色碼都來自本表」。
+- **深色模式（客戶核准 #1296 c7477770308 D1／D2）**：下方「深色 palette」只含 12 個具名用途值；`value()` 依目前模式取值（預設明亮）；
+  其餘 token（尺寸、字級）兩模式相同。
 - ⚠️ `.streamlit/config.toml` 是全 repo 共用（正式入口與 `ui_v2` 也讀它），G3 批**沒有改它**；Preview 的淺色主內容／深色側欄色票由 ui_v3 自己的 CSS
   覆寫（只在 ui_v3 頁面注入），所以 config.toml 的舊值（`#f6f8fa`／`#0e1117`／`#1f6feb`…）**只**對 Old UI／`ui_v2` 有效。
 - 值的型別：尺寸＝帶單位字串（`"8px"`、`"1.7rem"`）；顏色＝`#rrggbb`；複合（card／chip／tone）＝唯讀 Mapping。
@@ -181,7 +183,7 @@ UNVALUED_BY_DESIGN: Tuple[str, ...] = tuple(t.name for t in _TOKEN_LIST if t.val
 # ── 深色 palette（客戶正式核准 #1296 c7477770308：D1 只准 12 個具名「用途／值」，非整包；以明亮 token 為基底、同一權威入口）─────────────────
 # 12 個核准值（hex 小寫）：page.bg #0f1626／surface #172036／sidebar.bg #101a33／hover底 #18254a／主文字 #e6edf3／次要與停用文字 #aab6cf／
 # 主強調（選取、焦點）#5fd3d0／邊線 #7f8ca6／比較圖系列 1 #5b9dff、系列 2 #d06a00／警示黃 #e8b84a／異常紅 #ff8a7a。
-# 下表每個深色值都必須落在這 12 個之內（測試鎖）；**研究候選（如 #a9b4c9／#5a6c94）與亮晶片低對比方案不得入值**；
+# 下表每個深色值都必須落在這 12 個之內（測試鎖）；**PoC 研究候選色值與亮晶片低對比方案不得入值（清單見 tests/poc_dual_theme）**；
 # tone／pill／hover／disabled 只是「在已核用途值內」的精確映射（顏色只是輔助：符號、字樣、粗體、輪廓、實虛線、末點標籤等原語意不變）。
 _SRC_DARK = "深色 palette（客戶 2026-12-07 正式核准 #1296 c7477770308 D1／D2；12 個具名用途值，其餘映射限在這 12 值之內）"
 MODE_LIGHT = "light"
