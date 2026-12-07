@@ -78,12 +78,14 @@ PALETTE: Dict[str, str] = {
     "color.text.secondary": "#4a5670",
     "color.primary": "#1a5fd0",
     "color.card.border": "#7f8ca6",
-    "color.sidebar.bg": "#101a33",
-    "color.sidebar.bg2": "#18254a",
-    "color.sidebar.text": "#e6edf3",
-    "color.sidebar.text2": "#aab6cf",
-    "color.sidebar.accent": "#5fd3d0",
-    "color.sidebar.border": "#34466e",
+    # D3②（客戶正式核准 #1296 c7475982071；DEC-2026-12-07-02）：明亮側欄六映射，只用既有 page 色值、零新色。
+    # 舊值（G3 候選 B 深色側欄）：bg #101a33／bg2 #18254a／text #e6edf3／text2 #aab6cf／accent #5fd3d0／border #34466e。
+    "color.sidebar.bg": "#ffffff",       # → color.surface
+    "color.sidebar.bg2": "#f5f7fb",      # → color.page.bg（hover 底；對 surface 僅 ≈1.07，不單靠色彩表示 hover／選取）
+    "color.sidebar.text": "#172033",     # → color.text.primary
+    "color.sidebar.text2": "#4a5670",    # → color.text.secondary
+    "color.sidebar.accent": "#1a5fd0",   # → color.primary
+    "color.sidebar.border": "#7f8ca6",   # → color.card.border
 }
 # 語意色：字／底／邊（neutral 與 grey 共用一組值；兩鍵是否需視覺區分屬客戶另行裁示，#1204 §A.6 第 5 點）
 TONE_VALUES: Dict[str, Dict[str, str]] = {

@@ -203,3 +203,87 @@ def test_top_nav_scrolls_away_with_the_page_flow(base_and_browser):
         ctx.close()
     assert after < before - 300, ("頁首應隨文流移走", before, after)
     assert not fixed
+
+
+# ───────────── D3② 明亮側欄：真渲染對比（客戶核准 #1296 c7475982071；DEC-2026-12-07-02） ─────────────
+_SIDEBAR_MEASURE = r"""
+() => {
+  const sb = document.querySelector('[data-testid="stSidebar"]');
+  const out = {sb: sb ? getComputedStyle(sb).display : null};
+  if (!sb || getComputedStyle(sb).display === 'none') return out;
+  out.bg = getComputedStyle(sb).backgroundColor; out.borderRight = getComputedStyle(sb).borderRightColor;
+  out.items = [...sb.querySelectorAll('a[data-testid="stPageLink-NavLink"], .uv3-nav-disabled')].map(e => {
+    const s = getComputedStyle(e); const p = e.querySelector('p') || e;
+    return {text: e.innerText.replace(/\s+/g, ' ').trim(), color: getComputedStyle(p).color, bg: s.backgroundColor, fw: s.fontWeight,
+            blw: s.borderLeftWidth, blc: s.borderLeftColor, disabled: e.classList.contains('uv3-nav-disabled')};
+  });
+  return out;
+}
+"""
+
+
+def _rgb(s):
+    import re
+    return tuple(int(x) for x in re.findall(r"\d+", s)[:3])
+
+
+def _lum(c):
+    ch = [x / 255 for x in c]
+    ch = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def _ratio(a, b):
+    la, lb = sorted((_lum(_rgb(a)), _lum(_rgb(b))), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def sidebar_render_violations(m):
+    """真渲染守衛：文字 ≥4.5、必要圖形（側欄邊線、目前頁色條）≥3；目前頁不只靠顏色（粗體＋4px 色條）。"""
+    out = []
+    if m.get("sb") in (None, "none"):
+        return [("側欄未顯示", m.get("sb"))]
+    if _ratio(m["borderRight"], m["bg"]) < 3:
+        out.append(("側欄邊線對比 <3", _ratio(m["borderRight"], m["bg"])))
+    for it in m["items"]:
+        eff_bg = m["bg"] if it["bg"] in ("rgba(0, 0, 0, 0)", "transparent") else it["bg"]
+        if _ratio(it["color"], eff_bg) < 4.5:
+            out.append(("文字對比 <4.5", it["text"], _ratio(it["color"], eff_bg)))
+        if int(it["fw"]) >= 700 and not it["disabled"]:
+            if float(it["blw"].replace("px", "")) < 4 or _ratio(it["blc"], eff_bg) < 3:
+                out.append(("目前頁色條不足", it["text"]))
+    if not any(int(i["fw"]) >= 700 and not i["disabled"] for i in m["items"]):
+        out.append(("找不到粗體目前頁", None))
+    return out
+
+
+@pytest.mark.parametrize("width", [769, 1280])
+def test_light_sidebar_real_render_contrast(base_and_browser, width):
+    base, browser = base_and_browser
+    ctx, page = _open(browser, base, width)
+    try:
+        m = page.evaluate(_SIDEBAR_MEASURE)
+        assert sidebar_render_violations(m) == [], m
+        assert _rgb(m["bg"]) == (255, 255, 255), m          # 明亮預設
+        # 負控：把側欄文字改回舊淡色（#aab6cf on 白 ≈2.1）→ 同一守衛必須抓到
+        page.add_style_tag(content='[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] p{color:#aab6cf !important}')
+        assert any(v[0] == "文字對比 <4.5" for v in sidebar_render_violations(page.evaluate(_SIDEBAR_MEASURE)))
+    finally:
+        ctx.close()
+
+
+def test_light_sidebar_320px_has_no_sidebar_and_top_nav_text_passes(base_and_browser):
+    """320px 以下側欄依既有規則整個隱藏（改頁首五格）；真渲染量頁首文字對比與無橫向捲動。"""
+    base, browser = base_and_browser
+    ctx, page = _open(browser, base, 320)
+    try:
+        assert page.evaluate(_SIDEBAR_MEASURE)["sb"] in (None, "none")
+        cells = page.evaluate("""() => { const nav = document.querySelector('.st-key-uv3-top-nav');
+          const bg = getComputedStyle(nav).backgroundColor;
+          return {bg, w: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+            cells: [...nav.querySelectorAll('a[data-testid="stPageLink-NavLink"], .uv3-tn-disabled')].map(e => ({t: e.innerText.trim(), c: getComputedStyle(e.querySelector('p') || e).color}))}; }""")
+        assert cells["w"] <= cells["vw"], cells
+        bad = [(c["t"], _ratio(c["c"], cells["bg"])) for c in cells["cells"] if _ratio(c["c"], cells["bg"]) < 4.5]
+        assert bad == [], cells
+    finally:
+        ctx.close()
