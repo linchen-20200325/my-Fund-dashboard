@@ -25,7 +25,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, replace as _dc_replace
+from dataclasses import dataclass, field, replace as _dc_replace
 from datetime import date, datetime
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -77,7 +77,7 @@ def _parse_day(v: Any) -> Optional[date]:
 @dataclass(frozen=True)
 class Observation:
     """規則對一標的在一個資料日的一次判定。`on`／`cleared`／`severity` 由規則層（含遲滯線）給；本檔不比任何數值。"""
-    subject_key: str
+    subject_key: str = field(repr=False)  # 私人標的鍵不進 repr（日誌／例外字串）
     rule_id: str
     rule_version: str
     category: str
@@ -134,7 +134,7 @@ class Escalation:
 @dataclass(frozen=True)
 class Event:
     event_id: str
-    subject_key: str
+    subject_key: str = field(repr=False)  # 同上：repr 不含標的鍵
     rule_id: str
     rule_version: str
     category: str
