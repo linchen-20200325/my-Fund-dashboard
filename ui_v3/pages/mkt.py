@@ -432,7 +432,6 @@ def _render(model: MarketPageModel) -> None:
             with st.expander(W.text("source_limits_title")):
                 md(source_limits_html(model))
 
-        onebrain_slot.render()   # MK-1：本頁唯一的 OneBrain 解釋槽（恆靜態「未啟用」；不接受任何證據投影）
         columns = st.columns(len(model.secondary))
         for column, secondary in zip(columns, model.secondary):
             with column:
@@ -458,6 +457,8 @@ def _render(model: MarketPageModel) -> None:
                    for m in model.missing))
     with st.expander(W.text("status_group_title")):
         md("".join(status_row_html(s) for s in model.statuses))
+    # D3④（客戶核准 c7471411671）：既有 OneBrain 靜態槽位於頁底（8:4 兩欄之後的全寬頂層最後區塊）。只移位；仍恆靜態「未啟用」、不接受任何證據投影。
+    onebrain_slot.render()   # MK-1：本頁唯一的 OneBrain 解釋槽（恆靜態「未啟用」；不接受任何證據投影）
 
 
 _RATES_LABEL = {"term_spread_pct": "rates_term_spread", "credit_spread_pct": "rates_credit_spread",

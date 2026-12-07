@@ -9,8 +9,7 @@
 > 原檔頭（L7–19，歷史原文）回查 `8666d2df:CLAUDE.md:7–19`；其逐字副本在 `PROJECT_RULES.md` 附錄 A 起首（L7–9）、附錄 B 起首（L11–12）、附錄 C 起首（L14–19）。
 
 > ⚠️ **2026-10-16 起另有四份治理文件(客戶頒布 Project AI Constitution v1.0;本指標不改本檔任何條文與位階)**:
-> ~~root `PROJECT_RULES.md` ＝ 專案 AI 工作規則入口,**受本檔 `§-2` ＋ `§-1.5` ＋ `§-1` 管轄**(由該檔開頭明文認領,不凌駕本檔任何一節);~~
-> 〔GOV-SINGLE-1 2026-12-06 就地註：上一句（「受本檔 `§-2`＋`§-1.5`＋`§-1` 管轄」）於本檔不再含規則本文後不再為真，原句加刪除線保留；現行：位階見 `PROJECT_RULES.md` 第 0.1 節（附錄 A 的 `§-2`＋`§-1.5`＋`§-1` 凌駕其餘各節）。有意識的更正，不是漏刪；決策者：客戶（c7448107032 授權的 GOV-SINGLE-1）。〕
+> `PROJECT_RULES.md` 為規則入口。位階依第 0.1 節（[GOV-SINGLE-1 原裁示](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7448107032)）。
 > `docs/BACKLOG.md` ＝ 未完成工作主索引(登記不構成動工授權,見 §-1);
 > `docs/DECISIONS.md` ＝ 客戶裁示與正式決策記錄;
 > `docs/HANDOFF.md` ＝ 現行交接(現在在哪、下一步;不得單獨作為完成證明)。
