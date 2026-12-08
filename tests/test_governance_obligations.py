@@ -513,6 +513,78 @@ def polarity_report(ob: dict, texts: dict) -> dict:
     return rep
 
 
+NORM_WORDS = re.compile(r"不得|必須|禁止|嚴禁|一律|唯一|只能|只在|只有|只要|只|不准|不可|不能|不構成|不等於|≠|(?<![對回相適供反響感效])應(?![用付收])|須|永遠|嚴格")
+_ITEM = re.compile(r"^\s*(?:[-*]\s|\d+[.、)]\s?|\||（\d+）|\(\d+\))")
+
+
+def _blocks(clean: str) -> list[tuple[int, int]]:
+    """條款區塊＝同一個 bullet／段落／表列（以空行與清單項起首切）。"""
+    lines = clean.split("\n")
+    offs, o = [], 0
+    for ln in lines:
+        offs.append(o)
+        o += len(ln) + 1
+    starts, cur = [], None
+    for i, ln in enumerate(lines):
+        if not ln.strip():
+            cur = None
+            continue
+        if cur is None or _ITEM.match(ln):
+            cur = i
+            starts.append(i)
+    out = []
+    for st in starts:
+        e = st + 1
+        while e < len(lines) and lines[e].strip() and not _ITEM.match(lines[e]):
+            e += 1
+        out.append((offs[st], offs[e - 1] + len(lines[e - 1])))
+    return out
+
+
+def block_gaps(ob: dict, texts: dict) -> list[str]:
+    """義務所在條款區塊內，含規範詞（不得、必須、禁止、只、≠、應、不可、須…）而未被判定句涵蓋的整句（已登記 block_exempt 者不計）。"""
+    clean = _section_of(ob, texts)
+    spans = [(m.start(), m.end()) for _, rx in ob.get("must_regex", ()) for m in [re.search(rx, clean)] if m]
+    gaps = []
+    for a, b in _blocks(clean):
+        if not any(a - 1 <= st <= b for st, _ in spans):
+            continue
+        for sa, sb in _sentences(clean[a:b]):
+            seg = clean[a + sa:a + sb]
+            if not NORM_WORDS.search(seg) or len(seg.strip()) < 6:
+                continue
+            lead, trail = len(seg) - len(seg.lstrip()), len(seg) - len(seg.rstrip())
+            if any(x <= a + sa + lead and y >= a + sb - trail for x, y in spans):
+                continue
+            if any(seg.strip().startswith(e) for e in ob.get("block_exempt", ())):
+                continue
+            gaps.append(seg.strip()[:40])
+    return gaps
+
+
+def test_every_normative_sentence_in_an_obligation_block_is_locked():
+    """O c7503959895：義務所在的整個條款區塊（bullet／段落／表列）內，每一句含規範詞的句子都須被判定句涵蓋；
+    區塊內不屬於該義務的規範句須另立義務 ID，不得放著不鎖。無法以唯一原文鎖定者只能登記於 block_exempt（PR 說明列出）。"""
+    texts = _texts()
+    bad = [(o["id"], x) for o in OBLIGATIONS for x in block_gaps(o, texts)]
+    assert not bad, f"區塊內有未鎖定的規範句：{bad[:10]}（共 {len(bad)} 句）"
+
+
+def test_every_must_regex_matches_exactly_once_in_its_section():
+    """判定句在權威節內須恰好命中 1 次：同句出現兩處時，刪一處仍綠。"""
+    texts = _texts()
+    bad = [(o["id"], l, len(re.findall(rx, _section_of(o, texts)))) for o in OBLIGATIONS for l, rx in o.get("must_regex", ())
+           if len(re.findall(rx, _section_of(o, texts))) != 1]
+    assert not bad, f"判定句未恰好命中 1 次：{bad[:10]}"
+
+
+def test_must_flip_originals_exist_in_section():
+    texts = _texts()
+    for ob in OBLIGATIONS:
+        for old, _new in ob.get("must_flip", ()):
+            assert old in _section_of(ob, texts), (ob["id"], old)
+
+
 def test_polarity_mutator_every_flip_turns_red_and_high_risk_is_never_weak():
     texts = _texts()
     bad_green, weak_high = [], []
