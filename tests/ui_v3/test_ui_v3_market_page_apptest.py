@@ -204,7 +204,10 @@ def test_no_direction_words_target_lines_or_threshold_language_in_the_page(monke
 def test_pending_wording_is_marked_on_screen_and_every_pending_key_exists(monkeypatch):
     at = run(monkeypatch)
     keys = pending_keys(at)
-    assert {"title_compare", "preview_banner"} <= keys
+    assert "title_compare" in keys
+    # NOTE-LEAK-1364 N2：頁尾 banner 改為已核准字樣 `shell_preview_tip`（純文字、不標 pending）；原斷言 preview_banner 在暫行鍵內，改為：不在、且核准字樣在畫面上
+    assert "preview_banner" not in keys and "preview_banner" not in W.PREVIEW_PENDING_WORDING
+    assert W.text("shell_preview_tip") in plain(page_text(at))
     assert keys <= set(W.PREVIEW_PENDING_WORDING)
     # 客戶 2026-11-03 已核准的字樣：畫面上出現、但不再標 pending
     text = plain(page_text(at))

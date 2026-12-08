@@ -59,9 +59,9 @@ def test_白名單是整句逐字_不是詞級():
     assert C.find_leaks(maintained.source_text) != [], "原始碼寫法（含 EXP-4 等內部代號）不是畫面上的那句，不得被白名單放行"
     # 同一個詞（SSOT）出現在白名單句以外 → 仍然抓得到
     assert C.find_leaks(maintained.sentence + " 另一句也寫了 SSOT。") == ["ssot_word"]
-    pending = next(e for e in T.PENDING_RULING if e.id == "N4")
-    assert C.find_leaks(pending.sentence) == []
-    assert C.find_leaks(pending.sentence + " 新句子：資料來源尚未接線。") == ["not_wired_phrase"]
+    n4 = next(e for e in T.MAINTAINED if e.id == "N4")   # NOTE-LEAK-1364：N4 改字後列維持類（句內仍含 PREVIEW）
+    assert C.find_leaks(n4.sentence) == []
+    assert C.find_leaks(n4.sentence + " 新句子：資料來源尚未接線。") == ["not_wired_phrase"]
 
 
 def test_待裁決用語不得擴散到白名單以外的句子():
