@@ -585,3 +585,17 @@ def test_appearance_note_states_the_four_honest_limits_and_never_overclaims(monk
         assert limit in text, (limit, text)
     for overclaim in ("永久保存", "跨裝置同步", "所有新分頁", "每個新分頁", "一定記得"):
         assert overclaim not in text, (overclaim, text)
+
+
+def test_settings_page_renders_no_script_or_browser_storage_mechanism(monkeypatch):
+    """S0 D1/D3：不新增儲存機制——設定頁輸出的任何 markdown／html 不得含腳本或瀏覽器儲存 API。
+
+    只管渲染輸出；theme_pref.py 的模組層守衛另有 shell_theme_pref 測試。
+    負控：在 render_appearance() 後注入 <script>localStorage…</script> → 轉紅。
+    """
+    env = Env(monkeypatch)
+    at = env.visit(env.session(), "set")
+    assert not at.exception
+    blob = "\n".join(m.value for m in at.markdown).lower()
+    for banned in ("<script", "localstorage", "sessionstorage", "indexeddb", "document.cookie"):
+        assert banned not in blob, banned
