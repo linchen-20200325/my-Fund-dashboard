@@ -24,7 +24,7 @@
 | 7 | 標的 T0–T5 | 基金查詢／篩選／並排比較採 G2 最小片，沿既有骨架與位置，不含真查詢 | T1 真查詢（BL-0555）、T4 個股、T5 精選／同類不可畫內容；EXP-5 不啟用；Gate-M 不解除 | T0–T5 區名 |
 | 8 | 市場 MX | 資產類別／景氣前瞻僅草稿位置，預設收合 | D2 條件式 HOLD；不施工、不顯示假情境；無來源、圖、燈、分數；MX 來源權利「未評估」；趨勢／需求指標與門檻為新規則 Gate | MX 區名 |
 
-**現況槽位置**：市場槽在 8:4 兩欄之後的頁底；持有槽位於 Preview unwired 分支（`ui_v3/app_preview.py::_render_ast_unwired()`，非已接線、非 Phase 7 啟用）。
+**現況槽位置**：市場槽在 8:4 兩欄之後的頁底；持有槽位於 Preview unwired 分支（`ui_v3/app_preview.py::_render_ast_unwired()`，非已接線、非 Phase 7 啟用）；標的槽在 `ui_v3/pages/exp_lookup.py::render_card`，只在查詢結果（RESULT）狀態出現，位置在「依條件篩選」區之前，尚未對齊頁底，待實作批對齊。
 
 **8:4 適用條件**：只在該頁有主圖／側重點時適用，無則不強加（客戶 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034) A2）。現況：市場頁已實作 8:4（主圖 8 欄＋依據卡 4 欄、頁底全寬單一 OneBrain 槽；Cloud／視覺未驗）；標的、持有無主圖，8:4 不適用，待出現真主圖再評（此為 AI2 讀法，可被客戶推翻）。
 
@@ -62,7 +62,7 @@
 
 ## 6. 暗色與刷新後偏好記憶（客戶 `7477770308`；`DEC-2026-12-07-05`）
 
-**狀態**：已實作、已合併（`ui_v3` 的 palette、偏好記憶、外觀區塊、原生元件覆蓋）；視覺／雙主題實渲染以 Chromium 實測，Cloud、WebView、真機（G7）未驗。
+**狀態**：已實作、已合併（`ui_v3` 的 palette、偏好記憶、外觀區塊、原生元件覆蓋）；視覺／雙主題實渲染以 Chromium 實測（證據：`tests/ui_v3/test_ui_v3_dark_render_browser.py`、`tests/ui_v3/test_ui_v3_appearance_memory_browser.py`、`tests/ui_v3/test_ui_v3_open_select_guards_browser.py`），Cloud、WebView、真機（G7）未驗。
 
 - **D1 具名用途／值（僅以下 12 項，不是整包色值）**：page.bg `#0F1626`；surface `#172036`；sidebar.bg `#101A33`；hover 底 `#18254A`；主文字 `#E6EDF3`；次要／停用文字 `#AAB6CF`；主強調／選取／焦點 `#5FD3D0`；邊線 `#7F8CA6`；比較圖系列 1 `#5B9DFF`、系列 2 `#D06A00`；警示黃 `#E8B84A`；異常紅 `#FF8A7A`。以明亮 token 為基底另立具名深色 palette，同一權威 token 入口。tone／pill／hover／disabled 等精確映射由 AI2 在已核用途色值與原不變語意內完成，並提交逐項背景／文字／邊線與實渲染證據；未列研究候選色值（例 `#A9B4C9`、`#5A6C94`）與 UNVALUED_BY_DESIGN 不得任意入值，不認列亮晶片低對比方案；超出具名用途／值或無法達標的精確差額才集中送裁。
 - **D2**：`#5FD3D0` 用於深色選取／焦點，`#7F8CA6` 為深色必要邊線；色彩只作輔助，符號／字樣／粗體／輪廓／實虛線／末點標籤等原語意不變。數學對比（文字／強調／邊線對 page／surface）：主文字 15.28／13.71、次文字 8.86／7.95、accent 10.07／9.04、邊 5.33／4.79、系列 1 6.63／5.95、系列 2 4.94／4.43、黃 9.79／8.78、紅 7.88／7.07；系列 2 在卡面 4.43 只合圖形≥3，不當文字≥4.5；這是數學核對，不是實機 PASS。
@@ -82,4 +82,5 @@
 
 - Cloud、WebView、真機（G7）未驗；市場 8:4 的 Cloud／視覺未驗。
 - 現行規格欄（`IA_PAGES`、短標、槽位置）取自實讀，本檔未逐項重驗程式。
+- 深色 tone／pill／hover／disabled 逐項映射與 `preview_wording` 最新字樣的比對仍未驗（12 個具名值已有守衛逐值比對）。
 - 七條候選 Copy 仍 PENDING，不代表正式文案核准。
