@@ -128,7 +128,7 @@ REASON_UNDETERMINABLE = "undeterminable"               # 無法判定（缺 EPS 
 REASON_NO_OBSERVATION = "no_closed_observation"        # 來源有回，但沒有任何一筆通過收盤規則
 
 # 沒有正式來源的 domain：鍵 → (原因代碼, 給人讀的說明原文)。
-# 出處：`docs/v2/66` 區段 B／C 第四次更新（`DEC-2026-10-27-41`、`-42`）；`docs/v2/68`（TWSE 端點可取不等於 production 授權）。
+# 出處：`docs/v2/66` 第 2、3 節（區段 B／C；`DEC-2026-10-27-41`、`-42`）；`docs/v2/68`（TWSE 端點可取不等於 production 授權）。
 _MISSING_DOMAINS = {
     # 成交量／市場統計：客戶 2026-10-27 明示不得由 Yahoo ^TWII 延伸（DEC-2026-10-27-43）；維持 Data Gap。
     DOMAIN_TAIEX_VOLUME: (REASON_NO_OFFICIAL_SOURCE, "成交量沒有已核准的來源（Data Gap）；Yahoo ^TWII 只核准指數價格，不延伸到成交量"),
