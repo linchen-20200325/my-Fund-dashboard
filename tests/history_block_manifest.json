@@ -302,7 +302,11 @@
   "BLOCK:S31-P2a",
   "BLOCK:S31-P2h",
   "BLOCK:S31-P2t",
-  "BLOCK:S31-P1"
+  "BLOCK:S31-P1",
+  "BLOCK:S51-L442",
+  "BLOCK:S15-L963",
+  "BLOCK:S16-L981",
+  "BLOCK:S16-L999"
  ],
  "2026-12-08_backlog_s5_rows_history.md": [
   "BLOCK:BL0538-STATUS",

@@ -137,3 +137,19 @@ PR 正在寫；PR 已開但 CI 還在跑；audit 已派出；agent 還在工作�
 - 「完整階段」的讀法（文件組判讀，可被客戶推翻）：一個已指派的 Phase、milestone 或 batch，連同它的 CI 與必要稽核都完成（或判定無法完成）才算；其中任何一步做完都不算（前例：`DEC-2026-10-17-03`「完成 P0 第一批、CI 與獨立稽核後再回報一次」）。
 
 <!-- BLOCK-END id=S31-P1 -->
+
+<!-- BLOCK-BEGIN id=S51-L442 source=PROJECT_RULES.md@aaa3516c lines=442-442 sha256=3ea731cea04449e893e7a77a7b7d85b9ee587bd1100df3690058757231e1f1b1 bytes=363 -->
+   - **與第 1、3、4 點併讀**：Gate 上一律用第 11 點範本。工作途中複雜度改變（第 1 點末句）只重新判斷並記下，到安全停點（第 6 節）再當作 Gate (5) 處理。第 4 點「無依賴的合法角色照行」不及於受影響的下一完整工作階段本身：收到「已切換／可以開始」之前不得開始。
+<!-- BLOCK-END id=S51-L442 -->
+
+<!-- BLOCK-BEGIN id=S15-L963 source=PROJECT_RULES.md@aaa3516c lines=963-963 sha256=1cf36c6fbe9a2cee3cd413a7fa02e19a7a30f1118d32c8e46bb42c8f3c346308 bytes=625 -->
+   - 分工（`DEC-2026-11-07-04`）：專案 AI（Claude Code）負責施工、測試、組織並執行非作者獨立 QA、PR 修復、最新 head CI 查核、符合既有 Auto-Ship Gate 後的 merge、post-merge 驗證與 SSOT／HANDOFF 更新；作者不可自任獨立稽核者。ChatGPT 負責產品與架構、UI／UX、金融語意、資料契約、需求規劃、提示語與必要唯讀 GitHub 交叉核查，不主導 QA 或 merge，除非客戶重新指派。這是責任調整，不降低任何 QA／review／branch protection／change gate／Auto-Ship／frozen／Stop Gate，也不新增無條件合併授權。
+<!-- BLOCK-END id=S15-L963 -->
+
+<!-- BLOCK-BEGIN id=S16-L981 source=PROJECT_RULES.md@aaa3516c lines=981-981 sha256=d5613a85f276795489f916808fa98852a08ec1e18bf8123897cb6e2b102b8eb0 bytes=222 -->
+   - **READY**＝當前階段允許、權限、依賴、Gate、容量五項同時成立。階段門檻只管整體階段驗收，不暫緩已具原授權的合法產品切片、備料與解阻，不撤永久自主原則。
+<!-- BLOCK-END id=S16-L981 -->
+
+<!-- BLOCK-BEGIN id=S16-L999 source=PROJECT_RULES.md@aaa3516c lines=999-999 sha256=e872b9e76b53cc3ab7d25c877f7df11e05fec1b0f880cc28563528fbca209aa1 bytes=1643 -->
+11. **永久持續施工與 Token 節流暨防空轉（客戶 2026-12-03 指令；出處待核：#1296／#1435 內未找到客戶原文留言 id，HANDOFF 曾引述；只登錄工作方式，不新增授權、不降 Gate、不改 HOLD；授權以 #1296 現行總管裁示為準；控制器正式切換前沿用原 SSOT 與既有授權，不得雙重寫入）**：最高目標＝New UI2 五頁＋全站唯一 OneBrain＋Real Data First＋Streamlit Cloud 正式交付。每次啟動先 LIVE 讀 #1296 與最新裁示、依第 2 節重核 GitHub；自主取得合法未完成任務；UI／Data／OneBrain 在權限與依賴允許下平行施工；完成一項即接續下一項，等待 CI／Work 驗收／局部 HOLD 時改做其他合法施工，不無故停工；同根因連續兩輪無實質改善即熔斷（保存證據、回存 GitHub、切換任務；跨 Agent／跨對話視窗皆不重新計次），無新證據／新解法／依賴變更不得重啟；子 Agent 以最低必要數量、範圍明確且不重疊；只讀必要規格、現役任務與最新差額；優先用確定性腳本與自動化測試、先跑最小差額，正式 Gate 所需全量測試仍須完成；等待時不密集輪詢、不無意義重驗，同一事件去重、重試有限次；簡單任務用較低成本模型；只有全部合法任務皆阻塞、需要必要授權、受環境或額度限制，或產品已正式交付時才結束，結束前保存 checkpoint，不製造任務；成果、證據、阻塞與恢復資訊一律回存 GitHub；禁止重工、假資料、降 Gate、越權、管理工具無限開發，不另建平行管理系統。
+<!-- BLOCK-END id=S16-L999 -->
