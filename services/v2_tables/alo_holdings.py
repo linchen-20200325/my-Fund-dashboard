@@ -17,7 +17,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A；**�
 - DIRECT（出處逐項分開，`ACCEPTANCE.md` 8.2 同此）：
   - **U9 客戶裁示**（交接本 `docs/handover_2026_09_26_latest.md` :129-134）：DIRECT 列照讀；
     「這三欄」不寫入；逐筆警示，字樣逐字為 `DIRECT_WARNING`。
-    「這三欄」＝ `policy` 的 `issuer`、`ccy`、`opened_on` 是**規格組讀法**，`49` 附錄第 9e 輪由總管更正；
+    「這三欄」＝ `policy` 的 `issuer`、`ccy`、`opened_on` 是**規格組讀法**，`49` 6.1 Q4 U9；
     **不是** `_持倉補充` 的持有起始日、最後核對日、類別 —— 那三欄照常讀；
     `_持倉補充` 裡 DIRECT 鍵的列格式不符時照規格列入 `bad_rows`，不因 DIRECT 而豁免。
     `44` HLD-5「直接持有」與 ALO 的 DIRECT 列不是同一件事、不可混用 —— 這句出自同處 U9 裁示紀錄（:133）。
@@ -71,7 +71,7 @@ PolicySupplementError = repo.PolicySupplementError
 DIRECT = contract.DIRECT_POLICY_ID
 # U9：客戶逐字給出的警示字樣。
 DIRECT_WARNING = "DIRECT 列暫不支援，該筆不計入配置"
-# U9「這三欄」不寫入；所指為 `44` 4.4 沒有給 DIRECT 值的三欄 —— 規格組讀法（`49` 附錄第 9e 輪由總管更正）。
+# U9「這三欄」不寫入；所指為 `44` 4.4 沒有給 DIRECT 值的三欄 —— 規格組讀法（`49` 6.1 Q4 U9）。
 DIRECT_UNWRITTEN_COLUMNS = ("issuer", "ccy", "opened_on")
 
 # R1＝B：當日 12:00 台灣時間（UTC+8）。
@@ -278,7 +278,7 @@ def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_par
     supp_records = []
     for rec in supp["records"]:
         if rec["policy_id"].strip() == DIRECT:
-            # U9「這三欄」不寫入；規格組讀法（`49` 第 9e 輪由總管更正）指 `policy` 的三欄，不是本分頁的三欄：
+            # U9「這三欄」不寫入；規格組讀法（`49` 6.1 Q4 U9）指 `policy` 的三欄，不是本分頁的三欄：
             # DIRECT 持倉的持有起始日、最後核對日、類別照常讀、照常換算；只是不產生 `holding` 列。
             direct.append({"source": TAB_SUPPLEMENT, "tab": TAB_SUPPLEMENT, "row": rec["_row"], "policy_id": DIRECT,
                            "fund_code": rec["fund_code"].strip(), "opened_on": rec["opened_on"],
