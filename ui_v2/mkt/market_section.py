@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """🌍 市場與趨勢頁「市場趨勢」區段的文案與模型（純函式；零 streamlit import、零網路、零舊樹 import）。
 
-BL-0516 批 1（客戶裁示 C，`DEC-2026-10-27-41`；`docs/v2/66` 第 3.1 節、區段 B／C 第四次更新）。
+BL-0516 批 1（客戶裁示 C，`DEC-2026-10-27-41`；`docs/v2/66` 第 3.1 節、第 2、3 節區段 B／C）。
 輸入是 L2 `services/v2_tables/market_view.py` 交來的 view（由 `source.py` 放進 `notes["market_view"]`，
 本檔不 import services）；輸出是畫面要的純資料模型，`page.py` 只負責畫。
 
