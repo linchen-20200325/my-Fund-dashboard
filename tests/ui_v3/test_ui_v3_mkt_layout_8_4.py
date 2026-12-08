@@ -2,7 +2,8 @@
 """D3③（客戶核准 c7471411671；契約 docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md 第 3 列）：
 🌍 市場主圖 8 欄；既有 MKT-1～3 依據卡移右 4 欄，**只移位**（不新增內容／來源；docs/v2/81 不改）。
 
-舊值→新值：依據卡在 Secondary 之後、整列三欄（全寬）→ 頂層兩欄 [8, 4]：左（圖卡、槽、Secondary）／右（依據卡註記＋三張卡垂直堆疊，順序不變）。
+舊值→新值：依據卡在 Secondary 之後、整列三欄（全寬）→ 頂層兩欄 [8, 4]：左（圖卡、Secondary）／右（依據卡註記＋三張卡垂直堆疊，順序不變）。
+（2026-12-08 校正文件落差：OneBrain 靜態槽原寫在左欄，D3④ 之後已移到**頁底全寬單一槽、位於兩欄之後**，不在任何欄內；槽的位置由 `test_ui_v3_mkt_onebrain_slot_page_bottom.py` 與 `test_ui_v3_market_guard_gaps_layout_browser.py` 守住，本檔只管 8:4 兩欄。）
 手機（Streamlit 欄在窄寬堆疊）DOM 順序＝左→右＝圖卡→Secondary→依據卡，與舊單欄順序相同。
 判定函式 `layout_violations(top, evidence_codes)`；負控餵錯誤結構必須報出。
 """
