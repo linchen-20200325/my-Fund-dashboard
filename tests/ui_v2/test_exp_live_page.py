@@ -183,6 +183,28 @@ def test_EXP4一成一敗_畫面照實寫哪一鍵成功哪一鍵失敗(monkeypa
     assert STUB.STORE == {"exp_visible_columns": '["ccy"]'}
 
 
+def test_EXP4五項與草稿四項的差異_正式模式真的畫在畫面上_不是只寫在原始碼(monkeypatch):
+    """補回退役 test_exp_page #30（示範入口已退役；EXP-4 `detail_lines` 那一句在正式模式仍被渲染）。
+
+    承重事實三個：五項 vs 草稿四項、這是一次視覺元件增加、授權來自總管派工指定而非客戶裁示。
+    只看渲染結果、不掃原始碼；負控：把 `ui_v2/exp/logic.py` EXP-4 `detail_lines` 那句刪掉 → 轉紅。
+    """
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    shown = "".join(html.unescape(e.value) for e in at.markdown if "<style>" not in e.value)
+    assert "可選欄位四項" in shown, "草稿的四項這個事實沒有出現在畫面上"
+    assert "五項" in shown
+    assert "視覺元件增加" in shown
+    assert "AI 總管，本輪派工指定" in shown
+    assert "不是客戶裁示" in shown
+    # 常態資訊：已存設定不同（全勾／只勾一欄）也都在，不是只有某一情境才出現。
+    for saved in (list(logic.COLUMN_ORDER), [logic.COLUMN_ORDER[0]]):
+        STUB.reset()
+        STUB.STORE["exp_visible_columns"] = json.dumps(saved)
+        other = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+        text = "".join(html.unescape(e.value) for e in other.markdown if "<style>" not in e.value)
+        assert "可選欄位四項" in text and "視覺元件增加" in text, saved
+
+
 def test_EXP5加入觀察清單_寫已存與勾起的聯集(monkeypatch):
     STUB.STORE["exp_filter_rules"] = json.dumps([{"field": "fund_code", "op": "不等於", "value": "C03"}],
                                                 ensure_ascii=False)
