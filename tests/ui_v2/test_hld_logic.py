@@ -2194,7 +2194,7 @@ def test_第3件正控_46登記表的每一列都記了兩個日期():
     客戶 2026-09-24 改的第 1 節帶著**條件**：補登可以，但那一列必須把
     「確認日」與「登記日」分開記。**條件寫在散文裡、表格卻少一欄的話，
     那條新條文當場變成一條寫不了的規則** —— 而那正是它要修的那種互斥
-    （`46` 第 5.5 節其三：兩條各自都對，合起來做不到）。
+    （`46` 第 1 節「為什麼容許補登」：兩條各自都對，合起來做不到）。
 
     ⇒ 這一條把散文與表格綁在一起，**不讓它們各自漂移**。
     ⚠️ 拿掉修復（把表頭那一欄拿掉、或把任何一列的「登記日」那一格清空）本條當場轉紅。
@@ -2214,63 +2214,121 @@ def test_第3件正控_46登記表的每一列都記了兩個日期():
         assert date.match(got[-1]), ("登記日", row[:60], got[-1])
 
 
-def test_第3件正控_46第1節的舊禁令劃掉保留而新入口是活的():
-    """**體例的正控**：舊條文**加刪除線保留**，不是真刪；新條文是活的。
+# 舊禁令（客戶 2026-09-24 裁示已被新入口取代）與它的同義寫法。
+# ⚠️ 這份清單只列「禁令的句子」，不列新條文裡合法出現的詞（例如「補登」「不容許補登」
+#    這種在說明反事實的寫法不在內）。
+_RETIRED_BAN_PHRASES = ("不在登記時機之外補登", "不准補登", "禁止補登", "不得補登")
+# 指向「第 1 節第一句那條舊禁令」的過期標籤。
+_STALE_LABEL_PHRASES = ("明知違反第 1 節第一句", "待客戶裁")
 
-    ⚠️ 為什麼這一條值得單獨有：本輪同時做了兩件相反方向的事 ——
-    **廢掉一條禁令**、**立一條帶條件的新規**。
-    兩種失敗模式都會讓 `46` 說謊，而且方向相反：
-      · 把舊禁令**真的刪掉** → 後人看不出這裡曾經有過一條禁令，也看不出它為什麼被換掉；
-      · 舊禁令**忘了劃掉** → 同一節裡一句說「不准補登」、一句說「補登可以」，兩句都像現行。
-    這一條把兩邊都釘住。
-    ⚠️ 拿掉修復（刪掉舊句、或把它的刪除線拿掉）本條當場轉紅。
-    """
-    lines = _doc46_lines()
-    start = next(i for i, ln in enumerate(lines) if ln.startswith("## 1. 登記時機"))
-    end = next(i for i, ln in enumerate(lines) if ln.startswith("## 2. "))
+
+def _section1_live(lines):
+    """第 1 節的現行文字（挖掉刪除線區段）。找不到第 1 節或它是空的就直接失敗。"""
+    start = next((i for i, ln in enumerate(lines) if ln.startswith("## 1. 登記時機")), None)
+    end = next((i for i, ln in enumerate(lines) if ln.startswith("## 2. ")), None)
+    assert start is not None and end is not None and end > start, "找不到第 1 節 —— 這一條會變成空掃"
     section = lines[start:end]
-    assert section, "第 1 節是空的 —— 這一條會變成空掃"
+    assert any(ln.strip() for ln in section[1:]), "第 1 節是空的 —— 這一條會變成空掃"
+    return "\n".join(_unstruck(ln) for ln in section)
 
-    ban = "不在登記時機之外補登"
-    # (a) 舊禁令還在檔裡（保留，不是真刪）。
-    assert any(ban in ln for ln in section), "舊禁令不見了 —— 本檔體例是劃掉保留，不是真刪"
-    # (b) 而且它是被劃掉的（挖掉刪除線區段之後就找不到了）。
-    assert not any(ban in _unstruck(ln) for ln in section), \
-        "舊禁令還是活的 —— 同一節裡同時有『不准補登』與『補登可以』兩句"
-    # (c) 新入口是活的，而且帶著那個條件。
-    live = "\n".join(_unstruck(ln) for ln in section)
-    assert "登記日" in live, "新入口沒有提到『登記日』—— 那個條件掉了"
-    assert "確認日" in live
-    # (d) 體例三件套：政策變更的標註、日期、決策者。
-    assert "有意識的政策變更，不是漏刪" in live
-    assert "2026-09-24" in live
-    assert "客戶" in live
+
+def _new_entry_problems(lines):
+    """新入口（補登可以，但必須把兩個日期分開記）是不是還活著。回傳問題清單，空＝沒問題。"""
+    live = _section1_live(lines)
+    problems = []
+    # 「客戶」「2026-09-24」＝決策出處（舊測試 (d) 的要求）：新入口必須留著是誰、哪一天裁示的，不能只剩規則本身。
+    for needle in ("登記時機之外也可以補登", "確認日", "登記日", "兩欄皆為必填", "客戶", "2026-09-24"):
+        if needle not in live:
+            problems.append(f"第 1 節現行文字少了「{needle}」")
+    return problems
+
+
+def _retired_ban_problems(lines):
+    """全檔現行文字（刪除線之外）不得出現舊禁令的句子。"""
+    live = "\n".join(_unstruck(ln) for ln in lines)
+    return [f"舊禁令還以現行文字出現：{ph}" for ph in _RETIRED_BAN_PHRASES if ph in live]
+
+
+def _stale_label_problems(lines):
+    """全檔現行文字不得留下指向已被改掉的規則的標籤，也不得留下已裁卻還掛著待裁的字樣。"""
+    live = "\n".join(_unstruck(ln) for ln in lines)
+    return [f"過期標籤還是現行文字：{ph}" for ph in _STALE_LABEL_PHRASES if ph in live]
+
+
+def test_第3件正控_46第1節的新入口是活的():
+    """**新入口（客戶 2026-09-24 裁示）仍然存在、是現行文字、而且帶著那個條件。**
+
+    條件指「補登可以，但那一列必須把確認日與登記日分開記，兩欄皆為必填」。
+    ⚠️ 本條只驗新入口活著；舊禁令不得留在檔裡由下一條驗。
+    ⚠️ 拿掉修復（刪掉新入口、或拿掉「兩欄皆為必填」）本條當場轉紅 —— 由
+       `test_第3件負控_46三條守衛各自咬得到` 在記憶體內實際演練（含拿掉決策出處「客戶」「2026-09-24」），不靠人工改檔。
+    """
+    assert _new_entry_problems(_doc46_lines()) == []
+
+
+def test_第3件_46不得以現行規則形式留下舊禁令():
+    """舊禁令（登記時機之外不得補登）已被新入口取代；全文取代之後它不該以現行規則出現在 `46`。
+
+    ⚠️ 判的是「現行文字」：`~~…~~` 之內的不算，所以即使日後有人又用劃掉的方式保留，也不會誤報；
+       但**沒有劃掉的**舊禁令句、或它的同義寫法（不准／禁止／不得補登），一律轉紅。
+    """
+    assert _retired_ban_problems(_doc46_lines()) == []
 
 
 def test_第3件_46沒有留下指向已被改掉的規則的標籤():
-    """第 5.5 節其二那個標籤原本寫「明知違反第 1 節第一句……待客戶裁」。
+    """舊的「現行標籤」（明知違反第 1 節第一句……待客戶裁）指向的規則已經不存在 ⇒ 不得再出現在現行文字。
 
-    第 1 節改掉之後，那個標籤指向的規則已經不存在了 ⇒ 標籤必須跟著退役。
-    ⚠️ 本條只驗**那個標籤不再是現行標籤**，不驗它被換成了什麼 ——
-    換成什麼是人讀的事，**不假裝這一條守得比實際多**。
-    ⚠️ **這一條的初版寫錯過一次，就地記下來**：它原本掃「整份檔案的活文字裡
-    有沒有那句標籤」，結果**被自己的解說文推翻** —— 那則 2026-09-24 的更正註
-    為了說明「這一句為什麼退役」，**必須逐字引它一次**，而那一次引用是活的。
-    ⇒ 那是 `CLAUDE.md` §-2.A 第 8 款的形狀：**把要掃的字串寫進文件，它就會自己命中。**
-    **現在改成只看有權威性的那一行**（`**現行標籤**：` 開頭的那一行），
-    引用與解說不在射程內。**資訊留著，判定收窄到該收的地方。**
+    ⚠️ 判的是全檔現行文字，不只看某一行：舊版只看「現行標籤」那一行，
+       標籤改個寫法、放到別行就逃得掉；全文取代之後那一行本身也不再存在，不能再靠它當錨點。
+    ⚠️ 不驗標籤被換成什麼 —— 換成什麼是人讀的事，不假裝守得比實際多。
     """
-    labels = [
-        _unstruck(ln) for ln in _doc46_lines()
-        if _unstruck(ln).lstrip("- ").startswith("**現行標籤**：")
-    ]
-    assert labels, "一行『現行標籤』也沒掃到 —— 這一條會變成空掃"
-    for label in labels:
-        assert "明知違反第 1 節第一句" not in label, ("過期的標籤還是現行標籤", label)
-        assert "待客戶裁" not in label, ("已裁的東西還掛著待裁", label)
-    # 反空掃：那句話確實還留在檔裡（劃掉保留），不是被整段刪掉。
-    raw = "\n".join(_doc46_lines())
-    assert "明知違反第 1 節第一句" in raw, "整句被刪掉了 —— 本檔體例是劃掉保留"
+    assert _stale_label_problems(_doc46_lines()) == []
+
+
+def test_第3件負控_46三條守衛各自咬得到():
+    """負控：把壞的文字放進記憶體內的 `46`，三條守衛必須各自轉紅；真檔不動。
+
+    對應「拿掉被測行為必須轉紅」：
+      · 刪掉新入口那一段 → 新入口守衛紅；
+      · 拿掉「兩欄皆為必填」→ 新入口守衛紅；
+      · 把舊禁令以現行句加回去（原句與三種同義寫法）→ 舊禁令守衛紅；
+      · 把過期標籤放回現行文字（含放在別行）→ 過期標籤守衛紅；
+      · 反向：同一句被 `~~` 劃掉時不算現行 → 不誤報（避免守衛變成誤殺體例）。
+    """
+    lines = _doc46_lines()
+    assert _new_entry_problems(lines) == [] and _retired_ban_problems(lines) == [] \
+        and _stale_label_problems(lines) == [], "真檔本身先要是綠的，負控才有意義"
+
+    # 新入口被拿掉
+    no_entry = [ln for ln in lines if "登記時機之外也可以補登" not in ln]
+    assert len(no_entry) < len(lines), "沒有找到可刪的新入口句 —— 這條負控會變成空操作"
+    assert _new_entry_problems(no_entry), "刪掉新入口，守衛沒有轉紅"
+    no_required = [ln.replace("兩欄皆為必填", "") for ln in lines]
+    assert no_required != lines
+    assert _new_entry_problems(no_required), "拿掉『兩欄皆為必填』，守衛沒有轉紅"
+    # 決策出處：只在第 1 節拿掉「客戶」或「2026-09-24」（其他節不動）→ 轉紅
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("## 1. 登記時機"))
+    end = next(i for i, ln in enumerate(lines) if ln.startswith("## 2. "))
+    for source in ("客戶", "2026-09-24"):
+        stripped = lines[:start] + [ln.replace(source, "") for ln in lines[start:end]] + lines[end:]
+        assert stripped != lines, (source, "第 1 節沒有這個出處字樣 —— 這條負控會變成空操作")
+        assert _new_entry_problems(stripped), (source, "拿掉決策出處，守衛沒有轉紅")
+
+    # 舊禁令加回去
+    for ban in _RETIRED_BAN_PHRASES:
+        assert _retired_ban_problems(lines + [f"本表{ban}。"]), (ban, "以現行句加回，守衛沒有轉紅")
+        assert not _retired_ban_problems(lines + [f"~~本表{ban}。~~"]), (ban, "被劃掉的不該算現行")
+
+    # 過期標籤放回去（放在新的一行、不是原來的位置）
+    for label in _STALE_LABEL_PHRASES:
+        assert _stale_label_problems(lines + [f"**現行標籤**：{label}"]), (label, "放回現行標籤行，守衛沒有轉紅")
+        assert _stale_label_problems(lines + [f"另記：{label}"]), (label, "放在別行，守衛沒有轉紅")
+        assert not _stale_label_problems(lines + [f"~~{label}~~"]), (label, "被劃掉的不該算現行")
+
+    # 空掃防線：找不到第 1 節就失敗，而不是回傳空清單
+    import pytest
+    with pytest.raises(AssertionError):
+        _new_entry_problems([ln for ln in lines if not ln.startswith("## 1. 登記時機")])
 
 
 @baseline_python_only
