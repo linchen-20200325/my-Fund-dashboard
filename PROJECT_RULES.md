@@ -127,7 +127,7 @@
 | 正式 Streamlit 只顯示目前最新正式 UI；保留程式 ≠ 對使用者公開；三代 UI 邊界（Old UI read-only／`ui_v2` maintenance-only／`ui_v3` 唯一正式）；cutover 暴露守衛 | 第 13 節 13.2 末尾「正式 Streamlit 顯示規則」（`DEC-2026-11-02-06`；New UI2 架構 `DEC-2026-11-02-05`） |
 | 總管自主派工＋接續通知＋PR 整併收口（讀取版本須明示、永久靜默接續、接續通知三分、PR 清理僅限已取代 docs／過期 FAKE 原型／無用重複分支；基金專案專用） | 第 17 節（`DEC-2026-11-28-02`；原文 #1296 comment `7236485986`） |
 
-**Supersession hygiene（客戶 2026-11-03 Latest-Rule-Only 指示改寫；`DEC-2026-11-03-08`；總管讀法，待客戶確認，BL-0538）**：(1) 現行區只留 CURRENT 規則；被取代的舊句**逐字搬到** `docs/evidence/history/`（檔頭標 NOT CURRENT／Historical evidence only），原位置只留 `superseded: <DEC-ID>` 指標；(2) 搬出必須無遺失：每段記 sha256 與基準 commit，由 `tests/test_canonical_rule_consistency.py` 機械比對（基準 commit `82ba783f` 若因 squash 而不可得，逐位元組比對會 skip、僅剩 sha256 自洽檢查；因此本專案合併一律用一般 merge commit、保留 SHA）；(3) 現行入口（本表、`docs/HANDOFF.md` 等）只指向最新有效條文；(4) 不允許兩個看似同時有效的版本並存；(5) 不新增第五份治理 SSOT（索引不是 SSOT，見 0.4 現行規則索引）；(6) 不適用本改寫：`docs/DECISIONS.md`（追加式，以 supersedes／superseded-by 欄查）、`docs/evidence/decisions/*`（客戶裁示逐字存檔，不改）、凍結文件（`docs/v2/CONSTITUTION.md`、57、44 等，只能走合法 amendment）、`CLAUDE.md`／附錄 B／附錄 C（位階在本檔之上）、Git 歷史（不改寫）。
+**Supersession hygiene（客戶 2026-11-03 Latest-Rule-Only 指示；客戶 2026-12-08 真取代指示〔[`7500269492`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500269492)〕；`DEC-2026-11-03-08`、`DEC-2026-12-07-18`）**：(1) 現行區只留 CURRENT 規則；被取代的舊句直接移除，原位置不留刪除線、不留 `superseded:` 指標，舊文由 Git 歷史與既有 `docs/evidence/` 證據區保存，不另建 history 副本、不重複封存；(2) 既有證據區（含 `docs/evidence/history/`）及其 sha256／基準 commit 完整性檢查（`tests/test_canonical_rule_consistency.py`）照舊保全，不得因改寫現行區而搬移、刪除或更改；本專案合併一律用一般 merge commit、保留 SHA；(3) 現行入口（本表、`docs/HANDOFF.md` 等）只指向最新有效條文；(4) 不允許兩個看似同時有效的版本並存；(5) 不新增第五份治理 SSOT（索引不是 SSOT，見 0.4 現行規則索引）；(6) 不適用本改寫：`docs/DECISIONS.md`（追加式，以 supersedes／superseded-by 欄查）、`docs/evidence/decisions/*`（客戶裁示逐字存檔，不改）、凍結文件（`docs/v2/CONSTITUTION.md`、57、44 等，只能走合法 amendment）、`CLAUDE.md`／附錄 B／附錄 C（位階在本檔之上）、Git 歷史（不改寫）。
 
 ## 第 1 節｜真實性與 SSOT 判定順序
 
@@ -164,8 +164,9 @@
 - 合併前看**每一條 check-run 的 `conclusion`**，不看 `mergeable_state`（slow lane 帶 `continue-on-error: true`，紅了 PR 仍可能顯示 `clean`）。
 - 開 PR 或更新 PR 說明後，**讀回線上那一份再掃**；讀回要放在交回前的最後一個動作。
 - 別人說「你這裡錯了」或「你這裡對了」，要寫進永久記錄之前同樣先查證。
+- **運作讀序（SSOT 入口正式切換前）**：#1296 已達留言上限，其內容作唯讀歷史證據；新裁示、接續候選與上限後相關 PR 留言在 #1435 及各 PR，兩處都要讀；歷史定點錨點（comment id 連結）不改。未經客戶／AI2 正式切換，不得宣告唯一 SSOT，也不得建立雙現行寫入入口；切換後才原處更新為唯一入口。本檔他處所稱「現行入口」一律指本點。
 
-**既有錨點**：`CLAUDE.md` §-2.A 第 6 款（約 :345）、第 7 款（約 :352）；交接本第 7 節〈開 PR 後必做：讀回線上那一份再掃〉（約 :4232 起）；附錄 B §1「防幻覺機制」。
+**既有錨點**：`CLAUDE.md` §-2.A 第 6 款、第 7 款；交接本第 7 節〈開 PR 後必做：讀回線上那一份再掃〉；附錄 B §1「防幻覺機制」。
 
 ## 第 3 節｜Silent Autonomous Cruise（靜默自主巡航）
 
@@ -370,7 +371,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 （4）**具名 Gate 一字不降**：UI 草稿先行（`CLAUDE.md` §-1.5.4）、`CLAUDE.md` §7 第 4 點（客戶要的那個數字的**定義**）、Model／Effort Change Gate（第 5.1 節）、本節十項 Stop、Auto-Ship 邊界（附錄 B §4）、資料權利／Auth／Provider／PIT／金融語意／安全／隱私／正式部署、非作者 QA、merge。**範圍（scope）超出原核准藍圖／契約或要擴大時，仍依 `CLAUDE.md` §8.4 步驟 4、§-1.5.1b 裁決二、附錄 B §6／§7 (e) 送客戶定範圍並附總管推薦方案；本補註只涵蓋原契約內為完成已核准項所需的可逆技術拆分與優先序。** 費用／外寄、Secrets、Git 歷史改寫與不可替代本人權限者仍請客戶。
 
-（5）**先查答覆再問**：請示前先沿問題 ID 與別名定點查 #1296 最新有效裁示，已答且適用者直接接續；舊 GPT_NEEDED／CUSTOMER_NEEDED 標籤僅供定位，不是現行授權。完整規則見下方 REUSE-1。
+（5）**先查答覆再問**：請示前先沿問題 ID 與別名定點查最新有效裁示（第 2 節運作讀序），已答且適用者直接接續；舊 GPT_NEEDED／CUSTOMER_NEEDED 標籤僅供定位，不是現行授權。完整規則見下方 REUSE-1。
 
 （6）本入口**不新增授權、不取代任何具名 Gate、不改任何既有 DEC**；他處（`CLAUDE.md` §-1、§8.4 步驟 4、§-1.5.1b 裁決二；附錄 B 檔頭、§6、§7 (e)；本檔第 6.1.3 節第 4 點、第 16 節第 8 點）僅引用本入口，不另立自主裁決正文。本入口為治理文件變更，須非作者獨立稽核。
 
@@ -976,7 +977,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
      - **階段 5**＝非必要歷史清理，正式交付完成後才進入（延後依客戶原話 [`7459078780`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459078780)；仍須原刪除 Gate，不是刪除授權；歷史 PR／分支／Actions／Cache 清理見 `DEC-2026-12-06-03`）。
      - 階段不取消在途安全收口、必要維護或獨立研究，也不禁止各切片同步完成適用 QA；不得跳過具名 Gate、全域 Stop 或 Change Hard-Stop；無須重複啟動令，不等無關 HOLD。當前階段屬動態事實，只在 `docs/HANDOFF.md` 寫一行並附證據。
    - **READY**＝當前階段允許、權限、依賴、Gate、容量五項同時成立。階段門檻只管整體階段驗收，不暫緩已具原授權的合法產品切片、備料與解阻，不撤永久自主原則。
-   - **無法安排合法工作時**（含「暫不接續／暫不補位」）須同列實際原因、責任人、恢復條件，寫入 #1296／PR／`docs/HANDOFF.md`，不得只宣告等待（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）。
+   - **無法安排合法工作時**（含「暫不接續／暫不補位」）須同列實際原因、責任人、恢復條件，寫入現行入口（第 2 節運作讀序）／PR／`docs/HANDOFF.md`，不得只宣告等待（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）。
    - **動態支援池**（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：沿既有 BACKLOG／HANDOFF／SSOT、角色及授權，不建新池檔、不增角色；AI2 於每次完成／退回／阻塞／CI 終態／裁示收件時重算全部角色及可承接的原未結工作，優先產品，其次合法解阻／下一批備料及必要獨立驗收。**WAIT 只阻依賴線**；HOLD 先查有效授權、既有解法與替代方案，不重試平台拒絕、不重派、不造工作；無合法候選才列實際排除原因、owner 與恢復點。
    - **階段 2 資源參考** 70%／20%／10%（直接產品／解阻與備料／必要治理管理；非強制配額，必要 QA 安全不省，非必要歷史清理仍屬階段 5；取代 `DEC-2026-12-05-03` 於階段 2 的資源比例參考，原 DEC 不改）。階段 2 已具原授權的獨立切片不等其他切片或整體審查，切片 QA 先行；階段 3 整體驗收不取消；不由此提前解禁未核具名 Gate。
    - 本點不新增授權、不降任何 Gate。
@@ -1002,11 +1003,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；不削弱第 4 節 Stop／Decision Gate、第 8 節獨立稽核、第 10 節 Branch／PR Lifecycle、第 12 節落盤規則、凍結檔與任何資料權利 Gate；與第 3.2／3.3／16 節並存、牴觸取嚴。
 
 1. 唯一產品目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First；未完整交付不得結案。
-2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`；讀取版本與 `main`／PR `head_sha` 寫入 #1296、PR 或 `docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）；禁憑記憶；基準落後須先對齊。
+2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`；讀取版本與 `main`／PR `head_sha` 寫入現行入口（第 2 節運作讀序）、PR 或 `docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）；禁憑記憶；基準落後須先對齊。
 3. 總管自主派工、不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。階段驗收成立即自主進入下一階段，不等客戶再次啟動（階段定義見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 4. PR 清理僅限已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；禁止為單純文件或孤立原型另開新 PR；不刪分支；現役功能與凍結保全。歷史 PR／分支／Actions／Cache 等非必要清理屬階段 5（第 16 節第 1 點、`DEC-2026-12-06-03`）；本點不是刪除授權。
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。問題路由見第 16 節第 9 點；不新增角色與台帳。
-6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配與接續通知寫入 #1296／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）。無法安排合法工作時須寫原因、責任人、恢復條件（第 16 節第 1 點）；等待須區分 AI2／GPT／本人／QA·CI·依賴／平台·證據，每筆保留原 ID、真正責任人、精確問題或證據、可獨立續行範圍與恢復點；切片驗收見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
+6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配與接續通知寫入現行入口（第 2 節運作讀序）／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）。無法安排合法工作時須寫原因、責任人、恢復條件（第 16 節第 1 點）；等待須區分 AI2／GPT／本人／QA·CI·依賴／平台·證據，每筆保留原 ID、真正責任人、精確問題或證據、可獨立續行範圍與恢復點；切片驗收見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 7. 硬底線不變：`missing ≠ 0`、`unknown ≠ safe`、`STALE ≠ fresh`、`FAKE ≠ 真實功能`、`CI PASS ≠ 產品交付`。
 
 ---
