@@ -266,5 +266,9 @@
   "BLOCK:R23-HO74",
   "BLOCK:R24-HO74",
   "BLOCK:R25-HO74-MAIN"
+ ],
+ "2026-12-07_p0_batch_g_replaced_history.md": [
+  "BLOCK:G1-HO7",
+  "BLOCK:G1-HO15"
  ]
 }

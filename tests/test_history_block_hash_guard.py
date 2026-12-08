@@ -142,6 +142,26 @@ def test_negative_control_deleting_one_block_turns_manifest_red():
     assert check_manifest({k: v for k, v in texts.items() if k != fname}, manifest)
 
 
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("fname", sorted(json.loads(MANIFEST.read_text(encoding="utf-8"))))
+def test_negative_control_every_manifest_file_is_guarded(fname):
+    """O c7506540264：清單內每一個 history 檔都要有效——刪該檔任一區塊、或整檔消失，皆須轉紅
+    （避免像 2026-12-07_p0_batch_g 那樣整檔沒進清單、刪了守衛也不紅）。"""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    texts = _texts()
+    assert check_manifest(texts, manifest) == []
+    entry = manifest[fname][0]
+    kind, bid = entry.split(":", 1)
+    text = texts[fname]
+    i = text.index(f"<!-- {kind}-BEGIN id={bid} ")
+    j = text.index(f"<!-- {kind}-END id={bid} -->", i)
+    j = text.index("\n", j) + 1
+    assert check_manifest(dict(texts, **{fname: text[:i] + text[j:]}), manifest), f"刪 {fname} 的 {entry} 未轉紅"
+    assert check_manifest({k: v for k, v in texts.items() if k != fname}, manifest), f"整檔 {fname} 消失未轉紅"
+
+
 # ───────────────────────── 負控：篡改後必須轉紅 ─────────────────────────
 
 def _sample(kind: str) -> tuple[str, str]:
