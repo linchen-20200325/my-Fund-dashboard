@@ -500,8 +500,9 @@ def test_mobile_navigation_current_targets_reject_old_bottom_rule():
 
 
 def chip_current_problems(text: str) -> list[str]:
-    required = ("DEC-2026-11-03-09", "採 C：兩個獨立欄位、各一枚", "基準日移到 Primary 圖旁的純文字揭露行", "不再是目前 New UI2 首屏的執行判準")
-    return [s for s in required if s not in text] + (["historical rule revived"] if "仍是目前 New UI2 首屏的執行判準" in text else [])
+    """B5：要求與禁用句讀自義務清單 OB-R-13.6-90（tests/governance_obligations.json）。"""
+    ob = next(o for o in json.loads(_OBLIGATIONS_JSON.read_text("utf-8"))["file_obligations"] if o["id"] == "OB-R-13.6-90")
+    return [s for s in ob["required"] if s not in text] + (["historical rule revived"] if any(m in text for m in ob["must_not"]) else [])
 
 
 def test_market_current_chip_pointer_rejects_merged_chip_mutant():

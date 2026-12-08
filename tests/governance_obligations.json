@@ -8717,6 +8717,7 @@
   "OB-R-13.3-01",
   "OB-R-13.5-01",
   "OB-R-13.6-01",
+  "OB-R-13.6-90",
   "OB-R-15-01",
   "OB-R-16-01",
   "OB-R-17-01",
@@ -8763,5 +8764,22 @@
   "OB-R-h20-01",
   "OB-R-h20-02"
  ],
- "locked_ids_sha256": "0694d340580f0ca60fed02dd61790a65e03dbfd42d0c36fb3866050d8ff3c1af"
+ "locked_ids_sha256": "95002a274d07a4ac68cf4f33c5821dae9db454140cf91eef9a12d9e9f74488dc",
+ "file_obligations": [
+  {
+   "id": "OB-R-13.6-90",
+   "file": "docs/v2/81_new_ui2_wireframe_01_market.md",
+   "head_cut": "- **狀態**",
+   "required": [
+    "DEC-2026-11-03-09",
+    "採 C：兩個獨立欄位、各一枚",
+    "基準日移到 Primary 圖旁的純文字揭露行",
+    "不再是目前 New UI2 首屏的執行判準"
+   ],
+   "must_not": [
+    "仍是目前 New UI2 首屏的執行判準"
+   ],
+   "note": "B5：docs/v2/81 檔頭須維持現行 chip 判準（兩欄各一枚、基準日純文字），舊判準不得復活"
+  }
+ ]
 }

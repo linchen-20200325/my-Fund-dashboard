@@ -238,7 +238,7 @@ def test_fixture_is_well_formed():
 
 def id_registry_problems(fixture: dict) -> list[str]:
     """義務 ID 只增不減：locked_ids 全部必須仍在 obligations，或登記在 retired（理由／取代 ID／出處齊備）；集合 hash 鎖住 locked_ids 本身。"""
-    ids = {o["id"] for o in fixture["obligations"]}
+    ids = {o["id"] for o in fixture["obligations"]} | {o["id"] for o in fixture.get("file_obligations", ())}
     retired = {r["id"]: r for r in fixture.get("retired", ())}
     problems = []
     got = hashlib.sha256("\n".join(sorted(fixture["locked_ids"])).encode()).hexdigest()
@@ -255,6 +255,7 @@ def id_registry_problems(fixture: dict) -> list[str]:
     for lid in fixture["locked_ids"]:
         if lid not in ids and lid not in retired:
             problems.append(f"ids: 義務 {lid} 消失且未登記於 retired（義務 ID 只增不減）")
+    ids |= {o["id"] for o in fixture.get("file_obligations", ())}
     for oid in ids:
         if oid not in fixture["locked_ids"]:
             problems.append(f"ids: 新義務 {oid} 未加入 locked_ids（新增義務須同步登記並更新 hash）")
