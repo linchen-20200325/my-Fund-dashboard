@@ -79,6 +79,13 @@ def test_無憑證_四頁照實顯示缺失_沒有Traceback_沒有示意字樣(n
 
         assert text.count(active_gate.TEXT_NO_ACTIVE) == 1
         assert "取數失敗" not in text and "HOLD" not in text
+        # A-DEMO-RETIRE-COVERAGE-3 第 9 項：(a) 持倉補充表的「沒設定」原文不上一般畫面（只進進階診斷）；
+        # (c) 預覽入口有真的 `st.navigation`，「前往設定」是頁面連結，不該退成單頁入口才有的說明行。
+        # 負控：把 `ui_v2/active_gate.py` 放行分支的 `st.caption(LINK_ELSEWHERE_TEXT)` 改成無條件印、或讓
+        # 一般畫面印出 `POL.NOT_CONFIGURED_MESSAGE` → 本段轉紅。
+        assert PV.POL.NOT_CONFIGURED_MESSAGE not in text
+        assert active_gate.LINK_ELSEWHERE_TEXT not in text
+        assert not any(active_gate.LINK_ELSEWHERE_TEXT in c.value for c in at.caption)
     assert "Traceback" not in text and "示意" not in text and "示範" not in text, slug
     assert not at.exception and not at.main.warning, slug
 

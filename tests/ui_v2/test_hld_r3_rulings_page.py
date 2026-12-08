@@ -248,3 +248,58 @@ def test_存檔失敗原文_欄位一改也不再顯示(probe):
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`（原本此處逐字重複一份 autouse fixture）
+
+
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 6 項）═══════
+
+# 每一檔都同時超出兩條門檻：最大回撤一定 ≤ 0，配息佔淨值比一定 ≥ 0（合成資料三檔都有淨值與配息）。
+_TWO_BREACH_RULES = [
+    {"indicator": "最大回撤", "direction": "低於", "value": 1.0},
+    {"indicator": "配息佔淨值比", "direction": "高於", "value": -1.0},
+]
+_ONE_BREACH_RULE = [{"indicator": "最大回撤", "direction": "低於", "value": 1.0}]
+
+
+def _hld1_fund_rows(at):
+    """偏離提示卡（HLD-1）畫面上的資料列：每一列以「◆ 基金名」起頭。"""
+    import re
+
+    return re.findall(r"◆ (基金 [A-Z])", _block_blob(at, "HLD-1"))
+
+
+def test_N1_已存門檻讓每一檔超出兩條_畫面燈寫有3檔_偏離表6列_不是有6檔(probe):
+    """P 表第 6 項（畫面層）：持倉 3 檔、每一檔都超出兩條已存門檻 → 偏離表 6 列（一檔一條門檻一列），
+    結論燈寫「有 3 檔超出」（數不重複的檔），不寫「有 6 檔」。
+
+    門檻是存進已存設定（`probe.sheet["rules"]`）的，不是套用值（正式模式只認已存）。
+    負控：把 `ui_v2/hld/logic.py` 結論燈的檔數改成數列（`_deviation_count` 改用列數）→ 燈變「有 6 檔」→ 本測試轉紅。
+    """
+    probe.sheet["rules"] = _TWO_BREACH_RULES
+    at = _run()
+    lamp = _block_blob(at, "HLD-0")
+    assert "有 3 檔超出你設定的門檻" in lamp, lamp
+    assert "有 6 檔" not in lamp
+    rows = _hld1_fund_rows(at)
+    assert len(rows) == 6 and sorted(set(rows)) == ["基金 A", "基金 B", "基金 C"], rows
+
+
+def test_N1_同一檔掛兩張保單_每一檔一條門檻_畫面偏離表多一列_燈仍數檔不數列(probe):
+    """P 表第 6 項（追加情境）：BBBB 再掛一張保單（追加），一條門檻 → 偏離表 4 列（BBBB 兩列），燈「有 3 檔」不是 4。
+
+    也就是「燈數 ＝ 列數」只是 `full` 這一組的現況，不是保證。
+    負控：同上（燈改數列 → 「有 4 檔」→ 轉紅）。
+    """
+    def add_second_policy(ds):
+        base = next(h for h in ds["holding"] if h["fund_code"] == "BBBB")
+        ds["holding"].append(dict(base, holding_id="H-BBBB-2", policy_id="P-002", units_shares=10.0))
+        ds["policy"].append({**next(p for p in ds["policy"] if p["policy_id"] == "P-001"), "policy_id": "P-002"})
+
+    probe.mutate = add_second_policy
+    probe.sheet["rules"] = _ONE_BREACH_RULE
+    at = _run()
+    lamp = _block_blob(at, "HLD-0")
+    assert "有 3 檔超出你設定的門檻" in lamp and "有 4 檔" not in lamp, lamp
+    rows = _hld1_fund_rows(at)
+    assert sorted(rows) == ["基金 A", "基金 B", "基金 B", "基金 C"], rows
