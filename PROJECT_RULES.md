@@ -85,7 +85,7 @@
 
 **讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，#1435 `7501494119`；AI2 定案；只定義讀法，不改條文效力）**：
 - **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md`／`docs/DECISIONS.md` 的索引頭（無索引頭者只放一行指標，不新增索引檔）。
-- **WARM**（按需讀）：本檔其餘各節、附錄 A／B／C、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：上述封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
+- **WARM**（按需讀）：本檔其餘各節、附錄 A／B／C、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
 
 **歷史文件（凍結，只讀不續寫；檔頭指標由同批另組加，本檔不改它們）**：
 
