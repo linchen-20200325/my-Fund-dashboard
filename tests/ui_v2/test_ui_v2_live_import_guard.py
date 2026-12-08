@@ -460,3 +460,47 @@ def test_正控_每一種違規都被抓到(rel, code):
 ])
 def test_負控_合規寫法不誤報(rel, code):
     assert _check(rel, code) == [], (rel, code)
+
+
+# ═══════════════════════ 頁與頁之間不得互相 import（A-DEMO-RETIRE-COVERAGE-3 第 25 項） ═══════════════════════
+#
+# 退役的示範入口原本有一條「set 頁目錄不得 import 姊妹頁」的實際掃描；入口退役後那條掃描沒有人接手。
+# 這裡補成五頁一體適用：`ui_v2/<頁>/` 底下的每個檔都不得 import 另外四頁的任何模組（每頁只靠自己的 logic／live／source／page
+# 與 `ui_v2/` 根上的共用模組）。母體取目錄下全部 `.py`（含子目錄），新增檔自動納入。
+# 現況（2026-12-08 實測）：五頁、全部檔，零個姊妹頁 import。
+
+
+def sibling_page_imports(page: str, imported: list[str]) -> list[str]:
+    """回傳 `imported` 裡指向「另外四頁」任何模組的那些（`ui_v2.<姊妹頁>` 或 `ui_v2.<姊妹頁>.…`）。"""
+    return [m for m in imported
+            if (parts := m.split(".")) and parts[0] == "ui_v2" and len(parts) >= 2
+            and parts[1] in _PAGES and parts[1] != page]
+
+
+def test_五頁目錄互不import_姊妹頁():
+    scanned = 0
+    problems = {}
+    for page in _PAGES:
+        for path in sorted((_UI_V2 / page).rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            scanned += 1
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            bad = sibling_page_imports(page, imports_of(tree, _package_of(path)))
+            if bad:
+                problems[path.relative_to(_ROOT).as_posix()] = bad
+    assert scanned >= 25, scanned      # 母體不是空的（五頁各至少 page／logic／live／source／__init__）
+    assert problems == {}
+
+
+@pytest.mark.parametrize("page, imported, expected", [
+    ("set", ["ui_v2.alo.logic"], ["ui_v2.alo.logic"]),                    # 正控：直接 import 姊妹頁模組
+    ("set", ["ui_v2.hld"], ["ui_v2.hld"]),                                # 正控：import 姊妹頁套件本身
+    ("alo", ["ui_v2.exp.page", "ui_v2.set.live"], ["ui_v2.exp.page", "ui_v2.set.live"]),
+    ("mkt", ["ui_v2.set.spec"], ["ui_v2.set.spec"]),                      # 正控：mkt 吃 set 的規格快照也算
+    ("set", ["ui_v2.set.logic", "ui_v2.set.live"], []),                   # 負控：自己頁的模組不誤報
+    ("set", ["ui_v2.plain", "ui_v2.symbols", "ui_v2.health"], []),        # 負控：`ui_v2/` 根上的共用模組不誤報
+    ("set", ["services.v2_tables.settings_store", "streamlit"], []),      # 負控：不是 ui_v2 的不歸這條管
+])
+def test_姊妹頁import偵測式_正控負控(page, imported, expected):
+    assert sibling_page_imports(page, imported) == expected
