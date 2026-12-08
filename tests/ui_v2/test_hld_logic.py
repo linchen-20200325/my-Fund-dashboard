@@ -2236,7 +2236,8 @@ def _new_entry_problems(lines):
     """新入口（補登可以，但必須把兩個日期分開記）是不是還活著。回傳問題清單，空＝沒問題。"""
     live = _section1_live(lines)
     problems = []
-    for needle in ("登記時機之外也可以補登", "確認日", "登記日", "兩欄皆為必填"):
+    # 「客戶」「2026-09-24」＝決策出處（舊測試 (d) 的要求）：新入口必須留著是誰、哪一天裁示的，不能只剩規則本身。
+    for needle in ("登記時機之外也可以補登", "確認日", "登記日", "兩欄皆為必填", "客戶", "2026-09-24"):
         if needle not in live:
             problems.append(f"第 1 節現行文字少了「{needle}」")
     return problems
@@ -2260,7 +2261,7 @@ def test_第3件正控_46第1節的新入口是活的():
     條件指「補登可以，但那一列必須把確認日與登記日分開記，兩欄皆為必填」。
     ⚠️ 本條只驗新入口活著；舊禁令不得留在檔裡由下一條驗。
     ⚠️ 拿掉修復（刪掉新入口、或拿掉「兩欄皆為必填」）本條當場轉紅 —— 由
-       `test_第3件負控_46三條守衛各自咬得到` 在記憶體內實際演練，不靠人工改檔。
+       `test_第3件負控_46三條守衛各自咬得到` 在記憶體內實際演練（含拿掉決策出處「客戶」「2026-09-24」），不靠人工改檔。
     """
     assert _new_entry_problems(_doc46_lines()) == []
 
@@ -2305,6 +2306,13 @@ def test_第3件負控_46三條守衛各自咬得到():
     no_required = [ln.replace("兩欄皆為必填", "") for ln in lines]
     assert no_required != lines
     assert _new_entry_problems(no_required), "拿掉『兩欄皆為必填』，守衛沒有轉紅"
+    # 決策出處：只在第 1 節拿掉「客戶」或「2026-09-24」（其他節不動）→ 轉紅
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("## 1. 登記時機"))
+    end = next(i for i, ln in enumerate(lines) if ln.startswith("## 2. "))
+    for source in ("客戶", "2026-09-24"):
+        stripped = lines[:start] + [ln.replace(source, "") for ln in lines[start:end]] + lines[end:]
+        assert stripped != lines, (source, "第 1 節沒有這個出處字樣 —— 這條負控會變成空操作")
+        assert _new_entry_problems(stripped), (source, "拿掉決策出處，守衛沒有轉紅")
 
     # 舊禁令加回去
     for ban in _RETIRED_BAN_PHRASES:
