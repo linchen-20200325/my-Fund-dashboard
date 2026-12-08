@@ -15,7 +15,7 @@
 
 | 日期 | 裁示 | 落在哪 |
 |---|---|---|
-| 2026-09-16 | 「有 production 讀取」＝ 資料到得了消費者。盤點表加一欄「位元組讀回？」（是／否）。說明書 `.py` 維持凍結，替換全文留在待施工區。 | §0.1、§0.2 |
+| 2026-09-16 | 1.「有 production 讀取」= 資料到得了消費者。盤點表加一欄「位元組讀回？」（是／否）。 2. 說明書 .py 維持凍結，替換全文留在待施工區。 | §0.1、§0.2 |
 | 2026-09-16 | 顆粒度：**看欄，不看表**。盤點表加一欄「**誰讀它**」（UI／內部／無）。 | §0.3 |
 | 2026-09-16 | 盤點表 13 列重判：**誰讀它＝內部/無 → 只寫不讀。** | §0.4 (3) |
 | 2026-09-16 | 盤點表裁示 4：**選 A**。**照字面翻，同輪補改 §0 定義。** | §0.4 |
@@ -213,7 +213,7 @@ production 讀取點：`ui/helpers/cloud_io.py:448`（`load_all_policy_worksheet
 
 #### 1.2b 新路徑（v2 的 10 欄，主鍵 `fund_code`）
 
-欄位 SSOT：`ALL_COLS_V2`（`repositories/policy/v2.py:506`）＝ **10 欄**；中文表頭 `ZH_HEADERS_V2`（`v2.py:527`）
+欄位 SSOT：`ALL_COLS_V2`（`repositories/policy/v2.py:506`）＝ **10 欄**；中文表頭 `ZH_HEADERS_V2`（`v2.py:527`）；使用者輸入欄 `USER_INPUT_COLS`（`v2.py:550`，6 欄，跨到 `:554`）；自動欄 `AUTO_COLS`（`v2.py:556`，4 欄）
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
 |---|---|---|---|---|
@@ -710,7 +710,7 @@ key ＝ `f"{tab_key}:{sha1(snapshot)[:16]}"`（`:31,32`）；路徑 `:24`；上�
 |---|---|---|---|---|
 | `macro_thresholds_global.VIX_CRISIS_THRESHOLD` | 只讀不寫 | **UI** | 讀 `services/macro/validation.py:95` | 越界守門 `[25,35]`（`:97`） |
 | `macro_thresholds_global.VIX_WARNING_THRESHOLD` | 只讀不寫 | **UI** | 讀 `services/macro/validation.py:96` | 越界守門 `[18,26]`（`:97`） |
-| `macro_thresholds_global.status` | **只寫不讀** | **無** | `scripts/calibrate_macro_score.py:582`（比對用） | **值在哪**：⚠️ **這是 13 列裡唯一「值不在 repo 檔案裡」的一列** —— `data_cache/macro_thresholds_global.json` **不在 repo**（實測 `git ls-tree -r --name-only 9cbf0377 -- data_cache/` 只有 4 個 parquet ＋ `metadata.json`），**要有人跑過那支手動 CLI 之後本機才會有值**（寫入端 `scripts/calibrate_macro_score.py:589`；`git grep -n "calibrate" origin/main -- '.github/workflows/*'` → **0 命中（exit=1）**，正控 `export_fund_db` → 命中 `export_db.yml:39`）。**為什麼沒有畫面消費者**：唯一讀它的是**同一支 CLI 自己**（`:582`，拿舊值比對決定要不要重寫），而 production 讀取端 `services/macro/validation.py:95,96` **只取兩個 VIX 門檻**，不取本欄。 |
+| `macro_thresholds_global.status` | **只寫不讀** | **無** | `scripts/calibrate_macro_score.py:582`（比對用） | **值在哪**：⚠️ **這是 13 列裡唯一「值不在 repo 檔案裡」的一列** —— `data_cache/macro_thresholds_global.json` **不在 repo**（實測 `git ls-tree -r --name-only 9cbf0377 -- data_cache/` 只有 4 個 parquet ＋ `metadata.json`），**要有人跑過那支手動 CLI 之後本機才會有值**（寫入端 `scripts/calibrate_macro_score.py:589`；`git grep -n "calibrate" 9cbf0377 -- '.github/workflows/*'` → **0 命中（exit=1）**，正控 `export_fund_db` → 命中 `export_db.yml:39`）。**為什麼沒有畫面消費者**：唯一讀它的是**同一支 CLI 自己**（`:582`，拿舊值比對決定要不要重寫），而 production 讀取端 `services/macro/validation.py:95,96` **只取兩個 VIX 門檻**，不取本欄。 |
 
 **檔案不在 repo**（`git ls-tree origin/main -- data_cache/` 只有 4 parquet ＋ metadata.json）。
 讀取在 **module import 時就執行**（`services/macro/validation.py:104`）→ 實務上永遠 fallback 到
@@ -852,7 +852,7 @@ key ＝ `f"{tab_key}:{sha1(snapshot)[:16]}"`（`:31,32`）；路徑 `:24`；上�
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
 |---|---|---|---|---|
-| `templates/nav_history_sample.csv.{date,nav}` | **只寫不讀** | **無** | `templates/nav_history_sample.csv:1` | 西元日期　**寫入端是哪一種**：**④ 人工編輯 ＋ `git commit` 進 repo 的資料檔** —— 實測 `git ls-tree -r --long 9cbf0377 -- templates/` → **6 檔全在 repo**（本列這個 189 bytes）；`git show origin/main:templates/nav_history_sample.csv \| awk 'NR==1'` 印出的表頭實測為 `date,nav`，**與本列標題相符**。**為什麼查不到消費端**：實測 `git grep -nE 'nav_history_sample\|preset_funds_sample\|portfolio_backup_sample\|fund_history_sample' origin/main -- '*.py'` → **只有 `tests/test_preset_funds_drift.py:13,30` 兩行，production `.py` 0 行**（正控：同型指令對 `preset_funds` 在 `.py` 命中 **20 行**）。 |
+| `templates/nav_history_sample.csv.{date,nav}` | **只寫不讀** | **無** | `templates/nav_history_sample.csv:1` | 西元日期　**寫入端是哪一種**：**④ 人工編輯 ＋ `git commit` 進 repo 的資料檔** —— 實測 `git ls-tree -r --long 9cbf0377 -- templates/` → **6 檔全在 repo**（本列這個 189 bytes）；`git show 9cbf0377:templates/nav_history_sample.csv \| awk 'NR==1'` 印出的表頭實測為 `date,nav`，**與本列標題相符**。**為什麼查不到消費端**：實測 `git grep -nE 'nav_history_sample\|preset_funds_sample\|portfolio_backup_sample\|fund_history_sample' 9cbf0377 -- '*.py'` → **只有 `tests/test_preset_funds_drift.py:13,30` 兩行，production `.py` 0 行**（正控：同型指令對 `preset_funds` 在 `.py` 命中 **20 行**）。 |
 | `templates/nav_history_sample_roc.csv.{日期,單位淨值}` | **只寫不讀** | **無** | `templates/nav_history_sample_roc.csv:1` | 民國年；解析器 `services/nav_history_store.py:82`　**寫入端 ④ 人工編輯 ＋ git commit**；實測該檔 193 bytes、在 repo，`awk 'NR==1'` 表頭為 `日期,單位淨值`（含 BOM），**與本列標題相符**。**消費端**：同第一列的指令與正控 —— production `.py` 0 行。⚠️ **「解析器在 `nav_history_store.py:82`」不是本檔的消費端** —— 那支解析的是**使用者上傳的檔**，不是 repo 裡這個範本。 |
 | `templates/fund_history_sample.csv.{代號,名稱,來源,查詢次數,首次查詢,最近查詢}` | **只寫不讀** | **無** | `templates/fund_history_sample.csv:1` | ＝ §2.3 的匯出版（`services/nav_history_store.py:387` 產 CSV bytes）　**寫入端 ④ 人工編輯 ＋ git commit**；實測該檔 326 bytes、在 repo，`awk 'NR==1'` 表頭為 `代號,名稱,來源,查詢次數,首次查詢,最近查詢`（含 BOM），**六個欄名與本列標題逐字相符**。**消費端**：同第一列 —— production `.py` 0 行。 |
 | `templates/preset_funds_sample.json` / `templates/portfolio_backup_sample.json` | **只寫不讀** | **無** | 檔案本身 | 同 §2.14／§2.19 schema　**寫入端 ④ 人工編輯 ＋ git commit**；實測兩檔在 repo（882／1,280 bytes），解析後頂層鍵分別為 `_comment`／`funds` 與 `schema_version`／`exported_at`／`portfolio_funds`／`t7_ledgers`／`t7_scenarios`／`active_policy_id`／`policy_sheet_id`，**皆有值**。**消費端**：同第一列 —— production `.py` 0 行；`tests/test_preset_funds_drift.py:30` 讀 `preset_funds_sample.json` 是**漂移守衛測試，不是 production 消費端**。 |
@@ -906,6 +906,8 @@ key ＝ `f"{tab_key}:{sha1(snapshot)[:16]}"`（`:31,32`）；路徑 `:24`；上�
 排除 `tests/`）。以下只列**表格狀**的那幾個 —— 它們才是畫 UI 會用到的資料。
 
 ### 3.1 `t7_ledgers` — **有落地**（`_T7_State.ledger_json`）
+
+成本基礎權威來源：`ui/helpers/cloud_io.py:225` 註解逐字「成本基礎權威來源」（`_t7 = ss.get("t7_ledgers", {}) or {}   # v18.198：成本基礎權威來源`）；`:235-241` 有帳本用算的、沒有才退手抄（三個 `_pos and ... else _f.get(...)` 三元式）。
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
 |---|---|---|---|---|

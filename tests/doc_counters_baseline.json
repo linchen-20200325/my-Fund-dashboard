@@ -167,10 +167,6 @@
       "file": "docs/v2/10_db_inventory.md",
       "text": "git grep -n \"accumulate_nav_tw\" origin/main -- '.github/workflows/*' → 無輸出，exit=1（0 命中）"
     },
-    "b33914ba3c16f6d0": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"calibrate\" origin/main -- '.github/workflows/*' → 0 命中（exit=1），正控 export_fund_db → 命中 export_db.yml:39）"
-    },
     "860e8d82d6fb7daa": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "git grep -n \"fetch_nav_cache\" origin/main -- '.github/workflows/*' → 1 行，而且是註解："
@@ -242,10 +238,6 @@
     "7558fda39028fe3b": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "為什麼查不到消費端：實測 git grep -n 'snap\\.json' origin/main -- . → 6 行，全部在那兩支 script 的 docstring／argparse"
-    },
-    "5dd4fa2e844a9838": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "為什麼查不到消費端：實測 git grep -nE 'nav_history_sample\\|preset_funds_sample\\|portfolio_backup_sample\\|fund_history_sample' origin/main -- '*.py' → 只有 tests/test_preset_funds_drift.py:13,30 兩行，production .py 0 行（正控：同型指令對 preset_funds 在 .py 命中 20 行）"
     },
     "26ede22094050a69": {
       "file": "docs/v2/10_db_inventory.md",
