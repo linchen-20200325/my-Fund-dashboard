@@ -896,7 +896,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 1｜請示邊界
 
-- 統一採 v1.0 Stop／Decision Gate（清單見第 4 節）；已核准範圍內的安全工作由專案 AI 自主完成；把已核准 threshold 原值、原語意接到程式常數可自主，改值或語意須停下；已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示；「唯一只能問兩類／三類」等封閉列舉失效。UI「草稿先行」仍有效、與 Gate 並列（見第 4 節）。（`DEC-2026-10-16-03`）
+- 統一採 v1.0 Stop／Decision Gate（清單見第 4 節）；已核准範圍內的安全工作由專案 AI 自主完成；把已核准 threshold 原值、原語意接到程式常數可自主，改值或語意須停下；已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示；「唯一只能問兩類／三類」等封閉列舉失效。UI「草稿先行」仍有效、與 Gate 並列（見第 4 節；總管讀法，可被客戶推翻）。（`DEC-2026-10-16-03`）
 
 ### 之 2｜靜默巡航的出聲時機
 
@@ -963,11 +963,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ## 第 16 節｜平行作業與工作閉環（現行＝PARALLEL-5）
 
-> **出處**：`docs/DECISIONS.md` `DEC-2026-11-17-05`（2026-11-17 永久協作規則，要點轉述；repo 無逐字存檔）；五線上限依客戶 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)（PARALLEL-5-20261205，`DEC-2026-12-05-04` (e)）；「非固定 A／B／C 分線」為 GPT 差額核對 [`7453235222`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453235222) 之讀法，可被客戶推翻。標註「客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)」者為該核准方案的執行口徑，非客戶逐字原文，可被客戶推翻。
+> **出處**：`docs/DECISIONS.md` `DEC-2026-11-17-05`（2026-11-17 永久協作規則，要點轉述；經對話提示語轉達，repo 無逐字存檔，QA 無法核對，NOT VERIFIED；是否客戶本人〔待核〕）；五線上限依客戶 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)（PARALLEL-5-20261205，`DEC-2026-12-05-04` (e)）；「非固定 A／B／C 分線」為 GPT 差額核對 [`7453235222`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453235222) 之讀法，可被客戶推翻。標註「客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)」者為該核准方案的執行口徑，非客戶逐字原文，可被客戶推翻。
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；不取代正在執行的工作，不改變任何既有 Stop／Decision Gate，與第 3.3／5.1 節及 `CLAUDE.md` §-2 並存、牴觸取嚴。治理文件變更需獨立稽核。
 
 1. **並行線、階段與 READY、動態池（本點為唯一定義）**
-   - **並行實作線**：最多五條獨立產品實作線；READY 有容量即補位，非固定 A／B／C 分線、非強制填滿；唯讀／QA／CI／監看不占線；寫入納入容量並維持單一 writer（序列化只適用同一寫入範圍／共用副作用／需獨立歸因的工作，不限制無衝突五線平行）；完成或收口的任務立即釋放該線容量（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；A／B／C／P／O／D／G 具名責任及既有授權不因此消失；每批三項的批次限制保留（第 10 點）。具名分配僅為指標，見 #1296 最新「PARALLEL-5 五線重算」留言，不構成本條效力。
+   - **並行實作線**：最多五條獨立產品實作線；READY 有容量即補位，非固定 A／B／C 分線、非強制填滿；唯讀／QA／CI／監看不占線；寫入納入容量並維持單一 writer（序列化只適用同一寫入範圍、共享副作用、需獨立歸屬的工作，不限制無衝突五線平行；依據客戶已核 [`7486534197`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486534197) 第 3 項，存檔 [`7499110887`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7499110887) 第一部分第 3 點）；完成或收口的任務立即釋放該線容量（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；A／B／C／P／O／D／G 具名責任及既有授權不因此消失；每批三項的批次限制保留（第 10 點）。具名分配僅為指標，見 #1296 最新「PARALLEL-5 五線重算」留言，不構成本條效力。
    - **五階段**（順序為 GPT 擬稿、經客戶轉交，存檔 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)，非客戶親筆原話；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；AI2 分配 [`7459831636`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459831636)）：
      - **階段 1**＝治理／適用契約整理，以及 O／G／D 適用驗收、AI2 親核、GPT 內容核對成立（r05 核准引原錨 [`7454800534`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7454800534)）。
      - **階段 2**＝合法產品切片；切片完成且適用工程證據成立後進階段 3。
@@ -988,7 +988,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 7. 某一線遇 Decision Gate／WAIT 或 Change Gate Hard-Stop（5.1）時，只停受影響角色／任務，無依賴的合法線照常；第 4 節真正全域 Stop 與平台強制全域限制照舊使全線停下。阻塞或 HOLD 解除後，恢復原任務於原恢復點，不重派、不另立新任務（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；解除一律依原 Gate／原裁示者判定，本點不解除任何 Gate、不降任何 Gate。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 8. **UI／UX 與資料契約核准**：UI／UX 設計方向與必要拍板前的審查由 GPT 負責；AI2／A 得在已授權藍圖內自主細化草稿；**正式資料契約、資安與上位規則變更由客戶本人核准**（GPT 草擬／審查）；原客戶具名的視覺與契約 amendment 保留。與 `CLAUDE.md` §-1.5.4（UI 線框須客戶拍板）並存取嚴，不自行廢除。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 9. **事實來源、驗證與問題路由**
-   - GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項。PR CI、main 後驗、正式部署後驗收三者分開，不以 CI 取代線上驗收。
+   - GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項（PR CI、main 後驗、正式部署後驗收三者分開，見第 7 節）。
    - AI2 於每次提交後親自複查該 exact head 對 base 的實際 diff 與 CI；PASS 只對該 head 有效，新 head 依原差額重驗、不繼承舊 head 的 PASS。**AI2 親核不等於獨立驗收**；自驗只限第 8 節風險分級的普通低風險文字／說明／交接同步，其餘稽核組數依第 8 節（跨級取最高），不低於 `DEC-2026-10-16-05`、不取代原具名 QA／CI；原 Gate 不放寬。
    - **問題路由**：一般工程／CI／測試／派工／原授權內修正→AI2；規範矛盾、產品方向／驗收及原保留裁決→GPT；G 只做權利證據核證，不自行放行；具名本人 Gate 或不可替代操作由 AI2→GPT 集中最小差額交本人；blocker 先向 AI2 上報，客戶聊天只限本人決策／平台操作；已答事項查原文直接承接，不得再問。GPT 只在原保留範圍裁決，不成為逐 PR 必等的批准。不降任何 Gate。
    - 依據：客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈三〉、GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；問題路由為客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945) 的執行口徑。
