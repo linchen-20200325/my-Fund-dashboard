@@ -46,3 +46,15 @@ open（`superseded:` 舊頁名工作項——⚖️ 資產配置／💼 我的�
 以下為更新前的原登記文字（保留）：(1) #1259（A50，merged `f75e07a5`）**四個 SHOULD 仍 Pending**；(2) #1254（merged `b5e79605`）**兩個 SHOULD 仍 Pending**。上兩項的逐字內容**無法從 PR 描述取得**（#1259 描述僅載一輪 SHOULD 已於 `eec34058` 處理，與本處『仍 Pending』的四項是否同一批 NOT VERIFIED），**見 PR 審查紀錄**，標 **NOT VERIFIED**，不編造；(3) **BL-0545 仍 BLOCKED**（外部輸入驅動，不變）；(4) → 2026-11-18：R-NAV-4 已由 `DEC-2026-11-17-06` 核准（僅 `T-NAV4`；經對話提示語轉達自稱客戶，待核），R-NAV-6 仍 Pending；
 <!-- BLOCK-END id=BL0552-OLDPENDING -->
 
+<!-- BLOCK-BEGIN id=BL0538-G5NOTE source=docs/BACKLOG.md@aaa3516c lines=502-502 sha256=7e418efc2a380c16f50d125fee0a61b3452526dfc038cf6d95f98647c6b758d3 bytes=458 -->
+<br>**→ 2026-12-06 標註（BLOCK-INV-1 G5）：仍有效。** 依本列自身文字：狀態＝待客戶裁示、`DEC-2026-11-03-08`、2026-11-12 客戶授權單「不延伸授權修改 `CLAUDE.md`」；客戶確認讀法前，映射表 B1（RULES 劃線舊文搬移；非 HANDOFF 的 B1-1／B1-2）不做（C 映射表 [`7452059926`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7452059926) 為輔證）。Gate 不降。
+<!-- BLOCK-END id=BL0538-G5NOTE -->
+
+<!-- BLOCK-BEGIN id=BL0541-G5NOTE source=docs/BACKLOG.md@aaa3516c lines=504-504 sha256=aa278b5347252fdaf9a9b55d1b4783cfdf41900de365f506af9bd6af57e88c25 bytes=283 -->
+<br>**→ 2026-12-06 標註（BLOCK-INV-1 G5）：仍有效。** 依本列自身文字：狀態＝open；(a)(b)(f)(g) 待 BL-0538 裁示、(c) 需客戶 amendment；(j) 本列已註明不再列為待改；本標註不逐項重判 (a)～(k)。與 BL-0538 同受管制，Gate 不降。
+<!-- BLOCK-END id=BL0541-G5NOTE -->
+
+<!-- BLOCK-BEGIN id=BL0552-S4RNAV source=docs/BACKLOG.md@aaa3516c lines=515-515 sha256=ba8fcaf90fb3abb5e7013d4edfab94deedd6a71d2bfca65e648cfa9540ddf153 bytes=321 -->
+#1259 S4（A50 標題出處前綴 `_SRC_WIRE`）已核對、暫不修（`docs/v2/82 §11.9.4` 有『完整持倉』字面，前提不成立）；R-NAV-4／R-NAV-6 與 BL-0545 維持不變（2026-11-18 註：R-NAV-4 已由 `DEC-2026-11-17-06` 核准〔僅 `source_tier` 契約文字 `T-NAV4`〕，R-NAV-6 仍 Pending）。
+<!-- BLOCK-END id=BL0552-S4RNAV -->
+
