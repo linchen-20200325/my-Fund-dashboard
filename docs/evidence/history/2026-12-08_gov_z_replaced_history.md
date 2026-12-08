@@ -25,3 +25,7 @@ QA / UAT 必須是**獨立 subagent**（非 Coder 自評），確保審查中立
 <!-- BLOCK-BEGIN id=Z5-REF source=PROJECT_RULES.md@c6005c00 lines=2418-2418 sha256=30d0ff951da30e65508a037af665785eec2d1451d7e2d090b0b8b91181c96f35 bytes=42 -->
 §5「連 2 次無進展即停機回報」
 <!-- BLOCK-END id=Z5-REF -->
+
+<!-- BLOCK-BEGIN id=Z5-L649 source=PROJECT_RULES.md@c6005c00 lines=649-649 sha256=8e0d81da894addbd42b81e86816750e5037866ae2c30f7a4431b4b4184eace86 bytes=27 -->
+QA／UAT 為獨立 subagent
+<!-- BLOCK-END id=Z5-L649 -->
