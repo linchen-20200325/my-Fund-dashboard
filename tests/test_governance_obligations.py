@@ -570,6 +570,21 @@ def test_every_normative_sentence_in_an_obligation_block_is_locked():
     assert not bad, f"區塊內有未鎖定的規範句：{bad[:10]}（共 {len(bad)} 句）"
 
 
+def test_block_exempt_prefix_hits_exactly_once_and_is_a_sentence_start():
+    """O c7504314447：block_exempt 以句首前綴比對，每個前綴在權威節原文中須恰好命中 1 次，
+    杜絕同前綴多句被一起誤豁免；且須為某一句的句首（不得是句中片段）。"""
+    texts = _texts()
+    bad = []
+    for ob in OBLIGATIONS:
+        clean = _section_of(ob, texts)
+        starts = {clean[a:b].strip() for a, b in _sentences(clean)}
+        for e in ob.get("block_exempt", ()):
+            n = clean.count(e)
+            if n != 1 or not any(x.startswith(e) for x in starts):
+                bad.append((ob["id"], e[:30], n))
+    assert not bad, f"block_exempt 前綴未恰好命中 1 次或非句首：{bad}"
+
+
 def test_every_must_regex_matches_exactly_once_in_its_section():
     """判定句在權威節內須恰好命中 1 次：同句出現兩處時，刪一處仍綠。"""
     texts = _texts()
