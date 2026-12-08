@@ -4471,6 +4471,29 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+
+### DEC-2026-12-07-17｜批 K：r06 藍圖完整性（跨頁返回實況、F5 私人四類母集邊界）（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（GPT #1432 c7499223320）。 |
+| 內容 | 不新增需求、不擴金融契約／權利／費用：(0) r05 仍有效義務已整合進 r06 各對應節（見整合範圍欄）；(1) r06 §10 跨頁返回篩選實作由「未定」改實況：同 session 篩選契約已核，#1428（`6301545a`）、#1431 已合併（合併不等於交付）；#1427 七候選 Copy 仍 PENDING；真機／Cloud／身份切換為 NV 分列；(2) r06 L8 補明 F5 私人四類母集只供健康統計、不得取代 OneBrain 證據母集、不放行 OneBrain 讀私人資料／真讀／寫，已核持有影響白話分析與未核 private caller 分開。零分母／未知方向與精確 Copy 候選保留未動。 |
+| 整合範圍（取代式） | `docs/design/new_ui2_current_target_r06_2026_12_07.md`：L8（F5 私人四類母集邊界）與原 L61（跨頁返回實況）取代；r05 仍有效義務（P [`7499311763`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7499311763) 對照 6 項；GPT [`7500187461`](https://github.com/linchen-20200325/my-Fund-dashboard/pull/1437#issuecomment-7500187461)）整合進 §2（候選池篩選／追蹤／比較）、§6（舊→新判斷差額之唯一定義；超預算 PARTIAL／NV 與接續點）、§7（滾動前瞻研究：資金輪動／產業需求／訂單；穿透利率／信用共同曝險與調整成本，分期待核）、§9（績效歸因，差額引用 §6）；§10 只列待查證項與 BL-0576～BL-0581 索引。`docs/BACKLOG.md` 新增 BL-0576～0581（只留執行義務、責任人與恢復條件）。被取代舊行（r06 L8、原 L61）由 Git 保存（來源 main `5d866d18`），去向見 PR 說明；本次整併新增的承接段從未進 main，不另存。分期／公式／schema／權利標待 GPT 定。；依客戶 2026-12-08 指示（原文存檔 [`7500269492`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500269492)）不另建歷史副本，舊文由 Git 保存 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C、frozen docs/v2、DECISIONS 舊條（append-only）、BL-0575 既有查證項、權利軸（R2 UNKNOWN／R3 R4 False／LIVE_ENABLED=False／白名單空）、原 Gate。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
+### DEC-2026-12-07-18｜P0 全文取代：`PROJECT_RULES.md` 第 0～17 節逐節取代為現行單一正文（登記；不降任何 Gate、不新增規則）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；客戶最新裁示「停止逐行補丁，改為逐份全文取代」，AI2 轉達（GPT [`7499492820`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7499492820)）。 |
+| 內容 | 不新增、不放寬任何規則（編號說明：`DEC-2026-12-07-16` 未使用——批 H 登記於已關閉未合併的 #1434，其分支保留；`DEC-2026-12-07-17` 為批 K，故本批為 -18）：`PROJECT_RULES.md` 第 0～17 節逐節重寫為現行單一正文——每條規則只留一處權威定義、他處精確引用；刪除線舊句、「→更正」鏈、日期補註、舊措辭與 ACK／進度敘事移出。仍有效的義務與裁示（含 3.3 CURRENT-SILENT、5.1 CURRENT-EFFORT、停機範圍、16.1 五線動態池、客戶 c7499110887 與 GPT 分層讀法）全數保留。 |
+| 整合範圍（取代式） | 依客戶 2026-12-08 指示（原文存檔 [`7500269492`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500269492)；範圍另見 GPT [`7500187461`](https://github.com/linchen-20200325/my-Fund-dashboard/pull/1437#issuecomment-7500187461)）：不另建 history 逐字副本，舊文由 Git 保存——來源 `PROJECT_RULES.md` 於 main `5d866d18` 第 0～17 節；覆蓋矩陣（每條有效義務→新位置、每段移出→原因）見 PR 說明。附錄 A／B／C 與 `CLAUDE.md` 本批未動；後續只動客戶 2026-12-07 已核准的 #1296 [`7486534197`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486534197) 第 1～5 項（存檔 #1435 [`7499110887`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7499110887)）及其直接引用處。BL-0541 仍為 open（在 `docs/BACKLOG.md`，由 81 全文取代承接），本批不結案。§16.1 括號依據客戶已核第 3 項（同上）。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C（本批 P1～P3 未動；客戶已核 1～5 項屬後續 P4）、frozen docs/v2、DECISIONS 舊條（append-only）、HOLD（F1-S2／#1344／#1389／D2）、權利軸（R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False、白名單為空）。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O（全文語意）、G（權利邊界）、P（義務覆蓋）、D（CI／history 第二簽）非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
