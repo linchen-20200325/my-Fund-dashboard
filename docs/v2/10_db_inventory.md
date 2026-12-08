@@ -1212,7 +1212,42 @@ key ＝ `f"{tab_key}:{sha1(snapshot)[:16]}"`（`:31,32`）；路徑 `:24`；上�
 **射程**（不寫全稱句）：以上數字是**讀 `origin/main = 9cbf0377` 當時的程式碼與本表現有文字**得到的**靜態**結果，**未於現行 main 重跑（NV）**；
 沒有跑 app、沒有跑 pytest、沒有 runtime trace、沒有讀任何真實 Google Sheets；
 「活的」111 列與「未落地」27 列在 §0.4 的寫入端寬鬆尺下**未逐列重驗**。
-計數程式是盤點當時的暫存腳本（NV：未收進本 repo）；要重算就依 (a)～(c) 的方法重寫，或直接對本檔的表格列計數。
+**可重現現行計數的程式本體**（純 stdlib；對本檔跑，應回 §5.2／§5.3／§5.4 的數字）：
+
+```python
+import re, sys, collections
+S = {'活的', '只寫不讀', '只讀不寫', '查不到', '已停用', '未落地'}
+sec, hdr = None, None
+status, who, byt = collections.Counter(), collections.Counter(), collections.Counter()
+for line in open(sys.argv[1], encoding='utf-8').read().split('\n'):
+    m = re.match(r'## (\d)\.', line)
+    if m:
+        sec = int(m.group(1))
+    if sec not in (1, 2, 3, 4) or not line.startswith('|'):
+        continue
+    c = [x.strip() for x in line.strip().strip('|').split('|')]
+    if c[0] == '表 . 欄位':
+        hdr = c
+        continue
+    if len(c) < 2 or set(c[0]) <= set('-'):
+        continue
+    s = re.sub(r'（.*?）', '', re.sub(r'~~.*?~~', '', c[1])).replace('**', '').replace('`', '').strip()
+    if s not in S:
+        continue
+    status[(sec, s)] += 1
+    for k, h in enumerate(hdr or []):
+        h = h.replace('*', '')
+        if h == '誰讀它':
+            who[c[k].replace('**', '').strip()] += 1
+        if h == '位元組讀回？':
+            byt[(s, c[k].replace('**', '').strip())] += 1
+print(status, who, byt)
+```
+
+**已知射程限制**：只認「表 . 欄位」表頭的表格列，所以 §1.1 以後凡表頭不同的表（§1 開頭的本子對照表、§4 的密鑰表若表頭改名）不會被數；
+群組列一列只算一列；狀態格若同時含兩個狀態詞，先丟掉刪除線內容再取剩餘（本檔現無刪除線狀態格）；
+「位元組讀回？」值「否（本 repo 內）」會被算成獨立一類（§2.18 `fund.db` 的 8 列），合計時併入「否」。
+**正控／負控的做法**：正控 ＝ 對已知答案的版本（本檔編輯前）跑，應回基準值；負控 ＝ 把任一列狀態改成非封閉值後再跑，該列應從計數消失、總數少 1。負控用的假值不寫進本文件。
 
 ## 6. 給 UI 重新設計用的重點發現
 
