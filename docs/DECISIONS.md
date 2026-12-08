@@ -4472,16 +4472,16 @@
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
 
-### DEC-2026-12-07-16｜批 H：PROCESS.md／EXCEPTIONS.md 失效引用改指現行附錄、Effort 歷史敘述縮為單一現行句（登記；不降任何 Gate）
+### DEC-2026-12-07-18｜P0 全文取代：`PROJECT_RULES.md` 第 0～17 節逐節取代為現行單一正文（登記；不降任何 Gate、不新增規則）
 
 | 欄位 | 內容 |
 |---|---|
-| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 授權直接做（GPT #1432 c7498892425；非受保護）。 |
-| 內容 | 不新增規則：(1) `PROJECT_RULES.md` 第 0～17 節正文與 `docs/BACKLOG.md` 現行索引對已不存在的 `PROCESS.md`／`EXCEPTIONS.md` 的引用，逐處改為現行附錄精確錨點（附錄 B §N／附錄 C），並移除指向舊檔的失效「約 :行號」；(2) 3.3 適用關係（L304）與 5.1 正確性界線（L379）的多重歷史否定敘述縮為引用 5.1 CURRENT 單一現行句，保留「真正必要手動切換才停受影響角色／任務」與原 Gate；(3) 現行設計文件 `docs/v2/20`／`49`／`50`／`71` 對 `EXCEPTIONS.md` 的規範性引用改指附錄 C。 |
-| 整合範圍（取代式） | 舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_h_replaced_history.md`（H1／H2／H3 區塊）；history README 補一行。`PROJECT_RULES.md` L645 的 `8666d2df:PROCESS.md:…` 為 commit 釘選的歷史路徑，保留；L87 的「附錄 B（原 `PROCESS.md`）」為對照說明，保留。 |
-| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C 內文、frozen docs/v2（CONSTITUTION／44／57）、DECISIONS 舊條（append-only）、歷史交接本／STATE.md／TODO.md／docs/v2 歷史敘述（21／30／35／41／42／51 等，改字會偽造當時敘事，由附錄說明全域錨點宣告涵蓋）、原 Gate 與權利軸、E24–E27／D20。受保護處清單見 PR 本文。 |
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；客戶最新裁示「停止逐行補丁，改為逐份全文取代」，AI2 轉達（GPT [`7499492820`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7499492820)）。 |
+| 內容 | 不新增、不放寬任何規則（編號說明：`DEC-2026-12-07-16` 未使用——批 H 登記於已關閉未合併的 #1434，其分支保留；`DEC-2026-12-07-17` 為批 K，故本批為 -18）：`PROJECT_RULES.md` 第 0～17 節逐節重寫為現行單一正文——每條規則只留一處權威定義、他處精確引用；刪除線舊句、「→更正」鏈、日期補註、舊措辭與 ACK／進度敘事移出。仍有效的義務與裁示（含 3.3 CURRENT-SILENT、5.1 CURRENT-EFFORT、停機範圍、16.1 五線動態池、客戶 c7499110887 與 GPT 分層讀法）全數保留。 |
+| 整合範圍（取代式） | 依客戶 2026-12-08 指示（AI2 轉述）：不另建 history 逐字副本，舊文由 Git 保存——來源 `PROJECT_RULES.md` 於 main `5d866d18` 第 0～17 節；覆蓋矩陣（每條有效義務→新位置、每段移出→原因）見 PR 說明。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C（本批 P1～P3 未動；客戶已核 1～5 項屬後續 P4）、frozen docs/v2、DECISIONS 舊條（append-only）、HOLD（F1-S2／#1344／#1389／D2）、權利軸（R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False、白名單為空）。 |
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
-| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O（全文語意）、G（權利邊界）、P（義務覆蓋）、D（CI／history 第二簽）非作者驗收後才可進 main。 |
 
 ---
 

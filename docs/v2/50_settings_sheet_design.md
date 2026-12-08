@@ -37,7 +37,7 @@
 - **不設寫死的預設 ID**。這一點**刻意與選股池、淨值累積不同**：那兩本在 secret 沒設時會連到檔內寫死的一本（`repositories/pool_repository.py::_POOL_SHEET_ID_DEFAULT`、`services/nav_history_gs.py::_NAV_SHEET_ID_DEFAULT`），`49` §4.1 已把這列為風險 —— 使用者分不出讀到的是自己的還是預設的。設定與取數紀錄**會被寫入**，連錯本就是把客戶的設定寫進別人的檔。secret 沒設 → 第 8 節的 ⛔「未設定」，不退回任何預設。**不設寫死的預設 ID，這一點 2026-09-26 定案，不再是建議**：repo 公開，寫死的 ID 等於把客戶的試算表位址公開。
 - **不退回本地檔**。選股池在沒有服務帳戶時會退回本地 JSON（`repositories/pool_repository.py::get_pool_store`）；本本不這樣做：Streamlit Cloud 重開即清空，退回本地檔等於假存檔（`49` §2.7）。
 - **憑證沿用既有的服務帳戶**（`google_service_account`），不另開一組；客戶把試算表分享給它的 `client_email`。OAuth 登入模式下要不要改用登入者的憑證，見第 10 節。
-- **層次**：讀寫模組放 L1，形態比照 附錄 C 的 `EX-CRUD-1`，ui_v2 經 L2 呼叫（`49` §3.3 第 2 步的「設定與取數紀錄的讀寫（新）」；`49` §6.3 的 N-2）。
+- **層次**：讀寫模組放 L1，形態比照 `EXCEPTIONS.md` 的 `EX-CRUD-1`，ui_v2 經 L2 呼叫（`49` §3.3 第 2 步的「設定與取數紀錄的讀寫（新）」；`49` §6.3 的 N-2）。
 
 ---
 

@@ -66,4 +66,3 @@
 
 2026-12-07 P0 批 G（`DEC-2026-12-07-15`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_g_replaced_history.md`（`docs/HANDOFF.md` L7／L15 出處標示：7486077997 原列於「客戶」之下→改標 GPT 抽核；區塊 G1-HO7、G1-HO15）。
 
-2026-12-07 P0 批 H（`DEC-2026-12-07-16`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_h_replaced_history.md`（`PROJECT_RULES.md` 對 PROCESS.md／EXCEPTIONS.md 的失效引用 24 行與 3.3 L304／5.1 L379 歷史敘述、`docs/BACKLOG.md` 7 行、`docs/v2/20`／`49`／`50`／`71` 各行；區塊 H1-PR-*、H1-BL-*、H2-PR-*、H3-*）。
