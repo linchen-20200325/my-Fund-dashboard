@@ -35,7 +35,7 @@
 
 <!-- BLOCK-END id=S33-P1 -->
 
-<!-- BLOCK-BEGIN id=S33-L323 source=PROJECT_RULES.md@609909a2 lines=319-319 sha256=d87f81a97e17bfdeae41d17471a6c432d3583fc8cb9f87d0b7509995efe8090a bytes=345 -->
+<!-- BLOCK-BEGIN id=S33-L323 source=PROJECT_RULES.md@609909a2 lines=323-323 sha256=d87f81a97e17bfdeae41d17471a6c432d3583fc8cb9f87d0b7509995efe8090a bytes=345 -->
 - 收緊 3.1／3.2，不取代：3.2 第 1 點與本節第 1 點的 Decision Gate、blocker、Model／Effort 三類內容對得上；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成證據定為一次講完。3.2 第 3 點的格式與固定行處置見上方 CURRENT（唯一本文）。
 <!-- BLOCK-END id=S33-L323 -->
 
@@ -114,7 +114,7 @@ PR 正在寫；PR 已開但 CI 還在跑；audit 已派出；agent 還在工作�
 - CI running／waiting、agent 執行中、push、commit、開 PR、建立或切換 worktree、一般 QA 或稽核進行中等中間狀態。
 <!-- BLOCK-END id=S31-P2a -->
 
-<!-- BLOCK-BEGIN id=S31-P2h source=PROJECT_RULES.md@609909a2 lines=209-209 sha256=3fbb836ab4f2765f97a462b503d5a59a11af3a9b32cd9ebc5fbf2ad3e260c882 bytes=815 -->
+<!-- BLOCK-BEGIN id=S31-P2h source=PROJECT_RULES.md@609909a2 lines=213-213 sha256=3fbb836ab4f2765f97a462b503d5a59a11af3a9b32cd9ebc5fbf2ad3e260c882 bytes=815 -->
 - harness 或系統的自動回饋，本身不構成回報理由：stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事：各 check-run（CI job 組成與 `continue-on-error` 的讀法見第 10 節 10.2 首條）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。事件內容若命中第 1 點 ②／③／④（例如 CI 紅燈且無法安全自修、附錄 B §5 停機門檻、GitHub 實況重大不一致），照該款立即回報；「事件到達」本身不是回報理由（總管讀法，可被客戶推翻；只把射程寫明白，沒有新增出聲情形；`DEC-2026-10-17-04`）。
 <!-- BLOCK-END id=S31-P2h -->
 
