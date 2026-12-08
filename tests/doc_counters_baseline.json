@@ -568,10 +568,6 @@
       "file": "docs/v2/CONSTITUTION.md",
       "text": "本組第一次用 grep \"own_settings_parts\" 去找呼叫點，得到 0 命中，",
       "why_safe": "逐位元組存檔的子法 1 原文（#837 head 5569d85，客戶 2026-10-12 核准存檔），原文不得改寫；本登記不代表該句已通過 doc_counters 的語意要求"
-    },
-    "d505260baeb37f9d": {
-      "file": "docs/v2/README_DRAFT_PACK.md",
-      "text": "v2_holdings / v2_transactions 這兩個名字在 repo 內 0 命中 ✅（本組實測：git grep 兩者皆 exit=1）"
     }
   },
   "self_scanning_commands": {

@@ -1,5 +1,7 @@
 # 基金儀表板 v2 草稿與定案包 —— 原料存檔（2026-09-15）
 
+> 本檔的頁面描述是當時規格；現行產品頁集合以 `docs/design/new_ui2_current_target_r06_2026_12_07.md` §2 為準（市場／標的／持有／我的／資料與設定；無獨立 AI 頁）；某 DEC 是否被逐筆取代一律標 NV（未驗證）。
+
 ## 一、這是什麼
 
 這是**基金儀表板 v2 改版**的「草稿與定案包」**原料**，由四組 AI 於 **2026-09-15** 平行產出。
@@ -7,8 +9,8 @@
 存檔原因：這四份稿在存檔前**只存在於暫存區**，容器一回收就會永久消失。
 本次作業是**純文件存檔** —— 只新增本目錄下的 `.md`，**沒有改動任何 `.py`、任何既有檔、任何 UI**。
 
-- **量測基準**：`origin/main` = `9cbf03776f2a0ee6bdb5a649efb93352c40baba6`（四組開工時各自 `git rev-parse` 實測）
-- **四組的共用工作樹 HEAD** = `d0c2a8d`，**與基準不同**；各組自陳一律以 `git show origin/main:<path>` 唯讀取材
+- **量測基準**：`origin/main` = `9cbf03776f2a0ee6bdb5a649efb93352c40baba6`（四組開工時各自 `git rev-parse` 實測；現為 main 的祖先 ✅，`gh api repos/linchen-20200325/my-Fund-dashboard/compare/<sha>...main` 實查 behind_by=0）
+- **四組的共用工作樹 HEAD** = `d0c2a8d`，**與基準不同**（現亦為 main 的祖先 ✅，同法實查 behind_by=0）；各組自陳一律以 `git show origin/main:<path>` 唯讀取材
 
 ---
 
@@ -69,16 +71,16 @@
    （`02` 第 6-1 節就是專講這件事的。）**這是整包原料最大的單一風險。**
 
 2. **`docs/wireframes/` 的線框只讀了一小部分。**
-   該目錄共 **10 個 `.html`** ✅（本組實測），四組合計**只讀了 2 個半**（自陳）。
-   ⚠️ 其中 **`draft-four-page-content.html` 不在 `docs/wireframes/README.md` 的檔案表裡** ✅（本組實測：該 README 對它 **0 命中**），
-   而該檔**內含與客戶 2026-09-15 新指令正面相反的既有裁決**（自陳）。
+   該目錄的 `.html` 檔數以 `ls docs/wireframes/*.html` 現場重跑為準，四組合計**只讀了 2 個半**（自陳）。
+   ⚠️ 其中 **`draft-four-page-content.html` 現已列入 `docs/wireframes/README.md` 的檔案表** ✅（實查：`grep -c draft-four-page-content docs/wireframes/README.md` 有命中；該表標為客戶尚未拍板），
+   而該檔**內含與客戶 2026-09-15 新指令正面相反的既有裁決**（自陳；**NV**：該衝突是否已被處理未驗證）。
    ⛔ **動工前必須先把它讀完並處理這個衝突**，否則會照著一份已被推翻的裁決施工。
 
 3. **四組合計推翻總管給的材料 20 次以上**（自陳；`03` 附錄 A 逐條列了其中 8 條）。
    ⚠️ 且**上一輪合稿抽驗 38 個行號就抓到 7 個錯**，含**同一份稿內部自相矛盾**。
    ⛔ **本包所有 `檔案:行號` 形式的引用，引用前請現場重跑** —— 行號在任何一次重構後就失效。
 
-4. **`v2_holdings` / `v2_transactions` 這兩個名字在 repo 內 0 命中** ✅（本組實測：`git grep` 兩者皆 exit=1）。
+4. **`v2_holdings` / `v2_transactions` 這兩個名字在程式碼內不存在** ✅（實查：`git grep -l` 兩者並排除 `docs/` 後，只剩 `tests/doc_counters_baseline.json` 的引文登記；`docs/` 內出現的只是文件引用）。
    **現行持倉的 SSOT 是 `repositories/policy/v2.py` 的 `ALL_COLS_V2`，共 10 欄** ✅（本組實測）：
    `policy_id` / `fund_code` / `fund_name` / `currency` / `tier` / `invest_twd` / `div_cash_pct` / `units` / `avg_nav` / `avg_fx`。
    ⛔ **任何以 `v2_holdings` / `v2_transactions` 為前提寫出來的規格，前提不成立，不得直接施工。**
