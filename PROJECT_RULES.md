@@ -83,6 +83,12 @@
 
 **上位與規格文件（不因本檔改動）**：本檔附錄 A（原 `CLAUDE.md` 資料完整性憲法）、附錄 B（原 `PROCESS.md`）、附錄 C（原 `EXCEPTIONS.md`：`8.2.A` 例外與 `8.3.P` 待判定登記簿）、`CLAUDE.md`（短入口）、`docs/v2/CONSTITUTION.md`（子法 1，逐位元組存檔，守衛 `tests/test_constitution_archive_integrity.py`）、`docs/v2/57_amendment_8_directional_judgment.md`（子法 1 正式修正案 #8，與子法 1 合讀為單一版本；守衛 `tests/test_amendment_8_integrity.py`）、`docs/v2/44_fund_ui_ssot.md`（凍結 SSOT）、`docs/v2/54_phase7_design_backlog.md`（Phase 7 設計方向登記，Non-Production）。
 
+**讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，[`7501494119`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7501494119)；AI2 定案；只定義讀法，不改任何條文效力）**：
+- **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md` 與 `docs/DECISIONS.md` 的索引頭（該檔沒有索引頭者，HOT 只放一行指標，不新增索引檔）。
+- **WARM（按需讀）**：本檔其餘各節、附錄 A／B／C、`docs/BACKLOG.md` 與 `docs/DECISIONS.md` 全文、`docs/v2/`、各 spec。
+- **COLD（非固定注入；歷史回查）**：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本；歷史文字以 Git 為準。
+- 讀序仍依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
+
 **歷史文件（凍結，只讀不續寫；檔頭指標由同批另組加，本檔不改它們）**：
 
 | 文件 | 性質 |
@@ -287,7 +293,7 @@ PR 正在寫；PR 已開但 CI 還在跑；audit 已派出；agent 還在工作�
 > **位階與適用對象**：同 3.1；本節未改動 `CLAUDE.md` 一個字。
 
 <!-- CURRENT-SILENT-BEGIN -->
-**CURRENT｜靜默巡航單一操作入口（客戶 #1296 [`7439170692`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439170692)；登記 `DEC-2026-12-05-04`）**：對客戶聊天只輸出三類：(1) 需客戶本人決策（Stop／Decision Gate，第 4 節）；(2) 需客戶本人的平台操作（含 Model／Mode／Effort Change Gate，見 5.1 CURRENT；`DEC-2026-11-02-04`／`DEC-2026-11-03-02`）；(3) 依法或平台必要通知。進度、計畫、等待、完成通知、ACK、無差額摘要、CI／QA／PR／派工狀態一律不在客戶聊天出聲；證據照舊精簡寫入 PR description、tests／audit evidence、`docs/HANDOFF.md` 與 #1296，沿用 3.2 第 3 點格式、內容一次講完；角色間 `send_message` 交接不受此限。真 blocker 先向 AI2（總管2）上報、由其自主閉環解阻，不要求客戶傳話（[`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)）。回合必須結束且平台強制顯示文字時，只輸出固定一行「靜默巡航中。」（平台強制可見時的最小輸出，不是回報）。**固定行處置（唯一本文；不新增規則；字樣不改，字樣屬客戶決定）**：只在平台強制要求非空可見輸出時才輸出這一行，且僅此一行、不附任何狀態；平台不強制時一個字也不輸出；「使用者一段時間沒收到訊息」的提醒、背景任務完成或其他系統通知之後的回合，不因收到提醒或通知而輸出（仍只在平台強制非空輸出時才出現這一行）。本段不影響上列 (1)～(3) 三類須出聲的內容。其他入口（3.1、3.2、第 17 節等）一律引用本段，不另寫同義規則。被本入口取代的是舊「整批完成且已做 GitHub final verification 四類回報一次」之完成通知例外；揭露義務、安全範圍、派工與獨立 QA 不因靜默減免。緊急安全／權利／資料風險依原 Gate 立即停受影響線；客戶主動查詢進度時簡答。出聲判定以本節 3.3 為單一入口（`DEC-2026-11-03-08`）。
+**CURRENT｜靜默巡航單一操作入口（客戶 #1296 [`7439170692`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439170692)；登記 `DEC-2026-12-05-04`）**：對客戶聊天只輸出三類：(1) 需客戶本人決策（Stop／Decision Gate，第 4 節）；(2) 需客戶本人的平台操作（含 Model／Mode／Effort Change Gate，見 5.1 CURRENT；`DEC-2026-11-02-04`／`DEC-2026-11-03-02`）；(3) 依法或平台必要通知。進度、計畫、等待、完成通知、ACK、無差額摘要、CI／QA／PR／派工狀態一律不在客戶聊天出聲；證據照舊精簡寫入 PR description、tests／audit evidence、`docs/HANDOFF.md` 與 #1296，沿用 3.2 第 3 點格式、內容一次講完；角色間 `send_message` 交接不受此限。真 blocker 先向 AI2（總管2）上報、由其自主閉環解阻，不要求客戶傳話（[`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)）。回合必須結束且平台強制顯示文字時，只輸出固定一行「靜默巡航中。」（平台強制可見時的最小輸出，不是回報）。**固定行處置（唯一本文；不新增規則；字樣不改，字樣屬客戶決定）**：只在平台強制要求非空可見輸出時才輸出這一行，且僅此一行、不附任何狀態；平台不強制時一個字也不輸出；「使用者一段時間沒收到訊息」的提醒、背景任務完成或其他系統通知之後的回合，不因收到提醒或通知而輸出（仍只在平台強制非空輸出時才出現這一行）。本段不影響上列 (1)～(3) 三類須出聲的內容。其他入口（3.1、3.2、第 17 節等）一律引用本段，不另寫同義規則。揭露義務、安全範圍、派工與獨立 QA 不因靜默減免。緊急安全／權利／資料風險依原 Gate 立即停受影響線；客戶主動查詢進度時簡答。出聲判定以本節 3.3 為單一入口（`DEC-2026-11-03-08`）。
 
 **適用關係**：3.3 是操作入口，收緊而不取代 3.1／3.2；3.1 的已授權範圍、每批最多 3 項（批內項數，與並行線數無關；唯一定義見第 16 節第 10 點）、揭露、固定行處置（依本段「固定行處置」）與 3.2 的批次格式仍按各條適用。Effort 切換只走 5.1 CURRENT 入口（唯一現行句；`DEC-2026-10-25-03`、`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。其餘原文與裁示證據保留，不把整節標成失效。BL-0538／BL-0541 歷史搬移仍為 PENDING-GATE，本次沒有搬移、刪除或更改 hash 保全鏈。
 <!-- CURRENT-SILENT-END -->
@@ -1556,7 +1562,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   | **沒有任務，想主動發起一輪 GC** | **不做，停手等指令** | **§-1 標準 default** |
 
 - **對本檔既有「保留」判定的影響（反向掃描命中的兩處真張力，逐一處置）**：
-  - **`fetch_yf_forward_pe` / `fetch_multpl_pe`**：WONTFIX 已結案，兩 fn 已整段刪除（見附錄 A §2.2「F-PROV-1」該列結案註）；Orphaned 過期代碼處置方向＝實體刪除。⚠️ **本行不構成動工授權**（§-1）。
+  - **`fetch_yf_forward_pe` / `fetch_multpl_pe`**：WONTFIX 已結案，兩 fn 已整段刪除（現行處置見附錄 A §2.2 F-PROV-1；整併前全文：55c29406:PROJECT_RULES.md）；Orphaned 過期代碼處置方向＝實體刪除。⚠️ **本行不構成動工授權**（§-1）。
   - **`fund_fetcher.py` 保留根目錄（§8.3 F-GRAY-1，理由：純 cosmetic + 需動 57 caller）** ——
     **判定：v3 不推翻，該結案維持。** v3 `01`-1 要搬的是「**散落在 UI 檔案中的**私有取數」，
     而 `fund_fetcher.py` 是**根目錄的向後相容 re-export shim**，**本身不在 UI 層、也不是私有取數實作**。
@@ -1830,7 +1836,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   1. `git grep -hoE "['\"]dataset['\"][[:space:]]*:[[:space:]]*['\"][A-Za-z]+['\"]" -- '*.py' | sort -u` → 傳給 FinMind 的 dataset 值只有 `TaiwanBusinessIndicator`(NDC)與 `TaiwanStockTotalInstitutionalInvestors`(外資)。
   2. `git grep -nE "['\"]dataset['\"][[:space:]]*:[[:space:]]*['\"]TaiwanMacroEconomics" -- '*.py'` → 無輸出。
   3. 寬掃 `git grep -n "TaiwanMacroEconomics" -- '*.py'` 仍有命中,屬註解、守衛測試與 schema 範例字串,非取數(NV:單組判讀,未經第二組驗證)。
-  ⛔ 該 fetcher 目前無 production 消費端(NV:單組實測 0 caller,唯二命中為 `services/macro/_helpers.py::_TAB1_TTL_CACHE_NAMES` 內的字串名與 `shared/schemas.py` 註解;見 `EXCEPTIONS.md` §8.2.A.1 `EX-PASSTHRU-1`),原因是消費它的總經面板不在線上,不是 dataset 掛死;兩件事分開讀。去留屬待客戶裁決事項,本註不作處置建議。已被實測推翻的記載須在同一輪回頭改本檔,只寫進 `TODO.md` 不算更正。
+  ⛔ 該 fetcher 目前無 production 消費端(NV:單組實測 0 caller,唯二命中為 `services/macro/_helpers.py::_TAB1_TTL_CACHE_NAMES` 內的字串名與 `shared/schemas.py` 註解;見 `EXCEPTIONS.md` §8.2.A.1 `EX-PASSTHRU-1`),原因是消費它的總經面板不在線上,不是 dataset 掛死;兩件事分開讀,不得合併成「它壞了所以沒人用」或「沒人用所以不用管」。去留屬待客戶裁決事項,本註不作處置建議。已被實測推翻的記載須在同一輪回頭改本檔,只寫進 `TODO.md` 不算更正。
 - **TW 外資買賣超**:FinMind TaiwanStockTotalInstitutionalInvestors(evidence: hot_money.py:38)
 - **VIX**:現況只有 Yahoo `^VIX` 一源,**沒有已實作的 FRED `VIXCLS` 備援**(客戶 `docs/DECISIONS.md` `DEC-2026-10-19-02` 第 4 項)。取數路徑 `services/risk_radar.py`、`services/liquidity_engine.py`、`services/macro/us_indicators.py`、`services/v2_tables/market_indicator.py` 皆只打 Yahoo `^VIX`;`git grep -n VIXCLS -- '*.py'` 僅命中 `ui/tab6_manual.py`(舊站說明文字)與 `tests/test_data_registry_radar.py`(fixture meta 字串)。是否新增 `VIXCLS` 取數登記於 `docs/BACKLOG.md` BL-0380(Data Gap 階段評估),不構成動工授權(§-1)。
 - **News**:5 個 RSS feed 並聯(MarketWatch / Yahoo Finance / CNBC Economy / CNBC Finance / BBC World;Reuters/FT/Investing/Bloomberg 已於 v19.293~297 下架移除),**不去重後平均**,以情緒詞典關鍵字命中為準(evidence: news_repository.py FEEDS)
@@ -2467,9 +2473,6 @@ Auto-Ship 常設授權（開 PR→CI→稽核→merge）：見 PROJECT_RULES.md 
 
 **不在紅線內**（⛔ AI 總管判斷，非客戶明示〔§-2 規則 6〕；客戶若認為 helper 也該凍結，本段即刻撤銷、回指一併還原）：`ui/helpers/**`（如 `ui/helpers/fund_research/code_finder.py`、`ui/helpers/io/data_registry.py`、`ui/helpers/portfolio/policy_admin_section.py`）、`ui/components/**`、`ui/views/**`；其內指向 `CLAUDE.md` 的回指已改指現行位置（寫全路徑，`test_constitution_has_no_dangling_file_references` 會驗存在性）。理由：客戶紅線寫的是「舊版 **Tab** 代碼」，helper／component／新頁不是 Tab 檔；helper 是新舊共用基礎設施，凍結它會讓新頁也拿到過期指標。
 
-⚠️ **兩筆都「指得到、但會多繞一趟」,不是死連結**:`CLAUDE.md` 的 `8.2.A` 原位置
-**刻意留了指標段、節號也沒改**,照舊寫法找過來的人會落在那一段並被轉過來。
-**登記在這裡是為了讓它可被稽核,不是為了讓它被忘掉。**
 ⚠️ **觸發點**:哪天客戶解除那兩個檔的凍結、或那兩行因其他任務被碰到 → **順手改掉**。
 
 **8.2.A 已知例外清單**(豁免 §8.2 硬規則的特定模式,需明確標註理由):
