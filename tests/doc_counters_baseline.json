@@ -151,25 +151,9 @@
       "file": "docs/v2/04_design_grp_S3-S4-S5-S7.md",
       "text": "裁決 1 的理由今天仍然成立：它擋的是「解釋藏在頁尾、新手根本不會捲到那裡」，而同檔第 275 行本組複驗方向一致 —— ui/helpers/chart/metric_explainers.py 的非測試 import 端只有兩個舊分頁（⚠️ 本組未重跑該 grep，未驗）"
     },
-    "61f93e86773f5542": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "2026-09-16 客戶裁定讀法 A：值在哪：⚠️ 這是 13 列裡唯一「值不在 repo 檔案裡」的一列 —— data_cache/macro_thresholds_global.json 不在 repo（實測 git ls-tree -r --name-only origin/main -- data_cache/ 只有 4 個 parquet ＋ metadata.json），要有人跑過那支手動 CLI 之後本機才會有值（寫入端 scripts/calibrate_macro_score.py:589"
-    },
-    "88a92004b72f5e7a": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "2026-09-16 欄層翻轉：transactions[] 在 ui/ 零消費端 —— git grep -n \"transactions\" origin/main -- '*.py' ':"
-    },
-    "f2a45ecb6a418277": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "52 行「僅舊版有」的逐行去向、兩檔的 md5sum、以及 base/ 那份與舊那份的 cmp"
-    },
     "7c9b74c6965ca94b": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "AST + grep 窮舉：只有這一行寫、無人讀）—— 它的 3 個 st.metric 消費者已於 v18.169 隨"
-    },
-    "c12f38edd1fd40e7": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "ISO 2026-09-16 欄層翻轉：transactions[] 在 ui/ 零消費端 —— git grep -n \"transactions\" origin/main -- '*.py' ':"
     },
     "bc14d365bcc56bfb": {
       "file": "docs/v2/10_db_inventory.md",
@@ -179,33 +163,13 @@
       "file": "docs/v2/10_db_inventory.md",
       "text": "b) git grep -n 'export_preset_funds_json\\|import_from_csv\\|clear_history\\|get_history_df\\|is_preset\\|from services.fund_history' origin/main -- '*.py'（排除 tests）→ 9 行，"
     },
-    "db6d9126df00404f": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"<負控串>\" origin/main -- . → 0 命中，exit=1（負控為本輪自訂的隨機串，依 §0 方法規則不列出）"
-    },
     "83e9ee7c492a8cf2": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "git grep -n \"accumulate_nav_tw\" origin/main -- '.github/workflows/*' → 無輸出，exit=1（0 命中）"
     },
-    "b33914ba3c16f6d0": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"calibrate\" origin/main -- '.github/workflows/*' → 0 命中（exit=1），正控 export_fund_db → 命中 export_db.yml:39）"
-    },
-    "b10937d9ea50a1e8": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"compare_inception_years\\|diagnose_ret_3y_fallback\" origin/main -- .github/ → 0 命中"
-    },
-    "7ab6f4abcffc456a": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"fetch_nav_cache\" origin/main -- '.github/workflows/*' → 1 行，而且是註解（update_macro_history.yml:4）"
-    },
     "860e8d82d6fb7daa": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "git grep -n \"fetch_nav_cache\" origin/main -- '.github/workflows/*' → 1 行，而且是註解："
-    },
-    "65e0cb544a2fbb3d": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -n \"promote_to_preset\" origin/main -- '*.py' → 只有 :281 的 def＋2 行測試清單字串，production 零 caller"
     },
     "d66dccc7e92278cb": {
       "file": "docs/v2/10_db_inventory.md",
@@ -214,14 +178,6 @@
     "c59dacd11fb0c93b": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "git grep -n 'macro_weights_active' origin/main -- .（全檔案類型）共 5 行：ARCHITECTURE.md:104（文件）、"
-    },
-    "d840c140991d9332": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -nE \"data_cache|parquet\" …，那個管線符被當成欄位分隔符，9 列各多出一欄"
-    },
-    "a9bde8af819c2c8e": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git grep -nE \"fund\\.db|FUND_DB|sqlite3|sqlite\" origin/main -- '*.py'（排除 tests/）→ 13 行，"
     },
     "36e1716816daf8e8": {
       "file": "docs/v2/10_db_inventory.md",
@@ -239,53 +195,17 @@
       "file": "docs/v2/10_db_inventory.md",
       "text": "git show origin/main:repositories/snapshot_repository.py | grep -n '^def ' → 全部 7 個 def："
     },
-    "6916444174b49ea7": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "git show origin/main:services/macro/weights_store.py \\| grep -n \"^def \" → 11 個 def，無 save_active"
-    },
     "948ee72c26715976": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "grep -rn 'autosearch' --include=*.py 只剩 4 行歷史註解"
-    },
-    "5c3483dabb4bbfbf": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "一個假的 grep 宣稱（比欄位值錯更嚴重）：§1.8 那 13 列的備註原本套同一句模板，"
-    },
-    "b209673fd9c46b85": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "三條出處全部由本輪重跑，不是照抄上一輪：(1) 實測檔案 11 個 key —— git show origin/main:config/macro_weights_active.json 丟進 json.load 後取 list(d.keys())，長度 ＝ 11，逐字為 version／calibrated_at／calibration_method／horizon_months／drawdown_threshold／indicators／verdict_cutoffs／phase_thresholds／oos_metrics／ai_explanation／notes（該檔實體 13 行 ＝ 11 個 key ＋ 頭尾兩個大括號 —— 13 也不是 12 的來源）"
-    },
-    "cdc6ad7544cda515": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "但 _t3_cur_sheet_title 在本表全檔 0 命中（實測 grep -c ＝ 0）"
     },
     "ba6dae6142f6d239": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "全部 50 個引用行號逐一印出核對（無 grep -v）"
     },
-    "8925f8d0c8fc3110": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "原本含一個沒跳脫的 |（git show … \\| awk 'NR==1'），當場讓那一列變成 6 欄、計數掉到 263"
-    },
     "a4db4d86cffefc8f": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "只能人手編輯 ＋ git commit —— 實測 git grep -n \"promote_to_preset\" origin/main -- '*.py' → 只有 services/fund_history.py:281 的 def ＋ 2 行測試清單字串，production 零 caller"
-    },
-    "7c89d0e98a9280ea": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "合法值 _TXN_TYPES（models/ledger.py:8） 2026-09-16 欄層翻轉：transactions[] 在 ui/ 零消費端 —— git grep -n \"transactions\" origin/main -- '*.py' ':"
-    },
-    "7e9a785c0c9d7d9a": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "字面 grep 只回 6 列 —— §2.17 那 4 列寫的是 ，括號讓字面 grep 看不見它"
-    },
-    "4487b42b7ea38790": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "宣稱 git grep -n \"\\.<欄名>\\b\" … → 0 行"
-    },
-    "690e0978222e41fe": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "實測 11 個 key：git show origin/main:config/macro_weights_active.json → json.load → len(d.keys()) ＝ 11"
     },
     "a37fc4841677380e": {
       "file": "docs/v2/10_db_inventory.md",
@@ -307,49 +227,21 @@
       "file": "docs/v2/10_db_inventory.md",
       "text": "本欄的 grep 不是 0 行，是 5 行，逐行判讀後仍成立：git grep -n \"\\.sharpe\\b\" origin/main -- '*.py' ':"
     },
-    "927f214e0ea1954e": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "本節自陳「沒有任何程式讀它或寫它」—— 值在、但連讀寫路徑都沒有 ⚠️ 2026-09-16 M2 更正（有意識的更正，不是漏刪 · 決策者：客戶，裁示 4）：本格原寫 ，實測 11 個 key —— git show origin/main:config/macro_weights_active.json 丟進 json.load 後 len(d.keys()) ＝ 11（該檔 440 bytes、13 實體行 ＝ 11 個 key ＋ 頭尾兩個大括號，13 也不是 12 的來源）"
-    },
     "27945542992a5b1d": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "查法：git grep -n 'snap\\.json' origin/main -- . → 6 行，全在那兩支 script 的 docstring／argparse"
-    },
-    "f7538c491b4fba20": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "正對照 ALL_COLS_V2 → 10 個 .py 檔（總管說 14 檔是含 .md 的 git grep 數，兩者不衝突）"
-    },
-    "8bc807f9a7ff1e3f": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "正控同批跑（git grep -n \"load_active\" origin/main -- '*.py' → 11 命中"
     },
     "e0b8ea1c3c340e4a": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "正控（同型指令）：git grep -ln \"parquet\" origin/main -- '*.py' → 8 檔，含"
     },
-    "f1db04fc791b0688": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "正控：git grep -ln \"scripts/\" origin/main -- .github/workflows/ → 7 個 workflow 命中"
-    },
-    "ebd59b5ea13d8f3c": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "決策者：客戶：寫入端是哪一種：④ 人工編輯 ＋ git commit 進 repo 的資料檔 —— 實測 git ls-tree -r --long origin/main -- templates/ → 6 檔全在 repo（本列這個 189 bytes）"
-    },
     "7558fda39028fe3b": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "為什麼查不到消費端：實測 git grep -n 'snap\\.json' origin/main -- . → 6 行，全部在那兩支 script 的 docstring／argparse"
     },
-    "5dd4fa2e844a9838": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "為什麼查不到消費端：實測 git grep -nE 'nav_history_sample\\|preset_funds_sample\\|portfolio_backup_sample\\|fund_history_sample' origin/main -- '*.py' → 只有 tests/test_preset_funds_drift.py:13,30 兩行，production .py 0 行（正控：同型指令對 preset_funds 在 .py 命中 20 行）"
-    },
     "26ede22094050a69": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "為什麼沒有畫面消費者：實測 git grep -n \"nav_fx_cache\" origin/main -- '*.py' → 11 行，逐行判讀後全部是函式參數宣告、docstring／註解，或呼叫時的傳參，沒有任何一行從 scenario dict 取回 _sc[\"nav_fx_cache\"]"
-    },
-    "48888d15f9ebba7b": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "該 script 沒有任何 workflow 掛它：git ls-tree -r --name-only origin/main \\| grep '^.github/workflows/' → 8 個，無 fetch_nav_cache.yml"
     },
     "5a1ef68bd2267192": {
       "file": "docs/v2/10_db_inventory.md",
@@ -362,14 +254,6 @@
     "1efcfa817e20c01f": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "負控：git grep -n \"<負控串>\" origin/main -- . → 0 命中（exit=1）"
-    },
-    "96cf265e3bbb2bb6": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "負控：本輪另跑了一條「應該 0 命中」的假符號掃描（git grep -n \"<負控串>\" origin/main -- . → 0 命中，exit=1），"
-    },
-    "5eeef7652124386e": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "這件事本檔在 §5.4 末尾的自查登記裡已經記過一次（§2.8 那 9 列的備註引 git grep 時"
     },
     "0f417234ae2e0d0c": {
       "file": "docs/v2/11_contradictions_resolution.md",
@@ -825,22 +709,10 @@
       "file": "docs/v2/10_db_inventory.md",
       "text": "全部 50 個引用行號逐一印出核對（無 grep -v）"
     },
-    "4490ed350cc30caf": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "全部是 def／all／noqa: F401 re-export／註解，沒有一行是呼叫"
-    },
-    "a7c2efe3b8666da8": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "全部是 查不到 → 只寫不讀，全部在 §2，一把尺套到底（§0.4 (1) 的 ①~⑤）"
-    },
     "470149097c4a4f97": {
       "file": "docs/v2/10_db_inventory.md",
       "text": "全部是定義、all 或註解，沒有一行是呼叫",
       "orphaned_since_r13": "【2026-09-23 第十三輪狀態更新 · 本列未刪，理由見下】本列自第十三輪起**不再被 (C) 命中** —— 守衛的切段改成看得見上一行結尾，本句在原文裡是**硬換行的下半截**（前一行未以句末標點／區塊收尾標籤／結構行收尾），不再被讀成句首。⇒ 它成為一筆**孤兒登記**。⛔ **這不等於那句話被修好了** —— 守衛當初抓到它的**位置理由**不成立，句子本身一個字未動。本輪**只加註記、不刪**，去留由總管裁決（刪除不可逆，留著可逆）。"
-    },
-    "f0417512804118d9": {
-      "file": "docs/v2/10_db_inventory.md",
-      "text": "每一個數字都相同 —— 證明本輪沒有動到「位元組讀回"
     },
     "cb47364d46a01c14": {
       "file": "docs/v2/11_contradictions_resolution.md",
