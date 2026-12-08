@@ -1,5 +1,7 @@
 # 基金儀表板 v2 — UI 區塊規格
 
+> **範圍聲明**：本檔是 A 線（`ui/`）①～⑤ 分頁預覽版的逐塊規格。New UI2 的產品目標以 r06（`docs/design/new_ui2_current_target_r06_2026_12_07.md`）為唯一藍圖；現行產品頁集合與 OneBrain 位置以 r06 §2 為準，本檔 ①～⑤ 頁序、頁名與 ①-11／②-13 的 AI 區描述的是 A 線當時的規格，不是現行目標。
+
 ## 0. 這是哪一版畫面
 **本規格描述的是預覽版，不是線上版；唯一例外是 ①，它的新頁已經是線上版。**
 `app.py` 開 9 格：5 正式＋4 預覽。① 正式格跑新頁；②③④⑤ 正式格跑舊版。
@@ -396,7 +398,7 @@ print(n,dict(c),sum(c.values()))"
 
 ⚠️ **檔案邊界（三段，通道各不相同，施工時不要當成同一批）**：
 - `services/ai_prompts.py` 那一節 → **F4**（`CONSTITUTION.md`）→ **必須走 §5 母法修正提案單**，**且射程同時涵蓋 ②-13**。
-- `ui/views/page_01_macro.py` 的那句 caption → **F2**；**落在 B8 那格豁免的字面射程內**（`DECISION_LOG` B8）。⚠️ **但 B8 是為「關舊入口 ＋ ④-6 鍵名」開的，而客戶就 ①-4 另開了 B21 那一格窄的** —— **B8 到底是不是一張涵蓋全頁文案的通格豁免，本規格不代為擴張，請總管裁定。**
+- `ui/views/page_01_macro.py` 的那句 caption → **F2**；**落在 B8 那格豁免的字面射程內**（`DECISION_LOG` B8）。⚠️ **但 B8 是為「關舊入口 ＋ ④-6 鍵名」開的，而客戶就 ①-4 另開了 B21 那一格窄的** —— **B8 的射程已由客戶 2026-09-21 裁定為窄格、不通格（`docs/v2/21_decision_log.md` §H-2）；本規格不擴張。**
 - `ui/helpers/ai_summary.py` 的 caption（②-13 那一側的同型句）→ **不在 F1~F6** → 不必提案。**但它與 ① 這一側的 caption 是同一句話的兩份，改一邊不改另一邊就會分岔。**
 
 ⚠️ **「補標時實測補入」的那一列，客戶裁示 5 只點名 `services/ai_prompts.py` 那一節** —— 依「scope 外先報再動」（`DECISION_LOG` B2），**只就地登記、不排獨立 P0 序號（它與本塊同批）、不列入補標處數**，並已具名送總管裁決。
@@ -1093,7 +1095,7 @@ print(n,dict(c),sum(c.values()))"
 | 欄 | 判定 | 依據 |
 |---|---|---|
 | **資料源** | **需新增（缺連接層係數）** | **衝擊變數那一側現有**：利率 ＝ `FRED_DGS10`（水位由 `services/risk_radar.py::_signal_yield_10y_shock` 吐出，含單日 bp 變化）；匯率 ＝ `repositories/hot_money_repository.py::fetch_usdtwd_series`；信用 ＝ `HY_SPREAD`。**組合那一側現有**：`services/portfolio_frontier.py::annualized_moments`（報酬／共變異數）、`services/allocation_backtest.py::to_twd_total_return_series`（逐檔幣別標記 ＋ FX 換算）、`services/capture_ratio.py::compute_capture`（上／下檔捕捉率）。⛔ **缺的是把兩側連起來的那一層係數** —— 沒有久期、沒有 beta、**沒有金額加權的**幣別曝險彙總。⚠️ **「沒有任何幣別曝險彙總」這句全稱句不成立**：`ui/tab3_portfolio.py` 有一段 live 的 FX 曝險摘要（「💱 FX 曝險摘要（N 種幣別）」，在主渲染流裡，另有守衛盯著），但它是**檔數加權**（`_fx_counts` 數的是檔數、不含 `invest_twd`）⇒ 成立的較弱版本是「**沒有金額加權的幣別曝險彙總**」。P0-7 要的是「匯率變動 → 組合 ΔNAV」的係數，檔數佔比提供不了 |
-| **live/dead/未確認** | **live**（衝擊側與組合側）＋ ⚠️ **警示**（同格點名一支 dead 函式） | 衝擊側（`FRED_DGS10`、`FRED_HY_SPREAD`、`fetch_usdtwd_series`）與組合側（`annualized_moments`、`to_twd_total_return_series`、`compute_capture`）皆 **live**。⛔ **警示**：本格與計算欄兩度點名的 `services/portfolio_service.py` 內的 `risk_alert`，**dead** |
+| **live/dead/未確認** | **live**（衝擊側與組合側）＋ ⚠️ **警示**（同格點名一支 dead 函式） | 衝擊側（`FRED_DGS10`、`FRED_HY_SPREAD`、`fetch_usdtwd_series`）與組合側（`annualized_moments`、`to_twd_total_return_series`、`compute_capture`）皆 **live**。⛔ **警示**：本格與計算欄兩度點名的 `services/portfolio_service.py` 內的 `risk_alert`，**dead**（本格曾附的排除依據原述〔`strategy_weights_at`／`attach_fund_drawdown`／`duration_days` 為何不算 P0-7、輸出不得以處置動作收尾〕已隨舊文移除，現只留 live/dead 判定；該排除依據現行 main 重驗：NV，量測基準 `9cbf0377`） |
 | **計算** | **查不到** | 三種查法：(1) 字表 `scenario`／`情境`／`shock`／`stress_test`／`壓力測試`／`衝擊`／`sensitivit`／`敏感度`（`services/**`）的命中逐行判讀後，沒有一行是組合情境分析；(2) `what_if`／`whatif`／`simulate`／`模擬` 的命中全與本題無關；(3) 逐檔讀 `services/portfolio_service.py`／`portfolio_frontier.py`／`portfolio_performance.py`／`allocation_backtest.py`／`crisis_backtest.py`／`capture_ratio.py`／`nav_fx_switch.py`／`homogeneity.py` 的 `def` 清單，**沒有任何一支接受「利率 +X bp」「TWD 貶 Y%」「HY +Z bp」這種輸入** |
 | **畫面** | **查不到** | 「情境分析」「匯率衝擊」「信用衝擊」「組合影響」「預估影響」「stress_test」在非測試 `*.py` 都沒有命中；渲染鏈 `_DETAIL_ZONE` 五塊逐塊看過，沒有任何一塊做組合層級的衝擊試算。⚠️ `ui/views/page_01_macro.py` 的 10 燈表上有「10Y 殖利率急變」，**但那是總經層的單日變動紅綠燈，沒有任何一檔使用者持股參與計算** |
 | **撞凍結面** | **是 —— 三格全撞，一格豁免都沒有** | 落在 ① ⇒ **F2**（那張只限 ①-4）；持倉來源住在 `ui/tab3_portfolio.py`／`ui/tab3_t7_ledger.py` ⇒ **F1**（那張只限 `ui/tab1_macro_midcycle.py` 的 ①-8）；試算邏輯 ⇒ **F4**（無豁免）。⚠️ **還有一個結構性阻擋，它先於凍結令**：① 頁自己在 `_render_matrix_signpost` 的 caption 逐字宣告「**這一頁只講市場（大盤與總經），不出現任何一檔你持有的基金**」。⚠️ 本欄沒有列到 ④（`ui/views/page_04_portfolio.py` 也是 F2），見〈①-Z.11〉第 8 項 |
