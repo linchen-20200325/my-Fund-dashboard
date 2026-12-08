@@ -207,7 +207,7 @@
 - 「沒有新資訊」「仍在等待」「正在執行」這類訊息；重複上一則狀態；timestamps／流水帳；純事件回聲。
 - agent／CI／audit 的普通狀態變化（某條 check 由 pending 變 success、某組稽核交回、某個 agent 開工或結束）；它們只是完整階段的一部分，依 3.3 CURRENT 寫入 PR／SSOT。
 - 推理強度不需要變更：靜默，直接工作（第 5 節 5.1）。
-- harness 或系統的自動回饋，本身不構成回報理由：stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事：各 check-run（現行 4 job：Fast／Schema 為阻擋；Slow／Visual 為 `continue-on-error`，GitHub 仍可能顯示 clean，須逐條看 `conclusion`、紅燈照樣處置，不放寬；以 `pr-check.yml` 實際為準）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。事件內容若命中第 1 點 ②／③／④（例如 CI 紅燈且無法安全自修、附錄 B §5 停機門檻、GitHub 實況重大不一致），照該款立即回報；「事件到達」本身不是回報理由（總管讀法，可被客戶推翻；只把射程寫明白，沒有新增出聲情形；`DEC-2026-10-17-04`）。
+- harness 或系統的自動回饋，本身不構成回報理由：stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事：各 check-run（CI job 組成與 `continue-on-error` 的讀法見第 10 節 10.2 首條）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。事件內容若命中第 1 點 ②／③／④（例如 CI 紅燈且無法安全自修、附錄 B §5 停機門檻、GitHub 實況重大不一致），照該款立即回報；「事件到達」本身不是回報理由（總管讀法，可被客戶推翻；只把射程寫明白，沒有新增出聲情形；`DEC-2026-10-17-04`）。
 - **回合結束時的固定行處置**：見 3.3 CURRENT（唯一本文；本條不另立規則）。射程：只管「總管主動出聲」的回合；客戶在對話中提問或下指示時照常回答，只回答所問，不藉此附帶中間狀態（文件組判讀，可被客戶推翻）。
 - 客戶 2026-10-18 要點（派工單轉述，非逐字；存檔見 `docs/evidence/decisions/2026-10-17_silent_cruise_rule.md` 末尾）：不得主動回報 commit／push 完成；audit 開始、進行中、等待複驗；CI 開始、running、等待結果；PR 等待 merge；下一批等待前一批完成；agent／worktree 的一般執行狀態。只有三項可報：完整工作階段已全部完成並驗證 → ①；真正 blocker 或需要客戶裁示 → ②／③；下一完整階段確實需要切換 Effort → ④。第 1 點 ② 的「高風險異常」（例：GitHub 實況重大不一致、資料可能被寫壞）不因客戶沒逐字提到而移除（文件組判讀，可被客戶推翻）。
 
@@ -225,7 +225,7 @@
 
 **5. 與更高位階或既有規則的關係（文件組判讀，可被客戶推翻；未經第二組驗證）**
 
-- `CLAUDE.md` §-2 規則 6（揭露義務）：相容。靜默管的是聊天中出聲的時機，不是省略揭露；未驗證與沒查證的部分寫進 PR description／完成證據（`CLAUDE.md` §-1.5.3 B；本節「限定」第 4 條）。
+- `CLAUDE.md` §-2 規則 6（揭露義務）：相容；靜默管的是聊天中出聲的時機，不是省略揭露（`CLAUDE.md` §-1.5.3 B；本節「限定」第 4 條）。
 - `CLAUDE.md` §-1.5 v3 `04` 三段式交付報告：相容；呈現位置依 `DEC-2026-10-16-11` 為 PR description 等正式紀錄。
 - `CLAUDE.md` §-1（停手等指令）：相容。「直接繼續」只限已核範圍；範圍外或未核項不得自行開新工作；本條不授權主動找事做（已核範圍內自主派工的讀法見「限定」第 1 條）。
 - `CLAUDE.md` §-2 規則 1～4（派工、複驗、稽核）：相容。靜默的是對客戶的出聲，不是派工或複驗本身。
@@ -278,7 +278,7 @@ PR 正在寫；PR 已開但 CI 還在跑；audit 已派出；agent 還在工作�
 - 與 3.1 同向、本節恢復並收緊執行：3.1 第 1 點與第 6 點的出聲情形與本節對得上（真正 Stop Gate → ③；Model／Effort → ④；真正 blocker → ②；完整 batch 完成的對客戶出聲已由 3.3 CURRENT 取代）。本節沒有新增任何主動出聲情形；差別在客戶明示嚴格執行、永久，並把靜默清單逐項寫明。兩節字句有出入時，Stop Gate、Decision Gate、3.1 ② 高風險異常報告、Model／Effort Change Gate，以及所有揭露義務（`CLAUDE.md` §-2 規則 6）永遠不被本節壓掉；「取較靜默者」只適用於進度／狀態類閒聊。
 - 固定行處置：見 3.3 CURRENT（唯一本文）；本節「不發訊息」指主動發訊息。
 - 揭露義務不因靜默而消失（`CLAUDE.md` §-2 規則 6；§-1.5.3 B）：未經第二組驗證的全稱句、沒查證的部分、沙箱驗不到的限制，一律寫進正式紀錄 —— PR description、tests／audit evidence、`docs/HANDOFF.md`（第 0 節第 3 點的更新時機照舊），並在完成證據的「audit」一行指向它們。批次格式沒有「未驗證事項」欄，是因為該類揭露的家是正式紀錄，不是聊天。
-- `CLAUDE.md` §-1：相容。本節只規範出聲時機，不授權主動找事做；已核範圍內總管自主派工即指派、範圍外不自行開新工作（`DEC-2026-12-07-10`）。
+- `CLAUDE.md` §-1：相容，同 3.1 第 5 點與「限定」第 1 條（`DEC-2026-12-07-10`）；本節只規範出聲時機，不授權主動找事做。
 - 第 4 節 Stop Gate／第 5 節 5.1：不變。命中時照該節立即回報，不等批次結束；Stop Gate 必須顯式回報，禁止靜默停住（第 6 節 6.1.3）。
 - 第 6 節 6.1 Save／Handoff Gate、第 12 節 12.2：不變。靜默期間 HANDOFF／BACKLOG 照常同步，只是不為「正在同步」發訊息。
 
@@ -319,7 +319,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 - 收緊 3.1／3.2，不取代：3.2 第 1 點與本節第 1 點的 Decision Gate、blocker、Model／Effort 三類內容對得上；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成證據定為一次講完。3.2 第 3 點的格式與固定行處置見上方 CURRENT（唯一本文）。
 - 揭露義務不因靜默而消失：同 3.2 第 4 點，未驗證與限制寫進 PR description、tests／audit evidence 與 `docs/HANDOFF.md`，不是省略。
-- `CLAUDE.md` §-1：相容。已核範圍內總管自主派工即指派、範圍外不自行開新工作（`DEC-2026-12-07-10`）。
+- `CLAUDE.md` §-1：相容，同 3.1 第 5 點與「限定」第 1 條（`DEC-2026-12-07-10`）。
 - `docs/HANDOFF.md` 只指向本節，不複製整段。
 
 ## 第 4 節｜Stop／Decision Gate
@@ -453,9 +453,9 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
     - **升級停手、降級不強制**：較省 → 較強、Low → Medium、Medium → High 停手請客戶升級；較強 → 較省、High → Medium、Medium → Low 在能力足夠時靜默續行，可附建議降級，不停工、不反覆通知。
     - **不得自行切換 Model／Effort；不得先施工再補問；不得自行提高後繼續。** Gate 觸發後，該受影響的完整工作階段尚未開始，收到「已切換／可以開始」才可進入（第 11 點；`DEC-2026-11-02-04`）。
     - **省額度**：若較低 Model 或較低 Effort 已足以安全完成下一完整工作階段，得主動建議降級（不停手、不反覆通知）；不得因「較強比較好」而不評估最低足夠配置。
-    - 等待期間，不受影響且不屬於下一完整工作階段的既有安全收尾，以及無依賴的合法角色，可依原規則照行，不得藉此偷跑受影響的新階段。執行組讀法（可被客戶推翻）：本批安全收尾（merge、post-merge verification、SSOT 同步）須在送出 Gate 訊息**之前**做完；Gate 訊息送出後到客戶回覆前，受影響角色／任務不做任何工作，無依賴的合法角色照行（`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。見第 11 點。
+    - 等待期間，不受影響且不屬於下一完整工作階段的既有安全收尾，以及無依賴的合法角色，可依原規則照行，不得藉此偷跑受影響的新階段。執行組讀法（可被客戶推翻）：「收尾先於 Gate」見第 11 點同名 bullet（`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。
     - **Low／Medium／High 是風險分級，不是客戶介面 Effort 選項上限**；通知時的名稱以客戶當下介面實際可選項為準，不自行假設不存在的選項。
-    - **不觸發 Gate**：CI running／waiting、audit、commit／push、PR 開啟或等待 merge、agent／worktree 狀態、同一完整階段內的修正與複驗。不得在未提交的實作、PR 修復、CI 或 audit 途中要求切換。
+    - **不觸發 Gate**：同第 8 點「不觸發 Gate、也不回報」與「不得要求切換的時機」兩條。
     - **工作類型矩陣是預設基準，不是硬綁**：每個完整工作階段仍必須依實際內容、風險與複雜度重新判斷；現場判斷與矩陣不同時，以現場最低足夠判斷為準，並依第 11 點處理（能力足夠靜默續行；確須升級才停手請客戶切換）。
 
     **Model × Effort 節省基準矩陣（客戶 2026-10-25 核准，預設起點；2026-10-26 客戶修訂，`DEC-2026-10-25-03` 補記）**
@@ -733,7 +733,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. **射程**：任何會影響未來工作的客戶新內容 —— 永久治理原則、正式裁示、Decision Gate 結論、設計邏輯／執行順序、資料口徑／資料語意、SSOT ownership、Stop Gate／授權範圍變更、已核准或正式否決的產品方向 —— 不得只存在聊天記憶。
 2. **流程**：新裁示／新原則 → 同一工作批次 GitHub 正式落盤 → 才進下一個 Batch。不必等 Save／Handoff Gate（第 6 節 6.1）或換對話。
-3. **寫入既有 SSOT**：治理 → 本檔；客戶裁示 → `docs/DECISIONS.md`；未完成 → `docs/BACKLOG.md`；現況／唯一下一步 → `docs/HANDOFF.md`；產品／設計／資料 → 對應既有 SSOT 文件（走該 SSOT 的修正程序）。
+3. **寫入既有 SSOT**：分工同第 6 節 6.1 第 2 點與本節上表（治理 → 本檔；產品／設計／資料 → 對應既有 SSOT 文件，走該 SSOT 的修正程序）。
 4. **不得另建第二套** rules／memory／PROJECT_STATE／backlog／handoff（同第 6 節 6.1 第 5 點）。
 5. **尚未形成正式裁示的聊天討論，不得假裝成 Decision**（傾向依 `DEC-2026-10-24-01` 例標「未核准」）。
 
@@ -897,7 +897,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 1｜請示邊界
 
-- 統一採 v1.0 Stop／Decision Gate（清單見第 4 節）；已核准範圍內的安全工作由專案 AI 自主完成；把已核准 threshold 原值、原語意接到程式常數可自主，改值或語意須停下；已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示；「唯一只能問兩類／三類」等封閉列舉失效。UI「草稿先行」仍有效、與 Gate 並列（見第 4 節；總管讀法，可被客戶推翻）。（`DEC-2026-10-16-03`）
+- 統一採 v1.0 Stop／Decision Gate；清單、封閉列舉失效、已核准 threshold 以原值原語意接常數可自主、反向禁令、UI「草稿先行」並列，均以第 4 節為準。（`DEC-2026-10-16-03`）
 
 ### 之 2｜靜默巡航的出聲時機
 
@@ -906,11 +906,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 3｜QA C 級自驗 vs 獨立稽核
 
-- 稽核組數依風險分級，唯一定義在第 8 節：普通低風險文字、說明、交接同步可自驗；治理規則、data semantics、investment meaning、formula、identity、freshness、provenance、migration、destructive cleanup 至少 1 組真正獨立稽核；資安／重大合規 2 組。不得要求所有 C 級文件一律派多組稽核，也不得用「文件修改」名義逃避高風險語意變更的獨立稽核。（`DEC-2026-10-16-05`）
+- 稽核組數依風險分級，唯一定義在第 8 節第 2 點（含「不得要求所有 C 級文件一律派多組稽核」之反向禁令）。（`DEC-2026-10-16-05`）
 
 ### 之 4｜commit／push／merge 授權
 
-- 2026-09-28 之後的常設授權取代「未經我同意不准 commit／push／merge」字面規則；符合既有 Auto-Ship／常設授權條件時，commit、push、PR、CI、audit、fix、merge 均可自主完成；任一必要條件不成立不得強行 merge；force push、破壞性操作及不在常設授權內的高風險動作依 Stop／Decision Gate（見第 10 節）。（`DEC-2026-10-16-06`）
+- 2026-09-28 之後的常設授權取代「未經我同意不准 commit／push／merge」字面規則；條件與邊界以第 10 節 10.2 為準（任一必要條件不成立不得強行 merge；force push、破壞性操作及不在常設授權內的高風險動作依 Stop／Decision Gate）。（`DEC-2026-10-16-06`）
 
 ### 之 5｜熱資料檔
 
@@ -919,7 +919,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 ### 之 6｜方向性判斷
 
 - 取消「永久禁止方向性投資建議」規則，但現階段不啟用：B 線 v1 不輸出正式 production 方向性判斷；Phase 7 准入（正式准入規格、evidence requirements、freshness／provenance、data completeness、validation／backtest、safety／invalidation conditions、正式審查／客戶裁示）完成後才能 production 啟用；資料不足時顯示「⬜ 無法判定（資料未備／證據不足）」，不得猜測；方向詞守衛全部保留。（`DEC-2026-10-16-08`）
-- 子法 1 修正程序已完成：客戶核准提案單 #8 全部四項，正式修正案 `docs/v2/57_amendment_8_directional_judgment.md`〈子法 1 正式修正案 #8〉自併入 main 起生效；子法 1 現行有效條文＝`docs/v2/CONSTITUTION.md` 存檔原文加 57 第 3 節取代或新增條文，並與 57 第 2 節（用語）、第 5 節（生效範圍）合讀為單一版本；存檔本身不改。（`DEC-2026-10-16-14`；逐字見 `docs/evidence/decisions/2026-10-16_proposal8_approval.md`）
+- 子法 1 修正程序已完成：客戶核准提案單 #8 全部四項，正式修正案 `docs/v2/57_amendment_8_directional_judgment.md` 自併入 main 起生效；合讀規則（子法 1 存檔原文加 57 第 3 節，並與第 2、5 節合讀）見第 0.1 節，存檔本身不改。（`DEC-2026-10-16-14`；逐字見 `docs/evidence/decisions/2026-10-16_proposal8_approval.md`）
 
 ### 之 7｜commit 署名
 
@@ -927,12 +927,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 8｜刪除 remote branch
 
-- 新 PR 的 head branch 合併後依 `delete_branch_on_merge` 自動刪除，屬常設授權，不需另問客戶。（`DEC-2026-10-16-10`）
-- 既有／歷史 branch 的清理改依 `DEC-2026-10-17-06`：停止考古封存；刪前只查 open PR／workflow／production 使用；不得刪範圍見該 DEC（見第 10 節）。
+- 新 PR head 分支合併後自動刪除（常設授權）與既有／歷史 branch 清理，一律以第 10 節 10.1 為準。（`DEC-2026-10-16-10`、`DEC-2026-10-17-06`）
 
 ### 之 9｜交付報告
 
-- 對客戶聊天的完成／milestone 通知口徑依 3.3 CURRENT；詳細內容放 PR description、tests／audit evidence、`docs/HANDOFF.md`、必要正式文件，不得因聊天精簡而省略正式證據；舊三段式長報告不再要求貼進聊天。（`DEC-2026-10-16-11`；`DEC-2026-12-05-04`）
+- 對客戶聊天的完成／milestone 通知口徑依 3.3 CURRENT；完成證據的寫入位置與「不得因聊天精簡而省略正式證據」同第 3 節前言。（`DEC-2026-10-16-11`；`DEC-2026-12-05-04`）
 
 ### 之 10｜交接本更新規則
 
@@ -940,7 +939,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 11｜開工讀取順序
 
-- 必讀順序統一為 `CLAUDE.md` → `PROJECT_RULES.md` → `docs/HANDOFF.md` → `docs/BACKLOG.md` → `docs/DECISIONS.md` → 本階段對應的正式 Constitution／SSOT／spec；`STATE.md` 不再作現行熱資料入口；Claude 必讀順序的唯一原文在 `CLAUDE.md` 檔頭「開工必讀順序」。（`DEC-2026-10-16-13`）
+- 必讀順序統一，唯一原文在 `CLAUDE.md` 檔頭「開工必讀順序」，本節僅指向、不複寫；`STATE.md` 不再作現行熱資料入口。（`DEC-2026-10-16-13`）
 
 ---
 
@@ -950,7 +949,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. **提前判斷的觸發訊號（擇一即檢查）**：對話長到需要大量回溯／反覆檢索才能還原決策；已發生 context compaction 或答覆出現遺忘、狀態漂移／前後矛盾；跨越多個已完成 Batch／PR／重大裁示；對話 UI／工具開始不穩定；使用者詢問「是否該換對話」或要求交接。不發明固定 Token 百分比／訊息數上限；僅在本次回合有機會工作時檢查，無法在使用者離線或應用程式突然中斷後自行背景救援。
 2. **主動執行 Save Gate，不等使用者提醒**：在安全停點先重查當下 GitHub `main SHA`、Open／Draft PR、head SHA、相關 diff、CI／QA、branches（必要時）、正在施工／衝突文件及未合併工作；GitHub 實況優先於聊天記憶與舊 HANDOFF。所需資料不可得時，保存可驗證部分並明標 `UNVERIFIED`，不可猜測完成狀態。
-3. **只更新既有權威文件**：新正式裁示 → `docs/DECISIONS.md`；未完成事項 → `docs/BACKLOG.md`；現況／阻塞／唯一 next safe action → `docs/HANDOFF.md`；穩定治理 → 本 `PROJECT_RULES.md`；正式設計／資料契約 → 對應既有 SSOT（遵守 frozen／amendment Gate）。新增的必要查核證據只放 `docs/evidence/`，並在既有權威入口留索引；不另立 PROJECT_CONTEXT、MEMORY、第二份 HANDOFF 或影子決策帳本；不覆寫 Claude Code 或清理 Work 的在製文件。
+3. **只更新既有權威文件**：分工同第 6 節 6.1 第 2 點與第 12 節表（穩定治理 → 本 `PROJECT_RULES.md`；正式設計／資料契約 → 對應既有 SSOT，遵守 frozen／amendment Gate）。新增的必要查核證據只放 `docs/evidence/`，並在既有權威入口留索引；不另立 PROJECT_CONTEXT、MEMORY、第二份 HANDOFF 或影子決策帳本；不覆寫 Claude Code 或清理 Work 的在製文件。
 4. **交接內容需能零聊天恢復**，包括：（a）正確 repo／分支／main 時點；（b）當前正式規則、已裁示與候選／尚待裁示的差別；（c）已完成 vs PR 未合併 vs 未驗收；（d）最新 UI／金融語意／資料契約／OneBrain 邊界；（e）未解阻塞／QA／CI 與衝突的在製工作；（f）單一可安全接續動作；（g）重要出處、檔案路徑、PR／commit／測試證據及限制；（h）不可碰的凍結檔、資料／公式／Risk Cap Gate。舊記憶先標記 superseded／historical 並保留 provenance，不刪除 Git 歷史，也不能聲稱已刪除 ChatGPT 帳戶 Memory。
 5. **先落盤再宣告可換對話**：只在獨立 branch／PR 寫入，不直接推 main；檢查 remote file 回讀、PR diff、head SHA、CI、必要獨立 QA。CI 或 QA 未完成、PR 尚未合併時，明確告知新對話仍須閱讀該 PR head 版本，不得假稱已進 main；與既有工作衝突則退讓／停在安全 checkpoint。
 6. **主動提供可直接複製的新對話提示語**：完成可恢復的遠端保存後，由 AI 主動告知「🟡 建議換新對話」或適當狀態燈，附一份完整提示語，至少含 repo、GitHub Verification Gate、必讀治理文件、未合併 PR head、正式 vs 候選需求、禁止事項、下一個唯一安全動作、Model／Mode／Minimum Sufficient Effort。不能只給短摘要或只說「看上一個對話」；保存失敗則先說明阻塞，提供尚可驗證的手動救援提示語，不宣稱安全落盤。
@@ -1249,12 +1248,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > （條號位移已由該表一次接管，涵蓋 v1↔v2↔v3 三向）。
 >
 > ⛔ **2026-10-16 請示邊界改依 v1.0 Stop／Decision Gate**（決策者：**客戶**，治理第 1 項，`DEC-2026-10-16-03`；**有意識的政策變更，不是漏刪**）：
-> 自 2026-10-16 起，請示邊界以 v1.0 Stop／Decision Gate（`PROJECT_RULES.md` 第 4 節）為準：新／替換 production data source、API、MCP；正式公式或投資語意；data identity 規則；正式 threshold 的值或語意；frozen Constitution／正式母法；產品方向；會改變投資判斷的 AI 行為；destructive migration；無法證明安全的資料／歷史成果刪除；多個合理方案且結果具有產品意義。
+> 自 2026-10-16 起，請示邊界以 v1.0 Stop／Decision Gate（`PROJECT_RULES.md` 第 4 節「必須停下問客戶」十項，清單以該節為唯一權威）為準。
 > v1 第二條「唯一允許……」、v2 第一條 2.「僅限以下 2 種」、v3 `03`-2「唯一允許……2 種情境」與 `PROCESS.md` §7「其餘一律自走不中斷」這類**封閉列舉，正式 supersede**；
 > 下方 v1／v2／v3 封存原文**一字不動**，被收斂的封閉句一律在封存區外就地劃線或加註。
 > UI「草稿先行」（§-1.5.4、v3 `03`-2 ①）**仍然有效**，與 v1.0 Gate 並列 —— **總管讀法，可被客戶推翻**（理由：裁示 supersede 的對象是封閉列舉，草稿先行本身不排除其他停下條件，兩者不衝突）。
-> v1 第二條把「門檻常數綁定」列為內部自決（封存原文，不動）：**只限把已核准的 threshold 以原值、原語意接到程式常數**；改正式 threshold 的值或語意，必須停下請客戶裁示（治理第 1 項）。
-> 同項反向禁令：已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示。
+> v1 第二條「門檻常數綁定」屬內部自決（封存原文，不動）；邊界見第 4 節 threshold 項、「只是把已經核准的 threshold…可自主處理」句與「反向禁令」（治理第 1 項）。
 > **舊表述的用意仍然成立**（技術細節留在內部、不讓客戶被淹沒；嚴禁把技術決定做成選擇題推回客戶）；**被權衡掉的是封閉性** —— 數得出來的固定清單，會把清單外、但結果具有產品意義的決定默默歸入內部自決。
 >
 > **效力位階**：`§-2` 凌駕本節；**本節不凌駕 `§-1`**（理由見 §-1.5.0，這是本節最關鍵的一條）；
@@ -1302,11 +1300,7 @@ commit `fa8e90b`（標題：「streamlit floor 1.36→1.56：把假的宣告改�
 → 故上文**第一條第 3 點**的「部署環境版本相容性」一律讀作
 **「以各 repo `requirements.txt` 當時宣告為準，不寫死版本號」**。
 
-**本 repo（my-Fund-dashboard）2026-08-27 實測宣告**：`streamlit>=1.59.1,<1.60.0`
-（另有 `starlette>=0.40.0,<1.4.0` 上界；兩者的來由見 `requirements.txt` 檔內 v19.335 / v19.428
-hotfix 註解）。⚠️ **此數字會漂移，憲法不釘版本號** —— QA 做相容性測試時**現場讀
-`requirements.txt`**，不要引用本行（本行只是「量測日 2026-08-27」的快照，依姊妹 repo 的教訓，
-**宣告與實況本來就可能不符**，該 repo 的 1.36 假宣告活了很久沒人發現）。
+**本 repo 量測快照**：見下方 §-1.5.1c 判定 5（量測日 2026-08-27，`streamlit>=1.59.1,<1.60.0`、另有 `starlette` 上界；來由見 `requirements.txt` 檔內 v19.335 / v19.428 hotfix 註解）。⚠️ 數字會漂移，憲法不釘版本號，QA 現場讀 `requirements.txt`。
 
 ### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒，~~**現行版本**~~ → **第二版，已由 §-1.5.1c（v3）接手為現行版本**）
 #### 精煉版原文（逐字保留，不得刪改或「優化」）
@@ -1471,10 +1465,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 > - **三版牴觸處，以 v3（本小節）為準。**
 > - ⚠️ **v1／v2 有、v3 未重複的內容 → 一律仍然有效。** v3 是**增補**（新增資料庫動態管理與清理條例、
 >   資料真實性守則、UI 呈現規格），**不是**刪除清單；「v3 沒提到」**不等於**「v3 廢除它」。
->   **本點直接沿用 §-1.5.1b 裁決一**（含其三條邊界，逐字適用、不另立新規）：
->   **(a)** 只適用於「v3 沒有提到」的舊條文；
->   **(b)** v3 明確改寫過的，一律以 v3 為準，舊表述加刪除線退場；
->   **(c)** 若日後 user 明示「某條作廢」，本裁決不得被引用來留住它。
+>   **本點直接沿用 §-1.5.1b 裁決一**（含其三條邊界 (a)(b)(c) 逐字適用、不另立新規；邊界中的「v2」於此讀作「v3」：只適用於 v3 沒提到者、v3 明確改寫者以 v3 為準、user 明示作廢者不得被引用留住）：
 >   ⚠️ 裁決一的來歷照舊據實揭露：**裁決者是總管、不是 user 明示**；若 user 認為本意是
 >   「v3 全文取代前兩版」，本點即刻撤銷，本小節對照表中所有「不變／前版獨有」的判定會全部翻掉。
 
@@ -1599,19 +1590,16 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   也**不受 EX-UICACHE-1 保護**（見 §8.2.A.1 該列條件 ②）。
   **B1 不受保護這個結論不變**（它是 `yfinance` 直抓、完全不在 EX-CRUD-1 射程內），**變的只是引用的理由要以改寫後的條件 ② 為準**。
 
-  ✅ **2026-08-28 狀態更新：B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層快取移除，登記 EX-PASSTHRU-1 第 9 組）。詳見 §8.3.P `P-UIHTTP-1` 該列。**以下為登記當時的處置決定，加刪除線保留 —— 狀態變更，不是漏刪。**
+  ✅ **B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層快取移除，登記 EX-PASSTHRU-1 第 9 組）。詳見 §8.3.P `P-UIHTTP-1` 該列。
   ⚠️ **本列不得被引用為動工授權**，也**不得**被引用來發動一輪「全 UI 掃私有取數」的巡邏（§-1）。
-  📌 **已登記為 §8.3.P 的 `P-UIHTTP-1`**（附「由誰查」與「觸發點」），
-  以免這條登記變成沒有出口的待辦。**C 類的 gspread 問題同樣登記為 `P-UIGSPREAD-1`；C 類的 `subprocess` 對外往返（sidebar 的 GitHub 版本比對）已於 2026-08-28 第三輪稽核補登為 `P-UISUBPROC-1`** —— ⚠️ **上一輪只登記了 gspread 那一項，把 sidebar 那一項點名後就擱著（寫「本段不下判定」卻沒有由誰查、沒有觸發點），等於留下一個沒有出口的待辦，本輪補齊。**
+  📌 **C 類待答問題已登記為 §8.3.P 的 `P-UIGSPREAD-1`（gspread）與 `P-UISUBPROC-1`（sidebar `subprocess` 版本比對）**，各附「由誰查」與「觸發點」。
 
   **C 類｜其他對外往返（非 HTTP client 形態）—— 本段只點名存在，不逐一判定**
 
   - `ui/sidebar.py` — 「♻️ 強制同步 GitHub 最新邏輯」按鈕內 `import subprocess`，跑
     `git ls-remote origin main`（**實際會連到 GitHub**）比對 local HEAD vs remote main。
     它**不經任何 HTTP client**，因此**上一輪與本輪的字表都掃不到它的網路性質**（`subprocess` 是本輪才加進字表的）。
-    📌 **2026-08-28 第三輪稽核補：已登記為 §8.3.P 的 `P-UISUBPROC-1`**（附「待答問題／由誰查／觸發點」）。
-    ⚠️ **補登原因**：本段原本只寫「不下判定」，**沒有任何 `P-` 登記、沒有由誰查、沒有觸發點** ——
-    那正是 §8.3.P 前言要防的「**待查證沒有出口 ＝ 實質永久豁免**」，**上一輪只修了一半**。
+    📌 **已登記為 §8.3.P 的 `P-UISUBPROC-1`**（附「待答問題／由誰查／觸發點」）。
   - `ui/tab3_portfolio.py` / `ui/tab3_t7_ledger.py` / `ui/helpers/io/oauth_state.py` /
     `ui/helpers/cloud_io.py` 等 — **gspread client 呼叫**（如 `_sa.open_by_key(...)` 存取探測），
     實際是**往返 Google Sheets API 的網路呼叫**，但形態上是 SDK 方法、不含任何 `requests` 字樣。
@@ -1648,13 +1636,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   | **沒有任務，想主動發起一輪 GC** | **不做，停手等指令** | **§-1 標準 default** |
 
 - **對本檔既有「保留」判定的影響（反向掃描命中的兩處真張力，逐一處置）**：
-  - **`fetch_yf_forward_pe` / `fetch_multpl_pe`（§2.2 WONTFIX，production 0 caller）** ——
-    **v3 未推翻該 WONTFIX 的「現在不做」**（無任務觸發，§-1），
-    但 **v3 換掉了它將來的理由**：舊理由是「0 caller ＝ ROI 0，所以不值得包 provenance」；
-    v3 `01`-2 的立場是「**未被任何模組引用（Orphaned）的過期代碼應實體刪除**」。
-    → **狀態更新：一旦有任務碰到 `repositories/external_market_repository.py`，
-    處置方向由「維持現狀」改為「刪除」**，**不得再以「ROI 0」為由原封留著**。
-    ⚠️ **本行不構成動工授權**（§-1）。
+  - **`fetch_yf_forward_pe` / `fetch_multpl_pe`**：WONTFIX 已結案，兩 fn 已整段刪除（見附錄 A §2.2「F-PROV-1」該列結案註）；Orphaned 過期代碼處置方向＝實體刪除。⚠️ **本行不構成動工授權**（§-1）。
   - **`fund_fetcher.py` 保留根目錄（§8.3 F-GRAY-1，理由：純 cosmetic + 需動 57 caller）** ——
     **判定：v3 不推翻，該結案維持。** v3 `01`-1 要搬的是「**散落在 UI 檔案中的**私有取數」，
     而 `fund_fetcher.py` 是**根目錄的向後相容 re-export shim**，**本身不在 UI 層、也不是私有取數實作**。
@@ -1682,7 +1664,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 
 | v3 `02` 要求 | 本 repo 判定（**實測**） | 處置 |
 |---|---|---|
-| 「任何指標必須有真實數據源與清晰可回溯的算式，嚴禁寫死假數據或靜默吞掉例外」 | **與 §1 Fail Loud 同義重述**，本檔已有更嚴的展開（§1 五項禁止手段 + 三項填補義務 + §2.2 provenance） | **不變**，v3 未新增義務；衝突時取嚴＝以 §1 為準 |
+| 「任何指標必須有真實數據源…嚴禁寫死假數據或靜默吞掉例外」 | 與 §1 Fail Loud 同義重述（見附錄 A §1） | **不變**；衝突時取嚴＝以 §1 為準 |
 | **加權指數日 K 成交量全為 0 → 隱藏該欄（不畫假地平線）** | **本 repo 無對應畫面**：TAIEX 僅作**指數序列**用於 ~~`repositories/tw_macro_repository.py`~~ / `services/crisis_backtest.py` / ~~`services/cross_source_compare.py`~~ ——**2026-08-28 Phase 1.4 後三者只剩 `services/crisis_backtest.py`**（另兩檔 production 0 caller，已實體刪除；**只更正事實，本列的登記結論未改**），**沒有畫日 K 成交量欄** | **取其原則登記**：「**全 0／全 NaN 的序列一律隱藏該欄，不得畫成假地平線**」，列為**日後新增同型圖表時的硬要求**。⚠️ **不是「已符合」**，是**目前無適用對象** |
 | **融資餘額歷史單位混用區間 → 強制加註「資料疑義」** | `grep 融資餘額 \| margin_balance`（以 `\|` escape，避免切斷表格欄）全 repo **0 命中** —— 本 repo 沒有融資餘額 | **取其原則登記**：「**同一序列歷史上單位曾經改變 → 強制加註『資料疑義』防禦標記，不得靜默換算或靜默沿用**」，掛在 §4.1 單位陷阱之下，列為新增同型資料時的硬要求 |
 | 「**只快取成功結果**」 | ✅ **已符合**（且早於 v3）：`repositories/fund/fx_and_main.py` 自 **v18.275** 起為 **positive-only 手動快取**（`None` 不入 cache，避免 poisoning）；`services/fx_regime_service.py` 亦註明「只快取成功結果」 | **不變**；⚠️ **未逐一清點所有 fetcher 是否都做到**（單組未驗，見盲點） |
@@ -1712,9 +1694,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   v3 的「1.56」一律讀作：**「以各 repo `requirements.txt` 當時宣告為準；
   v3 頒布時 user 指定的**最低**基準為 1.56，本 repo 實際更高」**。
 - ⚠️ **QA 做相容性測試時必須現場讀 `requirements.txt`，不得引用本行** ——
-  本行只是量測日 2026-08-27 的快照。**姊妹 repo `my-stock-dashboard` 的教訓**：
-  該 repo 宣告的 1.36 floor **是假的、活了很久沒人發現**（現有程式在 1.36 根本跑不起來，
-  只因無 lock 檔、resolver 一律解到 cap 內最新版才沒出事），2026-08-27 commit `fa8e90b` 才改為 1.56。
+**姊妹 repo 1.36 假宣告教訓**：見 §-1.5.1「一處事實更正」（fa8e90b）。
   **宣告與實況本來就可能不符 —— 這正是「不寫死版本號」的理由。**
 - ⛔ **不得反向誤用**：「本 repo 比 1.56 高」**不等於**「相容性測試可以跳過」；
   也**不得**據此把 `requirements.txt` 降到 1.56 去「對齊憲法」（那會是一次無觸發的、
@@ -1810,9 +1790,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 > - **觸發面擴大**：v1 只在**取捨情境**觸發（「核心功能與視覺規格取捨」）；
 >   v2 ① 是「**任何**畫面排版、欄位增減或分頁結構異動」，**不要求有取捨**。
 >   → 下方案例表 ⛔ 的四列在 v2 之下**只會更確定要送草稿，一列都沒有放寬**。
-> - **⚠️「修正錯誤 vs 改變設計」例外仍然有效**（總管提出、**user 2026-08-27 確認保留**）：
->   **把壞掉的畫面修回它原本該有的樣子 ≠ 改變設計**，因此不落在 ① 的「異動」射程內。
->   完整釘死條文見 **§-1.5.1a「接合 A2」**。
+> - **⚠️「修正錯誤 vs 改變設計」例外仍然有效**（總管提出、**user 2026-08-27 確認保留**）；完整條文見 **§-1.5.1a「接合 A2」**。
 > - **流程位置**：v2 第二條把這道 gate 釘在**階段 1 之後、階段 2 之前**，
 >   且明確它擋住的是「**寫 UI 代碼**」——**不擋**同一任務的資料層／計算層工作（§-1.5.1a 重點 4）。
 
@@ -1938,32 +1916,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 | **T5** | User config / AI | Google Sheets(policy/portfolio), Gemini API(synthesis only) | ~~services/auto_search_store_gs.py~~, services/ai_service.py (**2026-08-31 evidence 更正,有意識的政策變更,不是漏刪**;決策者:**客戶 2026-08-31 授權死碼清理**。~~`services/auto_search_store_gs.py`~~ 已隨 auto_search 封閉死簇整檔刪除 —— production 0 caller。**T5 這一列的權威分級一字未改**,改的只是指向的 evidence 檔:Google Sheets 作為 T5 來源的現行實作見 `repositories/policy/`、`repositories/pool_repository.py`、`repositories/portfolio_perf_repository.py`、`services/nav_history_gs.py`、`services/macro/weights_store.py`。**兩邊理由並陳**:舊 evidence 在寫下時是對的 —— `auto_search_store_gs.py` 當時確實是本 repo 最完整的一份 Google Sheets 讀寫實作,拿它當 T5 的示範樣本合理;**被權衡掉的原因**是它的唯一消費者(auto_search 搜尋工單)本身 production 0 caller,整簇留著只會讓讀者以為那條資料鏈還活著。⚠️ 依 §-1.5.1c 判定 3,**刪的是程式碼(git 保有完整歷史 ＝ 可逆),不是生產資料**;使用者在 Google Sheets 上的任何資料**未被觸及**。) |
 
 > ⚠️ **2026-09-01 `fund_repository.py` 路徑事實更正(有意識的更正,不是漏刪 · 日期 **2026-09-01** · 決策者:**AI 總管**)**
-> **本節(及 §2.2 血緣、§3.1 schema、§-1.5.1c 判定 1 的對映表)多處 evidence 寫 `fund_repository.py` —— 該檔不存在。**
-> **實測**:~~`ls repositories/fund_repository.py`~~ → No such file;實作於 **v19.200 P1-5 拆檔**後住在
-> **`repositories/fund/` 子套件**(`sources.py` 取數來源與 fallback、`fund_orchestration.py` 編排、
-> `nav_metrics.py` NAV/指標、`fx_and_main.py` FX 與主入口),另有 `repositories/fundclear_offshore.py`。
-> **舊路徑在寫下當時是對的**(§0 步驟 2 填寫日該檔確實存在);**被權衡掉的是它的前提** —— 拆檔那一輪沒有回頭改本節。
-> ⛔ **只更正指錯的路徑。本節任何條文語意、任何 Tier 權威分級、任何衝突裁決結論一字未改。**
-> ⚠️ **同一個事實 §8.2 的 L1 那一列早在 2026-08-28 就更正過**(該處已寫明「本欄原寫 ~~`repositories/fund_repository.py`~~、
-> ~~`repositories/moneydj_fetcher.py`~~,**兩檔皆不存在**」),**但那一輪只改了那一列,沒有把同一把尺套到 §2.1 / §2.2 / §3.1** ——
-> 這正是 §8.2.A.1 驗證段 ④ 記載的失效模式(**更正一個被點名的項目時,必須把同一把尺對全部同類項目重跑**),
-> 本次補齊。**同一節裡 `moneydj_fetcher.py` 的更正註只在 §2.1 開頭那一段,也是只修了被點名的那一處。**
-> ⚠️ **本次刻意不寫新行號**(沿用本檔既有處置與姊妹 repo `my-stock-dashboard` §8.2.A.0 規則 1):
-> 行號在任何一次重構後就失效,而**重構不會觸發本表更新** —— 被更正的舊登記本身就是行號寫法的實例。
->
-> ⛔ **第 2 段(2026-09-01 同日補,由獨立稽核抓出;決策者:AI 總管)——`macro_repository.py` 是同一種死法,而它就躺在同一個儲存格裡**:
-> `repositories/macro_repository.py` **實測只有 25 行**,檔頭自陳「v19.205 B1 shim —— 已拆 `repositories/macro/` 子套件」,
-> 全檔只做 re-export。**T1 引的 `:52-54`、T2 引的 `:311-344` 都指到檔尾之外**,
-> 與 `fund_repository.py` **完全相同的死法、同一輪拆檔潮**。現行實作:
-> `fetch_fred` → **`repositories/macro/fred.py`**;`fetch_yf_close` → **`repositories/macro/yf.py`**;
-> `fetch_aaii_sentiment` 等 → **`repositories/macro/alternate.py`**;純數學 → **`repositories/macro/math_utils.py`**。
->
-> ⚠️ **這一筆的意義遠大於它本身,務必讀完再走**:第 1 段那一輪,本組**一邊在 §3.1 診斷出「遮蔽效應」**
-> (在一行尾端加更正註,會讓整行看起來已被查過),**一邊就在 T1／T2 這兩格裡當場製造了同一個遮蔽** ——
-> `macro_repository.py:52-54` 明明和 `fund_repository.py` 躺在**同一個儲存格、同一輪拆檔死掉**,
-> 卻被原封留下,旁邊還新掛了一個帶 `2026-09-01` 日期戳的更正註。
-> **也就是說:「同一把尺只往外用、不往內用」這個本節正在指控的失效模式,在指控它的那一次改動裡又發生了一次。**
-> 第 1 段引用 §8.2.A.1 驗證段 ④ 教訓時,**沒有把那把尺對自己正在編輯的那一格重跑一遍**。
+> 現行事實:舊檔 fund_repository.py 與 moneydj_fetcher.py 已不存在;基金取數實作在 `repositories/fund/` 子套件(`sources.py` 取數來源與 fallback、`fund_orchestration.py` 編排、`nav_metrics.py` NAV/指標、`fx_and_main.py` FX 與主入口),另有 `repositories/fundclear_offshore.py`。`repositories/macro_repository.py` 僅為 re-export shim,現行實作:`fetch_fred` 在 `repositories/macro/fred.py`、`fetch_yf_close` 在 `repositories/macro/yf.py`、`fetch_aaii_sentiment` 等在 `repositories/macro/alternate.py`、純數學在 `repositories/macro/math_utils.py`。本節與 §2.2、§3.1 各格已指向現行路徑;evidence 不寫行號。
 > ⛔ **可操作的規則(寫死,別再靠自律)**:**動到任何一格 evidence,就把那一格裡的每一條 `檔案:行號` 全部實測一次**
 > —— `wc -l` 看有沒有超出檔尾、`sed -n 'Np'` 看那一行是不是它自稱的東西。**只改被點名的那一條 ＝ 沒改。**
 > ✅ **本次已照這條規則把兩格掃完,並據實記錄一條「查了但沒問題」的**:
@@ -1980,39 +1933,8 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 > 取決於「有沒有漏看」,**不宣稱窮舉**。
 
 > ⚠️ **2026-09-05 批次路徑更正（有意識的更正，不是漏刪 · 日期 **2026-09-05** · 決策者：**AI 總管**）**
-> **本註是同一批 22 處更正的共同出處**，被 §2.1／§3.2／§3.3／§4.1／§8.2／§8.3 多處以
-> 「見 §2.1 表下「2026-09-05 批次路徑更正」註」回指 —— 寫成一處而非 22 篇，是為了控制本檔體積
-> （~~§-2.A 容量登記：本檔已約佔 `check-added-large-files` 上限的六成，且「約 8~9 輪就會撞上限」~~
-> → ⛔ **2026-09-08 撤銷該理由**：那道上限對本檔結構上不觸發，見 §-2.A 末尾的「容量登記的約束力更正」。
-> **本句要講的『控制本檔體積』仍然成立，但成立的理由換成「每次開工的載入 tokens」，不是 CI 會擋。**）。
->
-> **怎麼被抓到的（這一段比清單本身重要）**：本輪新增了 `tests/test_constitution_file_refs.py` ——
-> 本檔的**第一道機器守衛**。在它之前，全 repo 只有 `tests/test_retired_exception_ids.py` 會打開本檔，
-> 而那支只解析表格第一格的 `EX-` ID。於是本檔可以**無聲地過期**：一次重構把檔案搬走，
-> 本檔不會有任何反應。這 22 處**不是靠人回頭讀發現的，是 CI 紅燈逼出來的**。
->
-> **改了什麼（三種修法，逐處就地可辨）**：
-> - **(a) 更正成現行路徑** —— 例：`MACRO_THRESHOLDS` → `repositories/macro/fred.py`、
->   `SCORE_RULES` → `services/macro/validation.py`、σ 慣例 → `services/macro/explain.py`、
->   `score_function` → `services/calibration/macro_score.py`、CPI zone → `shared/signal_thresholds.py`。
-> - **(b) 劃掉舊表述保留 ＋ 就地註明** —— 例：§8.2 L2 的 ~~`services/fund_batch.py`~~
->   （已於 Phase 1.4 `149d1dd`／#730 因 production 0 caller 實體刪除）。
-> - **(c) 只把路徑劃掉、句子照留** —— 用在「句子還活著、只有路徑死了」的情形
->   （§8.3 `tw_macro_repository.py`「已實體刪除」、§8.2.A.1 `fetch_nav_cache.yml`「已不存在」、
->   以及本節上方那三行自陳「該檔不存在」的更正註）。**劃掉的是「這個路徑現在指得到東西」這個宣稱，
->   不是那句話的內容** —— 敘述仍然為真、仍然看得到。
->
-> **兩邊理由並陳**：這 22 處**在寫下的當天全部為真**，不是當初寫錯 —— 被推翻的是它們的**前提**
-> （v19.200 P1-5 拆 `repositories/fund/`、v19.202 P2-2 拆 `services/macro/`、v19.205 B1 拆
-> `repositories/macro/`、v19.212 拔 `allocation_simulator`、Phase 1.4 一次刪 11 個 0-caller 模組）。
-> **被權衡掉的是「行號式 evidence」這個寫法本身**：行號在任何一次重構後就失效，而**重構不會觸發本表更新**。
-> 故本輪一律不寫新行號，改用 §8.2.A.0 規則 1 的「**檔案路徑 ＋ 符號名 ＋ 模式描述**」。
->
-> ⚠️ **一筆守衛抓不到、靠人工實測補上的**：§3.2／§4.1 的 `services/portfolio_service.py:424`
-> **檔案存在、行號也在界內**（該檔 933 行），所以守衛**不會**紅燈 —— 但 `sed -n '424p'` 實測那一行是
-> 一句 `# ── 最大回撤 ──` 註解，**不是**它自稱的 jaccard/cosine 實作（真正的 SSOT 是同檔
-> `calc_holdings_overlap`）。**這正是該守衛自己登記的射程外缺口：它只驗「檔案在不在、行號界不界內」，
-> 不驗「那一行是不是它自稱的東西」。** 兩處已一併更正為符號式引用。
+> 現行規範:本檔 evidence 一律用「檔案路徑 ＋ 符號名 ＋ 模式描述」,不寫新行號(行號在重構後即失效)。已更正的路徑見 §2.1／§3.2／§3.3／§4.1／§8.2／§8.3 各表格現行格。機器守衛 `tests/test_constitution_file_refs.py` 驗證本檔引用的路徑存在、行號在界內;`tests/test_retired_exception_ids.py` 只解析表格第一格的 `EX-` ID。
+> 守衛限制:`tests/test_constitution_file_refs.py` 只驗檔案存在與行號界內,不驗該行是否為所稱內容;符號式 evidence(例:`services/portfolio_service.py::calc_holdings_overlap`)須人工核對。
 >
 > ⚠️ **2026-09-05 補一筆：§3.2 VIX 那一列的 `warning=18` 是假的，已就地改為 `warning=22`**
 > （**有意識的更正，不是漏刪** · 日期 **2026-09-05** · 決策者：**AI 總管** · 由獨立稽核 A780 指出）。
@@ -2189,7 +2111,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
 
 ### 3.1 邊界契約(Schema)
 
-**現況**:requirements.txt **無 pandera**〔⚠️ **2026-09-01 反遮蔽註記 —— 這半句是假的,本輪刻意未修**:實測 `requirements.txt` 的 `pandera` 那一行寫著 `pandera>=0.20,<1.0`(**刻意不寫行號** —— 同一份 diff 正在劃掉一批因失效而作廢的行號引用,自己再寫一個行號進來,只是替下一輪製造同樣的錯),本節下方三行的「✅ **全結案 v19.241**(F-SCHEMA-1):pandera 已 pin」才是現況,**同一段內自相矛盾**。本行末尾的路徑刪除線只更正 `fund_repository.py` 這個檔名,**不對本句其餘部分背書** —— 特別是**不代表「無 pandera」已被複核為真**。⛔ **會這樣註記,是因為本輪的更正本身有遮蔽風險**:一個帶著 `2026-09-01` 日期戳的更正掛在這一行上,會讓後人以為整行已經在那天被查過。**修一句、卻讓旁邊那句更難被發現,與本輪主題(文件不該說謊)是同一個病。**本項屬**條文語意**而非路徑,不在本輪授權射程內,**已登記回報總管另派**〕,現有資料 schema 散落於各 repository 的 dict / df parse 邏輯(~~`fund_repository.py`~~ → **`repositories/fund/`** 子套件(見 §2.1 表下「`fund_repository.py` 路徑事實更正」註)、`macro_repository.py`、`news_repository.py`)。
+**現況**:現有資料 schema 散落於各 repository 的 dict / df parse 邏輯(`repositories/fund/` 子套件(見 §2.1 表下「`fund_repository.py` 路徑事實更正」註)、`macro_repository.py`、`news_repository.py`)。pandera 已 pin 於 `requirements.txt`,現況見本節下方「全結案 v19.241」(F-SCHEMA-1)。
 
 **規範**:新增資料流入 / 流出系統的點,**必須**附等效斷言(即使尚未引入 pandera):
 
@@ -2349,7 +2271,7 @@ assert (fx_df["rate_twd_per_usd"] < 50).all(), "USDTWD 不應 >50"
 - **基金 1Y 報酬**:`(nav[-1]/nav[-252])-1` vs MoneyDJ wb01 顯示值 對帳(~~evidence: services/cross_source_compare.py~~ → **2026-08-28 Phase 1.4 事實更正**:該檔 production 0 caller、已實體刪除,**且它原本就不是這條對帳的實作** ——1Y 報酬對帳的現行 evidence 是 `services/reconcile.py::reconcile_fund_annual_return`＋ `services/fund_service.py` 的 `ret_1y_reconcile` 注入。**本項對帳義務一字未改,只更正指錯的檔名**)
 - **Sharpe**:自算(`mean/std * sqrt(252)`)vs MoneyDJ wb07 對帳
 - **配息殖利率**:`sum(12M div)/current_nav` vs MoneyDJ 顯示值
-- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),缺對照演算法 → 步驟 3 audit 後補
+- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),對照演算法尚未實作(待辦與「等 user 點」見附錄 A §8.3 F-RECON-1「未補」;義務不變)
 
 **浮點比較**:**禁止 `==`**,一律:
 ```python
@@ -2386,9 +2308,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 - 預設 `closed=right, label=right` — **不會**引入未來資料
 - audit 須驗證所有 resample 呼叫的 label/closed 是否一致(尤其月 NAV 對齊月 macro)
 
-**跨頻 merge_asof**:
-- 月 macro vs 日 NAV 用 direction="backward" + tolerance("40d")
-- 缺對齊 tolerance 容易吃到未來月分
+**跨頻 merge_asof**:規則見 §2.3「回測對齊規則」(direction="backward" + tolerance("40d" or 月底));缺對齊 tolerance 容易吃到未來月分。
 
 ⚠️ **無業務還原調整**:本專案不涉及股本回填 / 借券稅後還原,但**配息切割**(ex-date NAV 下跳)為基金特有業務調整,須評估是否做還原 NAV 序列(目前未實作,直接用源數據)。
 
@@ -2627,17 +2547,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 
 > 📌 **2026-08-27 追加補註（總管裁決；上面那則補註與步驟 4 原文皆一字未刪未改）**：
 > v2 精煉版（§-1.5.1a）新增「**嚴禁向客戶發問或提供選擇題**」，字面上會掃到本步驟 4。
-> **總管裁決：兩條並存，本步驟 4 保留、不加刪除線**，但**呈現方式受 v2「請示規範」約束**，
-> 提案時**必須同時滿足**：
-> 1. **附總管推薦方案** —— 明講「**我建議只做 A，理由是 X**」；
-> 2. **不得只丟兩個選項不表態**（那才是 v2 禁止的選擇題）；
-> 3. **「哪些屬必須改」是技術判斷，由總管拍板，不得推給客戶** ——
->    客戶決定的只有「**要不要連建議項一起做**」。
->
-> ⚠️ **此豁免只給 scope**：**不得**被引用來把**欄名／TTL／取數路徑／Rebase 順序**
-> 包裝成「範圍問題」丟回客戶（那些是 v2 點名的內部自決項）。
-> ⚠️ **裁決者是總管、依 v2 自身原則推導，不是 user 明示** —— 完整理由、佐證與撤銷條件
-> 見 **§-1.5.1b 裁決二**；若 user 認為不是本意，以 user 為準，該裁決即撤銷。
+> 總管裁決：兩條並存,本步驟 4 保留、不加刪除線;scope 提案須附總管推薦方案、不得只丟選項不表態、「哪些屬必須改」由總管拍板,豁免只給 scope;裁決者為總管、非 user 明示,可被客戶推翻。三項強制條件、理由與撤銷條件完整見附錄 A §-1.5.1b 裁決二(義務不變)。
 
 ### 8.5 共同收尾
 
@@ -2681,9 +2591,9 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 
 ### 附錄 B §3 規劃與多線程 (Plan & Parallel Execute)
 - **嚴格三步法**：派 subagent 唯讀 Explore，提出 3 句話 Plan，由 AI2 審查、依 §8 角色鏈獨立 QA 複驗，獲准才派工 Execute。稽核組數依下方風險分級。AI2 先查問題 ID／別名、已答裁示及適用版本，按 `PROJECT_RULES.md` 第 4 節及 2026-12-05 補註逐條分流。
-- 契約內的模組、合法取數路徑、欄位映射與相容修復由 AI2 決定。門檻只可綁定已核准的原值與原語意。已確認的 bug 若僅一個明確安全修法，逕依原工程流程處理。
+- 契約內的模組、合法取數路徑、欄位映射與相容修復由 AI2 決定；門檻綁定與唯一安全修法 bug 之處理見第 4 節。
 - 正式門檻、業務定義與投資語意、新／替換正式資料源、不可逆操作等依第 4 節全部 Stop／Decision Gate（`DEC-2026-10-16-03`）。涉及版面、視覺元件增刪或分頁動線，依 `CLAUDE.md §-1.5.4` 兩步判定，須出線框者先交客戶拍板；分不清時先出草稿。數字定義變更依 `CLAUDE.md §7` 第 4 點請示，同定義下的算法實作由 AI2 決定。超出契約範圍依本檔 §6、§7(e) 與 `CLAUDE.md §8.4` 步驟 4，一次一單元、分開提案，交客戶定範圍。「原四例（UI 版面草稿先行、業務規則衝突或數字定義變更、不可逆毀滅性操作、範圍擴大）仍適用、與完整 Gate 併讀」屬總管讀法，可由客戶推翻。
-- **並行處理**：依 `CLAUDE.md §-2` 派工；調查與稽核至少派多組不同角度，按下則分級決定稽核組數。調查不可單點或自己查自己；原始案例見 §-2。
+- **並行處理**：依 `CLAUDE.md §-2` 規則 4 派工；稽核組數以第 8 節為準；調查不可單點或自己查自己。
   - ⚠️ **2026-08-27 補註（`CLAUDE.md §-1.5` 第一條第 2 點；本註一字未改；被註的並行處理原條已於 2026-12-05 依客戶授權 #1296 c7432062121 清理改寫，見 c7434235912）**：新規範的「平行開發」以**嚴格隔離不同模組的檔案修改範圍（File Boundary）**為前提，**不是**「同一批檔案可以同時多手改」。**寫入端仍受 §6「一次一單元 + 每個邏輯單元獨立 commit」約束**；有共用副作用、需歸因的改動一律**序列化、一次一個、每步驗證**。平行的是**調查／稽核／互不相干的模組**，兩條**取嚴**。
 
 ### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)
@@ -2761,7 +2671,7 @@ Auto-Ship 常設授權（開 PR→CI→稽核→merge）：見 PROJECT_RULES.md 
 - 啟動除錯協議：由 AI2（總管2）具名安排合法診斷／他組雙重驗證，僅真需客戶本人操作時才上拋（2026-12-05 取代原「交由我詢問其他 AI」；客戶 [`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)、[`7439366571`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439366571)；`DEC-2026-12-05-04`）。
 - 📌 **2026-08-27 補註（`CLAUDE.md §-1.5` 並未收斂本節；本節一字未刪未改）**：§-1.5 第一條的「**不得中斷請示技術細節**」**不涵蓋本節**。本節停下來不是「請示」而是「**求救**」，且觸發條件是**客觀的重試次數**（同一報錯連續 2 次），不是總管的主觀判斷 —— 正因為內部自決區變大、客戶不再當第二雙眼睛，這道客觀煞車**更**不能鬆。
   - **門檻不變**：不得因「閉環不得中斷」而放寬到 3 次、5 次，也不得以「這還在內部自決區」為由續試。與 §7「同一問題至多 3 次」、熔斷（[`7408709398`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7408709398)：同根因連續兩次有效修正未改善即停止盲修）**取嚴者為準**（次數先到者先停）。
-  - **停機後的求救對象**：由 AI2 具名安排（見上第二條）；僅真需客戶本人操作時才屬「請客戶操作 + 揭露」，不是「請示技術決定」（見開頭三分法），與 §-1.5 第二條零交集。
+  - **停機後的求救對象**：同上第二條與第 4 節客觀停手門檻（AI2 具名安排；僅真需客戶本人操作時才屬「請客戶操作 + 揭露」，見開頭三分法）。
 
 ### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)
 - **先盤點再動 (§8.4)**：批次任務逐項**查證**現況再執行；驗證推翻假設時（例：稽核疑似死碼，實測 0-caller 不成立）→ **據實記 WONTFIX，不製造 churn**，禁止為湊數硬改。
@@ -2776,7 +2686,7 @@ Auto-Ship 常設授權（開 PR→CI→稽核→merge）：見 PROJECT_RULES.md 
   - (a) **無任何真實資料來源**可接（§1 禁造假，不得用 mock/example 頂替）—— 舊條保留，對應 §-1.5 第二條的「外部資料源中斷，需確認是否替換業務指標」。
   - (b) 需求**真正語意歧義**、選擇會實質改變產出 —— 舊條保留，含**業務規則互斥**（客戶要求 A 與 B，但業務邏輯上兩者不相容）。
   - (c) **核心功能與視覺規格取捨**；且凡動到**畫面版面／視覺元件增刪／分頁動線**，一律**動工前先出 UI 線框草稿**（`CLAUDE.md §-1.5.4` 兩步判定：先問動到的是不是版面結構，再問是修正錯誤還是改變設計；**分不清時從嚴，先出草稿**）。
-  - (d) **不可逆的毀滅性操作**（刪除重要生產資料庫、正式下架舊功能）。~~⚠️ §4 Auto-Ship 的 `gh pr merge` 是否入列**待客戶裁示**，在裁示前依該處的從嚴暫行辦法先請示。~~ ✅ **2026-08-27 user 已裁示：§4 Auto-Ship 的 `gh pr merge` 不入列 (d)**（劃線為狀態更新，不是漏刪）—— 該條是 user 自己核准的**常設授權**，視為已拍板，**不必逐次請示**。⚠️ **但僅限 §4 明列的 Auto-Ship 流程，且以「CI 綠 + 稽核通過」為前提**（跳過前置 → 回到 (d) 請示）；**`git push --force`／刪除生產資料／正式下架既有功能／改動或停用正式排程**等其他不可逆操作**仍然入列 (d)，逐案請示**。~~細節與「三個 repo 刻意不同、`mynews` 未被覆蓋」的註記見 §4 該條補註。~~ （四個 repo 統一為直接 merge 的常設授權：見 PROJECT_RULES 第 10 節 Auto-Ship；舊文回查 `8666d2df:PROCESS.md:189`；〔已刪 1,124 B：首「**現行（2026-08-27）**：細節見 §4」末「規矩分歧本身就是持續的誤用來源。」；行內刪除，全行見該錨點〕。）⚠️ **本行前半段（(d) 的入列清單與前置條件）一字未改、完全不受影響** —— `git push --force`／重寫已推送歷史／直接 push 主線／刪除生產資料／正式下架既有功能／改動或停用正式排程**四個 repo 一律仍然入列 (d)、逐案請示**；「CI 綠 + 稽核通過」仍是硬前提。**四 repo 統一的只有「merge 這個動作免請示」，邊界一條都沒鬆。**
+  - (d) **不可逆的毀滅性操作**（刪除重要生產資料庫、正式下架舊功能）。✅ **2026-08-27 user 已裁示：§4 Auto-Ship 的 `gh pr merge` 不入列 (d)**（劃線為狀態更新，不是漏刪）—— 該條是 user 自己核准的**常設授權**，視為已拍板，**不必逐次請示**。⚠️ **但僅限 §4 明列的 Auto-Ship 流程，且以「CI 綠 + 稽核通過」為前提**（跳過前置 → 回到 (d) 請示）；**`git push --force`／刪除生產資料／正式下架既有功能／改動或停用正式排程**等其他不可逆操作**仍然入列 (d)，逐案請示**。（四個 repo 統一為直接 merge 的常設授權：見 PROJECT_RULES 第 10 節 Auto-Ship；舊文回查 `8666d2df:PROCESS.md:189`；〔已刪 1,124 B：首「**現行（2026-08-27）**：細節見 §4」末「規矩分歧本身就是持續的誤用來源。」；行內刪除，全行見該錨點〕。）⚠️ **本行前半段（(d) 的入列清單與前置條件）完全不受影響**；四 repo 統一的邊界、前置條件與「統一的只有 merge 這個動作免請示」以第 10 節 10.2 Auto-Ship 為單一原文。
   - (e) **範圍（scope）要擴大**（§6「一次一單元 + 分開提案」、`CLAUDE.md §8.4` 步驟 4；**兩條均未被收斂**）。 📌 自主裁決見 `PROJECT_RULES.md` 第 4 節自主裁決入口（GOV-NOTE-1；唯一權威）。
 - **交付報告內容**：改動檔案清單 + QA 抓到什麼 + 如何自修 + 殘留風險 / WONTFIX 理由。**未通過驗證禁報「完成」**（呼應 §4）。
   - 📌 **2026-10-16 註（客戶治理第 9 項，`DEC-2026-10-16-11`；本條、上兩則與上方「迴圈」條的「交付經理報告」一字未改）**：對客戶聊天不出聲（口徑見 `PROJECT_RULES.md` 3.3 CURRENT；2026-12-05 取代原 ≤5 行 milestone 回報）；上列報告內容（改動檔案清單、QA 抓到什麼、如何自修、殘留風險／WONTFIX 理由、未經第二組驗證的標註）詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件。舊三段式長報告不再要求完整貼進聊天；**不得因聊天精簡而省略正式證據**。
