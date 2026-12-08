@@ -21,7 +21,3 @@
 <!-- BLOCK-BEGIN id=BL0565-NEXT source=docs/BACKLOG.md@0fb6d673 lines=528-528 sha256=391e81b144f8143695d7b9ffdf55b9279e8082017207a3e1ba407a48a6639d17 bytes=55 -->
 暫無；producer 與 HOLD 解除後再重算 READY 池
 <!-- BLOCK-END id=BL0565-NEXT -->
-
-<!-- BLOCK-BEGIN id=BL0541-PG source=docs/BACKLOG.md@0fb6d673 lines=504-504 sha256=9d55b83c6ed3eec77a6dff1978879dcc4c84ac7d201dd5e0f414fbabbbf5cc75 bytes=53 -->
-(a) 逐字移 history 的完整收斂仍 PENDING-GATE
-<!-- BLOCK-END id=BL0541-PG -->
