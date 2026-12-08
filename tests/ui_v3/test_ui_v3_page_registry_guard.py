@@ -105,7 +105,7 @@ def test_preview_not_ready_when_nothing_is_registered(monkeypatch):
 
 
 def test_registered_pages_keep_ia_order_and_never_include_ai():
-    """負控：模擬「前四頁之二已掛載」時，registered_pages 保持 IA 順序且仍不含 🤖（在記憶體內組，不改登錄表）。"""
+    """負控：模擬「部分頁已掛載」時，registered_pages 保持 IA 順序且不含 🤖（在記憶體內組，不改登錄表）。"""
     fake = (
         PageSlot("mkt", "📊 市場", True),
         PageSlot("ast", "💼 持有", False, registry.REASON_WIREFRAME_PENDING),
