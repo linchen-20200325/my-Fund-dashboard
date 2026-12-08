@@ -184,3 +184,22 @@ def test_反向負控的另一面_代碼在profile裡時既無查無也無失敗
     assert text.count(_NO_SUCH) == 0
     assert logic.ERR_TEXT not in text
     assert live.TEXT_POOL_FAILED not in text
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 16 項）═══════
+
+_REASSURE = ("請稍後再試", "系統忙碌", "發生一些問題")   # 安撫語：不說原因、只叫人等
+
+
+def test_基本資料取數失敗_畫面沒有安撫語_說的是哪一張表失敗():
+    """P 表第 16 項（exp #22，負向）：取數失敗頁可見文字不得出現「請稍後再試／系統忙碌／發生一些問題」這類安撫語；
+    取而代之的是照實寫「⛔ 取數失敗：基金基本資料」（哪一張表）。
+
+    負控：在 `ui_v2/exp/page.py` 取數失敗那一塊多印 `st.caption("請稍後再試")` → 本測試轉紅。
+    掃描器自身的正負控見本檔上方 `test_掃描涵蓋各種文字元件…`（每種元件塞字都掃得到）。
+    """
+    at = _render("fetch_fail", _PICKED)
+    text = _screen_text(at)
+    assert _FAIL_ON_SCREEN in text, "前提不成立：失敗頁沒有印出哪一張表失敗"
+    assert [w for w in _REASSURE if w in text] == [], [w for w in _REASSURE if w in text]
+    assert [w for w in _REASSURE if w in _raw_texts(at)] == []        # 原始訊息裡也沒有（原文是上游訊息，不是安撫語）

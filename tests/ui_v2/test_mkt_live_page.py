@@ -222,3 +222,50 @@ def test_正式畫面按鈕標籤零禁詞(monkeypatch):
     for label in labels:
         for word in logic.FORBIDDEN_BUTTON_WORDS:
             assert word not in label, (label, word)
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 7 項）═══════
+
+def _tied_app(which):
+    from ui_v2.mkt import page
+    from ui_v2_fixtures import mkt as fixtures
+
+    ds = fixtures.dataset_mkt3_tied_in_one_card() if which == "in_one_card" else fixtures.dataset_two_cards_tied()
+    page.render(load_live=lambda: {"dataset": ds, "notes": {"pending": {}, "masked_keys": [], "cooldowns": []}})
+
+
+def _tied_lamp_text(which):
+    """正式整頁跑同級夾具，回傳結論燈（MKT-0）那一塊畫面上的字（去 HTML）。"""
+    import html
+    import re
+
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_tied_app, args=(which,), default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    blocks = [m.value for m in at.markdown if "環境結論燈" in m.value]
+    assert len(blocks) == 1, len(blocks)
+    return html.unescape(re.sub(r"<[^>]+>", " ", blocks[0]))
+
+
+def test_結論燈同級_卡內兩件事都真的發生_畫面兩個字面值都寫出來而不是挑一個():
+    """P 表第 7 項：同一張卡同時有 `資料未備` 與 `業務例外`（畫面字面為「不適用」）→ 燈上兩個字都寫，沒有先後。
+
+    負控：把 `ui_v2/mkt/logic.py` 結論燈文案組裝處（`_UNRANKED_PAIR` 的 `"／".join(...)`）改成只取第一個
+    → 畫面少一個字面值 → 本測試轉紅。
+    """
+    text = _tied_lamp_text("in_one_card")
+    assert "資金與匯率卡：資料未備／不適用" in " ".join(text.split()), text
+    assert "None" not in text
+
+
+def test_結論燈同級_三塊之間_兩張卡都點名_沒進最高級的卡不點名():
+    """P 表第 7 項：兩張卡同級最差 → 燈上兩張都點名；第三張（正常）不得被點名。
+
+    負控：把 `ui_v2/mkt/logic.py` 的 `"；".join(f"{card['title']}：{_light_words(card)}" for card in named)`
+    改成只取 `named[:1]` → 少點一張卡 → 本測試轉紅。
+    """
+    text = " ".join(_tied_lamp_text("two_cards_tied").split())
+    assert "風險情緒卡：資料未備；資金與匯率卡：不適用" in text, text
+    assert "景氣位置卡" not in text, text

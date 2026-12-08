@@ -589,3 +589,125 @@ def test_正式畫面按鈕標籤零禁詞_且全頁一枚重新取數的按鈕�
                 assert word not in label, (label, word)
         seen += 1
     assert seen == 3
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 11～15 項）═══════
+
+
+def _lamp_block(at) -> str:
+    """結論燈那一塊（`exp-lamp-text` 所在的 markdown）去掉 HTML 之後的字。"""
+    hits = [e.value for e in at.markdown if 'class="exp-lamp-text"' in e.value]
+    assert len(hits) == 1, len(hits)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", hits[0])).split())
+
+
+def _store_rules(*rules):
+    STUB.STORE["exp_filter_rules"] = json.dumps(list(rules), ensure_ascii=False)
+
+
+def test_零檔符合_結論列並列出目前生效的條件列_含標題與條件文字(monkeypatch):
+    """P 表第 11 項（exp #16）：已存條件 fund_code 等於 NOPE → 沒有任何一檔符合：燈寫「目前條件下沒有符合的基金」、
+    狀態字「零檔符合」，並列出那一條條件（標題「目前生效的條件列」在說明列、條件文字在燈下）。
+
+    負控：把 `ui_v2/exp/logic.py` 的 `condition_lines = [rule_text(rule) ...]` 改成 `[]` → 條件文字消失 → 本測試轉紅。
+    """
+    _store_rules({"field": "fund_code", "op": "等於", "value": "NOPE"})
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    lamp = _lamp_block(at)
+    assert logic.TEXT_NO_MATCH in lamp and "狀態：零檔符合" in lamp, lamp
+    # 標題「目前生效的條件列」是說明列（caption），緊接著下一個元素就是條件列本身（欄位鍵換中文名、值照原樣）。
+    captions = [c.value for c in at.caption]
+    assert logic.TEXT_EFFECTIVE_CONDITIONS in captions, captions
+    lines = [html.unescape(re.sub(r"<[^>]+>", "", e.value)).strip() for e in at.markdown
+             if 'class="exp-note"' in e.value]
+    assert f"{_CODE_HEAD} 等於 NOPE" in lines, lines
+
+
+def test_EXP7未生效條件_列尾寫未生效_兩個檔數相等(monkeypatch):
+    """P 表第 12 項（exp #18）：已存條件的值是空的（等於 ""）→ 這一條沒有生效：EXP-7 那一列列尾寫「未生效」，
+    套用前＝套用後（3、3），整頁照樣算（不被它砍檔數）。
+
+    負控：把 `ui_v2/exp/logic.py` EXP-7 列的 `"tail_text": "" if effective else TEXT_NOT_EFFECTIVE` 改成永遠 `""`
+    → 「未生效」消失 → 本測試轉紅。
+    """
+    _store_rules({"field": "fund_code", "op": "等於", "value": ""})
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    rows = [e.value for e in at.markdown if "<td>" in e.value and logic.TEXT_NOT_EFFECTIVE in e.value]
+    assert rows, "EXP-7 沒有任何一列寫「未生效」"
+    cells = [html.unescape(re.sub(r"<[^>]+>", " ", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", rows[0], flags=re.S)]
+    assert logic.TEXT_NOT_EFFECTIVE in " ".join(cells)
+    assert cells[-3:] == ["3", "3", "0"], cells                          # 套用前 3、符合 3、無法判定 0：這一條沒有砍任何一檔
+
+
+def test_混幣別並排_欄頭各自寫幣別_沒有合計平均差額(monkeypatch):
+    """P 表第 13 項（exp #20）：對照兩檔、幣別不同（USD／EUR）→ 兩個欄頭各寫自己的幣別；卡上沒有合計、平均、差額。
+
+    負控：把 `ui_v2/exp/page.py` 並排卡欄頭 `column["head_text"]` 換成不含幣別的字串 → 欄頭沒有 EUR → 本測試轉紅；
+    若有人在欄尾加一格「合計」→ 本測試轉紅。
+    """
+    original = WF.default_overrides
+
+    def mixed():
+        out = original()
+        out["B02"] = {**out.get("B02", {}), "ccy": WF.cell("EUR", sources=("MoneyDJ", "TDCC"))}
+        return out
+
+    monkeypatch.setattr(WF, "default_overrides", mixed)
+    _wired_store()
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    at.multiselect(key="exp2live_pick_compare").select("A01").select("B02").run()
+    _ok(at)
+    grids = [e.value for e in at.markdown if 'class="exp-cmp-grid"' in e.value]
+    assert len(grids) == 1
+    heads = [html.unescape(h) for h in re.findall(r'class="exp-cmp-head">(.*?)</div>', grids[0])]
+    assert heads == ["測試基金 A01\u3000USD", "測試基金 B02\u3000EUR"], heads   # 基金名與幣別以全形空白相隔
+    visible = html.unescape(re.sub(r"<[^>]+>", " ", grids[0]))      # 只看畫面上的字（滑鼠提示在屬性裡，不算）
+    for word in ("合計", "平均", "差額", "加總"):
+        assert word not in visible, word
+
+
+def test_EXP0四種狀態各有圖示與狀態字_條件未設_零檔符合_有檔符合(monkeypatch):
+    """P 表第 14 項（exp #15）：結論燈不靠顏色單獨辨識 —— 圖示與「狀態：…」文字同時出現。
+
+    條件未設：⬜＋「狀態：條件未設」；零檔符合：⬜＋「狀態：零檔符合」；有檔符合：◧＋「狀態：有檔符合」。
+    （取數失敗那一種：⛔＋「狀態：取數失敗」由 `test_讀失敗那一輪…` 與 hld 同型守衛各自覆蓋；本測試只補另三種。）
+    負控：把 `ui_v2/exp/logic.py` 的 `glyph = {"灰": "⬜", "黃": "◧", ...}` 的黃改成 ⬜ → 有檔符合那一種轉紅；
+    把 `state_word = "條件未設"` 改成「資料未備」→ 條件未設那一種轉紅。
+    """
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    lamp = _lamp_block(at)
+    assert "⬜" in lamp and "狀態：條件未設" in lamp and logic.TEXT_NO_CONDITION in lamp, lamp
+    assert "資料未備" not in lamp.split("狀態：")[1].split()[0]           # 條件未設不是「資料未備」（方向相反的那一個陷阱）
+
+    STUB.reset()
+    _store_rules({"field": "fund_code", "op": "等於", "value": "NOPE"})
+    lamp = _lamp_block(_ok(_run(_SCRIPT_LIVE, monkeypatch)))
+    assert "⬜" in lamp and "狀態：零檔符合" in lamp, lamp
+
+    STUB.reset()
+    _store_rules({"field": "fund_code", "op": "不等於", "value": "C03"})
+    lamp = _lamp_block(_ok(_run(_SCRIPT_LIVE, monkeypatch)))
+    assert "◧" in lamp and "狀態：有檔符合" in lamp and "⬜" not in lamp, lamp
+
+
+def test_取消對照一檔_並排卡的欄數跟著少一欄(monkeypatch):
+    """P 表第 15 項（exp #13）：對照勾 3 檔 → 3 欄；取消其中 1 檔 → 2 欄，被取消的那檔不再出現。
+
+    負控：把 `ui_v2/exp/page.py` 並排卡讀對照清單處改成讀「上一輪」的勾選（或寫死前 3 檔）→ 取消後仍是 3 欄 → 本測試轉紅。
+    """
+    _wired_store()
+    at = _ok(_run(_SCRIPT_LIVE, monkeypatch))
+    pick = lambda: at.multiselect(key="exp2live_pick_compare")   # noqa: E731
+    pick().select("A01").select("B02").select("C03").run()
+    _ok(at)
+
+    def columns():
+        grid = [e.value for e in at.markdown if 'class="exp-cmp-grid"' in e.value]
+        assert len(grid) == 1
+        return re.findall(r'class="exp-cmp-head">(.*?)</div>', grid[0])
+
+    assert len(columns()) == 3, columns()
+    pick().unselect("B02").run()
+    _ok(at)
+    heads = columns()
+    assert len(heads) == 2 and not any("B02" in h for h in heads), heads

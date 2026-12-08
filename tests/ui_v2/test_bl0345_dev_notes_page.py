@@ -63,7 +63,12 @@ def test_正式模式一般畫面沒有開發註記(page, name):
 
 def test_保留句仍在_白名單不是空轉():
     texts = _texts(_run(SCAN.SCRIPTS["exp"]["正常"]), "exp")
-    assert any(_ALLOW[0] in t for t in texts)
+    kept = [t for t in texts if _ALLOW[0] in t]
+    assert kept
+    # 正控（A-DEMO-RETIRE-COVERAGE-3 第 8 項）：被白名單放行的那一句，**本身真的命中** DEV_NOTE。
+    # 否則「放行」是空轉：改掉句尾的「44 是 SSOT」之後白名單仍綠，卻再也沒有東西被它放行。
+    # 負控：把該句句尾那段「44 是 SSOT」字樣從 `ui_v2/exp/logic.py` 的 EXP-4 揭露句拿掉 → 本斷言轉紅。
+    assert all(DEV_NOTE.search(t) for t in kept), [" ".join(t.split())[:160] for t in kept]
     assert any("本塊跟著「對照」那一組勾起的第一檔。" == " ".join(t.split()) for t in texts)
 
 

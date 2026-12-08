@@ -241,3 +241,156 @@ def test_系統錯誤_表層級取數失敗訊息原文有被記下來_不被吞
     assert "⛔" in screen, "取數失敗那一行沒有畫到螢幕上"
     raw = at.session_state[plain.RAW_STATE]["hld"]["entries"] if plain.RAW_STATE in at.session_state else []
     assert any(message in e["text"] for e in raw), raw
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 1～5 項）═══════
+#
+# 正式整頁（`page.render(load_live=…)`）跑 `tests/fixtures/ui_v2_fixtures/hld.py` 的合成情境；
+# 資料全是測試內替身，只在測試裡用。
+
+
+def _scenario_page_app(name):
+    from datetime import date
+
+    from ui_v2.hld import page
+    from ui_v2_fixtures import hld as fixtures
+
+    args = fixtures.scenario(name)
+    dataset = args["dataset"]
+    for holding in dataset.get("holding") or []:     # 正式模式遇 DIRECT 持倉會 raise：改掛既有保單
+        if holding.get("policy_id") == "DIRECT":
+            holding["policy_id"] = "P-001"
+    live_args = {
+        "direct_policy_id": "DIRECT",
+        "today": date(2026, 9, 28),
+        "nav_provenance": {row["fund_code"]: {"cache_fallback": False, "stale": None}
+                           for row in dataset.get("nav") or []},
+    }
+    page.render(load_live=lambda: {"dataset": dataset, "live_args": live_args},
+                mask_error=lambda s: s, save_live=lambda *a, **k: {})
+
+
+def _scenario_page(name):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_scenario_page_app, args=(name,), default_timeout=60)
+    at.run()
+    return at
+
+
+def _screen(at) -> str:
+    """畫面上讀得到的全部文字（markdown 去掉 `<style>`、說明列、展開區標題）。"""
+    parts = [html.unescape(m.value) for m in at.markdown if "<style>" not in m.value]
+    parts += [c.value for c in at.caption]
+    parts += [e.label for e in at.expander]
+    return "\n".join(parts)
+
+
+def _visible(at) -> str:
+    """去掉 HTML 標籤之後使用者實際看得到的字。"""
+    import re
+
+    return re.sub(r"<[^>]+>", " ", _screen(at))
+
+
+def test_HLD九塊逐塊畫出_含HLD6_標題各在畫面上():
+    """P 表第 1 項：九個塊碼的標題都在畫面（HLD-0～3、8 在卡頭，HLD-4～7 在展開區標題；HLD-6 原本沒有「存在」斷言）。
+
+    負控：把 `ui_v2/hld/page.py` 的渲染表 `"HLD-6": _render_hld6` 那一格拿掉 → HLD-6 標題消失 → 本測試轉紅。
+    """
+    from ui_v2.hld import logic
+
+    at = _scenario_page("full")
+    assert not at.exception, [e.value for e in at.exception]
+    screen = _screen(at)
+    assert len(logic.BLOCK_TITLES) == 9, logic.BLOCK_TITLES
+    missing = [(code, title) for code, title in logic.BLOCK_TITLES.items() if title not in screen]
+    assert missing == [], missing
+    hld6_label = next(e.label for e in at.expander if e.label.startswith(logic.BLOCK_TITLES["HLD-6"]))
+    assert "淨值" in hld6_label and "配息" in hld6_label, hld6_label     # 展開區標題帶列數，不是空殼
+
+
+def test_HLD十七個情境正式畫面_不崩潰_沒有None與nan洩漏():
+    """P 表第 2 項：`ALL_SCENARIO_NAMES` 每個情境各跑一次正式整頁，畫面上看得到的字不得有 None／nan／NaN。
+
+    NV：`badrange` 的壞區間欄位是經 `scenario()["fields"]` 注入，這個入口只送 `dataset`，所以它在這裡
+    走的是「資料有、欄位沒壞」的路；壞區間本身由 hld 的 logic 測試守。
+    負控：在 `_render_hld5` 的 `st.caption(block["answers"])` 後多印一句 `st.caption("None")` → 17 個情境全紅。
+    """
+    import re
+
+    from ui_v2_fixtures import hld as fixtures
+
+    bad = []
+    for name in fixtures.ALL_SCENARIO_NAMES:
+        at = _scenario_page(name)
+        if at.exception:
+            bad.append((name, "exception", [e.value[:80] for e in at.exception]))
+            continue
+        leak = re.findall(r"\bNone\b|\bnan\b|\bNaN\b", _visible(at))
+        if leak:
+            bad.append((name, "洩漏", leak[:3]))
+    assert bad == [], bad
+
+
+def test_HLD燈色_全空而且取數失敗是紅_全空是灰_燈的字面跟著出現():
+    """P 表第 3 項：`emptyfail` 的結論燈是紅（`⛔`＋「狀態：取數失敗」），`empty` 是灰（`⬜`＋「狀態：中性」）。
+
+    色碼讀 `.hld-lamp` 的 `--hld-tone`，與 `theme.tone_hex` 的紅／灰比，不抄十六進位字面值；
+    同時斷言紅≠灰，免得兩個都被改成同一色還綠。
+    負控：把 `ui_v2/hld/page.py::_render_lamp` 的 `tone = _tone(block["_tone"])` 改成固定 `_tone("灰")`
+    → emptyfail 的燈變灰 → 本測試轉紅。
+    """
+    import re
+
+    from ui_v2.hld import theme
+
+    red, gray = theme.tone_hex("紅"), theme.tone_hex("灰")
+    assert red != gray
+
+    def lamp(name):
+        at = _scenario_page(name)
+        assert not at.exception, [e.value for e in at.exception]
+        tags = [m.value for m in at.markdown if 'class="hld-lamp"' in m.value]
+        assert len(tags) == 1, (name, len(tags))
+        tone = re.search(r'class="hld-lamp" style="--hld-tone:([^"]+?)"', tags[0])
+        assert tone, tags[0][:120]
+        return tone.group(1), html.unescape(re.sub(r"<[^>]+>", " ", tags[0]))
+
+    tone, text = lamp("emptyfail")
+    assert tone == red, (tone, red)
+    assert "⛔" in text and "狀態：取數失敗" in text, text
+    tone, text = lamp("empty")
+    assert tone == gray, (tone, gray)
+    assert "⬜" in text and "狀態：中性" in text, text
+
+
+def test_HLD5每一檔的標頭文字畫在畫面上():
+    """P 表第 4 項：HLD-5 逐檔一行標頭（`基金名 · 基金代碼`）都畫出來，不只是展開鈕存在。
+
+    期望的代碼 AAAA／BBBB／CCCC 是夾具寫死的三檔，不是反讀頁面自己的 `head_text`。
+    負控：把 `ui_v2/hld/page.py::_render_hld5` 內 `<div class="hld-fh">{_esc(item["head_text"])}</div>` 那個
+    `st.markdown` 拿掉 → 標頭消失 → 本測試轉紅。
+    """
+    import re
+
+    at = _scenario_page("full")
+    assert not at.exception, [e.value for e in at.exception]
+    heads = []
+    for m in at.markdown:
+        heads += [html.unescape(t) for t in re.findall(r'<div class="hld-fh">([^<]*)</div>', m.value)]
+    for code in ("AAAA", "BBBB", "CCCC"):
+        assert any(h.endswith(f" · {code}") for h in heads), (code, heads)
+    assert len([h for h in heads if h.rsplit(" · ", 1)[-1] in ("AAAA", "BBBB", "CCCC")]) == 3, heads
+
+
+def test_HLD6說明句_畫的是現行那句_不再寫上面三張卡():
+    """P 表第 5 項（低）：HLD-6 的說明句是「本頁那四塊用到的原始數字，逐筆是什麼」，舊句「上面三張卡」不得留在畫面。
+
+    負控：把 `ui_v2/hld/logic.py` 的 `ANSWERS["HLD-6"]` 改回含「上面三張卡」的舊句 → 本測試轉紅。
+    """
+    at = _scenario_page("full")
+    assert not at.exception, [e.value for e in at.exception]
+    screen = _screen(at)
+    assert "本頁那四塊用到的原始數字" in screen
+    assert "上面三張卡" not in screen

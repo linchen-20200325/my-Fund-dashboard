@@ -59,6 +59,26 @@ PATTERNS = {
 _CASES = [(page, name) for page, scripts in SCAN.SCRIPTS.items() for name in scripts]
 
 
+def test_層字樣與塊代號掃描式_自己會咬_正控負控各一組():
+    """A-DEMO-RETIRE-COVERAGE-3 第 10 項：下面那批「一般畫面 0 命中」要有意義，掃描式本身得先證明咬得到。
+
+    `層 3`、`層3`、`層 4` 命中；日常用詞「層次」「階層」不命中（「層」後面不是 1～4 的數字）。
+    塊代號同理：`HLD-5` 命中，`HLD-10`、`SETTING-1` 不命中。
+    負控：把 `PATTERNS["層字樣"]` 改成 `r"層"`（過寬）→「層次」誤命中 → 本測試轉紅；
+    改成 `r"層[9]"`（過窄）→「層 3」不命中 → 本測試轉紅。
+    """
+    layer = PATTERNS["層字樣"]
+    for hit in ("層 3", "層3", "層  4", "看第 2 層 1 的說明"):
+        assert layer.search(hit), hit
+    for miss in ("層次", "階層", "上層", "層 5", "層"):
+        assert not layer.search(miss), miss
+    block = PATTERNS["塊代號"]
+    for hit in ("HLD-5", "請看 MKT-1 那一塊", "SET-0"):
+        assert block.search(hit), hit
+    for miss in ("HLD-10", "SETTING-1", "hld-5", "ALO-"):
+        assert not block.search(miss), miss
+
+
 def _run(script):
     from streamlit.testing.v1 import AppTest
 
