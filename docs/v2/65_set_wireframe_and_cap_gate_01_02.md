@@ -1,6 +1,8 @@
 # 65｜⚙️ 設定頁最終 Wireframe（客戶已核准方向）＋CAP-GATE-01／CAP-GATE-02 裁示落盤
 
 > 本檔的頁面／IA 描述是當時規格；現行產品頁集合以 r06 §2 為準（`docs/design/new_ui2_current_target_r06_2026_12_07.md`）；某 DEC 是否被逐筆取代一律標 NV。
+>
+> 原附錄 A（上一版 CAP-GATE-01／02 推薦、兩張請示單、依賴 Gate 元件選項表）與 E.0 已由 `DEC-2026-10-25-02`／`-04` 取代，不得引用為現行；附錄 A＋E.0 全文見 main `09aa6b2e` 的本檔（取代前最後一版），附錄 A 的原始版另見 `3075e313`（兩者皆為 main 祖先，GitHub compare）。`docs/DECISIONS.md` 所稱「移附錄 A」之去向即此。
 
 - **日期與基準**：建立日 2026-10-25。**讀碼基準 SHA**：`3075e313`（2026-10-25 的歷史量測；之後 main 對相關檔的變動：未對現行 main 重驗）；本檔另行讀了舊 UI 與底層 OAuth／Sheet 邏輯，見第 I 節。
 - **性質**：⛔ **最終 Wireframe；客戶已於 2026-10-25 核准整體方向，並裁示 J-4、J-6、CAP-SET-10（`DEC-2026-10-25-04`，要點轉述）** —— **不構成 implementation 授權。** 客戶 2026-10-25 已裁示 CAP-GATE-01 的**方向**（新 UI 採 Google 個人 OAuth）與 CAP-GATE-02 的**擁有權與狀態模型**（⚙️ 唯一 Sheet selection owner、一次只有一個 active Sheet、URL／ID 為次要入口、兩入口收斂到同一個 active Sheet SSOT），並同意版面方案 1 與 Q1～Q4（`docs/DECISIONS.md` `DEC-2026-10-25-02`，要點轉述）。**production OAuth 實作、scope／callback／credential storage／secrets／token persistence 變更、任何寫入，一律未授權**，實作前另走 Implementation／Security Gate（第 J 節）。本檔不凌駕 `docs/v2/44_fund_ui_ssot.md`，不解凍 44，不解除 `DEC-2026-10-22-02` G8；落到 44 的部分仍走 44 修正程序（`CLAUDE.md` §-1、§-1.5.4 UI 草稿先行）。
