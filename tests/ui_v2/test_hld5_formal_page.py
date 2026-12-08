@@ -106,6 +106,32 @@ def test_HLD5展開鈕是活的_按下去真的展開一檔_同時最多一檔()
     assert at.button(key=f"hld5_open_{hids[1]}").disabled is True
 
 
+def test_HLD5展開鈕提示_沒展開時不帶提示_展開中那一檔停用且帶原因句():
+    """補回退役 S6a_展開鈕_沒展開時不帶提示（`ui_v2/hld/page.py::_render_hld5` 的 `help=`）。
+
+    啟用中的鈕若帶「這一檔已經展開」，滑過去讀到一句假話；只有停用（已展開）那一檔才帶原因句。
+    負控：把 page.py 的 `if not button["_enabled"] else None` 拿掉 → 啟用鈕也帶 help → 本測試轉紅。
+    """
+    from ui_v2.hld import logic
+
+    at = _run()
+    hids = [k[len("hld5_open_"):] for k in _open_keys(at)]
+    assert len(hids) >= 2, hids
+    for h in hids:                                     # 初次載入：全部啟用，一枚都不帶提示
+        btn = at.button(key=f"hld5_open_{h}")
+        assert btn.disabled is False
+        assert not btn.help, (h, btn.help)
+    at.button(key=f"hld5_open_{hids[0]}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    opened = at.button(key=f"hld5_open_{hids[0]}")
+    assert opened.disabled is True
+    assert opened.help == logic.HLD5_OPEN_DISABLED_REASON == "這一檔已經展開"
+    for h in hids[1:]:                                 # 其餘仍啟用的鈕：不帶提示
+        other = at.button(key=f"hld5_open_{h}")
+        assert other.disabled is False
+        assert not other.help, (h, other.help)
+
+
 def test_HLD5展開之後仍然不巢狀第二層():
     at = _run()
     before = len(at.expander)
