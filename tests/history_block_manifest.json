@@ -353,6 +353,8 @@
   "BLOCK:AG-fund-governance-auditor-ESC",
   "BLOCK:AG-fund-independent-qa-ESC",
   "BLOCK:AG-fund-nav-data-ESC",
-  "BLOCK:AG-QA-INPUTS"
+  "BLOCK:AG-QA-INPUTS",
+  "BLOCK:W81-T7-MERGE",
+  "BLOCK:W81-SEC101-ROWLABEL"
  ]
 }

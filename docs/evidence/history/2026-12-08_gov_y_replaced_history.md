@@ -123,18 +123,26 @@ runtime 現況維持 G1（頁面可見不可進、既有「開發中」），One
 現行目標為 r06 的五頁，`DEC-2026-10-29-07` 是否逐筆被取代，NV）
 <!-- BLOCK-END id=V71-L361 -->
 
-<!-- BLOCK-BEGIN id=AG-fund-governance-auditor-ESC source=.claude/agents/fund-governance-auditor.md@0fb6d673 lines=52-52 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
+<!-- BLOCK-BEGIN id=AG-fund-governance-auditor-ESC source=.claude/agents/fund-governance-auditor.md@0fb6d673 lines=50-50 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
 遇到 Decision Gate、金融或資料語意歧義、需要寫入或執行、要求越權、證據不足時，輸出一行 `ESCALATE: <原因>` 並停止。由主 session 依 Decision Gate 方案表（優缺點、風險、推薦）轉客戶；我不自行選方案。
 <!-- BLOCK-END id=AG-fund-governance-auditor-ESC -->
 
-<!-- BLOCK-BEGIN id=AG-fund-independent-qa-ESC source=.claude/agents/fund-independent-qa.md@0fb6d673 lines=51-51 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
+<!-- BLOCK-BEGIN id=AG-fund-independent-qa-ESC source=.claude/agents/fund-independent-qa.md@0fb6d673 lines=49-49 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
 遇到 Decision Gate、金融或資料語意歧義、需要寫入或執行、要求越權、證據不足時，輸出一行 `ESCALATE: <原因>` 並停止。由主 session 依 Decision Gate 方案表（優缺點、風險、推薦）轉客戶；我不自行選方案。
 <!-- BLOCK-END id=AG-fund-independent-qa-ESC -->
 
-<!-- BLOCK-BEGIN id=AG-fund-nav-data-ESC source=.claude/agents/fund-nav-data.md@0fb6d673 lines=54-54 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
+<!-- BLOCK-BEGIN id=AG-fund-nav-data-ESC source=.claude/agents/fund-nav-data.md@0fb6d673 lines=52-52 sha256=e5f48f233853c11aa91cb9f8f84240ff4fd83d42ed7e52aac6d05699cd02cdb3 bytes=267 -->
 遇到 Decision Gate、金融或資料語意歧義、需要寫入或執行、要求越權、證據不足時，輸出一行 `ESCALATE: <原因>` 並停止。由主 session 依 Decision Gate 方案表（優缺點、風險、推薦）轉客戶；我不自行選方案。
 <!-- BLOCK-END id=AG-fund-nav-data-ESC -->
 
 <!-- BLOCK-BEGIN id=AG-QA-INPUTS source=.claude/agents/fund-independent-qa.md@0fb6d673 lines=23-23 sha256=eea1600249f391ecd595b90eb2dd9fdf8370c14e6eb167e977dbb3a9e726b509 bytes=63 -->
 未提供者一律回報 `NOT VERIFIED`，不得憑記憶補。
 <!-- BLOCK-END id=AG-QA-INPUTS -->
+
+<!-- BLOCK-BEGIN id=W81-T7-MERGE source=docs/v2/81_new_ui2_wireframe_01_market.md@0fb6d673 lines=422-422 sha256=762ebe435dc009c717e794984b5bae18c8219de80bc0b250424d949f7ebcf4ef bytes=39 -->
+狀態與是否需注意合併為一枚
+<!-- BLOCK-END id=W81-T7-MERGE -->
+
+<!-- BLOCK-BEGIN id=W81-SEC101-ROWLABEL source=docs/v2/81_new_ui2_wireframe_01_market.md@0fb6d673 lines=490-490 sha256=5287151fbbcef3a551cdaf98118f0066f04b91fd0d49267e21b02efd2f08a9e1 bytes=122 -->
+「市場狀態」「是否需注意」共用一列的列標籤（`status_row_label`）見下方 Gate，仍為暫時字樣
+<!-- BLOCK-END id=W81-SEC101-ROWLABEL -->
