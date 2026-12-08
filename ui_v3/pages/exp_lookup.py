@@ -344,6 +344,7 @@ def browse_state_html(view: B.ExpBrowseView) -> str:
     parts = [f'<b data-row="state-line">{W.pending(_STATE_KEY[view.state])}</b>']
     if view.state is B.BrowseState.NOT_LOADED:
         parts.append(f'<div class="fl-browse-note" data-note="not-loaded">{W.pending("browse_not_loaded_note")}</div>')
+        parts.append(f'<div class="fl-browse-note" data-note="not-loaded-no-filter">{W.pending("browse_not_loaded_no_filter")}</div>')   # A3 尾綴：只在未載入狀態區
         parts.append(f'<div class="fl-browse-note" data-block="unloaded-standard">{escape(UNLOADED_TEXT)}</div>')   # 客戶核准 G5；下方既有停用匯入說明照舊
     if view.counts is not None:   # 只有 LOADED_EMPTY：資料集本身為空的合法真 0
         parts.append(f'<div class="fl-browse-note" data-row="counts">{safe(view.counts.text)}</div>')

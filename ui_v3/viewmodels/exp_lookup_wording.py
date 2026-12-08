@@ -152,7 +152,8 @@ _BROWSE_LIST = (
     _b("browse_load_failed", "資料載入失敗：這次沒有取得資料，不是資料集為空"),
     _b("browse_refused", "資料被拒收：未通過資料檢查，不顯示任何基金"),
     _b("browse_undetermined", "無法判定資料是否可用：不顯示任何基金"),
-    _b("browse_scope_note", "本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。未載入真資料前，不會執行任何篩選或排序。"),
+    _b("browse_scope_note", "本次瀏覽中，換頁返回會保留篩選條件；重新整理會回到預設。不存檔、不跨裝置。"),
+    _b("browse_not_loaded_no_filter", "未載入真資料前，不會執行任何篩選或排序。"),   # A3 尾綴：自 browse_scope_note 移出，只在未載入狀態區顯示（GPT c7500130763 ② 候選 A；暫行字樣、走 Copy Gate）
     # 條件（EXP-1 本次瀏覽暫時條件）
     _b("cond_title", "本次瀏覽暫時條件"),
     _b("cond_none_hint", "可按「新增條件」開始設定"),
