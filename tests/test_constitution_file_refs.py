@@ -402,6 +402,54 @@ _ZONE_SECTIONS: dict[str, tuple[tuple[str, int], ...]] = {
 _PREAMBLE_MAX_BYTES = {"appendix_A": 3_000, "appendix_B": 4_000, "appendix_C": 4_000}
 
 
+# G #1440 c7500089298 殘餘 R1：附錄某一節可整段換成本文的複製品（bytes 夠、標題在、錨點在，仍全綠）。
+# 修法：每個附錄頂層節以 main `5d866d18` 的**正規化非空行 sha256 指紋集合**為基準（存 `tests/appendix_section_fingerprints.json`，
+# 指紋＝去除所有空白後 sha256 的前 16 hex），要求每節至少 90% 的基準行仍在該節內（保留約 10% 給客戶核准的最小修正，
+# c7486534197 第 1～5 項）；基準行數 <10 的短節不留空間（須全數保留）。
+# ⚠️ 合法修訂（例如客戶核准的最小修正）須在同 PR 重生清單並走 Gate（AI2／客戶核可）；不得為了轉綠逕自重生。
+# 已知限制（nit）：換詞類改寫（同量級、少數句改字）屬詞法守衛的固有限制，最終由人工非作者驗收補位。
+_FINGERPRINTS = Path(__file__).resolve().parent / "appendix_section_fingerprints.json"
+_FP_KEEP_RATIO = 0.9
+_FP_SHORT_SECTION_LINES = 10
+
+
+def _line_fp(line: str) -> str:
+    import hashlib
+    return hashlib.sha256(re.sub(r"\s+", "", line).encode("utf-8")).hexdigest()[:16]
+
+
+def section_fingerprint_problems(text: str, baseline: dict | None = None) -> list[str]:
+    import json
+    if baseline is None:
+        baseline = json.loads(_FINGERPRINTS.read_text("utf-8"))
+    zones = split_rules_zones(text)
+    if zones is None:
+        return []  # 邊界缺失由 zone_floor_problems 另報
+    lines = text.split("\n")
+    problems: list[str] = []
+    for z, sections in _ZONE_SECTIONS.items():
+        zs, ze = zones[z][0] - 1, zones[z][1]
+        pos = []
+        for anchor, _f in sections:
+            pos.append(next((i for i in range(zs, ze) if lines[i].startswith(anchor)), -1))
+        if any(p < 0 for p in pos) or pos != sorted(pos):
+            continue  # 缺錨點／次序由 zone_anchor_problems 另報
+        for k, (anchor, _f) in enumerate(sections):
+            base = baseline.get(z, {}).get(anchor)
+            if base is None:
+                problems.append(f"{z} 節 `{anchor.strip()}` 無指紋基準")
+                continue
+            end = pos[k + 1] if k + 1 < len(pos) else ze
+            have = {_line_fp(l) for l in lines[pos[k]:end] if l.strip()}
+            missing = [h for h in base if h not in have]
+            allowed = int(len(base) * (1 - _FP_KEEP_RATIO)) if len(base) >= _FP_SHORT_SECTION_LINES else 0
+            if len(missing) > allowed:
+                problems.append(
+                    f"{z} 節 `{anchor.strip()}` 基準行保留 {len(base) - len(missing)}/{len(base)}，"
+                    f"缺 {len(missing)} 行 > 容許 {allowed}（內容被換掉或大量刪改）")
+    return problems
+
+
 def zone_anchor_problems(text: str) -> list[str]:
     """內容錨點檢查：附錄各節標題須在該附錄內、依序、前言不膨脹、各節 ≥ 下限。"""
     zones = split_rules_zones(text)
@@ -477,6 +525,7 @@ def zone_floor_problems(text: str) -> list[str]:
         if nrefs < _MIN_LIVE_TIER1_PER_ZONE[z]:
             problems.append(f"{z} 活 Tier-1 引用 {nrefs} < 下限 {_MIN_LIVE_TIER1_PER_ZONE[z]}")
     problems += zone_anchor_problems(text)
+    problems += section_fingerprint_problems(text)
     for z in _APPENDIX_ZONES:  # 本文刻意不設上界 ratchet（全文取代期間本文可大幅改寫）
         nbytes, nrefs = m[z]
         if nbytes > _MIN_BYTES_PER_ZONE[z] * _PER_FILE_FLOOR_MAX_SLACK:
@@ -1412,3 +1461,73 @@ def test_zone_anchor_missing_or_reordered_heading_turns_red():
     assert zone_anchor_problems(t.replace("#### 8.3.P 尚未判定", "#### 8.3.P 待判", 1))
     swapped = t.replace("## §3. ", "## §Z. ", 1).replace("## §4. ", "## §3. ", 1).replace("## §Z. ", "## §4. ", 1)
     assert zone_anchor_problems(swapped)
+
+
+def _section_span(text: str, zone: str, anchor: str) -> tuple[int, int]:
+    """(起, 迄) 0-based 行索引：該節自標題起到下一個節標題前。"""
+    zones = split_rules_zones(text)
+    lines = text.split("\n")
+    zs, ze = zones[zone][0] - 1, zones[zone][1]
+    anchors = [a for a, _ in _ZONE_SECTIONS[zone]]
+    pos = [next(i for i in range(zs, ze) if lines[i].startswith(a)) for a in anchors]
+    k = anchors.index(anchor)
+    return pos[k], (pos[k + 1] if k + 1 < len(pos) else ze)
+
+
+def test_fingerprint_baseline_green():
+    assert section_fingerprint_problems(_rules_text()) == []
+
+
+def test_fingerprint_whole_section_replaced_by_body_copy_turns_red():
+    """G R1：附錄 A §-1.5（約 66KB、含客戶逐字原文）整節換成約 53KB 的本文副本 → 必須紅。"""
+    t = _rules_text()
+    lines = t.split("\n")
+    a, b = _section_span(t, "appendix_A", "## §-1.5. ")
+    body_first, body_last = split_rules_zones(t)["body"]
+    copy = lines[body_first + 100: body_first + 100 + 400]
+    while len("\n".join(copy).encode("utf-8")) < 53_000:  # 湊到約 53KB（≥ bytes 下限，標題與錨點仍在）
+        copy = copy + lines[body_first + 100: body_first + 300]
+    n = 0
+    clip = []
+    for l in copy:
+        clip.append(l); n += len(l.encode("utf-8")) + 1
+        if n >= 53_000:
+            break
+    mutated = "\n".join(lines[:a + 1] + clip + lines[b:])
+    problems = zone_floor_problems(mutated)
+    assert any("基準行保留" in p and "§-1.5" in p for p in problems), problems
+
+
+def test_fingerprint_deleting_15_percent_of_sentences_turns_red():
+    t = _rules_text()
+    lines = t.split("\n")
+    for zone, anchor in (("appendix_A", "## §-1.5. "), ("appendix_A", "## §2. "), ("appendix_B", "### 附錄 B §4 "), ("appendix_C", "#### 8.3.P 尚未判定")):
+        a, b = _section_span(t, zone, anchor)
+        idxs = [i for i in range(a + 1, b) if lines[i].strip()]
+        drop = set(idxs[:: max(1, round(1 / 0.15))])  # 約 15% 的非空行
+        mutated = "\n".join(l for i, l in enumerate(lines) if i not in drop)
+        assert any(anchor.strip() in p and "基準行保留" in p for p in zone_floor_problems(mutated)), (zone, anchor)
+
+
+def test_fingerprint_minor_edits_of_one_or_two_sentences_stay_green():
+    """客戶核准的最小修正（改 1～2 句）不得誤紅。"""
+    t = _rules_text()
+    lines = t.split("\n")
+    for zone, anchor in (("appendix_A", "## §-1.5. "), ("appendix_A", "## §2. "), ("appendix_C", "**8.2.A 已知例外清單**")):
+        a, b = _section_span(t, zone, anchor)
+        idxs = [i for i in range(a + 1, b) if len(lines[i].strip()) > 40][:2]
+        mutated_lines = list(lines)
+        for i in idxs:
+            mutated_lines[i] = lines[i] + "（核准更正）"
+        mutated = "\n".join(mutated_lines)
+        assert section_fingerprint_problems(mutated) == [], (zone, anchor)
+        assert zone_floor_problems(mutated) == [], (zone, anchor, zone_floor_problems(mutated))
+
+
+def test_fingerprint_short_section_requires_full_retention():
+    t = _rules_text()
+    lines = t.split("\n")
+    a, b = _section_span(t, "appendix_B", "### 附錄 B §1 ")
+    victim = next(i for i in range(a + 1, b) if lines[i].strip())
+    mutated = "\n".join(lines[:victim] + lines[victim + 1:])
+    assert any("§1" in p and "基準行保留" in p for p in section_fingerprint_problems(mutated))
