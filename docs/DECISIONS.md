@@ -4460,6 +4460,29 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
 
+### DEC-2026-12-07-15｜批 G：DEC-2026-12-07-14 (5) 出處標示更正（追加；不改舊條；語意不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；AI2 指示（批 G；O 非阻擋 nit）。 |
+| 內容 | 更正 `DEC-2026-12-07-14` (5) 的出處標示（該條 append-only，不改原文，以本條為準）：「局部阻塞不得擴大為全案停止」為客戶 2026-12-07【P0 治理文件根源矛盾修正｜真正取代式整合】原文，經 AI2 會話收受，**未見於 #1296 留言本體**（本檔未親見客戶原話，以 AI2 轉述為準）；[`7486077997`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486077997) 為 GPT 定點抽核，**非客戶原文**；[`7483545862`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7483545862) **不含此句**；stock #1199 comment 7486076358 為姊妹 repo，本 repo 未親見。停機範圍語意（停該任務／該線並上報 AI2，其他線繼續；真正全域 Stop 不變）不變，該套用屬總管讀法、可被客戶推翻；`PROCESS.md` §5／附錄 B §5 原文受保護、未同步。 |
+| 整合範圍（取代式） | `docs/HANDOFF.md` L7／L15 同類標示（原把 7486077997 列於「客戶」之下）精確更正；舊文逐字入 `docs/evidence/history/2026-12-07_p0_batch_g_replaced_history.md`；history README 補一行。`PROJECT_RULES.md` 正文未標錯出處（L221 僅陳述範圍，未引留言 ID），未動。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C 與受保護區、`PROCESS.md`、frozen docs/v2、DECISIONS 舊條（append-only）、原 Gate 與權利軸、E24–E27／D20（待 GPT）。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O＋G 非作者驗收後才可進 main。 |
+
+
+### DEC-2026-12-07-18｜P0 全文取代：`PROJECT_RULES.md` 第 0～17 節逐節取代為現行單一正文（登記；不降任何 Gate、不新增規則）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-07（Asia/Taipei）；客戶最新裁示「停止逐行補丁，改為逐份全文取代」，AI2 轉達（GPT [`7499492820`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7499492820)）。 |
+| 內容 | 不新增、不放寬任何規則（編號說明：`DEC-2026-12-07-16` 未使用——批 H 登記於已關閉未合併的 #1434，其分支保留；`DEC-2026-12-07-17` 為批 K，故本批為 -18）：`PROJECT_RULES.md` 第 0～17 節逐節重寫為現行單一正文——每條規則只留一處權威定義、他處精確引用；刪除線舊句、「→更正」鏈、日期補註、舊措辭與 ACK／進度敘事移出。仍有效的義務與裁示（含 3.3 CURRENT-SILENT、5.1 CURRENT-EFFORT、停機範圍、16.1 五線動態池、客戶 c7499110887 與 GPT 分層讀法）全數保留。 |
+| 整合範圍（取代式） | 依客戶 2026-12-08 指示（原文存檔 [`7500269492`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500269492)；範圍另見 GPT [`7500187461`](https://github.com/linchen-20200325/my-Fund-dashboard/pull/1437#issuecomment-7500187461)）：不另建 history 逐字副本，舊文由 Git 保存——來源 `PROJECT_RULES.md` 於 main `5d866d18` 第 0～17 節；覆蓋矩陣（每條有效義務→新位置、每段移出→原因）見 PR 說明。附錄 A／B／C 與 `CLAUDE.md` 本批未動；後續只動客戶 2026-12-07 已核准的 #1296 [`7486534197`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486534197) 第 1～5 項（存檔 #1435 [`7499110887`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7499110887)）及其直接引用處。BL-0541 仍為 open（在 `docs/BACKLOG.md`，由 81 全文取代承接），本批不結案。§16.1 括號依據客戶已核第 3 項（同上）。 |
+| 保留未動／邊界 | `CLAUDE.md`、附錄 A／B／C（本批 P1～P3 未動；客戶已核 1～5 項屬後續 P4）、frozen docs/v2、DECISIONS 舊條（append-only）、HOLD（F1-S2／#1344／#1389／D2）、權利軸（R2 UNKNOWN、R3／R4 False、LIVE_ENABLED=False、白名單為空）。 |
+| 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
+| provenance | 單一 writer（C）整理；治理規則級，須 O（全文語意）、G（權利邊界）、P（義務覆蓋）、D（CI／history 第二簽）非作者驗收後才可進 main。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
