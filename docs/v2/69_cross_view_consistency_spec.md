@@ -49,7 +49,7 @@
 | Return 1M／3M | 舊版健診表優先用 MoneyDJ wb01 公告值，缺值才退回自算（列數窗） | 衛星戰情室 `mk_dashboard` 只用自算（22／65 列）；vNext hld 用使用者自選日曆窗價格報酬 | vNext alo 不輸出報酬 | tab2 快照讀原始 `ret_1m`／`ret_3m` | wb01 scrape｜自算列數窗｜vNext 日曆窗 | 窗口語意三種 | 原幣（vNext）｜原幣（舊版） | 🔴 不一致（機制：同名「近 1M」存在三套定義，FACT；數值落差未驗）｜**BL-0520 實測：機制已證實（欄位選擇：健診 wb01 優先 vs 衛星戰情室只用自算；9.99 vs 1.64 為 stub 輸入，非同輸入證據）；週頻序列 22 列窗＝22 週（同輸入證據）**（附錄 B C6）；vNext 日曆窗未與前兩者同輸入比較 | G-RET-1、G-RET-2；公式統一須 Decision Gate（formula） |
 | Return 1Y | tab2 KPI：含息 SSOT（`resolve_1y_total_return`，窗口 ≥350 天才有值） | tab3 表欄「1Y含息%」直接讀原始 `ret_1y_total`，未過 SSOT 門檻；vNext hld 為價格報酬 | vNext alo 不輸出 | tab2 快照與 tab3 AI 摘要讀原始值；`ai_service`／健診報告走 SSOT | 還原淨值（reinvest）｜自算列數窗｜wb01｜vNext 價格報酬｜持有期簡單加總 | 252 列 vs 日曆窗 vs 買入日起 | 原幣｜TWD（帳本） | 🔴 不一致（機制：至少四種不同數學的「1Y／含息」，且 AI 與畫面可讀不同門檻，FACT；數值落差未驗）｜**BL-0520 實測：已證實不一致**（同一週頻序列：`ret_1y`＝None、`ret_1y_total`＝74.5%（窗口 1043 天）、vNext `fund_metrics` 測試選定日曆窗 17.5%；短窗序列原始值有值而 SSOT 閘門回 `window_short`；附錄 B C6） | G-RET-2～G-RET-5；需 Decision Gate（formula） |
 | Benchmark | tab2／健診：`services/capture_ratio.py::benchmark_for_currency`（TWD→token `"TWII"`、USD→token `"SPX"`，其餘幣別→`None`；token 對應到 Yahoo 符號 ^TWII／^GSPC 的映射為審計 B 所述、本輪未追，UNVERIFIED；365 天共同日期） | 衛星戰情室：使用者選 SPY／QQQ，9 個月窗，不分基金幣別 | vNext 無逐基金 benchmark | 依各頁 | Yahoo 指數｜Yahoo ETF | 365 天 vs 9 個月 | 指數原幣 | 🔴 不一致（機制：同基金在兩頁對應不同 benchmark 與窗口，FACT） | G-BM-1；benchmark 登記表與口徑須 Decision Gate |
-| Fund code | tab2：`canonicalize_moneydj_url`＋`parse_moneydj_input`（平台後綴被剝除或保留視輸入形式） | 舊版持股：`_extract_code_from_url`（原樣）；vNext：`fund_keys`（保留平台後綴） | 同 vNext | n/a | Sheet 使用者輸入字串 | n/a | n/a | 🔴 不一致（機制：至少六種金鑰推導規則，~~且平台後綴代表不同 NAV 序列，FACT~~ → 且「平台後綴代表不同 NAV 序列」為**斷言（僅註解），未經證據；見 DG-2 例外路徑**（`docs/v2/70` 第 12 節；2026-10-28 有意識的更正，不是漏刪；決策者：客戶，`DEC-2026-10-28-05`）；是否已實際誤配未驗）｜**BL-0520 實測：一般輸入下 parse／canonicalize／fund_keys 一致；已證實 policy 抽取器對含 `#fragment` 或 `area=` 參數的網址與其餘推導不一致**（人工構造輸入；真實政策列是否出現未驗；附錄 B C5b） | G-ID-1；canonical identity 須 Decision Gate |
+| Fund code | tab2：`canonicalize_moneydj_url`＋`parse_moneydj_input`（平台後綴被剝除或保留視輸入形式） | 舊版持股：`_extract_code_from_url`（原樣）；vNext：`fund_keys`（保留平台後綴） | 同 vNext | n/a | Sheet 使用者輸入字串 | n/a | n/a | 🔴 不一致（機制：至少六種金鑰推導規則，且「平台後綴代表不同 NAV 序列」為**斷言（僅註解），未經證據**；見 DG-2 例外路徑（`docs/v2/70` 第 12 節；`DEC-2026-10-28-05`，決策者：客戶）；是否已實際誤配未驗）｜**BL-0520 實測：一般輸入下 parse／canonicalize／fund_keys 一致；已證實 policy 抽取器對含 `#fragment` 或 `area=` 參數的網址與其餘推導不一致**（人工構造輸入；真實政策列是否出現未驗；附錄 B C5b） | G-ID-1；canonical identity 須 Decision Gate |
 | ISIN／canonical identity | 無 canonical identity 物件；ISIN 只是選填的選股池欄位，供 NAV 回補查詢 | 保單 Sheet 無 ISIN 欄 | 同左 | 快照不帶 canonical id | 使用者輸入 | n/a | n/a | ⬜ 無法判定（不存在可比較的鍵） | G-ID-2；須先定義 canonical contract（Decision Gate） |
 | Share class | 程式碼中沒有 share class 欄位 | 同左 | 同左 | 同左 | 僅 `docs/v2/54` 的未核准設計備忘 | n/a | n/a | ⬜ 無法判定 | G-ID-3；須 Decision Gate |
 | Source | tab2：`source_trace` 記錄；series 屬性 `source` | `finalize_fund_metrics` 不把 series 屬性複製進 `metrics`，舊版下游失去血緣 | vNext：`provenance[code]`（source、cache_fallback、stale、ccy_source、latest_from） | 快照不帶逐數字來源 | 見 6.1 | n/a | n/a | 🔴 不一致（機制：vNext 有逐列血緣，舊版 downstream 沒有）｜**BL-0520 實測：vNext 內部 B 線列亦無來源標籤、🌍 view 有**（附錄 B C1） | G-PROV-1 |
@@ -113,7 +113,7 @@
 
 | ID | 內容 | 標籤 | DG |
 |---|---|---|---|
-| G-ID-1（C-F9.3） | 基金代碼推導：`parse_moneydj_input`、`canonicalize_moneydj_url`、`fetch_fund_from_moneydj_url` 內 fallback regex、policy `_extract_code_from_url`、cache key 正規化、`fund_keys` 至少六種規則；`fund_keys` 檔頭自陳其他輸入「本組沒有逐一比對」（已重驗）；~~平台後綴＝不同 NAV 序列~~ → 「平台後綴＝不同 NAV 序列」為斷言（僅註解），未經證據；見 DG-2 例外路徑（`docs/v2/70` 第 12 節，`DEC-2026-10-28-05`） | F／高風險 I | 是（canonical identity） |
+| G-ID-1（C-F9.3） | 基金代碼推導：`parse_moneydj_input`、`canonicalize_moneydj_url`、`fetch_fund_from_moneydj_url` 內 fallback regex、policy `_extract_code_from_url`、cache key 正規化、`fund_keys` 至少六種規則；`fund_keys` 檔頭自陳其他輸入「本組沒有逐一比對」（已重驗）；「平台後綴＝不同 NAV 序列」為斷言（僅註解），未經證據；見 DG-2 例外路徑（`docs/v2/70` 第 12 節，`DEC-2026-10-28-05`） | F／高風險 I | 是（canonical identity） |
 | G-ID-2（C-F9.1／F9.2） | 沒有 canonical instrument 物件；ISIN 為選填、手填，持股 Sheet 無 ISIN 欄（`share_class`、`canonical_id` 在 `*.py` 已重驗 0 命中） | F | 是 |
 | G-ID-3（C-F9.5） | `_morningstar_search_secid` 取 `results[0]` 且不驗 ISIN／名稱／幣別／級別，結果會被快取並回存選股池（`results[0]` 已重驗；回存引用自審計 C） | F／高風險 I | 是 |
 | G-ID-4（C-F9.4） | 鍵形態：裸代碼、(policy_id, code)、holding_id；`alo_holdings` 比對不改大小寫、無補零 | F（引用）／U | 是 |
@@ -253,7 +253,7 @@
 > **描述現況，不代表核准現況語意。** 本附錄整理 `tests/test_xview_characterization.py`（+ `tests/_xview_fixtures.py`）的量測，不是規格。
 > 量測一律使用替身輸入（不打網路、不讀試算表）；沒有改任何 production 行為。「會造成使用者看到不同數值」只在**同一組替身輸入經兩條程式路徑得到不同值**時才標「是」；
 > 其餘標「機制」（路徑確實分歧，但本測試沒有展示出不同的數值）。替身的數值是刻意設定的，**不代表真實來源會回這些值**。
-> **本地執行**：全部在本機實跑（41 passed、4 xfailed；C4 以環境外外掛把 `shared.schemas` 換成空操作，因為本機沒有 pandera，CI 有）；CI 結果未驗。
+> **執行結果**：2026-10-28 本機實跑 41 passed、4 xfailed（C4 當時以環境外外掛把 `shared.schemas` 換成空操作，因為該本機沒有 pandera）；2026-12-08 於 main `912db1df` 重跑同為 41 passed、4 xfailed；CI 結果未驗。
 > **獨立稽核**：本附錄由實作組單組寫成，**尚未經第二組獨立稽核**（客戶 `DEC-2026-10-28-03` 要求 C1～C9 完成後做獨立稽核）。
 
 | Case | 量測內容 | 已證實一致 | 已證實不一致 | 會造成使用者看到不同數值？ | 尚無法驗證 |
@@ -271,4 +271,3 @@
 | X1～X4 | 期望不變量（`xfail(strict=True)`，不是核准語意） | — | X1 舊版 VIX＝view VIX、X2 快照變更不顯示舊 AI 文字、X3 `get_latest_nav`＝A 鏈 NAV、X4 alo 市值＝舊版市值：目前皆不成立 | 見 C3／C8／C5／C7 | X5（兩來源同 as-of 不一致須產生 conflict record，需 resolver）、X6（Sheet 內 NAV 不得被當市場資料 SSOT）**未寫測試**：現況沒有可量測的入口 |
 
 **本附錄沒有跑負控**；上列「一致」只代表在該替身與該呼叫形式下相同，不證明真實來源下一致。
-**環境備註**：本機 `streamlit`、`pandera`、`yfinance`、`gspread` 未安裝，故 `tests/test_audit_20260810_ai_summary_shell.py` 與 `tests/test_v2_tables_alo_holdings.py` 共 6 項在本機即失敗（與本批無關，不加本檔也失敗）；CI 是否通過未驗。
