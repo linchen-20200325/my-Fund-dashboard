@@ -440,7 +440,7 @@
 | **Phase 5＝Batch D** 💼 我的資產 | (1) 合併頁 IA（含一枚結論燈的畫法、層 3／層 4 各超 2 塊的處置、頁序頁名對齊批）；(2) 情境式持倉資料來源選擇；(3) portfolio visuals（Primary 1＋Secondary ≤3） | 線框草稿先行（新元件與合併頁）；層 3／層 4 超限的客戶裁示（已裁，見「Batch D 裁示指標」）；BL-0526 已裁示方案 C（Phase 7 才加入導覽） | 八項全做 |
 | **Phase 6＝Batch E** 🔍 找基金 | (1) 候選清單解耦；(2) 暫時篩選（只在本次瀏覽生效）；(3) search／filter／compare 呈現 | BL-0397 Data Source Decision Gate（未核准前搜尋區 `◇ 資料未備`）；CAP-GATE-05 | 八項全做。Batch E 第一批只做現況盤點、最小 wireframe 與落盤（`DEC-2026-11-01-01`；`docs/v2/78_fund_search_batch_e_inventory_wireframe.md`），搜尋入口只剩 MoneyDJ 基金代碼與 ISIN；客戶 `DEC-2026-11-01-02`（2026-11-01）已裁 G-E1～G-E7、`docs/v2/78` 第 2 部分 wireframe 原則核准（S6 修字後正式核准）、IA 採同頁上下；下一實作批＝MoneyDJ code 主入口 |
 | **Batch F** ⚙️ 設定＋帳號位置 | (1) 設定頁瘦身；(2) Google 帳號左側固定與手機控制；(3) desktop／mobile 互動 | callback 查證（6.2，可能再 Gate） | 八項全做 |
-| **Phase 7** One AI Brain／Decision Digest／AI 投資總結 | 依 67 第 5、6 節；先補 BL-0527 缺口與守衛 | BL-0526 入口形式當時裁示方案 C（`DEC-2026-10-29-07`；當時規劃；現行藍圖以 r06 §2 為準，入口形式裁示是否逐筆被取代，NV）；Phase 7 尚未正式准入（准入要件見 `DEC-2026-10-16-14`）；BL-0495 Risk Cap；BL-0496 減碼 trigger；`AI-1`、`AI-3` | Digest 契約定義前不寫 prompt 或 LLM glue |
+| **Phase 7** One AI Brain／Decision Digest／AI 投資總結 | 依 67 第 5、6 節；先補 BL-0527 缺口與守衛 | 獨立AI頂層入口已由r06取代，見67 §6第7點；Phase7與BL-0527等其他原Gate不變；Phase 7 尚未正式准入（准入要件見 `DEC-2026-10-16-14`）；BL-0495 Risk Cap；BL-0496 減碼 trigger；`AI-1`、`AI-3` | Digest 契約定義前不寫 prompt 或 LLM glue |
 
 **Batch A 實際做了什麼（2026-10-29；`DEC-2026-10-29-07`）**：
 1. **測試契約遷移**：T2、T3、T4（hld、exp）已依新測試契約改寫（詳見 4.1）；T8 以新增情境補射程。

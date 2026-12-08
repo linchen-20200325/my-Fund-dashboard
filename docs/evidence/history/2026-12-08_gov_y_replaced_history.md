@@ -150,3 +150,23 @@ runtime 現況維持 G1（頁面可見不可進、既有「開發中」），One
 <!-- BLOCK-BEGIN id=W81-L95 source=docs/v2/81_new_ui2_wireframe_01_market.md@0fb6d673 lines=95-95 sha256=dabd854815c824a49a46c92d8605e114c31139564f3ccb51b8f1446c8f1ce174 bytes=42 -->
 、兩枚欄位共用一列時的列標籤
 <!-- BLOCK-END id=W81-L95 -->
+
+<!-- BLOCK-BEGIN id=W81-L41-D5 source=docs/v2/81_new_ui2_wireframe_01_market.md@0c66e7e7 lines=41-41 sha256=cfa32d25a47ca87e3d0dd458e4f5eec6d9fd0c05011df41f77f160357a0ce08e bytes=74 -->
+D5（一行 chip）在 🌍 改為一枚 `⬜ 無法判定` 共用 chip、
+<!-- BLOCK-END id=W81-L41-D5 -->
+
+<!-- BLOCK-BEGIN id=W81-L146-BASE source=docs/v2/81_new_ui2_wireframe_01_market.md@0c66e7e7 lines=146-146 sha256=59dab7b9e50ccdb1a2b7050274f39e05e05a903b575126629e1efe30d7eb2a1e bytes=22 -->
+Primary 的基準 chip
+<!-- BLOCK-END id=W81-L146-BASE -->
+
+<!-- BLOCK-BEGIN id=W81-L160-LABEL source=docs/v2/81_new_ui2_wireframe_01_market.md@0c66e7e7 lines=160-160 sha256=79d2d5d0ec7db12d8b52362823c9cac3752cf1b93a3fd1bae0fa9cbf82cbd89b bytes=18 -->
+`[已裁示 Q1 A]`
+<!-- BLOCK-END id=W81-L160-LABEL -->
+
+<!-- BLOCK-BEGIN id=W81-T7-TAIL source=docs/v2/81_new_ui2_wireframe_01_market.md@0c66e7e7 lines=422-422 sha256=0ab788b46789aff78b2b2e26fae51b53bd0f04fc93a9f316286e5e54b2b83a68 bytes=33 -->
+，皆總管讀法，可推翻。
+<!-- BLOCK-END id=W81-T7-TAIL -->
+
+<!-- BLOCK-BEGIN id=W71-L443-ENTRY source=docs/v2/71_presentation_contract_migration.md@0c66e7e7 lines=443-443 sha256=3f9e11ae66f9e4f2d36b1122c5a7daea03d976b2ac36f6cfec3eb2dc11076537 bytes=163 -->
+BL-0526 入口形式當時裁示方案 C（`DEC-2026-10-29-07`；當時規劃；現行藍圖以 r06 §2 為準，入口形式裁示是否逐筆被取代，NV）；
+<!-- BLOCK-END id=W71-L443-ENTRY -->
