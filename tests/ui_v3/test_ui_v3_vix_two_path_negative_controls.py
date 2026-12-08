@@ -73,3 +73,20 @@ def test_value_unit_of_both_vix_paths_comes_from_the_same_indicator_spec():
     assert domain["value_unit"] == spec_unit
     model = build(v=view)
     assert _secondary_vix(model).unit == spec_unit
+
+
+def test_each_path_carries_its_own_source_evidence_and_mkt1_shows_none_by_design():
+    import dataclasses
+    model = build()
+    sec = _secondary_vix(model)
+    spec_source = ":".join(mi.INDICATOR_SPECS["vol_index"]["source"])      # ("Yahoo", "^VIX") → "Yahoo:^VIX"
+    assert sec.source == spec_source                                         # 5y 路徑：來源證據在自己身上
+    assert "source" not in {f.name for f in dataclasses.fields(_fact_vix(model))}   # MKT-1 依產品設計不帶來源，不借用 5y 路徑的
+    failed = _secondary_vix(build(v=ms.view(vx="error")))
+    assert failed.source is None                                             # 失敗時不留來源（不冒充成功）
+
+
+def test_fact_vix_unit_matches_the_indicator_spec_and_the_chart_path():
+    spec_unit = mi.INDICATOR_SPECS["vol_index"]["value_unit"]
+    model = build()
+    assert _fact_vix(model).unit == spec_unit == _secondary_vix(model).unit
