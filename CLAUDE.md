@@ -10,9 +10,7 @@
 
 > ⚠️ **2026-10-16 起另有四份治理文件(客戶頒布 Project AI Constitution v1.0;本指標不改本檔任何條文與位階)**:
 > `PROJECT_RULES.md` 為規則入口。位階依第 0.1 節（[GOV-SINGLE-1 原裁示](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7448107032)）。
-> `docs/BACKLOG.md` ＝ 未完成工作主索引(登記不構成動工授權,見 §-1);
-> `docs/DECISIONS.md` ＝ 客戶裁示與正式決策記錄;
-> `docs/HANDOFF.md` ＝ 現行交接(現在在哪、下一步;不得單獨作為完成證明)。
+> 治理文件（`docs/BACKLOG.md`、`docs/DECISIONS.md`、`docs/HANDOFF.md`）的用途與「不得當作什麼」見 `PROJECT_RULES.md` 第 0.4 節文件地圖；登記不構成動工授權（§-1）。
 > 舊交接本 `docs/handover_2026_09_26_latest.md` 自同日起為歷史交接紀錄(整檔轉為歷史紀錄＝總管結構判定;第 0 節永遠不准刪＝客戶 2026-09-28 裁示)。
 > 📌 **2026-10-16 客戶治理十一項裁示**(決策者:**客戶**;正式登記見 `docs/DECISIONS.md` 的 `DEC-2026-10-16-03`～`DEC-2026-10-16-13`):
 > `docs/HANDOFF.md` 為**唯一**現行熱交接;`STATE.md` 保留歷史、不再作現行熱資料來源;舊大型交接本永久作歷史、不再續寫(治理第 5、10 項;上一行「整檔轉為歷史紀錄」原為總管結構判定,現已由客戶正式裁示)。
@@ -49,7 +47,7 @@
 
 ## 位階（單句）
 
-附錄 A 的 `§-2`（總管派工）＋ `§-1.5`（運行規範）＋ `§-1`（停手／入口閘門）凌駕 `PROJECT_RULES.md` 其餘各節（含附錄 B／C）；`§-1.5` **不**凌駕 `§-1`。子法 1 `docs/v2/CONSTITUTION.md` 與凍結 SSOT 位階見 `PROJECT_RULES.md` 第 0.1 節。
+位階的唯一定義在 `PROJECT_RULES.md` 第 0.1 節（附錄 A 的 `§-2`＋`§-1.5`＋`§-1` 凌駕 `PROJECT_RULES.md` 其餘各節；`§-1.5` 不凌駕 `§-1`；子法 1 `docs/v2/CONSTITUTION.md` 與凍結 SSOT 位階亦見該節）；本檔保護區位階等同附錄 A。
 
 ---
 
