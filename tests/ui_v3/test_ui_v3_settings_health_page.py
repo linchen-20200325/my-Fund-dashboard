@@ -531,3 +531,73 @@ def test_mutation_noncovered_category_showing_zero_is_caught():
     assert any(re.search(r"\d", by[k]) for k in _CAT_ORDER[2:])              # 變異確實造出數字
     clean = {k: _vis_text(b) for k, c, b in _CAT_RE.findall(page.categories_html(model))}
     assert not any(re.search(r"\d", clean[k]) for k in _CAT_ORDER[2:])       # 真實實作沒有
+
+
+# ── 外觀區塊的位置（S0 §6 D4：「資料健康度」下方、獨立區塊；B 組核驗 2026-12-08 補的負控）──
+
+def _md_index(at, needle):
+    hits = [i for i, m in enumerate(at.markdown) if needle in m.value]
+    assert hits, f"畫面上找不到 {needle!r}"
+    return hits
+
+
+def _assert_appearance_below_health(at):
+    health_title = _md_index(at, 'data-health="title"')
+    appearance_title = _md_index(at, 'data-appearance="title"')
+    assert len(health_title) == 1 and len(appearance_title) == 1, (health_title, appearance_title)
+    assert health_title[0] < appearance_title[0], "外觀區塊必須在『資料健康度』標題之後"
+    # 資料健康度底下所有內容（範圍說明、八類、逐列、尚未評估句）都要在外觀區塊之前；外觀區塊之後只剩返回連結與頁尾。
+    for needle in ('data-health="scope"', 'data-health="no-snapshot"', "uv3-health-row"):
+        for i in [h for h in range(len(at.markdown)) if needle in at.markdown[h].value]:
+            assert i < appearance_title[0], (needle, i, appearance_title[0])
+
+
+def test_appearance_block_sits_below_the_health_section_with_and_without_snapshot(monkeypatch):
+    """S0 §6 D4：「外觀」是「資料健康度」下方的獨立區塊，不新增頁。兩種狀態（無快照／有快照）都驗順序。
+
+    負控：把 `settings_health.render` 裡的 `render_appearance()` 搬到資料健康度之前 → 本測試轉紅（見 PR 說明的實測）。
+    """
+    env = Env(monkeypatch)
+    at = env.session()
+    env.visit(at, "set")                       # 無快照
+    assert not at.exception
+    _assert_appearance_below_health(at)
+    at = env.session()
+    env.visit(at, "mkt")
+    env.visit(at, "set")                       # 有快照（逐列）
+    assert not at.exception and health_rows(at)
+    _assert_appearance_below_health(at)
+
+
+def test_appearance_note_states_the_four_honest_limits_and_never_overclaims(monkeypatch):
+    """S0 §6 D3 (6)：說明誠實限定——同網址刷新／書籤可保留、非永久、非跨裝置同步、無參數新分頁預設明亮。
+
+    只釘四個限定語本身與兩句不得出現的過度宣稱；整段文案仍是 Copy Gate 的事，不在這裡逐字鎖。
+    負控：拿掉「不會永久記住」（語意詞群，Copy 定稿後同步核對）或「不會同步到其他裝置」或「新分頁預設為明亮」，或改寫成「所有新分頁都記得」→ 轉紅。
+    """
+    env = Env(monkeypatch)
+    at = env.visit(env.session(), "set")
+    assert not at.exception
+    notes = [m.value for m in at.markdown if 'data-appearance="note"' in m.value]
+    assert len(notes) == 1, notes
+    text = re.sub(r"<[^>]+>", "", notes[0])
+    for limit in ("重新整理", "書籤", "不會同步到其他裝置", "新分頁預設為明亮"):
+        assert limit in text, (limit, text)
+    # 「非永久」限定語改鎖語意詞群（不會／不保證＋永久＋記住／保留），Copy Gate 定稿後同步核對此處。
+    assert re.search(r"(不會|不保證)[^。；，]{0,6}永久[^。；，]{0,4}(記住|保留)", text), text
+    for overclaim in ("永久保存", "跨裝置同步", "所有新分頁", "每個新分頁", "一定記得"):
+        assert overclaim not in text, (overclaim, text)
+
+
+def test_settings_page_renders_no_script_or_browser_storage_mechanism(monkeypatch):
+    """S0 D1/D3：不新增儲存機制——設定頁輸出的任何 markdown／html 不得含腳本或瀏覽器儲存 API。
+
+    只管渲染輸出；theme_pref.py 的模組層守衛另有 shell_theme_pref 測試。
+    負控：在 render_appearance() 後注入 <script>localStorage…</script> → 轉紅。
+    """
+    env = Env(monkeypatch)
+    at = env.visit(env.session(), "set")
+    assert not at.exception
+    blob = "\n".join(m.value for m in at.markdown).lower()
+    for banned in ("<script", "localstorage", "sessionstorage", "indexeddb", "document.cookie"):
+        assert banned not in blob, banned
