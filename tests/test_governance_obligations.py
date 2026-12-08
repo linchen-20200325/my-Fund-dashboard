@@ -358,6 +358,13 @@ def test_obligation_negative_controls(ob):
                 assert any(l in p for p in obligation_problems(ob, mutated)), (ob["id"], l, a_)
                 break
 
+    # 2c) 登記的反義突變（must_flip）：判定句內沒有義務詞可自動翻轉者，逐筆明列「原詞→反義詞」；每一組都必紅
+    for old, new in ob.get("must_flip", ()):
+        base = _section_of(ob, texts)
+        assert old in base, (ob["id"], old)
+        mutated = _mutate_in_section(texts, ob, lambda seg, old=old, new=new: seg.replace(old, new))
+        assert obligation_problems(ob, mutated), (ob["id"], old, new)
+
     # 3) 搬到兩處：權威位置重複（再出現一個同標題／同區塊）→ 必紅（整檔義務無此控制）
     loc = ob["locator"]
     if "file" in loc:
