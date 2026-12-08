@@ -293,9 +293,9 @@
 
 | 項 | 為什麼沒做 | 什麼時候做 |
 |---|---|---|
-| 44 第三節第零小節與之十七其二表的第一欄字面、列序；`ui_v2/app_preview.py::PAGES` 與頁數頁序守衛 | 照之十七其三前例：程式端頁清單與守衛逐字鎖住，本 PR 不改程式；AI 入口：舊規劃（6.6 方案 C，Phase 7 才加入導覽）已由 r06 取代，現行目標見 r06 §2、`docs/v2/67_ai_action_vocabulary.md`；Phase 7 目前 HOLD | Phase 7 或殼層對齊批（Batch D 已把 `PAGES` 改為四項，見第九節；44 兩處表格第一欄字面是否已對齊，現行 main 重驗：NV） |
+| 44 第三節第零小節與之十七其二表的第一欄字面、列序；`ui_v2/app_preview.py::PAGES` 與頁數頁序守衛 | 照之十七其三前例：程式端頁清單與守衛逐字鎖住，本 PR 不改程式；AI 入口：舊規劃（6.6 方案 C，Phase 7 才加入導覽）已由 r06 取代，現行目標見 r06 §2、`docs/v2/67_ai_action_vocabulary.md`；Phase 7 正式准入前不得 production 啟用（`DEC-2026-10-16-14`） | Phase 7 或殼層對齊批（Batch D 已把 `PAGES` 改為四項，見第九節；44 兩處表格第一欄字面是否已對齊，現行 main 重驗：NV） |
 | 44 我的資產整頁「回答什麼」一句、合併頁塊組成與兩枚燈怎麼收 | 依 `DEC-2026-10-27-29`「等各頁內容 Batch 才定稿」；燈的畫法要線框 | Batch D（草稿先行） |
-| 🤖 AI 投資總結的頁數、44 之十八其一的 AI 區性質 | 舊規劃：方案 C（`DEC-2026-10-29-07`），頁數隨 Phase 7 加入導覽時對齊；已由 r06 取代，現行頁集合見 r06 §2 | Phase 7（目前 HOLD；BL-0526 closed） |
+| 🤖 AI 投資總結的頁數、44 之十八其一的 AI 區性質 | 舊規劃：方案 C（`DEC-2026-10-29-07`），頁數隨 Phase 7 加入導覽時對齊；已由 r06 取代，現行頁集合見 r06 §2 | Phase 7（正式准入前不得 production 啟用，`DEC-2026-10-16-14`；BL-0526 closed） |
 | 44 之十四頁首資料狀態改 chip 的字面 | 相容（44 之十九其七第 3 條），字面不必改 | 實作批若要改字面再開一輪 |
 | 子法 1 | 判斷相容（5.3） | 若客戶不採此讀法，走提案單 #9（先例 56→57：子法修改要客戶核准提案文字） |
 | `docs/wireframes/` 原件 | 客戶原件不得改寫；A 線不遷 | — |
@@ -358,7 +358,7 @@
 
 客戶 2026-10-29 裁示方案 C「並存」（`DEC-2026-10-29-07`；逐字存檔 `docs/evidence/decisions/2026-10-29_batch_a_rulings.md`）：🤖 頁是唯一整合輸出；各頁入口至多一個 local AI summary 或一個「查看 AI 判斷」鏡像入口，且必須是同一份 Decision Digest 的 slice、與 🤖 結論一致、不另呼叫 prompt；🤖 頁只回答「現在怎麼看、主要原因、最大風險、是否需要行動」，不做成資料牆。
 
-- **啟用時點（舊規劃）**：綁 Phase 7——Phase 7 實作 One AI Brain 時才加入頂層導覽，舊目標 5 項（🌍、💼、🔍、🤖、⚙️；已由 r06 的五頁取代）；Phase 7 目前 HOLD；在 Digest 契約前不寫 prompt（客戶第十五節），不放空頁。
+- **啟用時點（舊規劃）**：綁 Phase 7——Phase 7 實作 One AI Brain 時才加入頂層導覽，舊目標 5 項（🌍、💼、🔍、🤖、⚙️；已由 r06 的五頁取代）；Phase 7 正式准入前不得 production 啟用（`DEC-2026-10-16-14`）；在 Digest 契約前不寫 prompt（客戶第十五節），不放空頁。
 - **理由**：手機只有頂層頁做得到集中入口；四頁內容頁加 🤖 仍是 5 個底部入口，不增加 390px 截斷風險；「一份輸出、入口只鏡像」比「右欄每頁重畫」容易驗；入口若自己生文字就退化成每頁一套 AI，鏡像可用測試鎖住。
 - **條文與界線**：正式條文 `docs/v2/67_ai_action_vocabulary.md` 第 6.1 節；44 之二十其一第 2 條行尾加註。裁示前的現行 `DEC-2026-10-27-25` 把 AI 定為殼層、不計塊，它與方案 C 的關係以 `DEC-2026-10-29-07` 與 67 第 6.1 節為準（現行 main 重驗：NV）。Batch A 不改 `ui_v2/app_preview.py::PAGES`、不改頁數頁序守衛、不實作 One AI Brain。
 
@@ -440,7 +440,7 @@
 | **Phase 5＝Batch D** 💼 我的資產 | (1) 合併頁 IA（含一枚結論燈的畫法、層 3／層 4 各超 2 塊的處置、頁序頁名對齊批）；(2) 情境式持倉資料來源選擇；(3) portfolio visuals（Primary 1＋Secondary ≤3） | 線框草稿先行（新元件與合併頁）；層 3／層 4 超限的客戶裁示（已裁，見「Batch D 裁示指標」）；BL-0526 已裁示方案 C（Phase 7 才加入導覽） | 八項全做 |
 | **Phase 6＝Batch E** 🔍 找基金 | (1) 候選清單解耦；(2) 暫時篩選（只在本次瀏覽生效）；(3) search／filter／compare 呈現 | BL-0397 Data Source Decision Gate（未核准前搜尋區 `◇ 資料未備`）；CAP-GATE-05 | 八項全做。Batch E 第一批只做現況盤點、最小 wireframe 與落盤（`DEC-2026-11-01-01`；`docs/v2/78_fund_search_batch_e_inventory_wireframe.md`），搜尋入口只剩 MoneyDJ 基金代碼與 ISIN；客戶 `DEC-2026-11-01-02`（2026-11-01）已裁 G-E1～G-E7、`docs/v2/78` 第 2 部分 wireframe 原則核准（S6 修字後正式核准）、IA 採同頁上下；下一實作批＝MoneyDJ code 主入口 |
 | **Batch F** ⚙️ 設定＋帳號位置 | (1) 設定頁瘦身；(2) Google 帳號左側固定與手機控制；(3) desktop／mobile 互動 | callback 查證（6.2，可能再 Gate） | 八項全做 |
-| **Phase 7** One AI Brain／Decision Digest／AI 投資總結 | 依 67 第 5、6 節；先補 BL-0527 缺口與守衛 | BL-0526 入口形式當時裁示方案 C（`DEC-2026-10-29-07`；舊規劃，r06 已取代入口形式，現行見 r06 §2）；Phase 7 目前 HOLD；BL-0495 Risk Cap；BL-0496 減碼 trigger；`AI-1`、`AI-3` | Digest 契約定義前不寫 prompt 或 LLM glue |
+| **Phase 7** One AI Brain／Decision Digest／AI 投資總結 | 依 67 第 5、6 節；先補 BL-0527 缺口與守衛 | BL-0526 入口形式當時裁示方案 C（`DEC-2026-10-29-07`；舊規劃，r06 已取代入口形式，現行見 r06 §2）；Phase 7 正式准入前不得 production 啟用（`DEC-2026-10-16-14`）；BL-0495 Risk Cap；BL-0496 減碼 trigger；`AI-1`、`AI-3` | Digest 契約定義前不寫 prompt 或 LLM glue |
 
 **Batch A 實際做了什麼（2026-10-29；`DEC-2026-10-29-07`）**：
 1. **測試契約遷移**：T2、T3、T4（hld、exp）已依新測試契約改寫（詳見 4.1）；T8 以新增情境補射程。
