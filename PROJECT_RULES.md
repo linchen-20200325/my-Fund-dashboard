@@ -960,7 +960,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 8. **驗收／定義完成**：新對話只靠最新 GitHub main＋必要 Open／Draft PR head＋既有治理檔案即可正確恢復已核准內容、候選方向、阻塞和 next safe action；恢復不全即交接未完成，不能把聊天記憶當補洞來源。本點屬文件／流程治理，不授權實作新功能或更動正式投資公式。
 9. **基金專案接力與定期靜默 GitHub 巡檢（2026-11-07 客戶重申，要點轉述）**：
    - 定期巡檢必須實際查 GitHub：最新 main SHA、Open／Draft PR head／diff／CI／QA、規格與程式實況、未完成 BACKLOG 和唯一 HANDOFF 接手點；不得靠對話或上次巡檢複製狀態。
-   - 分工（`DEC-2026-11-07-04`）：專案 AI（Claude Code）負責施工、測試、組織並執行非作者獨立 QA、PR 修復、最新 head CI 查核、符合既有 Auto-Ship Gate 後的 merge、post-merge 驗證與 SSOT／HANDOFF 更新；作者不可自任獨立稽核者。ChatGPT 負責產品與架構、UI／UX、金融語意、資料契約、需求規劃、提示語與必要唯讀 GitHub 交叉核查，不主導 QA 或 merge，除非客戶重新指派。這是責任調整，不降低任何 QA／review／branch protection／change gate／Auto-Ship／frozen／Stop Gate，也不新增無條件合併授權。
+   - 分工（`DEC-2026-11-07-04`）：專案 AI（Claude Code）負責施工、測試、組織並執行非作者獨立 QA、PR 修復、最新 head CI 查核、符合既有 Auto-Ship Gate 後的 merge、post-merge 驗證與 SSOT／HANDOFF 更新；作者不可自任獨立稽核者。ChatGPT 負責產品與架構、UI／UX、金融語意、資料契約、需求規劃、提示語與必要唯讀 GitHub 交叉核查與合併後固定 SHA 獨立核證（第 16 節第 8–9 點），不代工程 QA 或 merge，除非客戶重新指派。這是責任調整，不降低任何 QA／review／branch protection／change gate／Auto-Ship／frozen／Stop Gate，也不新增無條件合併授權。
    - 通知節流：無確切 Claude Code 施工提示語可交付、無客戶必要裁示／真 Stop Gate、無迫切對話交接風險時保持靜默；巡檢中發現可合法進行的文書／治理事項先在既有授權內執行，階段成果與未完事項保存到 GitHub 的既有 DECISIONS／BACKLOG／HANDOFF／PR evidence，不為等 CI 或單純進度發訊息。
    - 本點是第 3 節靜默、第 6／12 節保存及本節交接的執行補強，不擴大施工或合併權限；自動巡檢無法保證一般對話在離線時持續施工，正式進度以 GitHub 為準。
 
