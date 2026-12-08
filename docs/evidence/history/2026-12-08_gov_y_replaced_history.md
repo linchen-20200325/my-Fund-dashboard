@@ -146,3 +146,7 @@ runtime 現況維持 G1（頁面可見不可進、既有「開發中」），One
 <!-- BLOCK-BEGIN id=W81-SEC101-ROWLABEL source=docs/v2/81_new_ui2_wireframe_01_market.md@0fb6d673 lines=490-490 sha256=5287151fbbcef3a551cdaf98118f0066f04b91fd0d49267e21b02efd2f08a9e1 bytes=122 -->
 「市場狀態」「是否需注意」共用一列的列標籤（`status_row_label`）見下方 Gate，仍為暫時字樣
 <!-- BLOCK-END id=W81-SEC101-ROWLABEL -->
+
+<!-- BLOCK-BEGIN id=W81-L95 source=docs/v2/81_new_ui2_wireframe_01_market.md@0fb6d673 lines=95-95 sha256=dabd854815c824a49a46c92d8605e114c31139564f3ccb51b8f1446c8f1ce174 bytes=42 -->
+、兩枚欄位共用一列時的列標籤
+<!-- BLOCK-END id=W81-L95 -->
