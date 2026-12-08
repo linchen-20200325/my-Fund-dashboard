@@ -330,5 +330,11 @@
   "BLOCK:BL0560-NOTE",
   "BLOCK:BL0565-NEEDS",
   "BLOCK:BL0565-NEXT"
+ ],
+ "2026-12-08_backlog_gates_history.md": [
+  "BLOCK:BL0540-G3",
+  "BLOCK:BL0540-G5",
+  "BLOCK:BL0540-G2",
+  "BLOCK:BL0541-B7"
  ]
 }

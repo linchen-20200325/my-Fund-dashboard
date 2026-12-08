@@ -26,6 +26,7 @@
 | `2026-12-08_rules_s3_notification_lists_history.md` | `PROJECT_RULES.md` 3.1／3.2／3.3 與引用處通知清單去重前原文（32 區塊；c7519579165；後四塊 S51-L442、S15-L963、S16-L981、S16-L999 為 #1491 原位換句之舊句補件，D 7525873738，基準 `aaa3516c`）；**NOT CURRENT** | S51-L513、S51-L445、S51-L446、S51-L424、S5-L352、S14-2、S33-P1、S33-L323、S32-P4、S32-P2、S32-P1、S31-P6、S31-P5a、S31-P5b、S31-P5c、S31-P5d、S31-P3a、S31-P3b、S31-P3c、S31-P3d、S31-P2e、S31-P2d、S31-P2c、S31-P2b、S31-P2a、S31-P2h、S31-P2t、S31-P1、S51-L442、S15-L963、S16-L981、S16-L999 | `PROJECT_RULES.md`（基準 `609909a2`） |
 | `2026-12-08_backlog_s5_rows_history.md` | `docs/BACKLOG.md` 七列狀態／差額句取代前原文（14 區塊）；**NOT CURRENT** | BL0538-STATUS、BL0538-NEEDS、BL0541-A、BL0541-GATE、BL-0486-STATUS、BL-0487-STATUS、BL0560-A、BL0565-MAIN、BL0565-R05、BL0552-OLDPENDING、BL0552-MAIN、BL0538-G5NOTE、BL0541-G5NOTE、BL0552-S4RNAV | `docs/BACKLOG.md`（基準 `aaa3516c`） |
 | `2026-12-08_backlog_cols_history.md` | `docs/BACKLOG.md` BL-0538／0560／0565 逐欄取代前原文（5 區塊；c7527679074）；**NOT CURRENT** | BL0538-READING、BL0538-TENSION、BL0560-NOTE、BL0565-NEEDS、BL0565-NEXT | `docs/BACKLOG.md`（基準 `0fb6d673`） |
+| `2026-12-08_backlog_gates_history.md` | `docs/BACKLOG.md` BL-0540／0541 原位取代前原文（4 區塊；c7531933390）；**NOT CURRENT** | BL0540-G3、BL0540-G5、BL0540-G2、BL0541-B7 | `docs/BACKLOG.md`（基準 `8f47deb5`） |
 
 **防遺失機制**：每個區塊在 `MOVED-BEGIN` 標記記 `sha256` 與位元組數；`tests/test_canonical_rule_consistency.py` 重算每個區塊的 sha256 比對標記，並在可取得該區塊自己的基準 commit（`source` 的 `@` 後；`82ba783f` 或 `d6173220`）時與該 commit 的原文逐位元組（H1）或逐行（其餘區塊）比對。搬進來的文字**不准改**；要補註寫在區塊外。
 
