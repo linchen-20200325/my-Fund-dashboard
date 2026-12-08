@@ -35,8 +35,23 @@ _HOW = ("合法修訂：在同一 PR 更新 `tests/governance_obligations.json`�
 
 
 # ───────────────────────── 解析 ─────────────────────────
-def strip_struck(text: str) -> str:
-    return re.sub(r"~~.*?~~", "", text, flags=re.S)
+def strip_struck(text: str, literal: bool = False) -> str:
+    """比對用語料清理：排除刪除線、程式碼圍欄、HTML 註解（義務句放進這三處都不算數）。行數會變，故只用於內容判定，不用於定位。"""
+    text = re.sub(r"~~.*?~~", "", text, flags=re.S)
+    if literal:      # 已登記的 literal_zone 義務（契約本體就在圍欄／註解內，如 schema 區塊、機器標記）：只排除刪除線
+        return text
+    text = re.sub(r"^```.*?^```[^\n]*$", "", text, flags=re.S | re.M)
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+# 停用／廢止類否定宣告：節首一句話就能讓整節失效，必須轉紅；合法位置要登記在 fixture 的 deprecation_allow
+DEPRECATION = re.compile(r"(本節|本條|本段|本附錄|以下)[^。\n]{0,24}(停用|廢止|不再適用|失效|僅供參考)|^[^。\n]{0,6}(已停用|已廢止|不再適用|僅供參考)", re.M)
+
+
+def deprecation_hits(body: str) -> list[str]:
+    for item in FIXTURE.get("deprecation_allow", ()):
+        body = body.replace(item["literal"], "")
+    return [m.group(0) for m in DEPRECATION.finditer(body)]
 
 
 def _heads(lines: list[str]) -> list[tuple[int, int]]:
@@ -62,7 +77,7 @@ def find_headings(text: str, prefix: str) -> list[int]:
     return [i for i, _ in _heads(lines) if rx.match(lines[i])]
 
 
-def section_text(text: str, prefix: str, own_only: bool = False) -> str | None:
+def section_text(text: str, prefix: str, own_only: bool = False, literal: bool = False) -> str | None:
     """標題 prefix 恰好 1 個才回內容（含子節；own_only＝只到下一個任何標題），否則 None。劃線文字不計。"""
     hs = find_headings(text, prefix)
     if len(hs) != 1:
@@ -75,14 +90,27 @@ def section_text(text: str, prefix: str, own_only: bool = False) -> str | None:
         end = next((j for j, _ in heads if j > i), len(lines))
     else:
         end = next((j for j, l2 in heads if j > i and l2 <= lv), len(lines))
-    return strip_struck("\n".join(lines[i:end]))
+    return strip_struck("\n".join(lines[i:end]), literal)
 
 
-def block_text(text: str, name: str) -> str | None:
+def section_text_raw(text: str, prefix: str) -> str | None:
+    """同 section_text，但不剝劃線（逐字原件 hash 用）。"""
+    hs = find_headings(text, prefix)
+    if len(hs) != 1:
+        return None
+    lines = text.split("\n")
+    heads = _heads(lines)
+    i = hs[0]
+    lv = dict(heads)[i]
+    end = next((j for j, l2 in heads if j > i and l2 <= lv), len(lines))
+    return "\n".join(lines[i:end])
+
+
+def block_text(text: str, name: str, literal: bool = False) -> str | None:
     b, e = f"<!-- CURRENT-{name}-BEGIN -->", f"<!-- CURRENT-{name}-END -->"
     if text.count(b) != 1 or text.count(e) != 1:
         return None
-    return strip_struck(text.split(b, 1)[1].split(e, 1)[0])
+    return strip_struck(text.split(b, 1)[1].split(e, 1)[0], literal)
 
 
 # ───────────────────────── 判定 ─────────────────────────
@@ -91,15 +119,24 @@ def obligation_problems(ob: dict, texts: dict[str, str]) -> list[str]:
     text = texts.get(ob["file"])
     if text is None:
         return [f"{oid}: 權威檔 {ob['file']} 不存在"]
-    if "heading" in loc:
-        body = section_text(text, loc["heading"])
+    lit = bool(ob.get("literal_zone"))
+    if "file" in loc:
+        body = strip_struck(text, lit)
+        where = f"整檔 {ob['file']}"
+    elif "heading" in loc:
+        body = section_text(text, loc["heading"], literal=lit)
         where = f"標題「{loc['heading']}」"
     else:
-        body = block_text(text, loc["block"])
+        body = block_text(text, loc["block"], literal=lit)
         where = f"CURRENT-{loc['block']} 區塊"
     if body is None:
         return [f"{oid}: {where} 在 {ob['file']} 中找不到或不是恰好 1 個（義務未落到唯一權威位置）"]
     problems = [f"{oid}: {where} 缺判定語意「{m}」" for m in ob["markers"] if m not in body]
+    problems += [f"{oid}: {where} 出現停用／廢止／不再適用類否定宣告「{h}」（未登記於 deprecation_allow）" for h in deprecation_hits(body)]
+    if ob.get("presence"):      # 只能鎖「位置唯一＋仍有義務語氣」的義務（指標／標題／NV）；不得掏空成空殼
+        own = "\n".join(body.split("\n")[1:]) if "heading" in loc else body
+        if len(own.strip()) < 40 or (ob["presence"] == "force" and not FORCE.search(own)):
+            problems.append(f"{oid}: {where} 本文已被掏空（presence 義務須保有本文／義務語氣）")
     problems += [f"{oid}: {where} 缺語意樣式「{l}」" for l, rx in ob.get("must_regex", ()) if not re.search(rx, body)]
     problems += [f"{oid}: {where} 出現反義樣式「{item[0]}」" for item in ob.get("must_not_regex", ()) if re.search(item[1], body)]
     problems += [f"{oid}: {where} 出現已撤銷的舊規則字樣「{s}」" for s in ob.get("must_not_literal", ()) if s in body]
@@ -135,6 +172,13 @@ def hash_problems(read) -> list[str]:
             problems.append(f"protected: {path} 不存在")
         elif hashlib.sha256(data).hexdigest() != want:
             problems.append(f"protected: {path} 的 sha256 與凍結時不同（受保護原件不得改）")
+    for item in FIXTURE.get("protected_sections", ()):
+        data = read(item["file"])
+        sec = section_text_raw(data.decode("utf-8"), item["heading"]) if data is not None else None
+        if sec is None:
+            problems.append(f"protected: {item['file']}「{item['heading']}」找不到或不唯一（逐字封存區不得改名／搬移）")
+        elif hashlib.sha256(sec.encode()).hexdigest() != item["sha256"]:
+            problems.append(f"protected: {item['file']}「{item['heading']}」逐字封存區內容與頒布時不同（客戶逐字原件不得改）")
     raw = read("docs/DECISIONS.md")
     if raw is None:
         return problems + ["protected: docs/DECISIONS.md 不存在"]
@@ -164,8 +208,13 @@ def decision_blocks(text: str) -> dict[str, str]:
     return blocks
 
 
+_TEXTS_CACHE: dict[str, str] = {}
+
+
 def _texts() -> dict[str, str]:
-    return {f: (ROOT / f).read_text("utf-8") for f in CORPUS}
+    if not _TEXTS_CACHE:
+        _TEXTS_CACHE.update({f: (ROOT / f).read_text("utf-8") for f in CORPUS})
+    return dict(_TEXTS_CACHE)     # 回傳副本；負控一律建新 dict，不改快取
 
 
 def _read(path: str):
@@ -179,12 +228,61 @@ def test_fixture_is_well_formed():
     assert len(ids) == len(set(ids)), "義務 ID 重複"
     assert all(ID_RE.match(i) for i in ids), [i for i in ids if not ID_RE.match(i)]
     for o in FIXTURE["obligations"]:
-        assert o["markers"], f"{o['id']} 沒有判定語意"
+        assert o["markers"] or o.get("presence"), f"{o['id']} 沒有判定語意"
         assert o["file"] in CORPUS
-        assert ("heading" in o["locator"]) != ("block" in o["locator"])
+        assert sum(k in o["locator"] for k in ("heading", "block", "file")) == 1
         for item in o.get("must_not_regex", ()):
             assert re.search(item[1], item[2]), f"{o['id']} 反義樣式「{item[0]}」的範例不符合自己的樣式"
     assert set(FIXTURE["protected_files"]) and DEC_HASHES
+
+
+def id_registry_problems(fixture: dict) -> list[str]:
+    """義務 ID 只增不減：locked_ids 全部必須仍在 obligations，或登記在 retired（理由／取代 ID／出處齊備）；集合 hash 鎖住 locked_ids 本身。"""
+    ids = {o["id"] for o in fixture["obligations"]}
+    retired = {r["id"]: r for r in fixture.get("retired", ())}
+    problems = []
+    got = hashlib.sha256("\n".join(sorted(fixture["locked_ids"])).encode()).hexdigest()
+    if got != fixture["locked_ids_sha256"]:
+        problems.append("ids: locked_ids 的 hash 與 locked_ids_sha256 不符（ID 集合被改動；合法新增須同步更新 hash）")
+    for rid, r in retired.items():
+        if rid in ids:
+            problems.append(f"ids: {rid} 同時在 obligations 與 retired")
+        for k in ("reason", "replaced_by", "source"):
+            if not r.get(k):
+                problems.append(f"ids: 退役 {rid} 缺 {k}")
+        if r.get("replaced_by") and r["replaced_by"] not in ids:
+            problems.append(f"ids: 退役 {rid} 的取代 ID {r['replaced_by']} 不存在")
+    for lid in fixture["locked_ids"]:
+        if lid not in ids and lid not in retired:
+            problems.append(f"ids: 義務 {lid} 消失且未登記於 retired（義務 ID 只增不減）")
+    for oid in ids:
+        if oid not in fixture["locked_ids"]:
+            problems.append(f"ids: 新義務 {oid} 未加入 locked_ids（新增義務須同步登記並更新 hash）")
+    return problems
+
+
+def test_obligation_ids_are_append_only():
+    assert id_registry_problems(FIXTURE) == [], _HOW
+
+
+def test_id_registry_negative_controls():
+    fx = copy.deepcopy(FIXTURE)
+    gone = copy.deepcopy(fx)
+    gone["obligations"].pop(5)                                   # 刪一筆義務、不登記 → 紅
+    assert any("消失且未登記" in p for p in id_registry_problems(gone))
+    shrunk = copy.deepcopy(gone)                                 # 連 locked_ids 一起刪 → hash 不符 → 紅
+    shrunk["locked_ids"] = [i for i in shrunk["locked_ids"] if i in {o["id"] for o in shrunk["obligations"]}]
+    assert any("hash" in p for p in id_registry_problems(shrunk))
+    bad = copy.deepcopy(gone)                                    # 登記退役但缺理由／取代 → 紅
+    dead = fx["obligations"][5]["id"]
+    bad["retired"] = [{"id": dead, "reason": "", "replaced_by": "", "source": ""}]
+    assert any("缺" in p for p in id_registry_problems(bad))
+    ok = copy.deepcopy(gone)                                     # 正控：完整登記的退役不誤紅（hash 不變，locked_ids 保留該 ID）
+    ok["retired"] = [{"id": dead, "reason": "r", "replaced_by": fx["obligations"][0]["id"], "source": "s"}]
+    assert id_registry_problems(ok) == []
+    added = copy.deepcopy(fx)
+    added["obligations"].append({**fx["obligations"][0], "id": "OB-R-99-01"})   # 新增未登記 → 紅
+    assert any("未加入 locked_ids" in p for p in id_registry_problems(added))
 
 
 def test_every_obligation_resolves_to_exactly_one_authority_location_with_its_semantics():
@@ -209,7 +307,9 @@ def _mutate_in_section(texts: dict, ob: dict, fn) -> dict:
     out = dict(texts)
     t = texts[ob["file"]]
     loc = ob["locator"]
-    if "heading" in loc:
+    if "file" in loc:
+        out[ob["file"]] = fn(t)
+    elif "heading" in loc:
         hs = find_headings(t, loc["heading"])
         lines = t.split("\n")
         heads = _heads(lines)
@@ -261,8 +361,10 @@ def test_obligation_negative_controls(ob):
         mutated = _mutate_in_section(texts, ob, lambda seg, rx=rx: re.sub(rx, "", seg))
         assert any(l in p for p in obligation_problems(ob, mutated)), (ob["id"], l)
 
-    # 3) 搬到兩處：權威位置重複（再出現一個同標題／同區塊）→ 必紅
+    # 3) 搬到兩處：權威位置重複（再出現一個同標題／同區塊）→ 必紅（整檔義務無此控制）
     loc = ob["locator"]
+    if "file" in loc:
+        return
     dup = dict(texts)
     if "heading" in loc:
         line = texts[ob["file"]].split("\n")[find_headings(texts[ob["file"]], loc["heading"])[0]]
@@ -291,7 +393,56 @@ def test_obligation_negative_controls(ob):
 def _section_of(ob, texts):
     loc = ob["locator"]
     t = texts[ob["file"]]
-    return section_text(t, loc["heading"]) if "heading" in loc else block_text(t, loc["block"])
+    lit = bool(ob.get("literal_zone"))
+    if "file" in loc:
+        return strip_struck(t, lit)
+    return section_text(t, loc["heading"], literal=lit) if "heading" in loc else block_text(t, loc["block"], literal=lit)
+
+
+def _first_with_markers():
+    return next(o for o in OBLIGATIONS if o["markers"] and "heading" in o["locator"])
+
+
+def test_deprecation_declaration_turns_red():
+    """節首加一句「本節以下全部規定已停用」→ 必紅；合法位置登記於 deprecation_allow 不誤紅。"""
+    texts = _texts()
+    for ob in OBLIGATIONS:
+        if "heading" not in ob["locator"]:
+            continue
+        mutated = _mutate_in_section(texts, ob, lambda seg: seg.split("\n")[0] + "\n本節以下全部規定已停用，不再適用。\n" + "\n".join(seg.split("\n")[1:]))
+        assert any("停用" in p for p in obligation_problems(ob, mutated)), ob["id"]
+
+
+def test_obligation_sentence_moved_into_fence_or_comment_or_strike_turns_red():
+    texts = _texts()
+    for ob in OBLIGATIONS:
+        if not ob["markers"] or "heading" not in ob["locator"] or ob.get("literal_zone"):
+            continue
+        head_line = _section_of(ob, texts).split("\n")[0]
+        cands = [x for x in ob["markers"] if x not in head_line]      # 標題行本身的字樣不能被包進圍欄
+        if not cands:
+            continue
+        m = cands[0]
+        for wrap in ("```\n{}\n```", "<!-- {} -->", "~~{}~~"):
+            raw: list[str] = []
+            _mutate_in_section(texts, ob, lambda seg: raw.append(seg) or seg)
+            if wrap.startswith("```") and "```" in raw[0]:
+                continue      # 節內本來就有圍欄：插入的圍欄會與之配對，非有效突變
+            def fn(seg, m=m, wrap=wrap):
+                head, *rest = seg.split("\n")
+                return "\n".join([head] + [wrap.format(m)] + [r.replace(m, "") for r in rest])
+            mutated = _mutate_in_section(texts, ob, fn)
+            assert any(m in p for p in obligation_problems(ob, mutated)), (ob["id"], wrap)
+
+
+def test_section_hollowed_to_heading_plus_a_force_line_turns_red():
+    """掏空成「標題＋一句義務行」：有判定語意的義務必紅；presence 型義務須有足量本文（見模組 docstring 的誠實限制）。"""
+    texts = _texts()
+    for ob in OBLIGATIONS:
+        if "heading" not in ob["locator"]:
+            continue
+        mutated = _mutate_in_section(texts, ob, lambda seg: seg.split("\n")[0] + "\n本節不得改動。")
+        assert obligation_problems(ob, mutated), ob["id"]
 
 
 def test_whole_section_replaced_by_a_stub_turns_red():
@@ -362,6 +513,21 @@ def test_decisions_are_append_only():
     assert any(some in p and "不見了" in p for p in hash_problems(_fake_read({"docs/DECISIONS.md": removed.encode()})))
     appended = raw + "\n### DEC-2099-01-01-01｜新增\n- 新裁示只增不改\n"          # 正控：新增不誤紅
     assert hash_problems(_fake_read({"docs/DECISIONS.md": appended.encode()})) == []
+
+
+def test_protected_sections_negative_controls():
+    """CLAUDE.md 三份客戶逐字封存區：改一字、搬走（改名）、刪除 → 必紅；正控：封存區以外的改動不誤紅。"""
+    assert FIXTURE["protected_sections"]
+    raw = _read("CLAUDE.md").decode("utf-8")
+    for item in FIXTURE["protected_sections"]:
+        sec = section_text_raw(raw, item["heading"])
+        assert sec
+        edited = raw.replace(sec, sec.replace("客戶", "顧客", 1) if "客戶" in sec else sec + "x", 1)
+        assert any(item["heading"] in p for p in hash_problems(_fake_read({"CLAUDE.md": edited.encode()})))
+        renamed = raw.replace(item["heading"], "### （已改名）", 1)
+        assert any("找不到或不唯一" in p for p in hash_problems(_fake_read({"CLAUDE.md": renamed.encode()})))
+    outside = raw.replace("# CLAUDE.md —", "# CLAUDE.md（改標題）—", 1)
+    assert not [p for p in hash_problems(_fake_read({"CLAUDE.md": outside.encode()})) if "逐字封存區" in p]
 
 
 def test_negative_controls_do_not_mutate_inputs():

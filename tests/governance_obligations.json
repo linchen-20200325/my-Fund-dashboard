@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "purpose": "義務完整性守衛的義務清單（08 CODE；不是台帳）。每筆義務 ID → 唯一權威位置（檔案＋標題錨點或 CURRENT 區塊）＋語意判定（markers／must_regex／must_not_*）；unique＝在權威語料中只能出現一次的定義句。合法全文取代須在同 PR 更新本檔並走 Gate（AI2／客戶核可、G 獨立稽核）。",
  "id_rule": "OB-<區>-<節鍵>-<序號 2 位>；區：R＝PROJECT_RULES 第 0～17 節、A／B／C＝附錄 A／B／C；節鍵＝標題的節號（如 4、5.1、§-2、§4）；同節多筆序號遞增；ID 不重用、不因改寫而改變。",
  "authority_corpus": [
@@ -24,7 +24,12 @@
    "unique": [
     "本檔第 0～17 節不凌駕附錄 A 的任何一節",
     "牴觸登記一律走第 14 節"
-   ]
+   ],
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-01"
   },
   {
    "id": "OB-R-1.1-01",
@@ -40,7 +45,12 @@
    "unique": [
     "這是判斷事實的順序，不是規範效力的順序",
     "一條測試斷言不因此取得高於規範的效力"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-1.1-01"
   },
   {
    "id": "OB-R-1.2-01",
@@ -54,7 +64,12 @@
    "note": "",
    "unique": [
     "記錄 discrepancy → 判斷是 bug 還是待裁示 → 不得偷改其中一方"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-1.2-01"
   },
   {
    "id": "OB-R-1.3-01",
@@ -67,7 +82,12 @@
     "SHA、PR、check-run"
    ],
    "note": "",
-   "unique": []
+   "unique": [],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-1.3-01"
   },
   {
    "id": "OB-R-2-01",
@@ -100,7 +120,12 @@
    "note": "",
    "unique": [
     "不得為了讓客戶知道還在做而回報進度"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-3.3-01"
   },
   {
    "id": "OB-R-4-01",
@@ -118,7 +143,12 @@
    "note": "",
    "unique": [
     "同一個報錯連續重試 2 次未果 → 立即停該任務／該線並上報 AI2"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-4-01"
   },
   {
    "id": "OB-R-5.1-01",
@@ -135,7 +165,12 @@
    "unique": [
     "必要 High correctness 驗證不得降級",
     "不得無理由要求 High"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-5.1-01"
   },
   {
    "id": "OB-R-6.1-01",
@@ -151,7 +186,12 @@
    "unique": [
     "不得寫入任何 secret",
     "不得建立第二套 backlog、handoff 或 memory 文件"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-6.1-01"
   },
   {
    "id": "OB-R-7-01",
@@ -167,7 +207,12 @@
    "note": "",
    "unique": [
     "寫「完成」時必須能指出證據"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-7-01"
   },
   {
    "id": "OB-R-8-01",
@@ -197,7 +242,12 @@
    "unique": [
     "reproduce → root cause → minimum fix → regression proof",
     "範圍外的新發現登記 `docs/BACKLOG.md`，不夾帶"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-9-01"
   },
   {
    "id": "OB-R-9.1-01",
@@ -213,7 +263,12 @@
    "unique": [
     "旁支問題只登記 `docs/BACKLOG.md`，不順手擴做",
     "停止擴張，把新增工作登記 `docs/BACKLOG.md`"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-9.1-01"
   },
   {
    "id": "OB-R-10-01",
@@ -225,7 +280,12 @@
     "Preservation Check"
    ],
    "note": "",
-   "unique": []
+   "unique": [],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-04"
   },
   {
    "id": "OB-R-11-01",
@@ -239,7 +299,12 @@
    "note": "",
    "unique": [
     "新對話不得要求客戶重講已落盤的資訊"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-07"
   },
   {
    "id": "OB-R-12.1-01",
@@ -270,7 +335,12 @@
    "note": "",
    "unique": [
     "公開 GitHub repo 不得公開外部教材作者／老師的真實姓名"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-13"
   },
   {
    "id": "OB-R-13.1-01",
@@ -403,7 +473,13 @@
     "subagent 回報**不等於**完成",
     "總管**不得**把未經第二組驗證的全稱句當成事實交付給 user",
     "免派工的只有一種：**唯讀、不產生 diff、而且不產生會被別人拿去用的結論**"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-§-2-01",
+   "frozen": true
   },
   {
    "id": "OB-A-§-1.5-01",
@@ -420,7 +496,12 @@
    "unique": [
     "原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**",
     "嚴禁把技術決定做成選擇題推回客戶"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-01"
   },
   {
    "id": "OB-A-§-1.5.4-01",
@@ -435,7 +516,12 @@
    "note": "",
    "unique": [
     "兩步判定（必須兩步都過才算 UI 變更）"
-   ]
+   ],
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-01"
   },
   {
    "id": "OB-A-§-1-01",
@@ -451,7 +537,13 @@
    "note": "",
    "unique": [
     "AI 提議任何新工作前,必須先驗證"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§-1-06",
+   "frozen": true
   },
   {
    "id": "OB-A-§1-01",
@@ -470,7 +562,12 @@
     "Fail Loud, Never Fake",
     "一律 `raise` 並清楚說明",
     "禁止**用以下手段讓流程「看起來成功」"
-   ]
+   ],
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§1-01"
   },
   {
    "id": "OB-A-§2.1-01",
@@ -483,7 +580,12 @@
     "禁止平均"
    ],
    "note": "",
-   "unique": []
+   "unique": [],
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-01"
   },
   {
    "id": "OB-A-§3.3-01",
@@ -499,7 +601,12 @@
    "unique": [
     "禁止 inline magic number",
     "必須顯式呼叫 + log 受影響筆數"
-   ]
+   ],
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-01"
   },
   {
    "id": "OB-A-§8.4-01",
@@ -511,7 +618,12 @@
     "禁止**自作主張大重構"
    ],
    "note": "",
-   "unique": []
+   "unique": [],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.4-01"
   },
   {
    "id": "OB-B-§1-01",
@@ -528,7 +640,12 @@
    "unique": [
     "唯一現行熱交接是 `docs/HANDOFF.md`",
     "對話超過 10 輪時，修改程式碼前"
-   ]
+   ],
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§1-01"
   },
   {
    "id": "OB-B-§4-01",
@@ -545,7 +662,12 @@
    "note": "",
    "unique": [
     "接線驗證 (Wiring Test)"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-01"
   },
   {
    "id": "OB-B-§5-01",
@@ -560,7 +682,12 @@
    "note": "",
    "unique": [
     "不得因「閉環不得中斷」而放寬到 3 次、5 次"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§5-01"
   },
   {
    "id": "OB-B-§6-01",
@@ -577,7 +704,12 @@
    "unique": [
     "據實記 WONTFIX，不製造 churn",
     "禁止把「文件待議」當必做"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§6-01"
   },
   {
    "id": "OB-B-§7-01",
@@ -591,7 +723,12 @@
    "note": "",
    "unique": [
     "不得用 mock/example 頂替"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-01"
   },
   {
    "id": "OB-B-§8-01",
@@ -607,7 +744,12 @@
    "unique": [
     "QA / UAT 必須是**獨立 subagent**（非 Coder 自評）",
     "總管**不自己寫實作**"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§8-02"
   },
   {
    "id": "OB-C-8.2.A-01",
@@ -620,7 +762,13 @@
     "那不是客戶給的規矩"
    ],
    "note": "",
-   "unique": []
+   "unique": [],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-08",
+   "frozen": true
   },
   {
    "id": "OB-C-8.3.P-01",
@@ -636,7 +784,12 @@
    "unique": [
     "由誰查（§-2 規則 4：獨立分派，不可自己查自己）",
     "觸發點（任一命中即應派工）"
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-01"
   },
   {
    "id": "OB-R-3.3-02",
@@ -727,6 +880,6883 @@
    "unique": [
     "必要 High correctness 驗證不得降級"
    ]
+  },
+  {
+   "id": "OB-A-h01-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄說明（錨點宣告；GOV-SINGLE-1，2026-12-06）"
+   },
+   "markers": [
+    "EXCEPTIONS",
+    "CLAUDE.md"
+   ],
+   "note": "三附錄＝原 CLAUDE／PROCESS／EXCEPTIONS 併入；「CLAUDE.md §X」＝附錄 A §X；引用須帶前綴",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-01"
+  },
+  {
+   "id": "OB-A-h01-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄說明（錨點宣告；GOV-SINGLE-1，2026-12-06）"
+   },
+   "markers": [],
+   "note": "位階單句",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "NV",
+   "source_map": "a1",
+   "draft": "OB-A-x-02",
+   "presence": "body"
+  },
+  {
+   "id": "OB-A-h01-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄說明（錨點宣告；GOV-SINGLE-1，2026-12-06）"
+   },
+   "markers": [],
+   "note": "版面",
+   "class": "04",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-03",
+   "presence": "body"
+  },
+  {
+   "id": "OB-A-h02-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 A｜原 CLAUDE.md（資料完整性憲法；以「附錄 A §X」引用）"
+   },
+   "markers": [
+    "計算正確"
+   ],
+   "note": "資料完整性憲法檔頭：真實、可追溯、計算正確、可重現",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-04"
+  },
+  {
+   "id": "OB-A-h02-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 A｜原 CLAUDE.md（資料完整性憲法；以「附錄 A §X」引用）"
+   },
+   "markers": [],
+   "note": "回查用 commit 錨點與行號換算說明",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-05",
+   "presence": "body"
+  },
+  {
+   "id": "OB-A-h03-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 角色分工"
+   },
+   "markers": [
+    "決定範圍",
+    "拆任務"
+   ],
+   "note": "總管拆任務複驗，不寫實作；執行 AI 不決定範圍",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-06"
+  },
+  {
+   "id": "OB-A-h04-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "與複驗"
+   ],
+   "note": "四條核心派工與複驗規則",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-07"
+  },
+  {
+   "id": "OB-A-h04-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "依風險分級",
+    "稽核組數"
+   ],
+   "note": "稽核組數依風險分級；低風險自驗、治理等 ≥1 組、資安 2 組",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "a1",
+   "draft": "OB-A-x-08"
+  },
+  {
+   "id": "OB-A-h04-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "例外看"
+   ],
+   "note": "例外看產出不看動作大小",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-09"
+  },
+  {
+   "id": "OB-A-h04-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "與判斷"
+   ],
+   "note": "但書與判斷問法",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-10"
+  },
+  {
+   "id": "OB-A-h04-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "總管自己",
+    "要獨立"
+   ],
+   "note": "總管自己結論要獨立驗或明說未驗",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-11"
+  },
+  {
+   "id": "OB-A-h04-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "留但書等於留引用點"
+   ],
+   "note": "標註未驗只能當待驗，不得作前提；留但書等於留引用點",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-12"
+  },
+  {
+   "id": "OB-A-h04-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [],
+   "note": "規則 7 本體",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-13",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h04-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "的定義"
+   ],
+   "note": "規則 5 但書讀法 A/B 的定義",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-14"
+  },
+  {
+   "id": "OB-A-h04-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "仍受第一項",
+    "句法論證"
+   ],
+   "note": "三條文本理由（仍受第一項、豁免非動手、句法論證）；讀法 B 未被證偽；AI 總管單方解讀",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-15"
+  },
+  {
+   "id": "OB-A-h04-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [],
+   "note": "防誤用兩條",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-16",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h04-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "派工單"
+   ],
+   "note": "派工單危險性理由",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-17"
+  },
+  {
+   "id": "OB-A-h04-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "自我豁免"
+   ],
+   "note": "擋「規格不算產出」自我豁免；法源改規則 6",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-18"
+  },
+  {
+   "id": "OB-A-h04-13",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 規則"
+   },
+   "markers": [
+    "repo"
+   ],
+   "note": "三次姊妹 repo 實證＋13 項盤點摘要＋回查行段",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-19"
+  },
+  {
+   "id": "OB-A-§-2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-2.A 總管自身產出的執行條款（2026-08-31 本 repo 實證）"
+   },
+   "markers": [
+    "未經第二組"
+   ],
+   "note": "2026-08-31 客戶質問原話；2026-09-23 客戶「刪」原話；未經第二組複驗揭露",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-§-2-02",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-h05-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "派工單",
+    "的指令"
+   ],
+   "note": "派工單中的指令／路徑／正則送出前須實跑",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-20"
+  },
+  {
+   "id": "OB-A-h05-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "推薦方案"
+   ],
+   "note": "派工讀法後置；對客請示推薦方案前置",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-21"
+  },
+  {
+   "id": "OB-A-h05-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [],
+   "note": "禁令配正例（#9 署名頁尾）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-22",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h05-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "連帶兩條"
+   ],
+   "note": "唯讀 git 動詞白名單／黑名單及連帶兩條",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-23"
+  },
+  {
+   "id": "OB-A-h05-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "派工單"
+   ],
+   "note": "稽核必報派工單錯誤",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-24"
+  },
+  {
+   "id": "OB-A-h05-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "合併前",
+    "項打勾"
+   ],
+   "note": "合併前四項打勾清單",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-25"
+  },
+  {
+   "id": "OB-A-h05-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [],
+   "note": "規則 3／6 間接縫；原「兩條中間掉下去」已更正",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-26",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h05-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "制度化"
+   ],
+   "note": "第 5 款制度化管道；#13 時序更正",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-x-27"
+  },
+  {
+   "id": "OB-A-h05-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [],
+   "note": "成因說明",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h05-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "防誤用"
+   ],
+   "note": "第 7 款防誤用四點",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-02",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-h05-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "兩個方向"
+   ],
+   "note": "兩個方向（錯了／對了）都要驗",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-03"
+  },
+  {
+   "id": "OB-A-h05-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "不落文件"
+   ],
+   "note": "負控只在指令現編、不落文件，資訊留著字串不留",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-04"
+  },
+  {
+   "id": "OB-A-h05-13",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [],
+   "note": "負控清理的方法教訓",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-05",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h05-14",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "pytest"
+   ],
+   "note": "沙箱 pytest 可用性實測",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "NV",
+   "source_map": "a1",
+   "draft": "OB-A-13-06"
+  },
+  {
+   "id": "OB-A-h05-15",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "檔結構上不成",
+    "結構上不成立"
+   ],
+   "note": "容量上限對已追蹤檔結構上不成立",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-07"
+  },
+  {
+   "id": "OB-A-h05-16",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 執行條款（八款，缺一不可）"
+   },
+   "markers": [
+    "載入成本"
+   ],
+   "note": "體積控制理由＝每次載入成本；非 CI 會擋",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a1",
+   "draft": "OB-A-13-08"
+  },
+  {
+   "id": "OB-A-§-1.5-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "user"
+   ],
+   "note": "2026-08-27 user 頒布 v1；原文逐字收錄 §-1.5.1，不得刪改優化",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-02"
+  },
+  {
+   "id": "OB-A-§-1.5-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "未重複者仍有效",
+    "同日再頒"
+   ],
+   "note": "同日再頒 v2 精煉版；~~現行版本~~劃線→v3 接手；v1 有 v2 未重複者仍有效；v2 把第一二條對調",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-03"
+  },
+  {
+   "id": "OB-A-§-1.5-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "未重複者仍有效",
+    "同日三頒"
+   ],
+   "note": "同日三頒 v3 為現行；v1／v2 未重複者仍有效；v3 改 00–04 編號，必看對照表",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-04"
+  },
+  {
+   "id": "OB-A-§-1.5-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "supersede",
+    "Decision"
+   ],
+   "note": "2026-10-16 請示邊界改依 v1.0 Stop／Decision Gate（列 10 項停下條件）；v1／v2／v3 封閉列舉 supersede；封存原文不動",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-05",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-§-1.5-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "被權衡掉的是封閉性"
+   ],
+   "note": "舊表述用意仍成立；被權衡掉的是封閉性",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-08"
+  },
+  {
+   "id": "OB-A-§-1.5-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
+   },
+   "markers": [
+    "本節不凌駕",
+    "效力位階"
+   ],
+   "note": "效力位階：§-2 凌駕本節；本節不凌駕 §-1；v2／v3 未改位階；v3 03 的搬遷／GC 不得凌駕 §-1",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-09"
+  },
+  {
+   "id": "OB-A-§-1.5.0-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.0 為什麼編號是 §-1.5，而它為什麼**不**凌駕 §-1"
+   },
+   "markers": [
+    "入口閘門"
+   ],
+   "note": "§-1.5.0：編號 -1.5 不代表凌駕 §-1；§-1 是入口閘門、§-1.5 是開工後流程，串聯",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5.0-01"
+  },
+  {
+   "id": "OB-A-§-1.5.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.1 頒布原文（2026-08-27 **第一版**，逐字保留、**封存不動**）"
+   },
+   "markers": [
+    "加刪除線",
+    "條號指向"
+   ],
+   "note": "§-1.5.1（v1）降為封存；被收斂舊表述改在 1a 對照表加刪除線；條號指向與 v2 不同",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5.1-01"
+  },
+  {
+   "id": "OB-A-§-1.5.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.1 頒布原文（2026-08-27 **第一版**，逐字保留、**封存不動**）"
+   },
+   "markers": [
+    "GOV-SINGLE-1",
+    "受保護原文封存區"
+   ],
+   "note": "GOV-SINGLE-1：v1 逐字原文不搬，留 CL「受保護原文封存區」§-1.5.1",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5.1-02",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-§-1.5.1a-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒，~~**現行版本**~~ → **第二版，已由 §-1.5.1c（v3）接手為現行版本**）"
+   },
+   "markers": [],
+   "note": "§-1.5.1a 標題（~~現行版本~~劃線）＋ v2 原文指標，原文留 CL:113",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5.1a-01",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h06-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 重點 2｜「排程與工單調度」明文納入內部自決區（**v1 沒有，全新**）"
+   },
+   "markers": [
+    "Boundary",
+    "PROCESS"
+   ],
+   "note": "重點 2：「排程與工單調度」納入內部自決（commit 順序／Rebase／多 Agent 防撞）；與 File Boundary、PROCESS §3 寫入端序列化併讀；排程自決不含 merge",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-重點2-01"
+  },
+  {
+   "id": "OB-A-§-2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 重點 3｜三個執行組具名：**§-2「執行 AI」的具體編制，不是取代它**"
+   },
+   "markers": [],
+   "note": "重點 3：v2 三個執行組＝§-2 執行 AI 具體編制；四點宣告（規則 1／2／3-4 不變、三組不是併發上限）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-2-03",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h07-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 重點 4｜四階段流程：階段 1 的客戶審批是**寫 UI 代碼的前置**"
+   },
+   "markers": [
+    "兩份都要"
+   ],
+   "note": "重點 4：階段 1 客戶審批擋「寫 UI 代碼」，不擋資料層／計算層；與 §8.1 的「架構送總管、線框送客戶」兩份都要",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-重點4-01"
+  },
+  {
+   "id": "OB-A-10-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 接合 A1｜v2 ② 的「不可逆操作」與 merge 常設授權（已移至 PROJECT_RULES 第 10 節）"
+   },
+   "markers": [
+    "Auto-Ship",
+    "CLAUDE.md"
+   ],
+   "note": "接合 A1：merge 常設授權全文已移至第 10 節 Auto-Ship，此處僅留回查指標（8666d2df:CLAUDE.md:1042–1094）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "取代",
+   "source_map": "a2",
+   "draft": "OB-A-10-01"
+  },
+  {
+   "id": "OB-A-h08-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 接合 A2｜v2 ① 的「任何畫面排版異動」與「**修正錯誤 vs 改變設計**」例外"
+   },
+   "markers": [],
+   "note": "接合 A2：「修正錯誤 vs 改變設計」例外；bug fix 修回既有規格≠異動；觸發面擴大；夾帶禁令；分不清從嚴先出草稿",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-接合A2-01",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§-1.5.1b-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.1b 總管裁決回填（2026-08-27，兩項待驗事項結案）"
+   },
+   "markers": [
+    "user"
+   ],
+   "note": "§-1.5.1b 性質聲明：裁決者是總管不是 user；兩條皆未經第二組驗證；user 可撤銷",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5.1b-01"
+  },
+  {
+   "id": "OB-A-h09-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 裁決一｜「v1 有、v2 未重複者，一律仍然有效」——**確認採用為正式條文**"
+   },
+   "markers": [
+    "未重複者仍有效",
+    "確認為正式條文"
+   ],
+   "note": "裁決一：「v1 有 v2 未重複者仍有效」確認為正式條文；三條理由；三條邊界 (a)(b)(c)",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-裁決一-01"
+  },
+  {
+   "id": "OB-A-§8.4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 裁決二｜§8.4 步驟 4 vs v2「嚴禁提供選擇題」——**§8.4 保留，但呈現方式受 v2 約束**"
+   },
+   "markers": [
+    "三項強制條件",
+    "scope"
+   ],
+   "note": "裁決二：§8.4 步驟 4（scope 提案）與「嚴禁選擇題」並存；三項強制條件；豁免只給 scope",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§8.4-01"
+  },
+  {
+   "id": "OB-A-h10-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 第三版原文（逐字保留，不得刪改或「優化」）"
+   },
+   "markers": [
+    "受保護原文封存區"
+   ],
+   "note": "v3 原文不搬，留 CL「受保護原文封存區」§-1.5.1c",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-x-28",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-§-1.5-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### ⚠️ 三版編號體系對照（讀本檔他處任何「§-1.5 第 N 條」前**必看**）"
+   },
+   "markers": [],
+   "note": "三版編號體系對照表（v1／v2／v3 主題×條號）",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-10",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§-1.5-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### ⚠️ 三版編號體系對照（讀本檔他處任何「§-1.5 第 N 條」前**必看**）"
+   },
+   "markers": [
+    "第二條唯一允許區",
+    "一律讀作"
+   ],
+   "note": "全域宣告：「第二條唯一允許區」＝v1 第二條＝v2 第一條第2點＝v3 03；2026-10-16 一律讀作 v1.0 Stop／Decision Gate；其餘條號對映；不逐處改字",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-§-1.5-11"
+  },
+  {
+   "id": "OB-A-h11-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### v3 `04` 交付報告：三段式與揭露義務（v1／v2／v3 段名比對表已刪，回查 `8666d2df:CLAUDE.md:1362–1369`）"
+   },
+   "markers": [
+    "CURRENT",
+    "SSOT"
+   ],
+   "note": "v3 04 三段式交付報告與揭露義務；2026-10-16 指標＋2026-12-05 取代：聊天不出聲，證據寫 PR／SSOT，口徑依 3.3 CURRENT",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a2",
+   "draft": "OB-A-x-29"
+  },
+  {
+   "id": "OB-A-h12-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**"
+   },
+   "markers": [
+    "不寫死目錄"
+   ],
+   "note": "判定 1 理由四條：v3 的 src/data 等為分層概念非字面路徑（不寫死目錄、「例如」、三大原則、字面照做＝全 repo 大重構違 §8.4）",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-判定1-01"
+  },
+  {
+   "id": "OB-A-h12-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**"
+   },
+   "markers": [
+    "user"
+   ],
+   "note": "判定 1 結語：概念不豁免三大原則；§8.2 四層硬規則與 §8.2.A 例外一條未削弱；禁止引用三層主張合併 L0；若字面改目錄走 §8.4 步驟 4 推薦「不改」；請 user 覆核",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a2",
+   "draft": "OB-A-判定1-03"
+  },
+  {
+   "id": "OB-A-h12-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**"
+   },
+   "markers": [
+    "只要三層"
+   ],
+   "note": "三層概念≠削弱 §8.2 四層；禁引「只要三層、L0 可合併」；字面改目錄名走 §8.4 步驟4，推薦「不改」",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定1-04"
+  },
+  {
+   "id": "OB-A-h12-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**"
+   },
+   "markers": [],
+   "note": "判定：EX-CRUD-1／EX-PASSTHRU-1 維持，v3 打到另一種東西",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定1-05",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h13-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "repositories"
+   ],
+   "note": "v3 要搬的是「UI 內私有取數實作」；兩例外底下實作早住 repositories，「調用」被允許",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-01"
+  },
+  {
+   "id": "OB-A-h13-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [],
+   "note": "EX-PASSTHRU-1 升級觸發新增一條（同源第二處取數實作→升 L2）；EX-CRUD-1 不受影響",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "NV",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-02",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h13-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "已知分類",
+    "不下全稱"
+   ],
+   "note": "2026-08-28 現況掃描前言：只列已知分類、不下全稱句",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-03"
+  },
+  {
+   "id": "OB-A-h13-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "sidebar",
+    "ping"
+   ],
+   "note": "A 類：3 處連線診斷 ping（sidebar／tab5 兩處），不動工",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-04"
+  },
+  {
+   "id": "OB-A-h13-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "_get_benchmark_series",
+    "session_state"
+   ],
+   "note": "B 類：mk_dashboard `_get_benchmark_series` UI 層 yfinance 直抓＋session_state 快取；不受 EX-PASSTHRU-1/EX-UICACHE-1 保護",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-05"
+  },
+  {
+   "id": "OB-A-h13-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "P-UIGSPREAD-1",
+    "P-UISUBPROC-1"
+   ],
+   "note": "B1 已搬遷（Phase 1.2）；P-UIHTTP-1／P-UIGSPREAD-1／P-UISUBPROC-1 三項登記；不構成動工授權／不得發動全 UI 巡邏",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-06"
+  },
+  {
+   "id": "OB-A-h13-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "subprocess",
+    "ls-remote"
+   ],
+   "note": "C 類：sidebar subprocess git ls-remote、多處 gspread 呼叫；不裁決，需另派獨立組；不得引為合憲／違憲",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-07"
+  },
+  {
+   "id": "OB-A-h13-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 2｜`01`-1「主動搬遷」**不推翻** EX-CRUD-1／EX-PASSTHRU-1（但**縮小**了它們的射程）"
+   },
+   "markers": [
+    "明列未涵蓋範圍",
+    "grep"
+   ],
+   "note": "教訓：字表須涵蓋所有網路請求形態；不得據 grep 寫「只有 N 處／全部是 X」；改分類敘述＋明列未涵蓋範圍",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定2-08"
+  },
+  {
+   "id": "OB-A-§-1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 3｜`01`-2 Garbage Collection ✕ §-1「沒需求不要動」：**GC 是任務內的收尾義務，不是主動巡邏授權**"
+   },
+   "markers": [
+    "不動搖"
+   ],
+   "note": "GC 是任務內收尾義務，非主動巡邏授權；§-1 不動搖",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1-01"
+  },
+  {
+   "id": "OB-A-§-1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 3｜`01`-2 Garbage Collection ✕ §-1「沒需求不要動」：**GC 是任務內的收尾義務，不是主動巡邏授權**"
+   },
+   "markers": [
+    "併讀規則"
+   ],
+   "note": "併讀規則表：任務內孤兒同任務刪除／無關孤兒只登記／無任務不做 GC",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1-02"
+  },
+  {
+   "id": "OB-A-§-1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 3｜`01`-2 Garbage Collection ✕ §-1「沒需求不要動」：**GC 是任務內的收尾義務，不是主動巡邏授權**"
+   },
+   "markers": [
+    "fetch_yf_forward_pe",
+    "fetch_multpl_pe"
+   ],
+   "note": "`fetch_yf_forward_pe`／`fetch_multpl_pe` WONTFIX 方向由「維持」改「刪除」（有任務碰到時）",
+   "class": "05",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a3",
+   "draft": "OB-A-§-1-03"
+  },
+  {
+   "id": "OB-A-§-1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 3｜`01`-2 Garbage Collection ✕ §-1「沒需求不要動」：**GC 是任務內的收尾義務，不是主動巡邏授權**"
+   },
+   "markers": [
+    "fund_fetcher.py",
+    "F-GRAY-1"
+   ],
+   "note": "`fund_fetcher.py` 保留根目錄（F-GRAY-1）；shim 若 0 caller 日後應刪；§8.3 各條不主動動工維持",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a3",
+   "draft": "OB-A-§-1-04"
+  },
+  {
+   "id": "OB-A-§-1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 3｜`01`-2 Garbage Collection ✕ §-1「沒需求不要動」：**GC 是任務內的收尾義務，不是主動巡邏授權**"
+   },
+   "markers": [
+    "Archive",
+    "caller"
+   ],
+   "note": "實體刪除 vs 不可逆請示分界表（孤兒碼／過期快取內部自決；正式生產資料、仍使用中功能、force push 須請示）；「自稱 Archive」須 caller 實測",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1-05"
+  },
+  {
+   "id": "OB-A-h14-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "加權指數日"
+   ],
+   "note": "加權指數日 K 成交量全 0→隱藏該欄；原則登記「全 0／全 NaN 序列隱藏欄」；本 repo 目前無適用畫面",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-02"
+  },
+  {
+   "id": "OB-A-h14-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "資料疑義"
+   ],
+   "note": "融資餘額單位混用→加註「資料疑義」；原則登記；本 repo 無融資餘額",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-03"
+  },
+  {
+   "id": "OB-A-h14-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "positive-only",
+    "fx_and_main"
+   ],
+   "note": "「只快取成功結果」已符合（fx_and_main positive-only、v18.275）；未逐一清點所有 fetcher",
+   "class": "03",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-04"
+  },
+  {
+   "id": "OB-A-h14-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "positive-only",
+    "失敗退避"
+   ],
+   "note": "「失敗退避」判定：僅單次內重試退避、無跨呼叫冷卻；登記待辦；與 positive-only 設計有張力",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "NV",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-05"
+  },
+  {
+   "id": "OB-A-h14-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "嚴格分離"
+   ],
+   "note": "介面狀態灰（未點擊）／紅（真出錯）嚴格分離；待稽核",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "NV",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-06"
+  },
+  {
+   "id": "OB-A-h14-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "不構成動工授",
+    "構成動工授權"
+   ],
+   "note": "判定 4 的四個登記不構成動工授權（§-1）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-07"
+  },
+  {
+   "id": "OB-A-h14-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
+   },
+   "markers": [
+    "backoff_policy",
+    "source_backoff"
+   ],
+   "note": "編修當下工作區出現另組未提交的退避實作（backoff_policy／source_backoff／proxy／conftest）；未落地不得寫成已符合；合併後承接者回頭改",
+   "class": "05",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a3",
+   "draft": "OB-A-判定4-08"
+  },
+  {
+   "id": "OB-A-h15-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 5｜Streamlit 1.56 基準：**憲法不寫死版本號，現場讀 `requirements.txt`**"
+   },
+   "markers": [
+    "不得反向誤用"
+   ],
+   "note": "不得反向誤用：比 1.56 高≠跳過相容性測試；不得降 requirements 對齊憲法",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定5-03"
+  },
+  {
+   "id": "OB-A-h16-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 7｜`00` UI 組新增的「固定 3 欄自適應網格」與「Checkbox Gate 延遲載入」"
+   },
+   "markers": [],
+   "note": "UI 組「固定 3 欄網格」＝版面，仍須草稿；「Checkbox Gate」＝效能手法可內部自決；新做畫面預設 3 欄",
+   "class": "02",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-判定7-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-h16-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 判定 7｜`00` UI 組新增的「固定 3 欄自適應網格」與「Checkbox Gate 延遲載入」"
+   },
+   "markers": [
+    "st.columns",
+    "未逐檔查證是否符合"
+   ],
+   "note": "本 repo 實測 15+ 處 st.columns(3)、3 檔 st.form；未逐檔查證是否符合；登記待稽核",
+   "class": "05",
+   "heat": "COLD",
+   "disposition": "NV",
+   "source_map": "a3",
+   "draft": "OB-A-判定7-02"
+  },
+  {
+   "id": "OB-A-§-1.5.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.2 與既有條文的逐條盤點（2026-08-27 全檔掃描結果）"
+   },
+   "markers": [
+    "GOV-SINGLE-1",
+    "CLAUDE.md"
+   ],
+   "note": "§-1.5.2 墓碑（GOV-SINGLE-1，原文 8666d2df:CLAUDE.md:1726–1775）；取代出處＝§-1.5.3 A/B/C＋附錄 B §3/§7/§8＋第 10 節",
+   "class": "04",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.2-01"
+  },
+  {
+   "id": "OB-A-§-1.5.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.3 三處最容易被誤讀的地方（判定 + 理由）"
+   },
+   "markers": [
+    "客戶未逐條確認",
+    "編修組判定"
+   ],
+   "note": "§-1.5.3 標題＋出處句（編修組判定，客戶未逐條確認）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.3-01"
+  },
+  {
+   "id": "OB-A-§-1.5.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.3 三處最容易被誤讀的地方（判定 + 理由）"
+   },
+   "markers": [
+    "拍板並執行完畢",
+    "不必問客戶"
+   ],
+   "note": "「拍板並執行完畢」只授權拍板不授權動手；擴大的是「不必問客戶」非「不必派工」",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.3-02"
+  },
+  {
+   "id": "OB-A-§-1.5.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.3 三處最容易被誤讀的地方（判定 + 理由）"
+   },
+   "markers": [
+    "嚴禁打擾客戶"
+   ],
+   "note": "「嚴禁打擾客戶」≠免驗證揭露義務；分支 (b) 不得成逃生口",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.3-03"
+  },
+  {
+   "id": "OB-A-§-1.5.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.3 三處最容易被誤讀的地方（判定 + 理由）"
+   },
+   "markers": [
+    "交付任務"
+   ],
+   "note": "「自動跑完生命週期」≠主動開新工作；內部閉環射程＝交付任務＋必要修復；新發現只登記不夾帶",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.3-04"
+  },
+  {
+   "id": "OB-A-§-1.5.4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "觸發面擴大",
+    "狀態更新"
+   ],
+   "note": "狀態更新（身分／觸發面）：UI 草稿升格為獨立請示場景 ①，觸發面擴大；案例表四列只更嚴",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-02"
+  },
+  {
+   "id": "OB-A-§-1.5.4-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "元件增刪"
+   ],
+   "note": "「~~從第二條內部自決區挖出來的一塊例外~~」→v2 獨立請示場景；第二條原把副軸列內部自決，本條拉回版面／元件增刪／動線",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-04"
+  },
+  {
+   "id": "OB-A-§-1.5.4-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "兩步判定",
+    "版面結構"
+   ],
+   "note": "兩步判定：(1) 版面結構 vs 內容值；(2) 修正錯誤＝內部自決、改變設計＝草稿先行",
+   "class": "01",
+   "heat": "HOT（指標）／WARM（本體）",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-05"
+  },
+  {
+   "id": "OB-A-§-1.5.4-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "怎麼分"
+   ],
+   "note": "「修正 vs 改變」怎麼分：有無既有規格／畫面／客戶明示期待可對照",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-06"
+  },
+  {
+   "id": "OB-A-§-1.5.4-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "過度觸發",
+    "須兩步"
+   ],
+   "note": "警語：單問「是否改變所見」會過度觸發，故須兩步",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-07"
+  },
+  {
+   "id": "OB-A-§-1.5.4-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [],
+   "note": "案例表（8 列）：修正類內部自決；新增／刪除元件、Tab 合併拆分改名、欄位重排→草稿先行；順手排版須拆開",
+   "class": "02",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-08",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§-1.5.4-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
+   },
+   "markers": [
+    "架構規劃送總管",
+    "兩份都要"
+   ],
+   "note": "與 §8.1、§7、第四條的關係：架構規劃送總管／視覺線框送客戶，兩份都要；資料對齊與視覺對齊正交；先草稿後開工再交付",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.4-09"
+  },
+  {
+   "id": "OB-A-§-1.5.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.5 本次盤點的方法與盲點（誠實揭露）"
+   },
+   "markers": [
+    "CLAUDE.md",
+    "方法與盲點自陳"
+   ],
+   "note": "§-1.5.5 標題＋墓碑（方法與盲點自陳，不含現行規則；原文 8666d2df:CLAUDE.md:1885–1984、:1667–1725；取代出處＝§-1.5.3 B/C 與各標題下出處句）＋空行",
+   "class": "04",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a3",
+   "draft": "OB-A-§-1.5.5-01"
+  },
+  {
+   "id": "OB-A-§-1-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1. 工作準則(凌駕 §0~§8;§-2 凌駕本節)"
+   },
+   "markers": [
+    "新工作前"
+   ],
+   "note": "提議新工作前三問",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§-1-07"
+  },
+  {
+   "id": "OB-A-§-1-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1. 工作準則(凌駕 §0~§8;§-2 凌駕本節)"
+   },
+   "markers": [],
+   "note": "不得因 BACKLOG/TODO 充數提議",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§-1-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§-1-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1. 工作準則(凌駕 §0~§8;§-2 凌駕本節)"
+   },
+   "markers": [
+    "user",
+    "實際錯誤"
+   ],
+   "note": "user 要求／實際錯誤／維護",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§-1-09"
+  },
+  {
+   "id": "OB-A-§-1-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1. 工作準則(凌駕 §0~§8;§-2 凌駕本節)"
+   },
+   "markers": [
+    "自主裁決見"
+   ],
+   "note": "無指派即停手；自主裁決見第 4 節",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "a4",
+   "draft": "OB-A-§-1-10"
+  },
+  {
+   "id": "OB-A-§0-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §0. 填寫紀錄(首次填寫 2026-06-22;步驟 4 收尾 2026-06-23)"
+   },
+   "markers": [
+    "首次填寫紀錄"
+   ],
+   "note": "§0 首次填寫紀錄已墓碑化",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§0-01",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-§1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §1. 最高原則:Fail Loud, Never Fake(寧可炸掉,不可造假)"
+   },
+   "markers": [
+    "raise"
+   ],
+   "note": "缺值/失敗必 raise；填補須顯式＋log＋旗標",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§1-02"
+  },
+  {
+   "id": "OB-A-§1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §1. 最高原則:Fail Loud, Never Fake(寧可炸掉,不可造假)"
+   },
+   "markers": [],
+   "note": "「解決還是掩蓋」，掩蓋＝違憲",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§1-03",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §1. 最高原則:Fail Loud, Never Fake(寧可炸掉,不可造假)"
+   },
+   "markers": [
+    "fallback",
+    "保留來源旗標"
+   ],
+   "note": "週末無 NAV 正常；403 走 fallback 保留來源旗標",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§1-04"
+  },
+  {
+   "id": "OB-A-§2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §2. 資料層(Data Integrity)"
+   },
+   "markers": [
+    "SSOT",
+    "來源註冊"
+   ],
+   "note": "來源註冊 SSOT 位置",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-§2-01"
+  },
+  {
+   "id": "OB-A-2.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "evidence"
+   ],
+   "note": "T1 來源＋evidence",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-02"
+  },
+  {
+   "id": "OB-A-2.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "evidence"
+   ],
+   "note": "T2 來源＋evidence",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-03"
+  },
+  {
+   "id": "OB-A-2.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "fund_fetcher.py",
+    "evidence"
+   ],
+   "note": "T3 來源＋evidence（fund_fetcher.py:79-106 自陳實測仍對）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-04"
+  },
+  {
+   "id": "OB-A-2.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "非數值",
+    "僅文本"
+   ],
+   "note": "T4：非數值僅文本",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-05"
+  },
+  {
+   "id": "OB-A-2.1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "auto_search_store_gs"
+   ],
+   "note": "T5 來源；auto_search_store_gs 已刪",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-06"
+  },
+  {
+   "id": "OB-A-2.1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "repositories/fund/",
+    "該檔不存在"
+   ],
+   "note": "該檔不存在，實作在 repositories/fund/",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-07"
+  },
+  {
+   "id": "OB-A-2.1-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "repositories/macro/",
+    "macro_repository"
+   ],
+   "note": "macro_repository 為 shim；現行 repositories/macro/*",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-08"
+  },
+  {
+   "id": "OB-A-2.1-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "evidence"
+   ],
+   "note": "動 evidence 須整格實測",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-09"
+  },
+  {
+   "id": "OB-A-2.1-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "import",
+    "SPEC"
+   ],
+   "note": "T3 實測仍對；SPEC 失效 import 片段待處置",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-10"
+  },
+  {
+   "id": "OB-A-2.1-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "evidence"
+   ],
+   "note": "22 處路徑更正；行號式 evidence 改符號式",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-11"
+  },
+  {
+   "id": "OB-A-2.1-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [],
+   "note": "守衛只驗檔在/行界內，不驗內容",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-12",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.1-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "crisis"
+   ],
+   "note": "VIX 警戒值 22／crisis 30，18 僅校準下界",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-13"
+  },
+  {
+   "id": "OB-A-2.1-13",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "evidence"
+   ],
+   "note": "更正 evidence 須路徑＋常數一起實測",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-14"
+  },
+  {
+   "id": "OB-A-2.1-14",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [],
+   "note": "揭露",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-15",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.1-15",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "衝突裁決"
+   ],
+   "note": "衝突裁決清單開頭",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-16"
+  },
+  {
+   "id": "OB-A-2.1-16",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "來源優先序"
+   ],
+   "note": "NAV 來源優先序",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-17"
+  },
+  {
+   "id": "OB-A-2.1-17",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "子網域",
+    "不混用"
+   ],
+   "note": "子網域不混用",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-18"
+  },
+  {
+   "id": "OB-A-2.1-18",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "來源與"
+   ],
+   "note": "NDC 來源與更正",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-19"
+  },
+  {
+   "id": "OB-A-2.1-19",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "來源優先序"
+   ],
+   "note": "PMI 來源優先序；實作已接≠畫面有",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-20"
+  },
+  {
+   "id": "OB-A-2.1-20",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "opendata"
+   ],
+   "note": "出口 YoY 現走海關 opendata 6053",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-21"
+  },
+  {
+   "id": "OB-A-2.1-21",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "TaiwanMacroEconomics",
+    "grep"
+   ],
+   "note": "以 grep 證明無 TaiwanMacroEconomics 取數",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-22"
+  },
+  {
+   "id": "OB-A-2.1-22",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "輪回頭改憲法"
+   ],
+   "note": "推翻記載須同輪回頭改憲法",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-23"
+  },
+  {
+   "id": "OB-A-2.1-23",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [],
+   "note": "外資來源",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-24",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.1-24",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [
+    "BL-0380",
+    "Yahoo"
+   ],
+   "note": "VIX 只有 Yahoo `^VIX`；是否補備援＝BL-0380",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-25"
+  },
+  {
+   "id": "OB-A-2.1-25",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT — 單一權威來源"
+   },
+   "markers": [],
+   "note": "新聞來源",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.1-26",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.2 Provenance — 血緣追蹤"
+   },
+   "markers": [],
+   "note": "血緣追蹤現況",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.2-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.2 Provenance — 血緣追蹤"
+   },
+   "markers": [
+    "fetched_at",
+    "fetcher"
+   ],
+   "note": "已掛 source+fetched_at 的 fetcher 清單",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.2-02"
+  },
+  {
+   "id": "OB-A-2.2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.2 Provenance — 血緣追蹤"
+   },
+   "markers": [
+    "provenance"
+   ],
+   "note": "兩 fn 已刪，provenance 項退役",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a4",
+   "draft": "OB-A-2.2-03"
+  },
+  {
+   "id": "OB-A-2.2-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.2 Provenance — 血緣追蹤"
+   },
+   "markers": [
+    "provenance_out"
+   ],
+   "note": "calculate_composite_score provenance_out",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.2-04"
+  },
+  {
+   "id": "OB-A-2.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "回測須 PIT 對齊",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [
+    "各來源發布延遲"
+   ],
+   "note": "各來源發布延遲＋修正風險表頭",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-02"
+  },
+  {
+   "id": "OB-A-2.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [
+    "FRED"
+   ],
+   "note": "FRED PIT 對齊鍵",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-03"
+  },
+  {
+   "id": "OB-A-2.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [
+    "FRED"
+   ],
+   "note": "PMI 已無 FRED 取數",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-04"
+  },
+  {
+   "id": "OB-A-2.3-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "延遲與鍵",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-05",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.3-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [
+    "發布延遲"
+   ],
+   "note": "NAV 發布延遲",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-06"
+  },
+  {
+   "id": "OB-A-2.3-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "延遲",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-07",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.3-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "延遲",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.3-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [
+    "alternate.py"
+   ],
+   "note": "NAPM/ISPMANPMI 停更；ISM 走 alternate.py 5 段備援",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-09"
+  },
+  {
+   "id": "OB-A-2.3-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "PIT 對齊三規則",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-10",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.3-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.3 Point-in-Time — 防 Lookahead"
+   },
+   "markers": [],
+   "note": "稽核結果",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.3-11",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.4 Freshness — Max Staleness"
+   },
+   "markers": [],
+   "note": "TTL 說明",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.4-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-2.4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.4 Freshness — Max Staleness"
+   },
+   "markers": [
+    "適用範圍"
+   ],
+   "note": "TTL 常數值與適用範圍",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a4",
+   "draft": "OB-A-2.4-02"
+  },
+  {
+   "id": "OB-A-2.4-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.4 Freshness — Max Staleness"
+   },
+   "markers": [
+    "STALE"
+   ],
+   "note": "新鮮度燈號門檻與 STALE 規則",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.4-03"
+  },
+  {
+   "id": "OB-A-2.4-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.4 Freshness — Max Staleness"
+   },
+   "markers": [],
+   "note": "版面分隔",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "a4",
+   "draft": "OB-A-2.4-04",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §3. 驗證層(Validation)"
+   },
+   "markers": [
+    "邊界契約"
+   ],
+   "note": "§3 驗證層／3.1 邊界契約 標題",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§3-01"
+  },
+  {
+   "id": "OB-A-3.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊界契約(Schema)"
+   },
+   "markers": [
+    "requirements.txt",
+    "pandera"
+   ],
+   "note": "「requirements.txt 無 pandera」＋2026-09-01 反遮蔽註記＋路徑刪除線",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "取代",
+   "source_map": "a5",
+   "draft": "OB-A-3.1-01"
+  },
+  {
+   "id": "OB-A-3.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊界契約(Schema)"
+   },
+   "markers": [
+    "nav_df"
+   ],
+   "note": "nav_df 契約（date/nav/source 斷言）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.1-02",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-3.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊"
+   },
+   "markers": [
+    "dividend_df"
+   ],
+   "note": "dividend_df 契約",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-x-30",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-3.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊"
+   },
+   "markers": [
+    "portfolio_df",
+    "policy_tier"
+   ],
+   "note": "portfolio_df 契約（複合主鍵、invest_twd、policy_tier 三態、權重算出非存）＋2026-08-06／2026-10-11 更正註",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-x-31",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-3.1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊"
+   },
+   "markers": [
+    "rate_twd_per_usd",
+    "macro_df"
+   ],
+   "note": "macro_df／fx_df 契約（rate_twd_per_usd>0）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-x-32",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-3.1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊"
+   },
+   "markers": [
+    "schema-gate",
+    "F-SCHEMA-1"
+   ],
+   "note": "F-SCHEMA-1 全結案：Phase A–D、schema-gate CI",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-x-33"
+  },
+  {
+   "id": "OB-A-3.1-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 邊"
+   },
+   "markers": [
+    "surface",
+    "fetcher"
+   ],
+   "note": "最終 surface 總結＋未驗 fetcher 不主動推進（§-1／§8.1 step 6）",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-x-34"
+  },
+  {
+   "id": "OB-A-3.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [],
+   "note": "3.2 範圍表標題與欄頭",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-3.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [],
+   "note": "PMI [30,70]；evidence 改 `services/macro/validation.py`",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-02",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-3.2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "warning",
+    "crisis"
+   ],
+   "note": "VIX [5,100]、crisis=30、warning=22",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-03"
+  },
+  {
+   "id": "OB-A-3.2-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [],
+   "note": "CPI YoY [-5,20]",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-04",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-3.2-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "US10Y",
+    "殖利率差"
+   ],
+   "note": "US10Y／DXY／HY OAS／殖利率差 範圍",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-05"
+  },
+  {
+   "id": "OB-A-3.2-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "CFNAI",
+    "Sahm"
+   ],
+   "note": "Sahm≥0.5、CFNAI≤-0.7",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-06"
+  },
+  {
+   "id": "OB-A-3.2-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "Forward"
+   ],
+   "note": "Forward P/E μ16.5 σ3.0；GDP Trend 已退役（刪除線）",
+   "class": "03",
+   "heat": "WARM／COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-07"
+  },
+  {
+   "id": "OB-A-3.2-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "Weight",
+    "ratio"
+   ],
+   "note": "NAV>0；Weight [0,1] ratio",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-08"
+  },
+  {
+   "id": "OB-A-3.2-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "Shadow",
+    "fund"
+   ],
+   "note": "Shadow fund 相似度>0.70",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-09"
+  },
+  {
+   "id": "OB-A-3.2-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "NEAR_PCT",
+    "Holdings"
+   ],
+   "note": "NEAR_PCT 2.0%；Holdings YoY sanity [0.3x,3.0x]",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-10"
+  },
+  {
+   "id": "OB-A-3.2-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.2 範圍 / 合理性檢查"
+   },
+   "markers": [
+    "領域不變量",
+    "sign"
+   ],
+   "note": "領域不變量（NAV/配息/權重/σ sign）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.2-11"
+  },
+  {
+   "id": "OB-A-3.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "MATERIAL",
+    "SSOT"
+   ],
+   "note": "SSOT 表：TTL／FRED／MATERIAL 三列",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-02"
+  },
+  {
+   "id": "OB-A-3.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "MACRO_THRESHOLDS",
+    "SCORE_RULES"
+   ],
+   "note": "MACRO_THRESHOLDS 僅文件參考（F-GRAY-4）；SCORE_RULES SSOT",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-03"
+  },
+  {
+   "id": "OB-A-3.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "Verdict",
+    "cutoffs"
+   ],
+   "note": "Verdict cutoffs／phase 閾值 SSOT",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-04"
+  },
+  {
+   "id": "OB-A-3.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [],
+   "note": "Valuation 常數退役（刪除線）",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-05",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-3.3-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "signal_thresholds.",
+    "consumer"
+   ],
+   "note": "signal_thresholds.* 36 常數 SSOT 與遷移 consumer 清單",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-06"
+  },
+  {
+   "id": "OB-A-3.3-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "EX-POLICY-1",
+    "phase"
+   ],
+   "note": "Allocation phase params 整檔拔毒（刪除線，EX-POLICY-1 退役）",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-07"
+  },
+  {
+   "id": "OB-A-3.3-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [],
+   "note": "違憲標記 0 項／0 項結案",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-3.3-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造(Anti-Fabrication)"
+   },
+   "markers": [
+    "fillna",
+    "except"
+   ],
+   "note": "其他規則：fillna 必 log、測試資料隔離、except:pass 違憲",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "a5",
+   "draft": "OB-A-3.3-09"
+  },
+  {
+   "id": "OB-A-3.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.4 統計異常偵測"
+   },
+   "markers": [
+    "Z-score",
+    "Benford"
+   ],
+   "note": "3.4 統計異常偵測（IQR／Z-score／Benford 不適用）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-3.4-01"
+  },
+  {
+   "id": "OB-A-§4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §4. 計算層(Computation Correctness)"
+   },
+   "markers": [],
+   "note": "§4 計算層／4.1 標題",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§4-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-4.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "allocation_simulator"
+   ],
+   "note": "單位陷阱表頭＋百分比 vs 小數（allocation_simulator 對照實例已拔除）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-01"
+  },
+  {
+   "id": "OB-A-4.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "跨幣別"
+   ],
+   "note": "TWD vs USD vs 原幣；禁止跨幣別平均",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-02"
+  },
+  {
+   "id": "OB-A-4.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "Sharpe"
+   ],
+   "note": "YoY vs MoM vs MTD；Sharpe 252 日年化",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-03"
+  },
+  {
+   "id": "OB-A-4.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "convention",
+    "sign"
+   ],
+   "note": "σ sign convention",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-04"
+  },
+  {
+   "id": "OB-A-4.1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "交易日"
+   ],
+   "note": "252 交易日 vs 365；TW 時區 vs UTC",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-05"
+  },
+  {
+   "id": "OB-A-4.1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.1 量綱 / 單位陷阱"
+   },
+   "markers": [
+    "命名規範"
+   ],
+   "note": "命名規範：變數編碼單位",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.1-06"
+  },
+  {
+   "id": "OB-A-4.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.2 不變量斷言"
+   },
+   "markers": [],
+   "note": "4.2 不變量斷言程式碼區塊",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.2-01",
+   "presence": "force",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-4.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.3 重算對帳(Reconciliation)"
+   },
+   "markers": [
+    "DEC-2026-10-19-02",
+    "Yahoo"
+   ],
+   "note": "4.3 重算對帳前言；VIX 現況只有 Yahoo 無 FRED（客戶更正，DEC-2026-10-19-02 第 4 項）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.3-01"
+  },
+  {
+   "id": "OB-A-4.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.3 重算對帳(Reconciliation)"
+   },
+   "markers": [
+    "services/reconcile.py",
+    "evidence"
+   ],
+   "note": "基金 1Y 報酬對帳；evidence 更正為 `services/reconcile.py::reconcile_fund_annual_return`",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.3-02"
+  },
+  {
+   "id": "OB-A-4.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.3 重算對帳(Reconciliation)"
+   },
+   "markers": [
+    "Sharpe",
+    "配息殖利率"
+   ],
+   "note": "Sharpe／配息殖利率 對帳",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.3-03"
+  },
+  {
+   "id": "OB-A-4.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.3 重算對帳(Reconciliation)"
+   },
+   "markers": [
+    "health",
+    "缺對照演算法"
+   ],
+   "note": "macro health score 單一 path，缺對照演算法",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a5",
+   "draft": "OB-A-4.3-04"
+  },
+  {
+   "id": "OB-A-4.3-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.3 重算對帳(Reconciliation)"
+   },
+   "markers": [
+    "isclose"
+   ],
+   "note": "浮點比較禁用 ==，用 isclose",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.3-05",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-4.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.4 數值穩定性"
+   },
+   "markers": [
+    "Welford",
+    "guard"
+   ],
+   "note": "4.4 數值穩定性（log 空間、Welford、÷0 guard、FX 倒數）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.4-01"
+  },
+  {
+   "id": "OB-A-4.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.5 時序對齊"
+   },
+   "markers": [
+    "時區決策"
+   ],
+   "note": "4.5 日曆／時區決策（UTC+8、儲存 UTC）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.5-01"
+  },
+  {
+   "id": "OB-A-4.5-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.5 時序對齊"
+   },
+   "markers": [
+    "業務時點"
+   ],
+   "note": "業務時點（各源 T+1 等）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a5",
+   "draft": "OB-A-4.5-02"
+  },
+  {
+   "id": "OB-A-4.5-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.5 時序對齊"
+   },
+   "markers": [
+    "resample"
+   ],
+   "note": "resample 安全性（ME/QE/YE/W、closed/label）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.5-03"
+  },
+  {
+   "id": "OB-A-4.5-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.5 時序對齊"
+   },
+   "markers": [
+    "無業務還原調整",
+    "目前未實作"
+   ],
+   "note": "無業務還原調整；配息切割須評估還原 NAV（目前未實作）",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.5-05"
+  },
+  {
+   "id": "OB-A-4.6-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.6 邊界條件"
+   },
+   "markers": [],
+   "note": "4.6 邊界條件：通用＋新基金／停售",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.6-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-4.6-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.6 邊界條件"
+   },
+   "markers": [
+    "配息切割",
+    "週末缺值"
+   ],
+   "note": "配息切割／NAV 週末缺值／FX 波動",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.6-02"
+  },
+  {
+   "id": "OB-A-4.6-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.6 邊界條件"
+   },
+   "markers": [
+    "fallback",
+    "MoneyDJ"
+   ],
+   "note": "MoneyDJ 子網域 403 fallback chain",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.6-03"
+  },
+  {
+   "id": "OB-A-4.6-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.6 邊界條件"
+   },
+   "markers": [
+    "as_of",
+    "proxy"
+   ],
+   "note": "FRED 月頻未發布帶 as_of；proxy 降級鏈",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.6-04"
+  },
+  {
+   "id": "OB-A-4.6-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 4.6 邊界條件"
+   },
+   "markers": [
+    "invest_twd",
+    "Google"
+   ],
+   "note": "Google Sheet 政策衝突：複合鍵、invest_twd 加總＋2026-08-06 更正",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-4.6-05"
+  },
+  {
+   "id": "OB-A-§5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §5. 流程層(Process)"
+   },
+   "markers": [
+    "可重現"
+   ],
+   "note": "§5 流程層：冪等／可重現／可觀測／效能",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§5-01"
+  },
+  {
+   "id": "OB-A-§6-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §6. AI 自審清單(每寫完一段主動執行,勿等問)"
+   },
+   "markers": [],
+   "note": "§6 標題",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§6-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-A-§6-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §6. AI 自審清單(每寫完一段主動執行,勿等問)"
+   },
+   "markers": [
+    "怎麼呈現"
+   ],
+   "note": "§6 與 §-1.5 第三條關係補註（查什麼 vs 怎麼呈現；寫成測試取嚴）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§6-02"
+  },
+  {
+   "id": "OB-A-§6-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §6. AI 自審清單(每寫完一段主動執行,勿等問)"
+   },
+   "markers": [
+    "lookahead",
+    "magic"
+   ],
+   "note": "§6 自審清單 11 項（SSOT／magic／缺值／邊界／量綱／lookahead／對帳等）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§6-03",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-A-§6-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §6. AI 自審清單(每寫完一段主動執行,勿等問)"
+   },
+   "markers": [
+    "輸入並寫成測",
+    "入並寫成測試"
+   ],
+   "note": "另提供 3 個最易出錯輸入並寫成測試",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§6-04"
+  },
+  {
+   "id": "OB-A-§7-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §7. 新功能動工前對齊"
+   },
+   "markers": [
+    "code"
+   ],
+   "note": "§7 新功能動工前對齊四點（刪除線「先別寫 code」句 2465）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§7-01",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-§7-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §7. 新功能動工前對齊"
+   },
+   "markers": [
+    "code"
+   ],
+   "note": "~~先別寫 code，我們先對齊這四點~~（刪除線）",
+   "class": "01",
+   "heat": "COLD",
+   "disposition": "取代",
+   "source_map": "a5",
+   "draft": "OB-A-§7-02"
+  },
+  {
+   "id": "OB-A-§7-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §7. 新功能動工前對齊"
+   },
+   "markers": [
+    "不衝突提醒"
+   ],
+   "note": "§7 由 §-1.5 收斂補註：1~3 點改內部查證、第 4 點定義 vs 實作二分、不衝突提醒（UI 草稿仍須）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a5",
+   "draft": "OB-A-§7-03"
+  },
+  {
+   "id": "OB-A-§8-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §8. 架構先行 — 涉及新模組 / 多檔案 / 改變資料流時"
+   },
+   "markers": [
+    "跨多檔"
+   ],
+   "note": "新模組／跨多檔／改資料流才觸發架構先行；單檔小修不觸發",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-§8-01"
+  },
+  {
+   "id": "OB-A-8.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.1 通則 — 先設計、自評過度設計、經核准才寫"
+   },
+   "markers": [
+    "單一職責",
+    "失敗降級"
+   ],
+   "note": "先設計：單一職責／模組／資料流／依賴／失敗降級／過度設計自評",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.1-01"
+  },
+  {
+   "id": "OB-A-8.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.1 通則 — 先設計、自評過度設計、經核准才寫"
+   },
+   "markers": [
+    "核准權",
+    "送客戶"
+   ],
+   "note": "設計 6 步不減；核准權下放總管；三情形仍送客戶",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.1-02",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-8.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "Architecture",
+    "Clean"
+   ],
+   "note": "4 層 Clean Architecture；3 鐵盒僅認知 alias，L0 不在鐵盒內",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-01"
+  },
+  {
+   "id": "OB-A-8.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "代表檔案"
+   ],
+   "note": "層／白話名／職責／代表檔案",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-02"
+  },
+  {
+   "id": "OB-A-8.2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "fred_series",
+    "colors"
+   ],
+   "note": "跨層基底：proxy／oauth／cache；ttls／fred_series／colors",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-03"
+  },
+  {
+   "id": "OB-A-8.2-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "代表檔"
+   ],
+   "note": "L1 抓取層；列代表檔，含 ~~fund_repository.py／moneydj_fetcher.py／tw_macro_repository.py~~ 已更正註",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-04"
+  },
+  {
+   "id": "OB-A-8.2-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "純函式",
+    "代表檔"
+   ],
+   "note": "L2 純函式業務層；列代表檔，含 ~~macro_validation.py／fund_batch.py~~ 更正註",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-05"
+  },
+  {
+   "id": "OB-A-8.2-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "orchestrator",
+    "Streamlit"
+   ],
+   "note": "L3 Streamlit 渲染層；`app.py` 425 LOC 僅 orchestrator",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-06"
+  },
+  {
+   "id": "OB-A-8.2-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "import"
+   ],
+   "note": "L1 不得用真 UI 呼叫；L2 不得 import 網路庫；L0 不依賴 L1+；L3 不直呼 L1；禁上行 import",
+   "class": "08",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-07"
+  },
+  {
+   "id": "OB-A-8.2-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "repositories"
+   ],
+   "note": "引 ARCHITECTURE.md v11.0：services 全純函式、repositories 全 I/O",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "引用",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-08"
+  },
+  {
+   "id": "OB-A-8.2-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)"
+   },
+   "markers": [
+    "新增例外",
+    "內容在"
+   ],
+   "note": "內容在附錄 C `8.2.A`；新增例外三條件在附錄 C",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "a6",
+   "draft": "OB-A-8.2-09"
+  },
+  {
+   "id": "OB-A-8.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [],
+   "note": "灰色地帶（step 3 audit 結果）標題",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-01",
+   "presence": "body"
+  },
+  {
+   "id": "OB-A-8.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "cosmetic",
+    "caller"
+   ],
+   "note": "向後相容 shim、57 caller，搬遷純 cosmetic，結案",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-02"
+  },
+  {
+   "id": "OB-A-8.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "hot_money",
+    "caller"
+   ],
+   "note": "兩檔結案；hot_money 已搬 `repositories/hot_money_repository.py`；tw_macro_repository 已因 0 caller 刪除",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-03"
+  },
+  {
+   "id": "OB-A-8.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "orchestrator",
+    "app.py"
+   ],
+   "note": "app.py 568 LOC 僅 orchestrator；刪 dead code",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-04"
+  },
+  {
+   "id": "OB-A-8.3-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "yellow",
+    "panic"
+   ],
+   "note": "VIX 全站 yellow 22／panic 30 已收斂；快照卡 18 為客戶 2026-07-23 拍板的刻意例外",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-05",
+   "frozen": true
+  },
+  {
+   "id": "OB-A-8.3-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "macro_card_edu.py",
+    "by-design"
+   ],
+   "note": "HY 5 section SSOT 已落地；`macro_card_edu.py` 教學字串 by-design 不收",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-06"
+  },
+  {
+   "id": "OB-A-8.3-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "CPI_YOY_THRESHOLDS",
+    "inline"
+   ],
+   "note": "CPI_YOY_THRESHOLDS 已 SSOT；舊記載「剩 2 處 inline」過時",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-07"
+  },
+  {
+   "id": "OB-A-8.3-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "harmonize",
+    "by-design"
+   ],
+   "note": "撤銷的是 harmonize 統一值，非 SSOT 化；SSOT 已 v19.179 落地；剩餘 inline 為文件／教學字串 by-design",
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-08"
+  },
+  {
+   "id": "OB-A-8.3-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "dict",
+    "SPEC"
+   ],
+   "note": "HY／CPI／PMI 三 dict 註冊；SPEC §16.2 設計案",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-09"
+  },
+  {
+   "id": "OB-A-8.3-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)"
+   },
+   "markers": [
+    "reconcile.py",
+    "wiring"
+   ],
+   "note": "reconcile.py 5 fn、L2 wiring、UI 3 chip；macro health score 對帳未實作",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.3-10"
+  },
+  {
+   "id": "OB-A-8.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.4 做到一半的新增功能 — 先盤點再動"
+   },
+   "markers": [
+    "核准範圍後才動",
+    "scope"
+   ],
+   "note": "步驟 4 與「核准範圍後才動」原文未動；scope≠技術細節；空白支票風險",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.4-02"
+  },
+  {
+   "id": "OB-A-8.4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.4 做到一半的新增功能 — 先盤點再動"
+   },
+   "markers": [
+    "scope"
+   ],
+   "note": "scope 提案須附推薦、不得只丟選項、必須改與否由總管定",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "a6",
+   "draft": "OB-A-8.4-03"
+  },
+  {
+   "id": "OB-A-8.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.5 共同收尾"
+   },
+   "markers": [
+    "先停下"
+   ],
+   "note": "一次一模組；跑 §6 自審；架構要改先停下問",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.5-01"
+  },
+  {
+   "id": "OB-A-8.5-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.5 共同收尾"
+   },
+   "markers": [
+    "升級問客戶",
+    "業務規則"
+   ],
+   "note": "純技術架構問總管；版面／業務規則／不可逆／scope 升級問客戶；內部自決不是不用停",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "a6",
+   "draft": "OB-A-8.5-02"
+  },
+  {
+   "id": "OB-B-8.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.5 共同收尾"
+   },
+   "markers": [],
+   "note": "附錄 B 標題與「附錄 B §X」引用約定",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-8.5-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-B-h17-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 B｜原 PROCESS.md（核心開發與治理協議 v3.0；以「附錄 B §X」引用）"
+   },
+   "markers": [
+    "CLAUDE.md"
+   ],
+   "note": "原 CLAUDE.md 檔頭 L11–12 歷史原文（流程治理指向 PROCESS.md）",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-x-01",
+   "frozen": true
+  },
+  {
+   "id": "OB-B-h17-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 B｜原 PROCESS.md（核心開發與治理協議 v3.0；以「附錄 B §X」引用）"
+   },
+   "markers": [
+    "d2df"
+   ],
+   "note": "原檔回查錨點 `8666d2df:PROCESS.md`、位階句、刪除段回查行段",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-x-02"
+  },
+  {
+   "id": "OB-B-h17-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 B｜原 PROCESS.md（核心開發與治理協議 v3.0；以「附錄 B §X」引用）"
+   },
+   "markers": [
+    "三分法"
+   ],
+   "note": "三分法：請示受限／揭露不限且為義務／請客戶操作不限",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-x-03"
+  },
+  {
+   "id": "OB-B-§1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §1 狀態與記憶管理 (State & Memory)"
+   },
+   "markers": [
+    "防幻覺"
+   ],
+   "note": "防幻覺：對話超 10 輪修改程式前須重讀目標檔",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§1-02"
+  },
+  {
+   "id": "OB-B-§1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §1 狀態與記憶管理 (State & Memory)"
+   },
+   "markers": [
+    "compact",
+    "CURRENT"
+   ],
+   "note": "2026-12-05 取代：/compact 提醒不對客戶出聲，口徑看 3.3 CURRENT",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§1-03"
+  },
+  {
+   "id": "OB-B-§2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §2 精準讀寫與檢索 (Precision I/O)"
+   },
+   "markers": [
+    "grep",
+    "code"
+   ],
+   "note": "精準讀寫：500 行以上分段讀；grep 二次驗證；動工前清 dead code；局部編輯禁整檔覆蓋",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§2-01"
+  },
+  {
+   "id": "OB-B-§3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §3 規劃與多線程 (Plan & Parallel Execute)"
+   },
+   "markers": [
+    "嚴格三步法",
+    "Explore"
+   ],
+   "note": "嚴格三步法：Explore→3 句 Plan→AI2 審查→獨立 QA→Execute；稽核組數依分級；AI2 先查已答裁示",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§3-01"
+  },
+  {
+   "id": "OB-B-§3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §3 規劃與多線程 (Plan & Parallel Execute)"
+   },
+   "markers": [
+    "Gate",
+    "正式門檻"
+   ],
+   "note": "正式門檻／投資語意等依第 4 節 Gate；UI 版面依 §-1.5.4 兩步判定；數字定義依 §7 第 4 點；超範圍依 §6/§7(e)/§8.4；「原四例仍適用」屬總管讀法可推翻",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§3-03"
+  },
+  {
+   "id": "OB-B-§3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §3 規劃與多線程 (Plan & Parallel Execute)"
+   },
+   "markers": [
+    "Boundary",
+    "一次一單元"
+   ],
+   "note": "2026-08-27 補註：File Boundary；寫入端仍序列化、一次一單元；平行僅限調查／稽核／互不相干模組",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "NV",
+   "source_map": "b",
+   "draft": "OB-B-§3-05"
+  },
+  {
+   "id": "OB-B-§4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "description",
+    "CURRENT"
+   ],
+   "note": "2026-10-16 指標：報告寫 PR description，不貼聊天；口徑見 3.3 CURRENT",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§4-02"
+  },
+  {
+   "id": "OB-B-§4-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "production",
+    "v19.428"
+   ],
+   "note": "接線驗證 Wiring Test（v19.428）：新增側車／旗標／meta 須同批附 production caller 讀到它的測試；拿掉呼叫端測試仍綠則無效",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-03"
+  },
+  {
+   "id": "OB-B-§4-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "coverage_out",
+    "風險指標期間"
+   ],
+   "note": "四案例：M2 去重 falsy 回退、風險指標期間、coverage_out、ruff 白名單",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-04"
+  },
+  {
+   "id": "OB-B-§4-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "consumer",
+    "grep"
+   ],
+   "note": "共同形狀；稽核落地（grep 欄位 0 consumer 不得完成）；例外登記（分兩波須寫「本波 0 consumer，接線於 X」）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-05"
+  },
+  {
+   "id": "OB-B-§4-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "Liveness",
+    "v19.429"
+   ],
+   "note": "測試可執行性 Test Liveness（v19.429）：環境缺件須 fail 不得 skip",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-06"
+  },
+  {
+   "id": "OB-B-§4-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "undefined_name_scan",
+    "provenance_phase2"
+   ],
+   "note": "三測試未曾執行：undefined_name_scan／provenance_phase2／app_playwright",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-07"
+  },
+  {
+   "id": "OB-B-§4-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "FileNotFoundError",
+    "AssertionError"
+   ],
+   "note": "共同形狀；正確寫法 code 範例（FileNotFoundError→AssertionError；stdout 空不當 0 findings）",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-08"
+  },
+  {
+   "id": "OB-B-§4-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "pytest.ini",
+    "docstring"
+   ],
+   "note": "稽核落地：缺件時是紅還是綠？skip 須在 pytest.ini marker 與 docstring 雙處標明；禁把 skip 報成通過",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-09"
+  },
+  {
+   "id": "OB-B-§4-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "Reboot"
+   ],
+   "note": "線上驗收三步（2026-08-11）：git log 對得上、手動 Reboot、log 找新診斷訊息",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-10"
+  },
+  {
+   "id": "OB-B-§4-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "診斷訊息必須寫",
+    "Streamlit"
+   ],
+   "note": "診斷訊息必須寫 stderr（Streamlit log 面板只顯示 stderr）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-11"
+  },
+  {
+   "id": "OB-B-§4-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "commit-pinned",
+    "branch"
+   ],
+   "note": "查線上檔案用 commit-pinned URL，禁用 branch ref（main 會回過期內容）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "NV",
+   "source_map": "b",
+   "draft": "OB-B-§4-12"
+  },
+  {
+   "id": "OB-B-§4-13",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "成功被偽裝成失敗",
+    "為什麼獨立成條"
+   ],
+   "note": "「為什麼獨立成條」：30 點誤判兩案例表＋共同形狀（成功被偽裝成失敗）",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-13"
+  },
+  {
+   "id": "OB-B-§4-14",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "斷言訊息也算"
+   ],
+   "note": "斷言訊息也算：訊息指錯方向比漏測更糟",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-14"
+  },
+  {
+   "id": "OB-B-§4-15",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "註解錨點陷阱",
+    "更正在不在"
+   ],
+   "note": "註解錨點陷阱（2026-08-11）：字串比對測試會命中註解；守邏輯走 AST；守文字守「更正在不在」；禁 `not in src` 表達已修正",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-15"
+  },
+  {
+   "id": "OB-B-§4-16",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "requirements.txt",
+    "st.cache_data"
+   ],
+   "note": "環境與效能：禁 .ipynb、維護 requirements.txt、正確使用 st.cache_data",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§4-16"
+  },
+  {
+   "id": "OB-B-§4-17",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
+   },
+   "markers": [
+    "Verification",
+    "Deployment"
+   ],
+   "note": "Auto-Ship 常設授權指標＋線上驗收即 §4 Deployment Verification",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§4-17"
+  },
+  {
+   "id": "OB-B-§5-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §5 卡關救援 (Anti-Loop Protocol)"
+   },
+   "markers": [
+    "門檻不變"
+   ],
+   "note": "門檻不變：不得放寬到 3、5 次；與 §7「至多 3 次」、熔斷（7408709398）取嚴",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§5-04"
+  },
+  {
+   "id": "OB-B-§6-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)"
+   },
+   "markers": [
+    "WONTFIX"
+   ],
+   "note": "條件分支三態：✅可改／⚠️需設計分開提案／🔵查無問題 WONTFIX；禁把文件待議當必做",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§6-02"
+  },
+  {
+   "id": "OB-B-§6-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)"
+   },
+   "markers": [
+    "核准者分流",
+    "技術設計"
+   ],
+   "note": "核准者分流：技術設計→總管；版面→客戶先出草稿；業務規則／不可逆／擴範圍→客戶",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§6-03"
+  },
+  {
+   "id": "OB-B-§6-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)"
+   },
+   "markers": [
+    "GOV-NOTE-1",
+    "禁自作主張大重構"
+   ],
+   "note": "一次一單元＋分開提案，禁自作主張大重構；自主裁決見第 4 節 GOV-NOTE-1",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§6-04"
+  },
+  {
+   "id": "OB-B-§6-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)"
+   },
+   "markers": [
+    "scope",
+    "user"
+   ],
+   "note": "保留註：讓 user 定範圍是 scope 授權，不被 §-1.5 收斂；大重構空白支票",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§6-05"
+  },
+  {
+   "id": "OB-B-§7-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "推薦方案"
+   ],
+   "note": "中斷問客戶清單改為取聯集（2026-08-27）；現行清單任一命中停下問客戶＋推薦方案；含刪除 75 B 錨點",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-02"
+  },
+  {
+   "id": "OB-B-§7-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "mock"
+   ],
+   "note": "無任何真實資料來源可接（§1 禁造假，不得 mock）",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-03"
+  },
+  {
+   "id": "OB-B-§7-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "選擇會實質改變產出"
+   ],
+   "note": "需求真正語意歧義、選擇會實質改變產出；含業務規則互斥",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-04"
+  },
+  {
+   "id": "OB-B-§7-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "核心功能與視覺規格取捨",
+    "元件增刪"
+   ],
+   "note": "核心功能與視覺規格取捨；動畫面版面／元件增刪／分頁動線先出 UI 線框（§-1.5.4 兩步判定，分不清先出草稿）",
+   "class": "02",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-05"
+  },
+  {
+   "id": "OB-B-§7-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "GOV-NOTE-1",
+    "scope"
+   ],
+   "note": "範圍（scope）要擴大（§6、§8.4 步驟 4）；自主裁決見第 4 節 GOV-NOTE-1",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-07"
+  },
+  {
+   "id": "OB-B-§7-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "WONTFIX",
+    "交付報告內容"
+   ],
+   "note": "交付報告內容：改動檔案清單＋QA 抓到什麼＋自修＋殘留風險／WONTFIX；未通過驗證禁報完成",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§7-08"
+  },
+  {
+   "id": "OB-B-§7-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)"
+   },
+   "markers": [
+    "evidence",
+    "對客戶聊天不出聲"
+   ],
+   "note": "2026-10-16 註：對客戶聊天不出聲；詳細放 PR／evidence／HANDOFF；不得因精簡省略正式證據",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "b",
+   "draft": "OB-B-§7-09"
+  },
+  {
+   "id": "OB-B-§8-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §8 多 Agent 分工與 UAT 閉環 (Multi-Agent Division + UAT Loop)"
+   },
+   "markers": [
+    "滿意才由總管交付",
+    "Coder"
+   ],
+   "note": "退回閘門：QA 抓到問題強制退回 Coder；UAT 不佳退回優化；UAT 滿意才由總管交付",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§8-03"
+  },
+  {
+   "id": "OB-B-§8-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §8 多 Agent 分工與 UAT 閉環 (Multi-Agent Division + UAT Loop)"
+   },
+   "markers": [
+    "就地執行原則已撤銷",
+    "user"
+   ],
+   "note": "就地執行原則已撤銷（2026-08-25 user 決策，§-2 規則 2、5）",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "取代",
+   "source_map": "b",
+   "draft": "OB-B-§8-05"
+  },
+  {
+   "id": "OB-B-§8-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §8 多 Agent 分工與 UAT 閉環 (Multi-Agent Division + UAT Loop)"
+   },
+   "markers": [],
+   "note": "空行",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§8-07",
+   "presence": "force"
+  },
+  {
+   "id": "OB-B-§8-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §8 多 Agent 分工與 UAT 閉環 (Multi-Agent Division + UAT Loop)"
+   },
+   "markers": [],
+   "note": "分隔線 `---` 與空行（附錄 C 前）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "b",
+   "draft": "OB-B-§8-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-h18-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 C｜"
+   },
+   "markers": [],
+   "note": "附錄 C 標題：原 EXCEPTIONS.md，8.2.A／8.3.P，以「附錄 C」引用",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-h18-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 C｜"
+   },
+   "markers": [
+    "CLAUDE.md"
+   ],
+   "note": "原 CLAUDE.md 檔頭 L14–19 歷史原文：兩張表搬去 EXCEPTIONS.md、理由是載入成本非 CI 容量",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-02"
+  },
+  {
+   "id": "OB-C-h18-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 C｜"
+   },
+   "markers": [
+    "d2df"
+   ],
+   "note": "原檔回查 `8666d2df:EXCEPTIONS.md`；本附錄效力、位階、登記≠動工≠合憲",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-03"
+  },
+  {
+   "id": "OB-C-h18-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 C｜"
+   },
+   "markers": [
+    "不逐列改字"
+   ],
+   "note": "G-7 列內指代：列內「本篇／上表／本段／兩塊」指拆檔當時之 EXCEPTIONS.md，不逐列改字（D4）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-04"
+  },
+  {
+   "id": "OB-C-h19-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 本附錄"
+   },
+   "markers": [
+    "不得機械取代",
+    "三種所指"
+   ],
+   "note": "「本檔」三種所指，不得機械取代（小節標題＋說明）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-05"
+  },
+  {
+   "id": "OB-C-h19-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 本附錄"
+   },
+   "markers": [
+    "程式碼檔"
+   ],
+   "note": "消歧表：「本檔」＝程式碼檔／附錄 C 自己／憲法（5 列）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-06"
+  },
+  {
+   "id": "OB-C-h19-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 本附錄"
+   },
+   "markers": [
+    "repo",
+    "出自姊妹"
+   ],
+   "note": "「A／B／C 類」＝附錄 A §-1.5.1c 判定 2 的 A/B/C；§8.2.A.0 出自姊妹 repo",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "c1",
+   "draft": "OB-C-x-07"
+  },
+  {
+   "id": "OB-C-8.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A"
+   },
+   "markers": [
+    "sha256",
+    "看起來無害"
+   ],
+   "note": "「看起來無害」不是理由：同日已擋掉一次修正；註解例外會毀掉 sha256 驗收",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-09"
+  },
+  {
+   "id": "OB-C-8.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A"
+   },
+   "markers": [
+    "ui/components/",
+    "ui/helpers/"
+   ],
+   "note": "不在紅線內：ui/helpers/**、ui/components/**、ui/views/**；三路徑曾被守衛抓到",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-10"
+  },
+  {
+   "id": "OB-C-8.2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A"
+   },
+   "markers": [
+    "helper",
+    "總管的判斷"
+   ],
+   "note": "⛔ 這是 AI 總管的判斷、非客戶明示；若客戶要凍結 helper 本段即撤銷",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-11",
+   "frozen": true
+  },
+  {
+   "id": "OB-C-h18-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 附錄 C｜"
+   },
+   "markers": [
+    "CLAUDE.md"
+   ],
+   "note": "兩筆指得到但多繞一趟；CLAUDE.md 8.2.A 原位置留指標；觸發點：解除凍結或被碰到即順手改",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-x-12"
+  },
+  {
+   "id": "OB-C-0-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "硬規則"
+   ],
+   "note": "8.2.A 已知例外清單小節標題（豁免 §8.2 硬規則，需標註理由）",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0-01"
+  },
+  {
+   "id": "OB-C-0-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [],
+   "note": "例外表表頭（ID／檔:行／例外規則／理由）",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0-02",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-AI-1：ai_service 回 str 非 dataclass；緩解三道（視覺旗標／prefix 偵測／docstring 禁萃取）；2026-09-08 逐道核對：旗標已下移 L3、仍不劃線",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-02",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-POLICY-1（~~刪除線~~）退役：allocation_simulator 整檔 866 LOC 拔除",
+   "class": "08",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-03",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-CRUD-1：UI 直呼 6 個 L1 本地持久化 CRUD repository，不加 L2 pass-through",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-04",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [
+    "現行有效"
+   ],
+   "note": "EX-PASSTHRU-1：UI 直呼 L1 facade fetcher，累計 9 組、現行有效 7 組，含各成員退役／路徑更正／升級條件",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-05"
+  },
+  {
+   "id": "OB-C-0.1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-L1ORCH-1（~~刪除線~~）退役：v19.240 R8 L1→L2 違憲 3→0",
+   "class": "08",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-06",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-UICACHE-1：ui/** 自建 @st.cache_data 薄快取，四條件；符合者 4 處／2 檔；ndc.py 已移出；條件②改寫為繫於 EX-CRUD-1 認定",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-07",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "EX-CISCRIPT-1：scripts/fetch_nav_cache.py 平行精簡 NAV 實作，不與 L1 合併；三理由（依賴隔離／網路前提／cache/nav 唯一產出者）",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "📌 EX-UICACHE-1／EX-CISCRIPT-1 驗證指令與已知限制（為何要附窮舉句產生指令）",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-09",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "① EX-UICACHE-1 成員掃描指令（git grep 裝飾器，不寫死 @st.）；5 掃描點≠4 成員，掃描給候選、驗證給成員",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-10",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "② EX-CISCRIPT-1「cache/nav 唯一產出者」指令與判讀（只有 fetch_nav_cache.py 寫入；讀取端 _src_cache_files）",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-11",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "⛔ cache/nav 與 cache/nav_history 是兩個目錄，勿混判",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-12",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.1-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "⚠️ fetch_nav_cache.yml 本次量測已不存在（~~路徑刪除線~~）；cron 已拔，script 保留；現行每日 NAV 為 weekly_nav_backfill",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.1-13",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.2 射程"
+   },
+   "markers": [],
+   "note": "⚠️ 開放問題：無排程僅手動觸發的 script 屬仍有用或 Orphaned？本組不裁決；不得據此刪除或合併",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.2-01",
+   "frozen": true,
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.2 射程"
+   },
+   "markers": [],
+   "note": "📌 補正：該開放問題已登記為 8.3.P 的 P-NAVCACHE-1；待查證必須有出口，否則即永久豁免",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.2-02",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-0.2-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.2 射程"
+   },
+   "markers": [],
+   "note": "③ EX-UICACHE-1 條件②逐成員鏈路實測：5 指令＋4 成員表（3 遠端往返、1 否）",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c1",
+   "draft": "OB-C-0.2-03",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-8.2-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "P-UIGSPREAD-1",
+    "HTTP"
+   ],
+   "note": "③ 結論：「被快取非外部 HTTP」僅 1/4 成立，條件②改寫並指向 P-UIGSPREAD-1",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-01"
+  },
+  {
+   "id": "OB-C-8.2-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "方法教訓",
+    "不往內用"
+   ],
+   "note": "方法教訓：例外條件只往外用、不往內用；移出成員須對留任成員重跑",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-02"
+  },
+  {
+   "id": "OB-C-8.2-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "_invalidate_cache"
+   ],
+   "note": "④ `_invalidate_cache` 4 呼叫點逐一判讀表（2 真寫入、2 非寫入）＋條件③結論",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-03"
+  },
+  {
+   "id": "OB-C-8.2-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "_clear_nh_caches",
+    "production"
+   ],
+   "note": "同一把尺重跑 `_clear_nh_caches`（3 行、唯一 production 呼叫＝真寫入）；更正須對全部同類重跑",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-04"
+  },
+  {
+   "id": "OB-C-8.2-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "EX-CISCRIPT-1",
+    "EX-UICACHE-1"
+   ],
+   "note": "⑤ 缺口：EX-UICACHE-1／EX-CISCRIPT-1 回指註解 (2) 未做；觸發點4項；在補上前打折信任",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-05"
+  },
+  {
+   "id": "OB-C-8.2-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "ImportError",
+    "EX-CACHE-1"
+   ],
+   "note": "EX-CACHE-1 標準寫法：streamlit ImportError 時用 `_NoOpST` 替代 cache_data",
+   "class": "08",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-06"
+  },
+  {
+   "id": "OB-C-8.2-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [
+    "對應檔案加註解指回"
+   ],
+   "note": "新增例外三條件：登錄此表／對應檔案加註解指回／PR 附理由；禁止軟例外",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-07"
+  },
+  {
+   "id": "OB-C-8.2-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
+   },
+   "markers": [],
+   "note": "分隔線／空行",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.2-08",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-8.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "待答問題"
+   ],
+   "note": "8.3.P 表頭（ID／待答問題／由誰查／觸發點）＋分隔列",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-02"
+  },
+  {
+   "id": "OB-C-8.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "fetch_nav_cache.py",
+    "importlib"
+   ],
+   "note": "fetch_nav_cache.py 已無排程僅手動：仍有用途或 Orphaned？（兩兄弟 script 以 importlib 載入）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-03"
+  },
+  {
+   "id": "OB-C-8.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "ndc.py",
+    "cache"
+   ],
+   "note": "ndc.py UI 層快取外部 HTTP，且 L1 已有同 TTL cache：刪 UI 層或保留？",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-04"
+  },
+  {
+   "id": "OB-C-8.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_get_benchmark_series",
+    "fetch_benchmark_close"
+   ],
+   "note": "mk_dashboard `_get_benchmark_series` 搬至 L1 `fetch_benchmark_close`（已處置）；範圍收窄：UI 仍有其他直抓",
+   "class": "05",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-05"
+  },
+  {
+   "id": "OB-C-8.3-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "EX-UICACHE-1",
+    "EX-CRUD-1"
+   ],
+   "note": "ui 直呼 gspread 是否等同 EX-CRUD-1『本地持久化』？EX-CRUD-1 前提（無 cache 裝飾）與 EX-UICACHE-1 成員衝突",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-06"
+  },
+  {
+   "id": "OB-C-8.3-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "subprocess",
+    "ls-remote"
+   ],
+   "note": "sidebar 的 `git ls-remote origin main` subprocess 對外往返：與 A 類 ping 同等嗎？",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-07"
+  },
+  {
+   "id": "OB-C-8.3-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_src_yahoo_finance_nav",
+    "fetch_yf_close"
+   ],
+   "note": "`_src_yahoo_finance_nav` 與 `fetch_yf_close` 是否『同一資料來源兩套取數』（v3 01-2）？判斷題",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-08"
+  },
+  {
+   "id": "OB-C-8.3-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "fetch_benchmark_close",
+    "normalize"
+   ],
+   "note": "`fetch_benchmark_close` ticker 零驗證，早於 00:00 UTC 開盤的交易所會被 normalize 前一天（目前僅 SPY/QQQ，非 bug）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-09"
+  },
+  {
+   "id": "OB-C-8.3-09",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "where"
+   ],
+   "note": "`where=`（去哪補）的內容對不對無機器規則守；#777 只守有沒有帶",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-10"
+  },
+  {
+   "id": "OB-C-8.3-10",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "灰態斷言",
+    "中間狀態"
+   ],
+   "note": "灰態斷言只覆蓋『全有／全無』兩端，中間狀態零斷言",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-11"
+  },
+  {
+   "id": "OB-C-8.3-11",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_sink_targets",
+    "wf02"
+   ],
+   "note": "wf02 `_sink_targets` 為函式粒度名字哨兵，不看分支/可達性/引數",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-12"
+  },
+  {
+   "id": "OB-C-8.3-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "kind_for_status",
+    "gspread"
+   ],
+   "note": "非暫時性狀態碼目前會被重試，文件與行為不符（kind_for_status／gspread 404/407）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-13"
+  },
+  {
+   "id": "OB-C-8.3-13",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "函式底下",
+    "讀取名"
+   ],
+   "note": "`weights_store.load_active` 讀取名函式底下建分頁＋寫格",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-14"
+  },
+  {
+   "id": "OB-C-8.3-14",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "ast.Call",
+    "_calls"
+   ],
+   "note": "`_calls()` 只走 ast.Call：別名規避與把寫入方法當引數傳給包裝器在靜態層全綠",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-15"
+  },
+  {
+   "id": "OB-C-8.3-15",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "靠的是環境變數不存在",
+    "零寫入守衛下"
+   ],
+   "note": "零寫入守衛下 ② AI 區塊不紅，靠的是環境變數不存在",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-16"
+  },
+  {
+   "id": "OB-C-8.3-16",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "concurrency",
+    "fail-closed"
+   ],
+   "note": "ci concurrency 守衛兩個誤紅風險（format 等價寫法死在逗號等；方向皆 fail-closed）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-17"
+  },
+  {
+   "id": "OB-C-8.3-17",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "真的畫出"
+   ],
+   "note": "沒有守衛斷言『② 真的畫出 3 欄網格』",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-18"
+  },
+  {
+   "id": "OB-C-8.3-18",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "fund_search",
+    "沿用該檔已具名"
+   ],
+   "note": "fund_search 搜尋快取缺口（沿用該檔已具名 ID）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-19"
+  },
+  {
+   "id": "OB-C-8.3-19",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "EX-AI-1"
+   ],
+   "note": "EX-AI-1 條文與實作住不同層級：搬實作回條文處，或改條文成實況？",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-20"
+  },
+  {
+   "id": "OB-C-8.3-20",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "pool_repository",
+    "EX-CRUD-1"
+   ],
+   "note": "pool_repository 落在 EX-CRUD-1 與 EX-UICACHE/PASSTHRU 縫裡，歸哪條？",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-21"
+  },
+  {
+   "id": "OB-C-8.3-21",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "ui/tab3_t7_ledger.py",
+    "get_latest_nav"
+   ],
+   "note": "`ui/tab3_t7_ledger.py` 直呼帶 TTL cache 的 L1 `get_latest_nav`，L2 facade 已存在（未登錄軟例外）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-22"
+  },
+  {
+   "id": "OB-C-8.3-22",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "EX-PASSTHRU-1"
+   ],
+   "note": "EX-PASSTHRU-1 升級觸發條件與其守衛的兩個已證實射程缺口",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-23"
+  },
+  {
+   "id": "OB-C-8.3-23",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "被大量引用"
+   ],
+   "note": "`§8.2.A.1` 被大量引用卻從未定義（定義數0；19/22 筆引用）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-24"
+  },
+  {
+   "id": "OB-C-8.3-24",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "文件指標",
+    "永久過期"
+   ],
+   "note": "舊分頁凍結使其內文件指標永久過期；(a)(b)(c) 待裁",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-25"
+  },
+  {
+   "id": "OB-C-8.3-25",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "ratchet",
+    "位元組下限"
+   ],
+   "note": "數量下限量引用筆數、怕的是內容被搬走；已加章節清單／ID 清單／位元組下限 ratchet",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-26"
+  },
+  {
+   "id": "OB-C-8.3-26",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_SECTION_LABELS",
+    "story_nav"
+   ],
+   "note": "story_nav `_SECTION_LABELS` 漂移鎖用子串比對，SSOT 截短仍過",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-27"
+  },
+  {
+   "id": "OB-C-8.3-27",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_status_tiles",
+    "_loaded"
+   ],
+   "note": "`_status_tiles` 對 `_loaded`/`_all` 5 個用法只守到 1 個；四顆突變可重現",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-28"
+  },
+  {
+   "id": "OB-C-8.3-28",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_render_concentration",
+    "page_04"
+   ],
+   "note": "page_04 `_render_concentration` 等『去哪抓』指標問題（#834 第三輪 A3）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-29"
+  },
+  {
+   "id": "OB-C-8.3-29",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "comparable_ccy",
+    "自成一格"
+   ],
+   "note": "`comparable_ccy()` 未收人民幣命名空間，別名 `人民幣(CNH)` 自成一格，守衛看不到",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-30"
+  },
+  {
+   "id": "OB-C-8.3-30",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "series"
+   ],
+   "note": "`fund_invest_calc.fund_nav`『不拿 series 末值頂替』文件寫死、零守衛",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-31"
+  },
+  {
+   "id": "OB-C-8.3-31",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "adr_source",
+    "fallback"
+   ],
+   "note": "未知 `adr_source` fallback 借用具體機制描述，上游多一層時畫面講具體而錯誤的算法",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-32"
+  },
+  {
+   "id": "OB-C-8.3-32",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "normalize_iso_ccy",
+    "只驗形狀不驗有效性"
+   ],
+   "note": "`normalize_iso_ccy` 只驗形狀不驗有效性，`RMB`/`NTD` 被放行並拿去問匯率",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-33"
+  },
+  {
+   "id": "OB-C-8.3-33",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "稽核回報"
+   ],
+   "note": "『最近一筆配息』無時效窗，也不顯示該筆日期（稽核回報，本組未重跑）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-34"
+  },
+  {
+   "id": "OB-C-8.3-34",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "fail-open",
+    "四顆突變"
+   ],
+   "note": "舊『兩塊計數守衛』fail-open（四顆突變）；(a)(b)(c) 待裁",
+   "class": "05",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-35"
+  },
+  {
+   "id": "OB-C-8.3-35",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_income_basis_gap"
+   ],
+   "note": "混合列時畫面『沒有一筆帶得出日期』被畫面自己推翻（`_income_basis_gap` 判定）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-36"
+  },
+  {
+   "id": "OB-C-8.3-36",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "第三次同型",
+    "repo"
+   ],
+   "note": "『同源』是接線宣稱，只有行為守衛無結構守衛（本 repo 第三次同型）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-37"
+  },
+  {
+   "id": "OB-C-8.3-37",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "帶判定的結論",
+    "說不出線框"
+   ],
+   "note": "⑦ 🧾 結論層說得出『不知道』說不出線框帶判定的結論",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-38"
+  },
+  {
+   "id": "OB-C-8.3-38",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "ratchet"
+   ],
+   "note": "憲法位元組下限 ratchet 餘裕可被一行改掉（`_PER_FILE_FLOOR_MAX_SLACK=1.6`）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-39"
+  },
+  {
+   "id": "OB-C-8.3-39",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_FAILURE_ALLOWANCE",
+    "fail-closed"
+   ],
+   "note": "『承諾結果必須對沖』規則的 fail-closed 量長度而非語意（`_FAILURE_ALLOWANCE`）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-40"
+  },
+  {
+   "id": "OB-C-8.3-40",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "閘門打開"
+   ],
+   "note": "閘門打開／舊⑤還在時 ⑦ 版面與指路失效（三筆同族既有債）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-41"
+  },
+  {
+   "id": "OB-C-8.3-41",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_default_policy_loader"
+   ],
+   "note": "保單分頁兩條逐分頁讀取編排路徑重複約25行（v2 `load_all_policies_v2_with_error` vs `_default_policy_loader`）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-42"
+  },
+  {
+   "id": "OB-C-8.3-42",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [],
+   "note": "空行",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-43",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-8.3-43",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "本表共"
+   ],
+   "note": "計數聲明：本表共 40 列（單表；原 21＋19 兩段分列取消）",
+   "class": "05",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-44",
+   "frozen": true
+  },
+  {
+   "id": "OB-C-8.3-44",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [],
+   "note": "空行",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-45",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-8.3-45",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "P-COUNTGUARD-1",
+    "GOV-SINGLE-1"
+   ],
+   "note": "P-COUNTGUARD-1 狀態註（2026-12-06，客戶 GOV-SINGLE-1 c7448107032）：兩塊守衛已併單表（辨識正則不放寬）",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-46",
+   "frozen": true
+  },
+  {
+   "id": "OB-C-8.3-46",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [],
+   "note": "空行",
+   "class": "",
+   "heat": "—",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-47",
+   "presence": "force"
+  },
+  {
+   "id": "OB-C-8.3-47",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "有人回頭讀",
+    "完整性靠"
+   ],
+   "note": "本表完整性靠『有人回頭讀』不靠掃描，讀者打折信任窮舉性",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-48"
+  },
+  {
+   "id": "OB-C-8.3-48",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "#835"
+   ],
+   "note": "警示：寫『PR #835』而非行首『#835』，因行首 `#` 被計數守衛當章節標題致列落章節外",
+   "class": "08",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-49"
+  },
+  {
+   "id": "OB-C-8.3-49",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "P-WHERECONTENT-1",
+    "card-dict"
+   ],
+   "note": "P-WHERECONTENT-1 觸發點(1)命中續記（#835）：站點 8→13、card-dict 0→3、`「」`段落數 0；散文不進計數",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-50"
+  },
+  {
+   "id": "OB-C-8.3-50",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定（待派工查證）—— 2026-08-28 新增"
+   },
+   "markers": [
+    "_where_sites",
+    "本組實測"
+   ],
+   "note": "續記餘下：本組實測 `_where_sites()` 輸出、覆蓋率 0/8→0/13、驗證指令、單組實測未經第二組、不宣稱沒有第14個站點",
+   "class": "07",
+   "heat": "COLD",
+   "disposition": "保留",
+   "source_map": "c2",
+   "draft": "OB-C-8.3-51"
+  },
+  {
+   "id": "OB-R-f-01",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "CONSTITUTION-FILE"
+   ],
+   "note": "標題＋CONSTITUTION-FILE 機器標記",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-01",
+   "literal_zone": true
+  },
+  {
+   "id": "OB-R-f-02",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "d2df"
+   ],
+   "note": "檔頭：本檔＝短入口＋逐字保護區；規則本文唯一可編修處＝PR；舊檔回查 8666d2df",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-02"
+  },
+  {
+   "id": "OB-R-f-03",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "STATE.md",
+    "HANDOFF"
+   ],
+   "note": "2026-10-16 治理十一項裁示；HANDOFF 唯一熱交接；STATE.md 轉歷史",
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "cl",
+   "draft": "OB-R-CL-04"
+  },
+  {
+   "id": "OB-R-f-04",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "唯一啟動入口原文",
+    "Claude"
+   ],
+   "note": "開工必讀順序（Claude 唯一啟動入口原文）",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-05"
+  },
+  {
+   "id": "OB-R-f-05",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "RULE-FIX-1B",
+    "必讀條款短索引"
+   ],
+   "note": "角色→必讀條款短索引（RULE-FIX-1B：共用底線、GPT、AI2、A、B、G、C、O/D/P）",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-07"
+  },
+  {
+   "id": "OB-R-f-06",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "origin/main",
+    "Governance"
+   ],
+   "note": "Governance Sync V1.0 索引：入口讀序、GPT V2.0 首讀、PARALLEL-5、角色資源留言、REUSE-1 指標、「權威讀法＝git show origin/main」",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-08"
+  },
+  {
+   "id": "OB-R-f-07",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "啟動不整讀附錄",
+    "開工必讀順序"
+   ],
+   "note": "開工必讀順序（索引）：唯一原文在 L19；啟動不整讀附錄",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-09"
+  },
+  {
+   "id": "OB-R-f-08",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "DEC-2026-12-06-02",
+    "BL-0538"
+   ],
+   "note": "受保護原文封存區說明＋守衛 test_client_verbatim_blocks_unchanged（Gate: BL-0538／DEC-2026-12-06-02）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-12",
+   "frozen": true
+  },
+  {
+   "id": "OB-R-f-09",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "客戶逐字頒布原文",
+    "草稿先行"
+   ],
+   "note": "§-1.5.1 v1 客戶逐字頒布原文（第一～四條＋UI 草稿先行）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-13",
+   "frozen": true
+  },
+  {
+   "id": "OB-R-f-10",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "逐字原文",
+    "精煉版"
+   ],
+   "note": "§-1.5.1a v2 精煉版逐字原文（含四階段流程圖）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-14",
+   "frozen": true
+  },
+  {
+   "id": "OB-R-f-11",
+   "file": "CLAUDE.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "逐字原文"
+   ],
+   "note": "§-1.5.1c v3 逐字原文（00–04，含三層資料流圖）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-CL-15",
+   "frozen": true
+  },
+  {
+   "id": "OB-R-f-12",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "file": true
+   },
+   "markers": [
+    "d5d391b",
+    "憲法標記"
+   ],
+   "note": "標題、憲法標記、本檔性質、2026-10-16 收斂說明、行號基準 d5d391b",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-01"
+  },
+  {
+   "id": "OB-R-0.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [
+    "唯一可編修"
+   ],
+   "note": "位階宣告：PR 唯一可編修；附A §-2/§-1.5/§-1 凌駕其餘；不凌駕子法1／44／57；附C 例外為合法豁免",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.1-01"
+  },
+  {
+   "id": "OB-R-0.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.2 射程"
+   },
+   "markers": [
+    "產品規格"
+   ],
+   "note": "射程：只管 AI 工作方式，不管產品規格；登記≠動工",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.2-01"
+  },
+  {
+   "id": "OB-R-0.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.3 出處"
+   },
+   "markers": [
+    "v1.0"
+   ],
+   "note": "出處：v1.0 為總管轉述無逐字稿；14 條護欄依客戶列出",
+   "class": "07",
+   "heat": "WARM",
+   "disposition": "引用",
+   "source_map": "cl",
+   "draft": "OB-R-0.3-01"
+  },
+  {
+   "id": "OB-R-0.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.4 文件地圖"
+   },
+   "markers": [
+    "DECISIONS",
+    "BACKLOG"
+   ],
+   "note": "四份現行治理文件（PR／BACKLOG／DECISIONS／HANDOFF）管什麼不管什麼",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.4-01"
+  },
+  {
+   "id": "OB-R-0.4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.4 文件地圖"
+   },
+   "markers": [
+    "現行規則索引",
+    "資料與設定"
+   ],
+   "note": "現行規則索引：五頁各頁現行規格（市場／持有／標的／我的／資料與設定）＋規則→唯一權威位置表",
+   "class": "02",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.4-02"
+  },
+  {
+   "id": "OB-R-0.4-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.4 文件地圖"
+   },
+   "markers": [
+    "SUPERSEDED",
+    "REFERENCE"
+   ],
+   "note": "CURRENT／SUPERSEDED／REFERENCE ONLY／NOT VERIFIED 四標記",
+   "class": "02",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.4-03"
+  },
+  {
+   "id": "OB-R-0.4-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.4 文件地圖"
+   },
+   "markers": [
+    "換對話前確認六問"
+   ],
+   "note": "換對話前確認六問（非 DEC）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.4-04"
+  },
+  {
+   "id": "OB-R-0.4-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.4 文件地圖"
+   },
+   "markers": [
+    "PHASE1",
+    "STATE"
+   ],
+   "note": "上位文件清單；歷史文件凍結清單（交接本、BACKLOG/TODO、STATE、PHASE1）",
+   "class": "04",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.4-05"
+  },
+  {
+   "id": "OB-R-0.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.5 現行治理快速索引（客戶 2026-10-24 裁示，`DEC-2026-10-24-06`，永久）"
+   },
+   "markers": [],
+   "note": "現行治理快速索引表（規則→現行條文，約 25 列，含 DEC 號）",
+   "class": "04",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.5-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-R-0.5-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.5 現行治理快速索引（客戶 2026-10-24 裁示，`DEC-2026-10-24-06`，永久）"
+   },
+   "markers": [
+    "CURRENT",
+    "現行區只留"
+   ],
+   "note": "真取代規則：現行區只留 CURRENT，舊句直接移除、不留刪除線；證據區保全；不適用範圍",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.5-02"
+  },
+  {
+   "id": "OB-R-3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 3 節｜Silent Autonomous Cruise（靜默自主巡航）"
+   },
+   "markers": [
+    "CURRENT",
+    "新發現只登記"
+   ],
+   "note": "巡航現行入口＝3.3 CURRENT；限定五條（已核範圍內派工、仍須派工、新發現只登記、揭露不吃掉、繁體中文）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-3-01"
+  },
+  {
+   "id": "OB-R-3.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.1 長期規則：靜默自主巡航／回報節流（客戶 2026-10-17 裁示，`DEC-2026-10-17-04`）"
+   },
+   "markers": [
+    "工作節奏"
+   ],
+   "note": "靜默巡航／回報節流：四種可回報情形、一律靜默清單、正例、工作節奏、與上位關係、完全靜默（DEC-2026-10-17-04／10-23-04）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "取代",
+   "source_map": "cl",
+   "draft": "OB-R-3.1-01"
+  },
+  {
+   "id": "OB-R-3.3-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 長期規則：No Progress Narration Gate（客戶 2026-10-30 硬規則，`DEC-2026-10-30-03`，永久）"
+   },
+   "markers": [
+    "DEC-2026-11-03-02",
+    "telemetry"
+   ],
+   "note": "核心句、三類發訊息、Gate 後靜默（DEC-2026-11-03-02）、internal telemetry 禁止清單、完成證據一次講完、關係",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-3.3-02"
+  },
+  {
+   "id": "OB-R-4-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 4 節｜Stop／Decision Gate"
+   },
+   "markers": [
+    "scope",
+    "提案照舊"
+   ],
+   "note": "取代封閉列舉；UI 草稿先行並列；§8.4 scope 提案照舊；反向禁令（已確認 bug 單一安全修法不得丟客戶）；請示格式（商業語言＋推薦方案）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-4-02"
+  },
+  {
+   "id": "OB-R-4-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 4 節｜Stop／Decision Gate"
+   },
+   "markers": [
+    "自主裁決範圍",
+    "先查答覆再問"
+   ],
+   "note": "自主裁決範圍；與§-1 關係；GPT 保留；具名 Gate 一字不降；先查答覆再問；純安全守衛補強限定授權（#1296 7477618770）；A1–A8 限定常設授權（7480646034）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-4-04"
+  },
+  {
+   "id": "OB-R-4-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 4 節｜Stop／Decision Gate"
+   },
+   "markers": [
+    "DEC-2026-12-06-01",
+    "記憶管理取代制"
+   ],
+   "note": "記憶管理取代制：已答不重問、已設定不重設、已提供不重索…；Cloud 設定沿用客戶既有（DEC-2026-12-06-01）",
+   "class": "06",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-4-05"
+  },
+  {
+   "id": "OB-R-5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 5 節｜Model／Mode／Effort"
+   },
+   "markers": [
+    "由總管自主判斷"
+   ],
+   "note": "模型／模式／Effort 由總管自主判斷；產品資料投資裁示不得包裝成模式切換",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-5-01"
+  },
+  {
+   "id": "OB-R-5.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 長期規則：模型／推理強度主動管理（客戶 2026-10-17 條款，`DEC-2026-10-17-05`）"
+   },
+   "markers": [
+    "Gate"
+   ],
+   "note": "五種 Gate 定義、不觸發清單、不得要求切換時機",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-5.1-03"
+  },
+  {
+   "id": "OB-R-5.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 長期規則：模型／推理強度主動管理（客戶 2026-10-17 條款，`DEC-2026-10-17-05`）"
+   },
+   "markers": [
+    "唯一版本",
+    "Self-Assessment"
+   ],
+   "note": "Self-Assessment：分級 Low/Medium/High（唯一版本）；強制升級通知",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-5.1-04"
+  },
+  {
+   "id": "OB-R-5.1-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 "
+   },
+   "markers": [
+    "Effort",
+    "Change"
+   ],
+   "note": "Model×Effort Change Gate 規則、工作類型矩陣表、選用規則 6 條、節省策略",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-02"
+  },
+  {
+   "id": "OB-R-5.1-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 "
+   },
+   "markers": [
+    "Hard-Stop",
+    "Change"
+   ],
+   "note": "Hard-Stop Change Gate：範本、收尾先於 Gate、模式定義、稽核檢查項、Gate 後靜默",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-03"
+  },
+  {
+   "id": "OB-R-5.1-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 長期規則：模型／推理強度主動管理（客戶 2026-10-17 條款，`DEC-2026-10-17-05`）"
+   },
+   "markers": [
+    "DEC-2026-10-29-07",
+    "Sonnet"
+   ],
+   "note": "與原規則／§-1.5／附B 相容性判讀；機械性 UI 預設 Sonnet 5.5／Medium（DEC-2026-10-29-07）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-5.1-05"
+  },
+  {
+   "id": "OB-R-6-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 6 節｜Safe Checkpoint"
+   },
+   "markers": [],
+   "note": "Safe Checkpoint 時機與確認清單",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-6-01",
+   "presence": "force"
+  },
+  {
+   "id": "OB-R-6.1.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 6.1.1 長期規則：Stateless AI Handoff／GitHub = Project Memory（客戶 2026-10-24 正式永久裁示，`DEC-2026-10-24-07`）"
+   },
+   "markers": [
+    "Contract"
+   ],
+   "note": "Stateless AI Handoff／GitHub=Project Memory；交接完成七項；Durable Memory Contract",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-6.1.1-01"
+  },
+  {
+   "id": "OB-R-6.1.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 6.1.2 長期規則：Quota-safe Resume Checkpoint／中斷續接（客戶 2026-10-26 永久治理要求，`DEC-2026-10-26-02`）"
+   },
+   "markers": [
+    "HANDOFF"
+   ],
+   "note": "Quota-safe Resume Checkpoint：HANDOFF 開頭極短區塊、觸發（>80%／>90%）、恢復流程、中斷後不重做",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-6.1.2-01"
+  },
+  {
+   "id": "OB-R-6.1.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 6.1.3 長期規則：Stop Gate 必須顯式回報，禁止靜默停住（客戶 2026-10-26 永久治理要求，`DEC-2026-10-26-04`）"
+   },
+   "markers": [
+    "Change",
+    "Model"
+   ],
+   "note": "Stop Gate 顯式回報；等待≠停止；Model Change Gate 回報格式；禁止清單",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-6.1.3-01"
+  },
+  {
+   "id": "OB-R-9.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 9.2 長期規則：多元解法與最小成本決策規則（Minimum-Cost Correct Path）（客戶 2026-11-03 永久規則，`DEC-2026-11-03-05`）"
+   },
+   "markers": [
+    "sunk-cost",
+    "Effort"
+   ],
+   "note": "多元解法最小成本決策：至少比較 3 方案、優先序、禁止 sunk-cost、含 Model／Effort（DEC-2026-11-03-05）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-9.2-01"
+  },
+  {
+   "id": "OB-R-h20-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 10 "
+   },
+   "markers": [
+    "Auto-Ship",
+    "merge"
+   ],
+   "note": "直接 merge 四條件；常設授權取代字面規則；Auto-Ship 單一原文＋三道邊界＋四 repo 統一（客戶 2026-08-27）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-05"
+  },
+  {
+   "id": "OB-R-h20-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 10 "
+   },
+   "markers": [
+    "不得出現模型名",
+    "session"
+   ],
+   "note": "commit 規則：不得出現模型名／署名／session URL；禁詞索引",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-06"
+  },
+  {
+   "id": "OB-R-0.5-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.5 "
+   },
+   "markers": [
+    "Efficiency",
+    "Context"
+   ],
+   "note": "Context Efficiency 十點（compact 75%、最小讀取、frozen 44 局部讀、恢復順序、GitHub=長期記憶）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-08"
+  },
+  {
+   "id": "OB-R-0.5-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.5 "
+   },
+   "markers": [
+    "DEC-2026-10-29-04"
+   ],
+   "note": "觸發／保留／可丟棄／靜默／界線（DEC-2026-10-29-04）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-09"
+  },
+  {
+   "id": "OB-R-12.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 12.2"
+   },
+   "markers": [
+    "DEC-2026-10-24-05",
+    "Decision"
+   ],
+   "note": "新裁示同批落盤（DEC-2026-10-24-05）：射程、流程、不建第二套、聊天討論不假裝 Decision",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-11"
+  },
+  {
+   "id": "OB-R-12.2-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 12.2"
+   },
+   "markers": [],
+   "note": "GitHub Discussion Persistence Gate（DEC-2026-10-27-19）：觸發、時機、保存什麼",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-x-12",
+   "presence": "force"
+  },
+  {
+   "id": "OB-R-0-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "production",
+    "Phase"
+   ],
+   "note": "基金領域護欄 14 條（資料≠AI、missing≠0、unavailable≠neutral、not evaluated≠safe、freshness、stale NAV、FX、fake precision、silent substitution、新來源須裁示、New UI2、LINE/AI/B consumers、方向性判斷、Phase 7 非 production）",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-01"
+  },
+  {
+   "id": "OB-R-0-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "DEC-2026-10-24-02",
+    "DEC-2026-10-24-10"
+   ],
+   "note": "資料先行順序（DEC-2026-10-24-02）：正式順序、簡式、禁止、資料≠投資行動（DEC-2026-10-24-10）",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-02"
+  },
+  {
+   "id": "OB-R-0-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "semantics",
+    "Missing"
+   ],
+   "note": "長期 UI&邏輯永續原則：五頁 IA（現行）、domain semantics 不隨技術換、Missing 語意、可追溯、UI 不承載核心邏輯、資料流、AI 非真相來源、⚙️設定責任、新需求分類 Gate、大改版四情況、舊 UI 退役、New UI2 唯一產品線",
+   "class": "02",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-03"
+  },
+  {
+   "id": "OB-R-0-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "Preview",
+    "cutover"
+   ],
+   "note": "只顯示最新正式 UI；三代 UI 邊界；Preview／Cutover；稽核檢查項（cutover PR 守衛 BL-0535）",
+   "class": "02",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-04"
+  },
+  {
+   "id": "OB-R-0-05",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "衝突不得靜默選一",
+    "DEC-2026-10-28-01"
+   ],
+   "note": "Cross-View Data Consistency Gate：同 instrument+metric+as-of+currency＝同一值；禁各頁自選來源；衝突不得靜默選一（DEC-2026-10-28-01）",
+   "class": "03",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-05"
+  },
+  {
+   "id": "OB-R-0-06",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "Anti-Bloat",
+    "Governance"
+   ],
+   "note": "Anti-Bloat／Minimum Governance Overhead 十點（最小 audit／PR／evidence、BACKLOG 不碎片化、完成後停止、少回報）",
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-06"
+  },
+  {
+   "id": "OB-R-0-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "DEC-2026-11-03-08",
+    "chart-first"
+   ],
+   "note": "New UI2 人類 UI 呈現原則（簡單不失判讀、chart-first、工程資訊不進 UI、Compression≠Information Loss）（DEC-2026-11-03-08）",
+   "class": "02",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-07"
+  },
+  {
+   "id": "OB-R-0-08",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 0 節｜位階、射程、出處、文件地圖"
+   },
+   "markers": [
+    "DEC-2026-11-08-06",
+    "Capability"
+   ],
+   "note": "New UI2 Legacy Capability Review Gate：先查舊能力、逐項判斷、三條路徑比較、資料與 AI 分離（DEC-2026-11-08-06）",
+   "class": "02",
+   "heat": "WARM",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0-08"
+  },
+  {
+   "id": "OB-R-0.1-03",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "平行作業與工作閉環（PARALLEL-5）：五線上限、五階段、READY、動態池、閉環、問題路由、每批最多三項唯一定義（第 10 點）、永久持續施工（第 11 點，出處待核）",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.1-03",
+   "presence": "force"
+  },
+  {
+   "id": "OB-R-0.1-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告（讀本檔任何一條之前先讀這一段）"
+   },
+   "markers": [],
+   "note": "總管自主派工、接續通知、PR 整併收口（r06，DEC-2026-11-28-02）：唯一產品目標、接續讀 CURRENT、PR 清理範圍、硬底線",
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "cl",
+   "draft": "OB-R-0.1-04",
+   "presence": "force"
   }
  ],
  "structure": [
@@ -1243,6 +8273,495 @@
   "docs/v2/44_fund_ui_ssot.md": "68b817ef66b19531dcc3392567464e455f70b07ce623d16bd47cc5bcfaa3d643",
   "docs/v2/57_amendment_8_directional_judgment.md": "6a6470b15c603b48a9b07095419e7508f71936abf8671554b8c9fe08d51848e7",
   "docs/v2/79_final_ui_contract_freeze.md": "103e19f8308203484c2eeb77567a8cc0793105be91d58318dd7d59991f3bf5f5",
-  "docs/v2/80_new_ui2_architecture_proposal.md": "908d8731f7e911520131b8c6412e93a691789165e869cde81ef1bd48ff0458a9"
- }
+  "docs/v2/80_new_ui2_architecture_proposal.md": "908d8731f7e911520131b8c6412e93a691789165e869cde81ef1bd48ff0458a9",
+  "docs/v2/CONSTITUTION.md": "9c6bf1fdd3ac56d30f4c12e18d466bc7f05fc529bdb4b899d8dd7909527ea9d7"
+ },
+ "protected_sections": [
+  {
+   "file": "CLAUDE.md",
+   "heading": "### §-1.5.1 客戶逐字頒布原文（v1",
+   "sha256": "dd22224677b8df7216aca92483996981c65b2783e71444a09f5b0cf05fb12468"
+  },
+  {
+   "file": "CLAUDE.md",
+   "heading": "### §-1.5.1a 客戶逐字頒布原文（v2",
+   "sha256": "c9f072fd7f672a0b5ca24406b018a31cc07fb4ba389072385495ea59fbe23039"
+  },
+  {
+   "file": "CLAUDE.md",
+   "heading": "### §-1.5.1c 客戶逐字頒布原文（v3",
+   "sha256": "b38e3ae46aaf7a0ead52f2425b2a7f07e037fd7f5951ca2ae2fde81ea9735aaf"
+  }
+ ],
+ "retired": [],
+ "deprecation_allow": [
+  {
+   "literal": "本節正在指控的失效",
+   "reason": "§2.1 描述「指控失效」的稽核語境，不是宣告本節停用"
+  }
+ ],
+ "locked_ids": [
+  "OB-A-10-01",
+  "OB-A-2.1-01",
+  "OB-A-2.1-02",
+  "OB-A-2.1-03",
+  "OB-A-2.1-04",
+  "OB-A-2.1-05",
+  "OB-A-2.1-06",
+  "OB-A-2.1-07",
+  "OB-A-2.1-08",
+  "OB-A-2.1-09",
+  "OB-A-2.1-10",
+  "OB-A-2.1-11",
+  "OB-A-2.1-12",
+  "OB-A-2.1-13",
+  "OB-A-2.1-14",
+  "OB-A-2.1-15",
+  "OB-A-2.1-16",
+  "OB-A-2.1-17",
+  "OB-A-2.1-18",
+  "OB-A-2.1-19",
+  "OB-A-2.1-20",
+  "OB-A-2.1-21",
+  "OB-A-2.1-22",
+  "OB-A-2.1-23",
+  "OB-A-2.1-24",
+  "OB-A-2.1-25",
+  "OB-A-2.2-01",
+  "OB-A-2.2-02",
+  "OB-A-2.2-03",
+  "OB-A-2.2-04",
+  "OB-A-2.3-01",
+  "OB-A-2.3-02",
+  "OB-A-2.3-03",
+  "OB-A-2.3-04",
+  "OB-A-2.3-05",
+  "OB-A-2.3-06",
+  "OB-A-2.3-07",
+  "OB-A-2.3-08",
+  "OB-A-2.3-09",
+  "OB-A-2.3-10",
+  "OB-A-2.3-11",
+  "OB-A-2.4-01",
+  "OB-A-2.4-02",
+  "OB-A-2.4-03",
+  "OB-A-2.4-04",
+  "OB-A-3.1-01",
+  "OB-A-3.1-02",
+  "OB-A-3.1-03",
+  "OB-A-3.1-04",
+  "OB-A-3.1-05",
+  "OB-A-3.1-06",
+  "OB-A-3.1-07",
+  "OB-A-3.2-01",
+  "OB-A-3.2-02",
+  "OB-A-3.2-03",
+  "OB-A-3.2-04",
+  "OB-A-3.2-05",
+  "OB-A-3.2-06",
+  "OB-A-3.2-07",
+  "OB-A-3.2-08",
+  "OB-A-3.2-09",
+  "OB-A-3.2-10",
+  "OB-A-3.2-11",
+  "OB-A-3.3-01",
+  "OB-A-3.3-02",
+  "OB-A-3.3-03",
+  "OB-A-3.3-04",
+  "OB-A-3.3-05",
+  "OB-A-3.3-06",
+  "OB-A-3.3-07",
+  "OB-A-3.3-08",
+  "OB-A-3.4-01",
+  "OB-A-4.1-01",
+  "OB-A-4.1-02",
+  "OB-A-4.1-03",
+  "OB-A-4.1-04",
+  "OB-A-4.1-05",
+  "OB-A-4.1-06",
+  "OB-A-4.2-01",
+  "OB-A-4.3-01",
+  "OB-A-4.3-02",
+  "OB-A-4.3-03",
+  "OB-A-4.3-04",
+  "OB-A-4.3-05",
+  "OB-A-4.4-01",
+  "OB-A-4.5-01",
+  "OB-A-4.5-02",
+  "OB-A-4.5-03",
+  "OB-A-4.5-04",
+  "OB-A-4.6-01",
+  "OB-A-4.6-02",
+  "OB-A-4.6-03",
+  "OB-A-4.6-04",
+  "OB-A-4.6-05",
+  "OB-A-8.1-01",
+  "OB-A-8.1-02",
+  "OB-A-8.2-01",
+  "OB-A-8.2-02",
+  "OB-A-8.2-03",
+  "OB-A-8.2-04",
+  "OB-A-8.2-05",
+  "OB-A-8.2-06",
+  "OB-A-8.2-07",
+  "OB-A-8.2-08",
+  "OB-A-8.2-09",
+  "OB-A-8.3-01",
+  "OB-A-8.3-02",
+  "OB-A-8.3-03",
+  "OB-A-8.3-04",
+  "OB-A-8.3-05",
+  "OB-A-8.3-06",
+  "OB-A-8.3-07",
+  "OB-A-8.3-08",
+  "OB-A-8.3-09",
+  "OB-A-8.3-10",
+  "OB-A-8.4-01",
+  "OB-A-8.4-02",
+  "OB-A-8.5-01",
+  "OB-A-8.5-02",
+  "OB-A-h01-01",
+  "OB-A-h01-02",
+  "OB-A-h01-03",
+  "OB-A-h02-01",
+  "OB-A-h02-02",
+  "OB-A-h03-01",
+  "OB-A-h04-01",
+  "OB-A-h04-02",
+  "OB-A-h04-03",
+  "OB-A-h04-04",
+  "OB-A-h04-05",
+  "OB-A-h04-06",
+  "OB-A-h04-07",
+  "OB-A-h04-08",
+  "OB-A-h04-09",
+  "OB-A-h04-10",
+  "OB-A-h04-11",
+  "OB-A-h04-12",
+  "OB-A-h04-13",
+  "OB-A-h05-01",
+  "OB-A-h05-02",
+  "OB-A-h05-03",
+  "OB-A-h05-04",
+  "OB-A-h05-05",
+  "OB-A-h05-06",
+  "OB-A-h05-07",
+  "OB-A-h05-08",
+  "OB-A-h05-09",
+  "OB-A-h05-10",
+  "OB-A-h05-11",
+  "OB-A-h05-12",
+  "OB-A-h05-13",
+  "OB-A-h05-14",
+  "OB-A-h05-15",
+  "OB-A-h05-16",
+  "OB-A-h06-01",
+  "OB-A-h07-01",
+  "OB-A-h08-01",
+  "OB-A-h09-01",
+  "OB-A-h10-01",
+  "OB-A-h11-01",
+  "OB-A-h12-01",
+  "OB-A-h12-02",
+  "OB-A-h12-03",
+  "OB-A-h12-04",
+  "OB-A-h13-01",
+  "OB-A-h13-02",
+  "OB-A-h13-03",
+  "OB-A-h13-04",
+  "OB-A-h13-05",
+  "OB-A-h13-06",
+  "OB-A-h13-07",
+  "OB-A-h13-08",
+  "OB-A-h14-01",
+  "OB-A-h14-02",
+  "OB-A-h14-03",
+  "OB-A-h14-04",
+  "OB-A-h14-05",
+  "OB-A-h14-06",
+  "OB-A-h14-07",
+  "OB-A-h15-01",
+  "OB-A-h16-01",
+  "OB-A-h16-02",
+  "OB-A-§-1-01",
+  "OB-A-§-1-02",
+  "OB-A-§-1-03",
+  "OB-A-§-1-04",
+  "OB-A-§-1-05",
+  "OB-A-§-1-06",
+  "OB-A-§-1-07",
+  "OB-A-§-1-08",
+  "OB-A-§-1-09",
+  "OB-A-§-1-10",
+  "OB-A-§-1.5-01",
+  "OB-A-§-1.5-02",
+  "OB-A-§-1.5-03",
+  "OB-A-§-1.5-04",
+  "OB-A-§-1.5-05",
+  "OB-A-§-1.5-06",
+  "OB-A-§-1.5-07",
+  "OB-A-§-1.5-08",
+  "OB-A-§-1.5-09",
+  "OB-A-§-1.5.0-01",
+  "OB-A-§-1.5.1-01",
+  "OB-A-§-1.5.1-02",
+  "OB-A-§-1.5.1a-01",
+  "OB-A-§-1.5.1b-01",
+  "OB-A-§-1.5.2-01",
+  "OB-A-§-1.5.3-01",
+  "OB-A-§-1.5.3-02",
+  "OB-A-§-1.5.3-03",
+  "OB-A-§-1.5.3-04",
+  "OB-A-§-1.5.4-01",
+  "OB-A-§-1.5.4-02",
+  "OB-A-§-1.5.4-03",
+  "OB-A-§-1.5.4-04",
+  "OB-A-§-1.5.4-05",
+  "OB-A-§-1.5.4-06",
+  "OB-A-§-1.5.4-07",
+  "OB-A-§-1.5.4-08",
+  "OB-A-§-1.5.5-01",
+  "OB-A-§-2-01",
+  "OB-A-§-2-02",
+  "OB-A-§-2-03",
+  "OB-A-§0-01",
+  "OB-A-§1-01",
+  "OB-A-§1-02",
+  "OB-A-§1-03",
+  "OB-A-§1-04",
+  "OB-A-§2-01",
+  "OB-A-§2.1-01",
+  "OB-A-§3-01",
+  "OB-A-§3.3-01",
+  "OB-A-§4-01",
+  "OB-A-§5-01",
+  "OB-A-§6-01",
+  "OB-A-§6-02",
+  "OB-A-§6-03",
+  "OB-A-§6-04",
+  "OB-A-§7-01",
+  "OB-A-§7-02",
+  "OB-A-§7-03",
+  "OB-A-§8-01",
+  "OB-A-§8.4-01",
+  "OB-A-§8.4-02",
+  "OB-B-8.5-01",
+  "OB-B-h17-01",
+  "OB-B-h17-02",
+  "OB-B-h17-03",
+  "OB-B-§1-01",
+  "OB-B-§1-02",
+  "OB-B-§1-03",
+  "OB-B-§2-01",
+  "OB-B-§3-01",
+  "OB-B-§3-02",
+  "OB-B-§3-03",
+  "OB-B-§4-01",
+  "OB-B-§4-02",
+  "OB-B-§4-03",
+  "OB-B-§4-04",
+  "OB-B-§4-05",
+  "OB-B-§4-06",
+  "OB-B-§4-07",
+  "OB-B-§4-08",
+  "OB-B-§4-09",
+  "OB-B-§4-10",
+  "OB-B-§4-11",
+  "OB-B-§4-12",
+  "OB-B-§4-13",
+  "OB-B-§4-14",
+  "OB-B-§4-15",
+  "OB-B-§4-16",
+  "OB-B-§4-17",
+  "OB-B-§5-01",
+  "OB-B-§5-02",
+  "OB-B-§6-01",
+  "OB-B-§6-02",
+  "OB-B-§6-03",
+  "OB-B-§6-04",
+  "OB-B-§6-05",
+  "OB-B-§7-01",
+  "OB-B-§7-02",
+  "OB-B-§7-03",
+  "OB-B-§7-04",
+  "OB-B-§7-05",
+  "OB-B-§7-06",
+  "OB-B-§7-07",
+  "OB-B-§7-08",
+  "OB-B-§8-01",
+  "OB-B-§8-02",
+  "OB-B-§8-03",
+  "OB-B-§8-04",
+  "OB-B-§8-05",
+  "OB-C-0-01",
+  "OB-C-0-02",
+  "OB-C-0.1-01",
+  "OB-C-0.1-02",
+  "OB-C-0.1-03",
+  "OB-C-0.1-04",
+  "OB-C-0.1-05",
+  "OB-C-0.1-06",
+  "OB-C-0.1-07",
+  "OB-C-0.1-08",
+  "OB-C-0.1-09",
+  "OB-C-0.1-10",
+  "OB-C-0.1-11",
+  "OB-C-0.1-12",
+  "OB-C-0.2-01",
+  "OB-C-0.2-02",
+  "OB-C-0.2-03",
+  "OB-C-8.2-01",
+  "OB-C-8.2-02",
+  "OB-C-8.2-03",
+  "OB-C-8.2-04",
+  "OB-C-8.2-05",
+  "OB-C-8.2-06",
+  "OB-C-8.2-07",
+  "OB-C-8.2-08",
+  "OB-C-8.2-09",
+  "OB-C-8.2-10",
+  "OB-C-8.2-11",
+  "OB-C-8.2.A-01",
+  "OB-C-8.3-01",
+  "OB-C-8.3-02",
+  "OB-C-8.3-03",
+  "OB-C-8.3-04",
+  "OB-C-8.3-05",
+  "OB-C-8.3-06",
+  "OB-C-8.3-07",
+  "OB-C-8.3-08",
+  "OB-C-8.3-09",
+  "OB-C-8.3-10",
+  "OB-C-8.3-11",
+  "OB-C-8.3-12",
+  "OB-C-8.3-13",
+  "OB-C-8.3-14",
+  "OB-C-8.3-15",
+  "OB-C-8.3-16",
+  "OB-C-8.3-17",
+  "OB-C-8.3-18",
+  "OB-C-8.3-19",
+  "OB-C-8.3-20",
+  "OB-C-8.3-21",
+  "OB-C-8.3-22",
+  "OB-C-8.3-23",
+  "OB-C-8.3-24",
+  "OB-C-8.3-25",
+  "OB-C-8.3-26",
+  "OB-C-8.3-27",
+  "OB-C-8.3-28",
+  "OB-C-8.3-29",
+  "OB-C-8.3-30",
+  "OB-C-8.3-31",
+  "OB-C-8.3-32",
+  "OB-C-8.3-33",
+  "OB-C-8.3-34",
+  "OB-C-8.3-35",
+  "OB-C-8.3-36",
+  "OB-C-8.3-37",
+  "OB-C-8.3-38",
+  "OB-C-8.3-39",
+  "OB-C-8.3-40",
+  "OB-C-8.3-41",
+  "OB-C-8.3-42",
+  "OB-C-8.3-43",
+  "OB-C-8.3-44",
+  "OB-C-8.3-45",
+  "OB-C-8.3-46",
+  "OB-C-8.3-47",
+  "OB-C-8.3-48",
+  "OB-C-8.3-49",
+  "OB-C-8.3-50",
+  "OB-C-8.3.P-01",
+  "OB-C-h18-01",
+  "OB-C-h18-02",
+  "OB-C-h18-03",
+  "OB-C-h18-04",
+  "OB-C-h18-05",
+  "OB-C-h19-01",
+  "OB-C-h19-02",
+  "OB-C-h19-03",
+  "OB-R-0-01",
+  "OB-R-0-02",
+  "OB-R-0-03",
+  "OB-R-0-04",
+  "OB-R-0-05",
+  "OB-R-0-06",
+  "OB-R-0-07",
+  "OB-R-0-08",
+  "OB-R-0.1-01",
+  "OB-R-0.1-02",
+  "OB-R-0.1-03",
+  "OB-R-0.1-04",
+  "OB-R-0.2-01",
+  "OB-R-0.3-01",
+  "OB-R-0.4-01",
+  "OB-R-0.4-02",
+  "OB-R-0.4-03",
+  "OB-R-0.4-04",
+  "OB-R-0.4-05",
+  "OB-R-0.5-01",
+  "OB-R-0.5-02",
+  "OB-R-0.5-03",
+  "OB-R-0.5-04",
+  "OB-R-1.1-01",
+  "OB-R-1.2-01",
+  "OB-R-1.3-01",
+  "OB-R-10-01",
+  "OB-R-11-01",
+  "OB-R-12.1-01",
+  "OB-R-12.2-01",
+  "OB-R-12.2-02",
+  "OB-R-12.3-01",
+  "OB-R-13.1-01",
+  "OB-R-13.3-01",
+  "OB-R-13.5-01",
+  "OB-R-13.6-01",
+  "OB-R-15-01",
+  "OB-R-16-01",
+  "OB-R-17-01",
+  "OB-R-2-01",
+  "OB-R-3-01",
+  "OB-R-3.1-01",
+  "OB-R-3.3-01",
+  "OB-R-3.3-02",
+  "OB-R-3.3-03",
+  "OB-R-4-01",
+  "OB-R-4-02",
+  "OB-R-4-03",
+  "OB-R-4-04",
+  "OB-R-5-01",
+  "OB-R-5.1-01",
+  "OB-R-5.1-02",
+  "OB-R-5.1-03",
+  "OB-R-5.1-04",
+  "OB-R-5.1-05",
+  "OB-R-5.1-06",
+  "OB-R-5.1-07",
+  "OB-R-6-01",
+  "OB-R-6.1-01",
+  "OB-R-6.1.1-01",
+  "OB-R-6.1.2-01",
+  "OB-R-6.1.3-01",
+  "OB-R-7-01",
+  "OB-R-8-01",
+  "OB-R-9-01",
+  "OB-R-9.1-01",
+  "OB-R-9.2-01",
+  "OB-R-f-01",
+  "OB-R-f-02",
+  "OB-R-f-03",
+  "OB-R-f-04",
+  "OB-R-f-05",
+  "OB-R-f-06",
+  "OB-R-f-07",
+  "OB-R-f-08",
+  "OB-R-f-09",
+  "OB-R-f-10",
+  "OB-R-f-11",
+  "OB-R-f-12",
+  "OB-R-h20-01",
+  "OB-R-h20-02"
+ ],
+ "locked_ids_sha256": "0694d340580f0ca60fed02dd61790a65e03dbfd42d0c36fb3866050d8ff3c1af"
 }
