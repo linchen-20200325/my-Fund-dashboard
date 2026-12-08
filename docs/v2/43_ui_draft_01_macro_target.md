@@ -600,7 +600,7 @@ git grep -nE '^\s+_render_top_card_grid\(' -- 'ui/tab1_macro.py'
 ui/tab1_macro.py:2241:            _render_top_card_grid(ind, phase)
 exit=0
 git grep -n 'ui/tab1_macro.py::render_macro_tab' -- 'docs/v2/42_live_dead.md'
-docs/v2/42_live_dead.md:457:| `ui/tab1_macro.py::render_macro_tab` | **dead** | U 組判 dead；5A 組 AST 覆核：可達 production 的 import 與 call 皆為 0，repo 內唯一 importer 是一個 `tests/` 檔 | 2026-09-21 | — |
+（`docs/v2/42_live_dead.md` §4 主表該列；行號不穩，以符號為錨）| `ui/tab1_macro.py::render_macro_tab` | **dead** | U 組判 dead；5A 組 AST 覆核：可達 production 的 import 與 call 皆為 0，repo 內唯一 importer 是一個 `tests/` 檔 | 2026-09-21 | — |
 exit=0
 ```
 
