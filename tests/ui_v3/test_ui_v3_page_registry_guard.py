@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """ui_v3 頁序／頁名／登錄守衛（80 第 7、9 節 navigation 測試；`DEC-2026-10-29-06`／`-07`、`DEC-2026-10-27-10`）。
 
-- 五個位置、不得有第六頁；頁序（S0，客戶 c7471691818／C #1397）📊 市場 → 🎯 標的 → 💼 持有 → 👤 我的 → 🗂 資料與設定（舊：🌍 → 💼 → 🔍 → 🤖 → ⚙️）；
+- 五個位置、不得有第六頁；頁序（S0，客戶 c7471691818／C #1397）📊 市場 → 🎯 標的 → 💼 持有 → 👤 我的 → 🗂 資料與設定；
 - 🤖 在 Phase 7 前不得掛導覽（建構時就擋）；
-- ~~批 1 沒有任何已掛載頁（不做空殼）~~ → 2026-11-03 BL-0536 rendering 批：只有 🌍 `mkt` 已掛載（線框已核准＋已實作，只進 Preview App）；
-  其餘四頁（💼／🔍／🤖／⚙️）仍未掛載（線框未核准，不做空殼）。日後每一頁核准並實作時，由該批有意識地改這裡；
-- 頁名逐字與 ui_v2 預覽導覽的四頁一致（AST 讀 `ui_v2/app_preview.py::PAGES` 字面值，不 import ui_v2）。
+- 已掛載的頁：mkt、exp、ast（unwired）、set；「我的」`my` 未掛載＝可見不可進、既有「開發中」、無 renderer、不做空殼
+  （見 `test_my_is_never_mounted_and_has_no_renderer`）。日後每一頁核准並實作時，由該批有意識地改這裡；
+- 頁名與 ui_v2 預覽導覽的對映以 S0 對映表為準（AST 讀 `ui_v2/app_preview.py::PAGES` 字面值，不 import ui_v2）。
 """
 from __future__ import annotations
 
@@ -58,6 +58,40 @@ def test_registered_pages_and_unwired_pages_after_s0_and_no_page_is_offline_demo
             assert p.registered is False and p.unregistered_reason == registry.REASON_WIREFRAME_PENDING
         else:
             assert p.registered is True and p.unregistered_reason is None, p.slug
+
+
+def _renderer_slugs_in_main() -> set:
+    """AST 讀 `ui_v3/app_preview.py::main` 內 `renderers = {...}` 的字面鍵（不 import streamlit）。"""
+    tree = ast.parse(lib.read(lib.ROOT / "ui_v3" / "app_preview.py"))
+    main = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "main")
+    for n in ast.walk(main):
+        if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "renderers" for t in n.targets) and isinstance(n.value, ast.Dict):
+            return {k.value for k in n.value.keys if isinstance(k, ast.Constant)}
+    raise AssertionError("找不到 app_preview.main 的 renderers 字面表（守衛失效）")
+
+
+def test_my_is_never_mounted_and_has_no_renderer():
+    """明名負控「my 不得掛載」（S0 §2 第 1／6 列、§3：可見不可進＋既有「開發中」，不造空殼，registry 契約不改）。
+    本測試自己轉紅，不靠 golden 間接擋下：(1) 登錄表的 my 必須未掛載且帶原因；(2) 掛載進導覽的頁集不含 my；
+    (3) app_preview 的 renderers 沒有 my；(4) 負控——在記憶體內把 my 改成已掛載，已掛載頁集與 renderers 的差集恰為 {my}（入口端 Fail Loud 見下一條）。"""
+    my = next(p for p in IA_PAGES if p.slug == "my")
+    assert my.registered is False and my.unregistered_reason == registry.REASON_WIREFRAME_PENDING
+    assert "my" not in [p.slug for p in registry.registered_pages()]
+    assert "my" not in _renderer_slugs_in_main()
+    # 負控：改成已掛載（在記憶體內，不改登錄表檔）→ my 進入已掛載頁集；沒有 renderer 所以入口必須 NotImplementedError
+    mounted = tuple(PageSlot(p.slug, p.title, True) if p.slug == "my" else p for p in IA_PAGES)
+    assert "my" in [p.slug for p in mounted if p.registered]
+    assert {p.slug for p in mounted if p.registered} - _renderer_slugs_in_main() == {"my"}
+
+
+def test_mounting_my_without_a_renderer_makes_the_preview_entry_fail_loud(monkeypatch):
+    """上一條的入口端負控（需 streamlit：main() 先 import streamlit；缺 streamlit 的直譯器只跳過本條，CI 會跑）。"""
+    pytest.importorskip("streamlit")
+    from ui_v3 import app_preview
+    mounted = tuple(PageSlot(p.slug, p.title, True) if p.slug == "my" else p for p in IA_PAGES)
+    monkeypatch.setattr(registry, "IA_PAGES", mounted)
+    with pytest.raises(NotImplementedError, match="my"):
+        app_preview.main()
 
 
 def test_preview_not_ready_when_nothing_is_registered(monkeypatch):

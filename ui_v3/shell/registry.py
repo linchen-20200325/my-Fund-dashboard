@@ -4,16 +4,14 @@
 依據：80 第 7 節（五頁）、`DEC-2026-10-26-01`／`DEC-2026-10-29-06`（五頁 IA、不得有第六頁）、
 `DEC-2026-10-29-07`（🤖 在 Phase 7 前不掛導覽）、`DEC-2026-10-27-10`／`-12`（不做空殼）。
 
-- 頁序：🌍 → 💼 → 🔍 → 🤖 → ⚙️；頁名逐字與 `ui_v2/app_preview.py::PAGES` 的四頁一致（守衛：
-  `tests/ui_v3/test_ui_v3_page_registry_guard.py` 以 AST 讀 ui_v2 檔，不 import）。
-- url_path 沿用 ui_v2 慣例（mkt／ast／exp／set；🤖 取 `ai`，80 第 4.2 節建議）。
-- **`registered` 是「已有核准 wireframe 且已實作的頁」**。批 1 沒有任何一頁，五頁皆 False；
-  逐頁 wireframe 經客戶核准、實作後，由該批**有意識地**把對應頁改為 True 並同步改守衛。
-  ~~批 1 恆為空~~ → 2026-11-03 BL-0536 rendering 批：🌍 `mkt` 改 True（只進 Preview App；其餘四頁維持 False；狀態更新，不是漏刪）。
-  2026-11-21 BL-0540 Phase 1A：⚙️ `set` 改 True（客戶逐字裁示，僅本地 Preview 第一切片；`ast`／`exp`／`ai` 維持 False；狀態更新，不是漏刪）。
-  2026-11-22 Gate-M 方案 2a：🔍 `exp` 改 True（客戶 #7073251388 選方案 B、總管 #7073385776 核可狹窄例外；僅本地 Preview 的 FAKE 頁，頁級＋卡級永久標示 FAKE，不接真來源；`ast`／`ai` 維持 False；狀態更新，不是漏刪）。
-  2026-11-25 A-AST-MOUNT-FAKE-1：💼 `ast` 改 True 且 `data_mode="offline_demo"`（客戶方案甲）；~~offline_demo~~ → 2026-12-03 改 `unwired` 並移除 `offline_demo` 模式（No-Fake 硬規則 #7368586709；狀態更新，不是漏刪）。
-- 🤖 `ai`：Phase 7（OneBrain）之前**只能** `registered=True ∧ data_mode=unwired`（~~offline_demo~~：CURRENT_PLAN r78 限定授權的示範模式已於 2026-12-03 移除；建構時擋掉任何 real 掛載）。~~Phase 7 之前禁止 registered=True~~（狀態更新，不是漏刪；舊理由「不掛空殼／不冒充 AI」仍成立，unwired 頁不帶任何合成內容、不呼叫 Provider）。
+- 頁序（S0；客戶 c7471691818）：📊 市場 → 🎯 標的 → 💼 持有 → 👤 我的 → 🗂 資料與設定；slug 為 mkt／exp／ast／my／set
+  （url_path 沿用同一組 slug）。🤖 已不在頁集；產品目標見 `docs/design/new_ui2_current_target_r06_2026_12_07.md` §2。
+  與 ui_v2 預覽導覽的頁名對映由 `tests/ui_v3/test_ui_v3_page_registry_guard.py` 的 S0 對映表守衛（以 AST 讀 ui_v2 檔，不 import）。
+- **`registered` 是「已有核准 wireframe 且已實作的頁」**。現況：mkt、exp、ast（`data_mode="unwired"`）、set 已掛載（只進 Preview App）；
+  「我的」`my` 為 `registered=False`＋`REASON_WIREFRAME_PENDING`：可見不可進、既有「開發中」，沒有 renderer、沒有空殼頁（S0 契約、G1；
+  runtime 不改，目標內容見 r06 §2）。日後逐頁 wireframe 經客戶核准、實作後，由該批**有意識地**把對應頁改為 True 並同步改守衛。
+- 🤖 `ai`：Phase 7（OneBrain）之前**只能** `registered=True ∧ data_mode=unwired`，建構時擋掉任何 real 掛載；
+  離線示範模式 `offline_demo` 已於 2026-12-03 移除（No-Fake 硬規則 #7368586709）；unwired 頁不帶任何合成內容、不呼叫 Provider。
 """
 from __future__ import annotations
 
@@ -58,7 +56,7 @@ class PageSlot:
             raise ValueError("🤖 頁的未掛載原因必須是 Phase 7")
 
 
-# 頁序與頁名：80 第 7 節；與 ui_v2 預覽導覽的四頁逐字一致。
+# 頁序與頁名：見模組 docstring（S0）；與 ui_v2 預覽導覽的對映由 `test_ui_v3_page_registry_guard` 的 S0 對映表守衛。
 IA_PAGES: Tuple[PageSlot, ...] = (
     PageSlot("mkt", "📊 市場", True),   # 2026-11-03：線框已核准（DEC-2026-11-03-01）、Preview rendering 實作（BL-0536）；2026-12-07 S0：頁名依客戶 c7471691818 核准（原「🌍 市場與趨勢」）
     PageSlot("exp", "🎯 標的", True),   # 僅本地 Preview；頁內為 F3「尚未載入真資料」空態骨架，不接任何真來源（原「🔍 找基金」；S0 改序與改名，slug 不變）
@@ -69,7 +67,7 @@ IA_PAGES: Tuple[PageSlot, ...] = (
 
 
 def registered_pages() -> Tuple[PageSlot, ...]:
-    """目前實際掛載進導覽的頁（保持 IA 順序）。~~批 1 恆為空 tuple~~ → 目前只有 🌍（見模組 docstring）。"""
+    """目前實際掛載進導覽的頁（保持 IA 順序）；現況見模組 docstring。"""
     return tuple(p for p in IA_PAGES if p.registered)
 
 
