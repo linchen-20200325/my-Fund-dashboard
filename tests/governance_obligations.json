@@ -10898,6 +10898,104 @@
      "5\\.\\ 沒有正式文件只能靠該\\ branch\\ 作證"
     ]
    ]
+  },
+  {
+   "id": "OB-R-10-07",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 10 節"
+   },
+   "markers": [
+    "PR 說明無 session 網址"
+   ],
+   "note": "直接 merge 四條件逐條：稽核過必修 0／CI 各 check-run 綠／範圍與派工單相符／PR 說明無 session 網址",
+   "must_regex": [
+    [
+     "四條件全成立才直接 merge",
+     "\\*\\*直接\\ merge\\ 屬常設授權，只在四條件全成立時\\*\\*：稽核過必修\\ 0；CI\\ 各\\ check\\-run\\ 綠；改動範圍與派工單相符；PR\\ 說明無\\ session\\ 網址"
+    ],
+    [
+     "稽核過必修 0",
+     "稽核過必修\\ 0；CI\\ 各\\ check\\-run\\ 綠"
+    ],
+    [
+     "CI 各 check-run 綠",
+     "CI\\ 各\\ check\\-run\\ 綠；改動範圍與派工單相符"
+    ],
+    [
+     "範圍與派工單相符",
+     "改動範圍與派工單相符；PR\\ 說明無\\ session\\ 網址"
+    ],
+    [
+     "PR 說明無 session 網址",
+     "PR\\ 說明無\\ session\\ 網址。"
+    ],
+    [
+     "Slow／Visual 紅燈照樣處置不放寬",
+     "紅燈照樣處置，不放寬"
+    ],
+    [
+     "禁 squash、不 force push",
+     "用一般\\ merge\\ commit、禁\\ squash；不\\ force\\ push"
+    ]
+   ],
+   "must_flip": [
+    [
+     "四條件全成立時",
+     "任一條件成立時"
+    ],
+    [
+     "CI 各 check-run 綠",
+     "CI 可有紅燈"
+    ],
+    [
+     "PR 說明無 session 網址",
+     "PR 說明可含 session 網址"
+    ],
+    [
+     "稽核過必修 0",
+     "稽核可有必修"
+    ],
+    [
+     "禁 squash",
+     "可 squash"
+    ],
+    [
+     "不放寬",
+     "可放寬"
+    ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "G-N1-c7503107291"
+  },
+  {
+   "id": "OB-R-3.3-04",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 長期規則"
+   },
+   "markers": [
+    "角色間 `send_message` 交接不受此限"
+   ],
+   "note": "靜默規則不限制角色間 send_message 交接",
+   "must_regex": [
+    [
+     "角色間交接不受靜默限制",
+     "角色間\\ `send_message`\\ 交接不受此限"
+    ]
+   ],
+   "must_flip": [
+    [
+     "交接不受此限",
+     "交接亦受此限"
+    ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
+   "source_map": "G-N3-c7503107291"
   }
  ],
  "protected_files": {
@@ -11344,6 +11442,7 @@
   "OB-R-10-04",
   "OB-R-10-05",
   "OB-R-10-06",
+  "OB-R-10-07",
   "OB-R-11-01",
   "OB-R-12.1-01",
   "OB-R-12.2-01",
@@ -11363,6 +11462,7 @@
   "OB-R-3.3-01",
   "OB-R-3.3-02",
   "OB-R-3.3-03",
+  "OB-R-3.3-04",
   "OB-R-4-01",
   "OB-R-4-02",
   "OB-R-4-03",
@@ -11409,7 +11509,7 @@
   "OB-R-h20-01",
   "OB-R-h20-02"
  ],
- "locked_ids_sha256": "a2960ea77000be326f8b4b8f720c83fc759934540b3da225ac8aef4eff577c77",
+ "locked_ids_sha256": "effcf173136206026f8162d80f154a7852389bbbb5386e9ff537b1f7224bbf65",
  "file_obligations": [
   {
    "id": "OB-R-13.6-90",
