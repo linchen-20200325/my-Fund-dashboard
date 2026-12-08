@@ -167,7 +167,7 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 
 ### 5.3 每個可判斷項的最低概念欄位（客戶第六節）與 repo 既有承載
 
-> 「既有承載」欄只說 repo 現在有什麼可以對上，不是指定欄名；量測 main `02615e41`，調查組 3 讀碼結果；執行組抽查四件：`value_text`（page model 只留格式化字串）、`rule_version`（零命中）、`build_ai_summary`（零命中，第 5.7 節）、B 線沒有 AI 呼叫（第 5.7 節），其餘照錄。
+> 「既有承載」欄只說 repo 現在有什麼可以對上，不是指定欄名；量測 main `02615e41`，調查組 3 讀碼結果；執行組抽查四件：`value_text`（page model 只留格式化字串）、`rule_version`（零命中）、`build_ai_summary`（零命中，第 5.7 節）、B 線沒有 AI 呼叫（第 5.7 節）；**表內其餘欄位是撰寫時的量測，未重驗**。
 
 | 概念（客戶原文） | repo 既有承載 | 缺口 |
 |---|---|---|
@@ -181,7 +181,7 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 | missing／unavailable state | 44 第五節第一小節四狀態；Cell 的 `not_ready`／`fetch_failed`／`inconsistent`；設定頁總表四類；`market_view` 的 `reason_code` | **狀態字彙至少三套，沒有對照表** |
 | provenance | nav 的 `provenance`；`market_view` 整份 view 的 provenance；Cell 的 `raw`、`source_status`；`is_revised`、`is_estimated` | 逐項 provenance 只有 nav 與 Cell 有 |
 | rule result | 第 5.2 節第 3 點所列的使用者門檻比較 | 正式 deterministic investment rules 尚不存在（第 1 節）；現有比較住在呈現層 |
-| relevant threshold／policy reference | `user_setting` 的 `setting_key`（例 `alo_tolerance_pp`）；淨值不可用天數常數 | **正式投資規則沒有 rule_version**（2026-10-29 於 `02615e41` 實跑 `git grep` 無輸出；2026-12-08 於 main `912db1df` 重查：非測試程式只有 `ui_v3/viewmodels/reminder_events.py` 的提醒事件身份使用 `rule_version`，那是呼叫端提供的提醒規則版號，不是正式 deterministic investment rule 的版本契約）；門檻引用沒有統一格式 |
+| relevant threshold／policy reference | `user_setting` 的 `setting_key`（例 `alo_tolerance_pp`）；淨值不可用天數常數 | **正式投資規則沒有 rule_version**（2026-10-29 於 `02615e41` 實跑 `git grep` 無輸出；2026-12-08 於 main `912db1df` 重查：非測試程式只有 `ui_v3/viewmodels/reminder_events.py` 的提醒事件身份使用 `rule_version`，那是呼叫端提供的提醒規則版號，不是正式 deterministic investment rule 的版本契約；此為讀碼判讀，可推翻）；門檻引用沒有統一格式 |
 | confidence／evidence state（僅若既有系統已有正式語意） | 沒有正式語意（`docs/v2/54` 第 2、15 節自述 Non-production；44 `SET-0` 的「可信度」是資料可信度燈，不是投資信心） | **不納入**（客戶第六節的條件不成立） |
 
 → 決策欄位 schema 與 Freshness Policy schema 見第 8.5 節（`DEC-2026-11-02-07` UI-8 A）；讀本節須併讀 8.5。
@@ -237,6 +237,20 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 4. **新查詢標的**：無有效快取時，先呈現確定性數據與圖表，OneBrain 分析由使用者手動點擊才觸發；瀏覽、翻頁、跨頁跳轉、搜尋不自動呼叫（r06 §6）。按需觸發仍須原 caller、權利與額度 Gate，按鈕不是放行。
 5. **導覽與實作邊界**：導覽以 r06 §2 與 S0 為準；`ui_v2/app_preview.py::PAGES` 與頁數頁序守衛不因本小節改動；Phase 7 實作 OneBrain 前須另過線框與 Gate。
 6. **本小節沒有查證的部分**：「各頁槽不計各頁塊數」「我的承接綜合決策的細節」「Brain 輸入母集的 Required／Optional／Excluded」為讀法或待核項（r06 §10），可被客戶推翻；四區版面見第 8.9 節。
+
+## 6.2 六個行動詞與 r06 §7 動作清單的對映（只對映，不新增語意）
+
+r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／退出／轉換（各具觸發、有效期、失效、風險、證據日、規則版）。本檔第 2 節的六詞與其並存，兩者的對映如下；**對不上的標「未對映（待 GPT 裁）」，不自行創造對應**，也不改變任一方的語意或 Gate。
+
+| 本檔六詞 | r06 §7 動作 | 對映狀態 |
+|---|---|---|
+| 續抱 | 續抱 | 同詞；本檔語意邊界（第 2.1 節）照舊，r06 另要求觸發／有效期／失效／證據日／規則版 |
+| 減碼 | 減碼 | 同詞；同上（第 2.4 節） |
+| 觀察 | （無） | 未對映（待 GPT 裁）；r06 §8 的「一般觀察」是提醒類別，不是動作詞，不當作對映 |
+| 降低曝險 | （無） | 未對映（待 GPT 裁）；r06 §7 的「配置與曝險」是配置面向，不是動作詞 |
+| 替代比較 | （無；最近者為「轉換」） | 未對映（待 GPT 裁）；是否等同「轉換」未裁，不預設 |
+| 無法判定 | （無） | 未對映（待 GPT 裁）；r06 §4 的 L3 降級與「⬜ 無法判定」是狀態與降級，不是動作詞 |
+| （本檔無） | 買進、加碼、退出、轉換 | r06 有、本檔無；未裁定是否納入本檔詞彙 |
 
 ## 7. 第 5、6 節沒有查證的部分
 
