@@ -83,11 +83,9 @@
 
 **上位與規格文件（不因本檔改動）**：本檔附錄 A（原 `CLAUDE.md` 資料完整性憲法）、附錄 B（原 `PROCESS.md`）、附錄 C（原 `EXCEPTIONS.md`：`8.2.A` 例外與 `8.3.P` 待判定登記簿）、`CLAUDE.md`（短入口）、`docs/v2/CONSTITUTION.md`（子法 1，逐位元組存檔，守衛 `tests/test_constitution_archive_integrity.py`）、`docs/v2/57_amendment_8_directional_judgment.md`（子法 1 正式修正案 #8，與子法 1 合讀為單一版本；守衛 `tests/test_amendment_8_integrity.py`）、`docs/v2/44_fund_ui_ssot.md`（凍結 SSOT）、`docs/v2/54_phase7_design_backlog.md`（Phase 7 設計方向登記，Non-Production）。
 
-**讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，[`7501494119`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7501494119)；AI2 定案；只定義讀法，不改任何條文效力）**：
-- **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md` 與 `docs/DECISIONS.md` 的索引頭（該檔沒有索引頭者，HOT 只放一行指標，不新增索引檔）。
-- **WARM（按需讀）**：本檔其餘各節、附錄 A／B／C、`docs/BACKLOG.md` 與 `docs/DECISIONS.md` 全文、`docs/v2/`、各 spec。
-- **COLD（非固定注入；歷史回查）**：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本；歷史文字以 Git 為準。
-- 讀序仍依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
+**讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，#1435 `7501494119`；AI2 定案；只定義讀法，不改條文效力）**：
+- **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md`／`docs/DECISIONS.md` 的索引頭（無索引頭者只放一行指標，不新增索引檔）。
+- **WARM**（按需讀）：本檔其餘各節、附錄 A／B／C、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
 
 **歷史文件（凍結，只讀不續寫；檔頭指標由同批另組加，本檔不改它們）**：
 
