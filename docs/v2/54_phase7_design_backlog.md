@@ -11,16 +11,16 @@
 - **標記慣例**：本檔中任何具體數字、公式或門檻，一律在旁標 `Candidate / Unvalidated / Non-production`。帶這個標記的東西是**研究假說**，不是規則、不是預設值、不得寫進程式當常數。
   - 路線圖（§0）裡的批量與寬度（Phase 4 每批上限、Phase 3 的 390px）是客戶描述的驗收／施工方式，本檔只記錄；它們何時生效，以各該 Phase 的正式核准為準。
 - **權重、門檻、veto 條件、分數**：本檔一律**未核准、未定值**。本檔出現的任何數字都不是它們的值。
-- **禁詞**：本檔遵守交接本第 7 節〈客戶 2026-10-05 接手訊息：禁詞〉（劃線裡的字也算），不寫那八個詞的字面；需要時改用中性說法（例：「調整方向」「增加／降低曝險」「候選」）。（2026-10-15 補註：詞表後四個自 Phase 1.5 起不是永久禁詞；本檔照舊不寫字面，不回頭改。）
+- **禁詞**：本檔遵守交接本第 7 節〈客戶 2026-10-05 接手訊息：禁詞〉，不寫那八個詞的字面；需要時改用中性說法（例：「調整方向」「增加／降低曝險」「候選」）。詞表後四個自 Phase 1.5 起不是永久禁詞；本檔仍不寫字面。
 
 ## §0 路線圖
 
 | Phase | 內容 | 本檔角色（文件組加註） |
 |---|---|---|
 | 1 | #966（exp 正式頁接上 C2 資料層）。✅ 已完成（#966 merge `dbb629c`） | 無 |
-| 1.5 | 移除舊「全面禁止方向性投資建議」規則。**獨立 PR，只做契約／文件／tests 一致性。** → ~~**2026-10-15 實作完成、待稽核／合併（PR #969）**~~ → **✅ 已完成（#969 merge `88e464c`）**（客戶裁示 A+ 修正版；狀態更新，不是漏刪） | ~~本檔 §7 標出的張力待此處理（依客戶方向）；§19 其餘張力是否一併處理，未定；在 1.5 完成並經客戶核准前，現行紅線照舊有效~~ → PR #969 已處理（~~待稽核／合併~~ → 已合併，merge `88e464c`）：§7 與 §19 前三列（見兩處補註）；§19 第四列不是方向性禁令，留 Phase 7（狀態更新，不是漏刪） |
-| 2 | B 線五頁真資料 preview → ~~**工程批 1～3 完成（#970 `de3f22c`、#971 `629d08a`、#972 `54f079f`），待客戶裁示與 Phase 3 驗收**（2026-10-16；狀態更新，不是漏刪）~~ → **✅ 已完成**：工程批 1～3（#970 `de3f22c`、#971 `629d08a`、#972 `54f079f`），客戶 2026-10-16 十點裁示落地（#974 `279db9f`、#975 `3e6ca86`、#976 `498d971`），Phase 2 完成（2026-10-16；狀態更新，不是漏刪） | 無 |
-| 3 | 客戶實際使用／視覺／390px 手機 UX 驗收 → **進行中：待客戶驗收**（依 `docs/v2/55_preview_acceptance_guide.md`；2026-10-16，狀態更新） | 無 |
+| 1.5 | 移除舊「全面禁止方向性投資建議」規則。**獨立 PR，只做契約／文件／tests 一致性。** **✅ 已完成（#969 merge `88e464c`）**（客戶裁示 A+ 修正版） | PR #969 已處理 §7 與 §19 前三列（見兩處處理狀態）；§19 第四列不是方向性禁令，留 Phase 7 |
+| 2 | B 線五頁真資料 preview **✅ 已完成**：工程批 1～3（#970 `de3f22c`、#971 `629d08a`、#972 `54f079f`），客戶 2026-10-16 十點裁示落地（#974 `279db9f`、#975 `3e6ca86`、#976 `498d971`），Phase 2 完成 | 無 |
+| 3 | 客戶實際使用／視覺／390px 手機 UX 驗收 **待客戶驗收**（依 `docs/v2/55_preview_acceptance_guide.md`；2026-10-16 的狀態，現況以 `docs/HANDOFF.md`／`docs/BACKLOG.md` 為準，本次未重驗） | 無 |
 | 4 | 修驗收問題（每批 ≤3） | 無 |
 | 5 | **Read-only Data Gap Audit**：只盤點、不接來源（見 §0.1） | 本檔各節「需要 Data Gap Audit」欄的輸入 |
 | 6 | 客戶決定補哪些資料／API／MCP | 無 |
@@ -48,8 +48,7 @@
   16. distribution／return-of-capital 類資料能力
   17. 各資料來源 publication cadence／publication lag
   - Audit 要如實回答：目前可取得的是 full holdings、partial／Top holdings、official industry allocation，或完全沒有。
-  - 出處：客戶原文，經總管 2026-10-15 第二次派工照錄轉達（第一次派工漏給，見交接本第 2 節〈總管錯誤紀錄〉2026-10-15）。
-  → **2026-10-15 補入，狀態更新，不是漏刪**：本節初版寫「清單本體未隨本次派工轉達，本檔不自行補列」，在寫下當時為真。
+  - 出處：客戶原文，經總管 2026-10-15 派工照錄轉達。
 - **每一項要記錄的屬性**：
   1. authority／reliability
   2. license／ToS
@@ -92,7 +91,7 @@
 1. **Hard Safety／Veto**：critical freshness、identity mismatch、critical source conflict、thesis invalidation、data-quality failure。
 2. **Evidence Score**（加減分、權重未定）：fund quality、Benchmark／peer RS、structural trend、quantitative proxy、partial look-through、price position、FX、portfolio overlap、allocation fit、transaction cost、cash opportunity cost。
 3. **Execution Layer**：分開「應不應調整」與「怎麼執行」。涉及 TWD Cash／USD Cash／Fund A／Fund B、switching、same-umbrella、channel、成本、settlement、Pending、In-Transit、capital destination、FX conversion、cash drag。**不得假設「降低曝險＝換回 TWD」。**
-4. **Confidence／Explanation**：completeness、missing、stale、source failure、evidence conflict、look-through coverage、confidence、invalidation、supporting evidence。資料不足時顯示「⬜ 無法形成可靠判斷」。（2026-10-15 補註：上句是客戶 Phase 7 方向原話，照留；Phase 1.5 另訂現行契約字樣 `⬜ 無法判定（資料未備／證據不足）`（44 第七節第三小節之四）。兩句並存，Phase 7 正式規格時對齊，~~待客戶裁示~~。）（2026-10-16 讀法註記；狀態更新，不是漏刪：劃線的「待客戶裁示」在寫下當時為真；決策者：客戶（治理第 6 項，`docs/DECISIONS.md` DEC-2026-10-16-08）：資料不足字樣已裁定為「⬜ 無法判定（資料未備／證據不足）」。上句「⬜ 無法形成可靠判斷」是客戶 Phase 7 方向原話，照留不改，讀作已由該裁定字樣取代（此讀法＝**文件組判讀**，不是客戶逐字，可被客戶推翻）；44 本文的同步待下一個解凍輪或 Phase 7 正式規格。本檔仍是 Non-Production 研究文件，本註不構成動工授權。）
+4. **Confidence／Explanation**：completeness、missing、stale、source failure、evidence conflict、look-through coverage、confidence、invalidation、supporting evidence。資料不足時顯示「⬜ 無法形成可靠判斷」。（上句是客戶 Phase 7 方向原話，照留；現行契約字樣依客戶裁定（治理第 6 項，`DEC-2026-10-16-08`）為「⬜ 無法判定（資料未備／證據不足）」（44 第七節第三小節之四），原話讀作由該字樣取代——此讀法為**文件組判讀**，不是客戶逐字，可被客戶推翻；44 本文同步待下一個解凍輪或 Phase 7 正式規格。本檔仍是 Non-Production 研究文件，本註不構成動工授權。）
 
 - **具體的 veto 條件、score、weight、threshold 一律未核准。**
 
@@ -143,7 +142,7 @@
 - 價格可能領先落後的揭露資料；**不能只用低頻基本面當 fuse**。
 - RS 可作為**候選即時 Guard**，須回測。
 - ⚠️ **據實標註（客戶要求）**：本主題與現行 `docs/v2/44_fund_ui_ssot.md` §1.2（呈現層禁令）、`docs/v2/52_ui_design_spec.md` Part C（禁用清單）的紅線**衝突**。待 Phase 1.5 處理並經客戶核准；在那之前，44 §1.2 與 52 Part C 照舊有效，本節不得被引用為放寬它們的依據。
-  → **2026-10-15 已處理（Phase 1.5，客戶裁示 A+ 修正版；PR #969 ~~實作完成、待稽核／合併~~ → 已合併，merge `88e464c`（2026-10-15）；狀態更新，不是漏刪）**：44 §1.2 禁方向詞、禁輸出「買賣指示」那一項與 §1.2 節層級檢查前半已改寫為「目前 B 線 v1 現況＋准入條件」，52 Part C 已加註二。准入條件：正式規格經客戶核准、資料與 evidence 足夠、freshness／provenance 合格（44 第七節第三小節之四）。禁箭頭、顏色不得成為唯一資訊載體、評比語意照舊保留。本節仍是 Research Hypothesis，**不構成動工授權**；Phase 7 正式規格核准前，本節不得被引用為已可實作的依據。
+  → **Phase 1.5 已處理（客戶裁示 A+ 修正版；PR #969 已合併，merge `88e464c`，2026-10-15）**：44 §1.2 禁方向詞、禁輸出「買賣指示」那一項與 §1.2 節層級檢查前半已改寫為「目前 B 線 v1 現況＋准入條件」，52 Part C 已加註二。准入條件：正式規格經客戶核准、資料與 evidence 足夠、freshness／provenance 合格（44 第七節第三小節之四）。禁箭頭、顏色不得成為唯一資訊載體、評比語意照舊保留。本節仍是 Research Hypothesis，**不構成動工授權**；Phase 7 正式規格核准前，本節不得被引用為已可實作的依據。
 
 ## §8 產業／政策 Evidence
 
@@ -163,7 +162,6 @@
   3. 替換現有持有。
 - 候選 evidence：fund quality、benchmark／peer、actual／partial holdings、industry fit、portfolio overlap、allocation fit、NAV price、FX、transaction／switching reality、data confidence。
   - 出處：客戶原文，經總管 2026-10-15 第二次派工照錄轉達。
-  → **2026-10-15 補入，狀態更新，不是漏刪**：本節初版寫「細目未隨本次派工轉達，本檔不自行補列」，在寫下當時為真。
 - **目標是「適合目前 portfolio 的候選」，不是熱門排行榜。**
 - **AI 不得把網路上看到的基金直接加入 production universe。**
 
@@ -238,7 +236,7 @@
 | §4 | NAV／Return Series 契約 | 否 | 是 | 是 |
 | §5 | Look-through 降級 | 否 | 是 | 是 |
 | §6 | 價格模型 | 否 | 是 | 是 |
-| §7 | Mean-Reversion Guard | 否 | 是 | 是（~~另需 Phase 1.5~~ → ~~Phase 1.5 實作完成、待稽核／合併（PR #969）~~ → Phase 1.5 ✅ 已完成（#969 merge `88e464c`）） |
+| §7 | Mean-Reversion Guard | 否 | 是 | 是（Phase 1.5 ✅ 已完成（#969 merge `88e464c`）） |
 | §8 | 產業／政策 Evidence | 否 | 是 | 是 |
 | §9 | 基金候選／替代引擎 | 否 | 是 | 是 |
 | §10 | FX／Cash／Execution | 否 | 是 | 是 |
@@ -261,10 +259,10 @@
 | `docs/v2/52_ui_design_spec.md` Part C 第 2、5、6、8 條 | §2、§6、§9、§14 | AI 多空判斷、Switching Engine 的 From → To recommendation、任何預測、Explicit Action Thresholds |
 | `docs/v2/52_ui_design_spec.md` Part C 第 7 條 | §11 | Intra-family free switch；本檔 §11 把 same-umbrella 列為候選因素（但不得預設加分） |
 
-→ **2026-10-15 Phase 1.5 處理狀態（PR #969 ~~實作完成、待稽核／合併~~ → 已合併，merge `88e464c`；狀態更新，不是漏刪）**：
+**Phase 1.5 處理狀態（PR #969 已合併，merge `88e464c`）**：
 - 第一列（44 G2、G3）：44 內改為現況讀法（行內讀法註記，子法 1 原文未改）；子法 1 與新裁示的衝突另走正式修正程序，登記於交接本〈登記待辦〉第五十八次更新。
-  - → **2026-10-16 狀態指標**（有意識的狀態變更，不是漏刪；2026-10-16；決策者：客戶（#8 核准裁示，`DEC-2026-10-16-14`）；上句原文不改）：子法 1 修正程序已由正式修正案 #8 完成（`docs/DECISIONS.md` `DEC-2026-10-16-14`；`docs/v2/57_amendment_8_directional_judgment.md`）。本檔仍是 Non-Production 研究文件，本指標不構成動工授權。
+  - **狀態指標**（決策者：客戶，#8 核准裁示，`DEC-2026-10-16-14`）：子法 1 修正程序已由正式修正案 #8 完成（`docs/DECISIONS.md` `DEC-2026-10-16-14`；`docs/v2/57_amendment_8_directional_judgment.md`）。本檔仍是 Non-Production 研究文件，本指標不構成動工授權。
 - 第二列（44 §1.2）：禁方向詞、禁輸出買賣指示改寫為現況；禁箭頭與禁顏色暗示方向照舊（不得偷偷取代尚未核准的方向性模型）。
 - 第三列（52 Part C 第 2、5、6、8 條）：第 2 條、第 5 條的轉換方向那一半、第 8 條改讀為現況；第 6 條（任何預測）保留。
 - 第四列（52 Part C 第 7 條）：不是方向性禁令，本次未處理，留 Phase 7。
-- 上表左欄條文自此以各該處的現行讀法為準；本補註同屬文件組整理，未經第二組驗證。
+- 上表左欄條文自此以各該處的現行讀法為準；本節同屬文件組整理，未經第二組驗證。
