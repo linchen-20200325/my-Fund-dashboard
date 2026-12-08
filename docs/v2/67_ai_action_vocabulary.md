@@ -4,12 +4,11 @@
 > 本檔只定六個行動詞的**語意邊界**與 One AI Brain 的**結構**；客戶原話：「本輪先定義「語意邊界」。」「不要自行發明數值 threshold。」本檔**不含任何數值門檻、切點、權重或分數**。
 > 客戶原話：「不要在正式公式／Risk Cap／trigger 尚未完成前做假的 AI 投資建議。」
 
-- **建立日**：2026-10-27。**量測基準**：main `c1d4ecab`。程式位置寫「檔案::符號」，不寫行號；會漂移，引用前請現場重查。
+- **建立日**：2026-10-27。**量測基準**：第 1 節與第 5.3 節的 repo 現況為撰寫時量測（main `c1d4ecab`、`02615e41`），其中第 5.3 節 `rule_version`、第 5.7 節 `build_ai_summary` 兩項已於 2026-12-08 以 main `912db1df` 重查（見各節）。程式位置寫「檔案::符號」，不寫行號；會漂移，引用前請現場重查。
 - **決策出處**：`docs/DECISIONS.md` `DEC-2026-10-27-22`（六個行動語意）、`DEC-2026-10-27-18`（One AI Brain）、`DEC-2026-10-27-14`（Gate 7A：有限 supersede 與固定鏈）。逐字存檔 `docs/evidence/decisions/2026-10-27_vnext_gate_rulings.md` 第四、七、八節。
 - **位階**：受 `CLAUDE.md` §-2 ＋ §-1.5 ＋ §-1 與 `PROJECT_RULES.md` 管轄；**不凌駕** `docs/v2/44_fund_ui_ssot.md`（凍結 SSOT）與子法 1（併讀 `docs/v2/57` 正式修正案 #8）。方向性輸出的准入仍依 44 第七節第三小節之四其二的三條件（正式規格經客戶核准、證據足夠、新鮮度與出處合格）與 `DEC-2026-10-16-08`；本檔是那個「正式規格」中**語意**的部分，不是它的全部。
 - **待辦登記**：`docs/BACKLOG.md` BL-0495（Risk Cap 正式定義）、BL-0496（減碼 deterministic trigger 定義）、BL-0490（批次 7 One AI Brain integration）。登記不構成動工授權。
-- 📌 **2026-10-29 增補**（`DEC-2026-10-29-06`）：第 5 節 Decision Digest Contract（最小契約）、第 6 節 One AI Brain contract 整合、第 7 節揭露；第 1～4 節原文一字未改。待辦另見 ~~BL-0526（AI 投資總結入口形式 Gate）~~〔2026-10-29 已裁示方案 C，見第 6.1 節，`DEC-2026-10-29-07`〕、BL-0527（Digest 缺口與守衛）。
-- 📌 **2026-11-02 增補**（`DEC-2026-11-02-07`）：第 8 節 Final UI／Decision System Contract（五條鐵則、System Action State、Constraint Precedence、Risk Cap 禁止事項、Field-Level Provenance／Freshness Policy schema、Digest Full Context 與 OneBrain context 三分、Traceability、qualitative outlook、🤖 四區方向），自 `docs/v2/79` 回寫；第 1～7 節原文未改；僅第 5.3 節末加一行指標。
+- **章節地圖**：第 1～4 節＝固定鏈、六個行動詞、One AI Brain 結構與未查證揭露；第 5 節＝Decision Digest Contract（最小契約，`DEC-2026-10-29-06`）；第 6 節＝One AI Brain contract（6.1 OneBrain 輸出的頁面承接，依 r06 §2、§6；6.2 六詞與 r06 §7 動作清單對映）；第 7 節＝第 5、6 節未查證揭露；第 8 節＝Final UI／Decision System Contract（五條鐵則、System Action State、Constraint Precedence、Risk Cap 禁止事項、Field-Level Provenance／Freshness Policy schema、Digest Full Context 與 OneBrain context 三分、Traceability、qualitative outlook、OneBrain 輸出四區方向、UI-15 邊界；`DEC-2026-11-02-07`、`DEC-2026-11-03-02`，自 `docs/v2/79` 回寫）。待辦見 BL-0527（Digest 缺口與守衛）。
 
 ---
 
@@ -129,13 +128,13 @@ AI 不得：自己生成市場數字；自己補 Missing；自己改 threshold�
 | 模型與 provider 選擇、評估方式 | 未定義 | 規格 `AI-1`；BL-0490 |
 | Risk Cap | **未定義**（repo 內無定義、公式、門檻或欄位） | 規格 `AI-5`；BL-0495 |
 | 減碼 deterministic trigger；「正式降低部位條件」 | 未定義 | BL-0496 |
-| 右側 AI 區的版面位置 | 屬 44 逐項解凍（`SH-4`） | `DEC-2026-10-27-13`；BL-0494 |
+| 細部線框、啟用／降級、權利、caller | 未定義；位置已由 r06 §2 定為四投資頁頁底全寬單一槽（原「右側 AI 區」入口形式退出現行目標），不在此重定 | `DEC-2026-10-27-13`；BL-0494；r06 §2 |
 
 ---
 
 ## 4. 本檔沒有查證的部分（誠實揭露）
 
-1. 本檔由文件組單組寫成，**未經第二組獨立驗證**（`CLAUDE.md` §-2 規則 6）；屬 investment meaning 等級，依 `PROJECT_RULES.md` 第 8 節須至少 1 組真正獨立稽核。
+1. 本檔撰寫當時為文件組單組寫成（歷史量測，`CLAUDE.md` §-2 規則 6）；屬 investment meaning 等級，依 `PROJECT_RULES.md` 第 8 節須至少 1 組真正獨立稽核。現行 PR 簽核以 #1451 PR comment 為準，不以本條歷史說明否定同 head 的驗收記錄。
 2. 「Risk Cap 在 repo 內未定義」沿用規格 `AI-5` 的查找（文件組單組，取決於有沒有漏看，不宣稱窮舉）。
 3. 第 1 節「現行可用性」、各詞「本檔補充」與第 3.2 節第 6 項的限制為文件組讀法，可被客戶推翻。
 4. 客戶裁示經總管派工單轉達並逐字存檔，文件組未見客戶對話本身。
@@ -150,7 +149,7 @@ AI 不得：自己生成市場數字；自己補 Missing；自己改 threshold�
 ### 5.1 架構鏈與硬規則（客戶原話）
 
 ```text
-Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Digest → One AI Brain → UI Local Summary / AI 投資總結
+Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Digest → One AI Brain → 各頁 OneBrain 輸出
 ```
 
 - 與第 1 節固定鏈的關係（執行組讀法，可推翻）：兩條鏈同向。第 1 節的 `Raw Data → Validate → Normalize` 對應這裡的 Raw Sources → Canonical Data；`Domain / Formula → Deterministic Rules → Risk Cap` 對應 Rules／Indicators／Risk Cap；Decision Digest 是新插進 Risk Cap 與 AI 之間的一層，把前段結果整理成 AI 讀得到的結構化輸入。第 1 節的現行可用性（Rules 與 Risk Cap 未定義前只能「無法判定」）照舊。
@@ -168,7 +167,7 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 
 ### 5.3 每個可判斷項的最低概念欄位（客戶第六節）與 repo 既有承載
 
-> 「既有承載」欄只說 repo 現在有什麼可以對上，不是指定欄名；量測 main `02615e41`，調查組 3 讀碼結果；執行組抽查四件：`value_text`（page model 只留格式化字串）、`rule_version`（零命中）、`build_ai_summary`（零命中，第 5.7 節）、B 線沒有 AI 呼叫（第 5.7 節），其餘照錄。
+> 「既有承載」欄只說 repo 現在有什麼可以對上，不是指定欄名；量測 main `02615e41`，調查組 3 讀碼結果；執行組抽查四件：`value_text`（page model 只留格式化字串）、`rule_version`（零命中）、`build_ai_summary`（零命中，第 5.7 節）、B 線沒有 AI 呼叫（第 5.7 節）；**表內其餘欄位是撰寫時的量測，未重驗**。
 
 | 概念（客戶原文） | repo 既有承載 | 缺口 |
 |---|---|---|
@@ -182,10 +181,10 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 | missing／unavailable state | 44 第五節第一小節四狀態；Cell 的 `not_ready`／`fetch_failed`／`inconsistent`；設定頁總表四類；`market_view` 的 `reason_code` | **狀態字彙至少三套，沒有對照表** |
 | provenance | nav 的 `provenance`；`market_view` 整份 view 的 provenance；Cell 的 `raw`、`source_status`；`is_revised`、`is_estimated` | 逐項 provenance 只有 nav 與 Cell 有 |
 | rule result | 第 5.2 節第 3 點所列的使用者門檻比較 | 正式 deterministic investment rules 尚不存在（第 1 節）；現有比較住在呈現層 |
-| relevant threshold／policy reference | `user_setting` 的 `setting_key`（例 `alo_tolerance_pp`）；淨值不可用天數常數 | **沒有 rule_version**（`git grep -n -i -E "rule_version|規則版本" 02615e41 -- '*.py'` 實跑無輸出，執行組 2026-10-29）；門檻引用沒有統一格式 |
+| relevant threshold／policy reference | `user_setting` 的 `setting_key`（例 `alo_tolerance_pp`）；淨值不可用天數常數 | **正式投資規則沒有 rule_version**（2026-10-29 於 `02615e41` 實跑 `git grep` 無輸出；2026-12-08 於 main `912db1df` 重查：非測試程式只有 `ui_v3/viewmodels/reminder_events.py` 的提醒事件身份使用 `rule_version`，那是呼叫端提供的提醒規則版號，不是正式 deterministic investment rule 的版本契約；此為讀碼判讀，可推翻）；門檻引用沒有統一格式 |
 | confidence／evidence state（僅若既有系統已有正式語意） | 沒有正式語意（`docs/v2/54` 第 2、15 節自述 Non-production；44 `SET-0` 的「可信度」是資料可信度燈，不是投資信心） | **不納入**（客戶第六節的條件不成立） |
 
-→ 2026-11-02 增補：決策欄位 schema 與 Freshness Policy schema 見第 8.5 節（`DEC-2026-11-02-07` UI-8 A）；讀本節須併讀 8.5。
+→ 決策欄位 schema 與 Freshness Policy schema 見第 8.5 節（`DEC-2026-11-02-07` UI-8 A）；讀本節須併讀 8.5。
 
 ### 5.4 Missing 保持 Missing
 
@@ -211,44 +210,59 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 ### 5.7 實作前的 Stop Gate（客戶第十五、十六節）
 
 1. Decision Digest 契約定義前，不寫 prompt 或 LLM glue。
-2. repo 內沒有 `build_ai_summary`：`git grep -n "build_ai_summary" 02615e41` 實跑無輸出（執行組 2026-10-29）。現有 AI 呼叫只在舊線（A compatibility line），每一處都是「該頁自己組文字快照 → 自己呼叫 LLM」，沒有一處吃結構化 canonical data＋rule result，也沒有一處帶 Risk Cap；B 線沒有任何 AI 呼叫（盤點見 `docs/v2/71` 第八節）。⇒ 沒有現成函式可以宣稱為 One AI Brain；可重用的只有傳輸層（多 provider、多金鑰輪替），其餘屬 replace（調查組讀法，可推翻）。任何既有函式要被重用，先盤點 input、scope、provenance、missing、freshness、Risk Cap 整合、跨頁一致性。
+2. repo 內沒有 `build_ai_summary`：`git grep -n "build_ai_summary"` 於 `02615e41`（執行組 2026-10-29）與 main `912db1df`（2026-12-08 重查）皆無輸出。現有 AI 呼叫只在舊線（A compatibility line），每一處都是「該頁自己組文字快照 → 自己呼叫 LLM」，沒有一處吃結構化 canonical data＋rule result，也沒有一處帶 Risk Cap；B 線沒有任何 AI 呼叫（盤點見 `docs/v2/71` 第八節）。⇒ 沒有現成函式可以宣稱為 One AI Brain；可重用的只有傳輸層（多 provider、多金鑰輪替），其餘屬 replace（調查組讀法，可推翻）。任何既有函式要被重用，先盤點 input、scope、provenance、missing、freshness、Risk Cap 整合、跨頁一致性。
 
 ---
 
 ## 6. One AI Brain contract（2026-10-29 整合；`DEC-2026-10-27-18`、`-25`、`-26`、44 第七節第三小節之十八其一與其二、藍圖 `SH-4`、客戶第三則第七～十節）
 
 1. **一個 Brain、一份 Digest**：全站唯一 AI Brain（第 3.1 節）。各頁只提供 Data View、Domain Result、Rule Result、Local Explanation（`-18` 四項）；客戶本輪另列「Local AI Summary（若需要）」——它必須來自同一個 Brain、同一份 Decision Digest 的對應 slice，不得 🌍、💼、🔍 各自生成一套 AI 而彼此結論不一致（客戶第七節）。
-2. **整合順序**：市場 → 資產配置／我的資產 → 持股 → 候選基金 → Missing／freshness → Risk Cap → 最終行動摘要。讀法（執行組依總管指定，可推翻）：客戶本輪第八節列的順序沒有「Missing／freshness」那一段，但同一節寫「全站 AI 最終整合順序維持正式方向」，而正式方向就是 `-18`（正式裁示，有這一段）；拿掉就是悄悄少一環，故保留。
-3. **AI 投資總結的輸出格式（客戶第八節）**：市場一句；我的資產一句；持股一句；候選基金一句；主要風險 1～3 點；本期行動至多 3 項。每一句都要能「查看依據」，回鏈到 Decision Digest、canonical evidence 或 rule result（對映格式未定，`AI-3`）。第 2 項 `-18` 原稱「配置」，四頁 IA（44 第七節第三小節之二十）後稱「我的資產」，slice 範圍＝我的資產頁整體、含資產配置區段（執行組讀法，可推翻）。第 6 項受第 5.4 節第 3 點限制。
-4. **AI 投資總結的禁止事項（客戶第九節）**：它不是另一個大型資料頁；不複製原始圖表、不重列市場資料、不另做持股表、不重複其他頁的內容、不產生大量 AI 長文。它只做：現在怎麼看 → 為什麼 → 風險在哪 → 是否要行動；證據按需要展開。第 3.3 節 AI 六項禁止照舊。
+2. **整合順序**：市場 → 資產配置／持有 → 持股 → 候選基金 → Missing／freshness → Risk Cap → 最終行動摘要。讀法（執行組依總管指定，可推翻）：客戶本輪第八節列的順序沒有「Missing／freshness」那一段，但同一節寫「全站 AI 最終整合順序維持正式方向」，而正式方向就是 `-18`（正式裁示，有這一段）；拿掉就是悄悄少一環，故保留。
+3. **綜合決策輸出的候選格式（客戶第八節；承接頁見第 6.1 節）**：市場一句；持有一句；持股一句；候選基金一句；主要風險 1～3 點；本期行動至多 3 項。每一句都要能「查看依據」，回鏈到 Decision Digest、canonical evidence 或 rule result（對映格式未定，`AI-3`）。第 2 項 `-18` 原稱「配置」，現行頁名為「持有」，範圍＝持有頁整體、含資產配置區段（執行組讀法，可推翻）。第 6 項受第 5.4 節第 3 點限制。
+4. **OneBrain 輸出的禁止事項（客戶第九節）**：它不是另一個大型資料頁；不複製原始圖表、不重列市場資料、不另做持股表、不重複其他頁的內容、不產生大量 AI 長文。它只做：現在怎麼看 → 為什麼 → 風險在哪 → 是否要行動；證據按需要展開。第 3.3 節 AI 六項禁止照舊。
 5. **AI 只讀**：資料層 ≠ AI 推理層；canonical data 只由正式 data pipeline 建立；AI 不回寫 canonical data；missing ≠ 0、unavailable ≠ neutral、not evaluated ≠ safe；provenance 保留；顏色不是唯一資訊載體（客戶第十七節；`PROJECT_RULES.md` 第 13 節第 1 條、13.1）。
 6. **AI 不讀畫面**：第 5.2 節第 2 點。repo 內原本沒有這條規則，也沒有對應守衛（調查組 3 盤點；「沒找到」只代表那幾條字串查不到）；守衛登記 BL-0527，Phase 7 實作批之前補上。
-7. **入口位置**：現行正式規定是「全站 AI 區屬導覽與全站殼層能力、不算任何一頁的塊」（`-25`、44 之十八其一）、桌機第一屏至多 1 個 AI 摘要入口（`-26`、44 之十八其二）、藍圖 `SH-4` 寫桌機右側可保留；B 線目前不接 AI（44 之四其六）。客戶本輪要求「清楚、容易找到的集中入口」，並把 🤖 AI 投資總結列進目標頁單；它最終是獨立頂層頁、殼層右欄或兩者並存，~~**待單一最小 Gate**（`docs/BACKLOG.md` BL-0526），本節不定。~~ **【2026-10-29 已裁示方案 C（`DEC-2026-10-29-07`，決策者：客戶；舊句保留，劃線為狀態更新，不是漏刪）：見下方第 6.1 節。】**
-8. **舊方向的 supersede**：`docs/BACKLOG.md` BL-0293 承接的 2026-10-17 Roadmap 標籤「未來 AI page interpretation」，其文件組讀法「未來 AI 可解讀頁面內容」與第 5.2 節（Digest 不是 UI scrape、AI 不讀畫面）方向相反；自 `DEC-2026-10-29-06` 起，該讀法由第 5.2 節取代，標籤讀作「AI 解讀各頁對應的 Digest slice」（執行組讀法，可推翻；BL-0293 列尾已補記，原文不刪）。
+7. **入口位置（現行目標＝r06 §2、§6）**：頁集合為市場／標的／持有／我的／資料與設定五頁（`docs/design/new_ui2_current_target_r06_2026_12_07.md` §2；S0 導覽見 `docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md`）；**不設獨立頂層 AI 頁**。有投資內容的四頁（市場、標的、持有、我的；依 r06 §2，「我的」含候選池、綜合決策、提醒，為四投資頁之一；細部線框、權利、caller 仍依原 Gate）頁底各一個唯一 OneBrain 槽（有主圖／側重點的頁，位於 8:4 兩欄之後的全寬單一槽）；「我的」承接跨頁綜合決策；資料與設定無投資 AI。runtime 現況維持 G1（頁面可見不可進、既有「開發中」），OneBrain 槽尚未接線，不得宣稱已實作。凍結原件（44／79／80）與 Phase 7 前置 Gate 另列、不被本檔改動；`DEC-2026-10-29-07` 方案 C 的入口形式（獨立頂層 🤖 頁）由客戶核准的 r06 取代，DEC 本文不改；`DEC-2026-10-27-25`／`-26` 與藍圖 `SH-4` 中與上述衝突的入口形式同樣由 r06 取代，「各頁不得各自呼叫獨立 AI」「桌機第一屏至多 1 個 AI 摘要入口」等不衝突部分照舊。
+8. **舊方向的 supersede**：`docs/BACKLOG.md` BL-0293 承接的 2026-10-17 Roadmap 標籤「未來 AI page interpretation」，其文件組讀法「未來 AI 可解讀頁面內容」與第 5.2 節（Digest 不是 UI scrape、AI 不讀畫面）方向相反；自 `DEC-2026-10-29-06` 起，該讀法由第 5.2 節取代，標籤讀作「AI 解讀各頁對應的 Digest slice」（執行組讀法，可推翻；BL-0293 列尾有對應記載）。
 
 ---
 
-### 6.1 🤖 AI 投資總結的入口與各頁 local summary（方案 C；`DEC-2026-10-29-07`，客戶 2026-10-29）
+### 6.1 OneBrain 輸出的頁面承接（現行目標 r06 §2、§6；`DEC-2026-10-29-07` 的來源鏈與一致性要求保留）
 
-逐字存檔 `docs/evidence/decisions/2026-10-29_batch_a_rulings.md`。本小節把裁示落成契約；不改第 1～5 節原文，不是動工授權。
+逐字存檔 `docs/evidence/decisions/2026-10-29_batch_a_rulings.md`。本小節把現行目標落成契約，不是動工授權；不改凍結原件，不宣稱已接線。
 
-1. **定義**：🤖 AI 投資總結是全站唯一完整整合型 AI Decision Output。來源鏈只有一條：Canonical Data → Rules／Indicators／Risk Cap → Decision Digest（第 5 節）→ One AI Brain → AI 投資總結。不得由 UI 文字拼湊。
-2. **各頁**：🌍 市場與趨勢、💼 我的資產、🔍 找基金，每頁至多一個 local AI summary，或一個「查看 AI 判斷」鏡像入口。Local summary 必須來自同一份 Decision Digest 的對應 slice、與 🤖 的結論一致、可查看依據；不得自行重新呼叫另一套 prompt，也不得另建 AI Brain。
-3. **🤖 頁的責任**：只回答四件事——現在怎麼看、主要原因、最大風險、是否需要行動。正式輸出維持：市場一句、我的資產與配置一句、持股一句、候選基金一句；主要風險 1～3 點；本期行動至多 3 項；每一項都有「查看依據」。不做成另一個資料牆，不重複其他頁的全部圖表。
-4. **導覽**：Phase 7 實作 One AI Brain 時才正式加入「🤖 AI 投資總結」作為頂層入口；目標導覽為 🌍 市場與趨勢、💼 我的資產、🔍 找基金、🤖 AI 投資總結、⚙️ 設定，共 5 項。本裁示只批准 IA 與入口；Batch A 不實作 One AI Brain、不改 `ui_v2/app_preview.py::PAGES`、不改頁數與頁序守衛。
-5. **取代範圍**（逐筆核對原文）：`DEC-2026-10-27-25` 的「AI 區屬導覽與全站殼層、不算任何一頁的塊」之定性部分（「各頁不得各自呼叫獨立 AI」「第一階段不接 AI」照舊）；藍圖 `SH-4` 對 AI 區位置的寫法（桌機右側可保留，不再是入口形式的依據）；44 之二十其一第 2 條的「待 Gate」。`DEC-2026-10-27-26` 的「桌機第一屏至多 1 個 AI 摘要入口」數量上限照舊（不被取代）。`DEC-2026-10-27-18` 的整合順序保留。
-6. **本小節沒有查證的部分**：「各頁入口不計各頁塊數」是執行組讀法，客戶未明說，可推翻；🤖 頁的版面與資料牆界線留待 Phase 7 線框送客戶。
+0. **與 DEC 的關係**：`DEC-2026-10-29-07` 方案 C 的入口形式（獨立頂層 🤖 頁、各頁 local summary 鏡像入口）由客戶核准的 r06 取代；DEC 本文不改，其「來源鏈只有一條」與「各頁結論一致」的要求保留。
+1. **定義**：全站只有一個 OneBrain，來源鏈只有一條：Canonical Data → Rules／Indicators／Risk Cap → Decision Digest（第 5 節）→ One AI Brain → 各頁輸出。不得由 UI 文字拼湊。Brain 的輸入是**分批完整合格證據**（r06 §6：合法證據 ledger → 分域包 → 分批／快取／增量 → 統一跨域核對 → 各頁輸出）。
+2. **各頁輸出＝完整合格證據分析的投影**：市場、標的、持有、我的四頁（依 r06 §2，「我的」含候選池、綜合決策、提醒，為四投資頁之一）頁底各一個全寬 OneBrain 槽（r06 §2 的產品目標，非已接線；未啟用／降級／權利／caller／細部線框仍照原 Gate）；各頁輸出是同一份完整合格證據分析結果（同一份 Decision Digest）在該頁的**輸出投影**，不是以 UI 或單頁 slice 限縮核心分析母集；不得自行重新呼叫另一套 prompt、另建 Brain，各頁結論必須跨頁一致且可查看依據。資料與設定頁無投資 AI。
+3. **各頁責任**：市場／標的／持有頁頁底用白話回答目前變化、為何、短中長展望、支持與反證、本人影響、替代與風險、下一步與重新評估時點（r06 §6；摘要五項內、每項 1–2 句為候選呈現，非硬限）。「我的」承接跨頁綜合決策（候選池、觀察、提醒、本人風險期限偏好）。第 6 節第 3 點的固定輸出語句（市場、資產、持股、候選基金各一句；主要風險 1～3 點；本期行動至多 3 項）作為綜合決策輸出的候選格式，對映格式仍待定（`AI-3`）。
+4. **新查詢標的**：無有效快取時，先呈現確定性數據與圖表，OneBrain 分析由使用者手動點擊才觸發；瀏覽、翻頁、跨頁跳轉、搜尋不自動呼叫（r06 §6）。按需觸發仍須原 caller、權利與額度 Gate，按鈕不是放行。
+5. **導覽與實作邊界**：導覽以 r06 §2 與 S0 為準；`ui_v2/app_preview.py::PAGES` 與頁數頁序守衛不因本小節改動；Phase 7 實作 OneBrain 前須另過線框與 Gate。
+6. **本小節沒有查證的部分**：「各頁槽不計各頁塊數」「我的承接綜合決策的細節」「Brain 輸入母集的 Required／Optional／Excluded」為讀法或待核項（r06 §10），可被客戶推翻；四區版面見第 8.9 節。
+
+### 6.2 六個行動詞與 r06 §7 動作清單的對映（只對映，不新增語意）
+
+r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／退出／轉換（各具觸發、有效期、失效、風險、證據日、規則版）。r06 §7 的動詞是**產品 Action 目標**；本檔第 2 節的六詞是**既有 AI 輸出語意**——兩者不是同一組機器列舉，下表只做詞面對照。正式 Action／Risk Cap 只來自確定性核准規則（第 8.2 節的 System Action State 是既有 deterministic 值域，OneBrain 只能引用，不得被讀成 AI 產生狀態或正式 Action；現行契約與 r06 未來目標的區別以第 8.2 節為準）；**對不上的標「未對映（待 GPT 裁）」，不可推導、不可新增 enum、交易或公式，也不改變任一方的語意或 Gate**；「無法判定」是狀態，不是交易動作；不得把 r06 整組動詞說成已經可以產生。
+
+| 本檔六詞 | r06 §7 動作 | 對映狀態 |
+|---|---|---|
+| 續抱 | 續抱 | 同詞；本檔語意邊界（第 2.1 節）照舊，r06 另要求觸發／有效期／失效／證據日／規則版 |
+| 減碼 | 減碼 | 同詞；同上（第 2.4 節） |
+| 觀察 | （無） | 未對映（待 GPT 裁）；r06 §8 的「一般觀察」是提醒類別，不是動作詞，不當作對映 |
+| 降低曝險 | （無） | 未對映（待 GPT 裁）；r06 §7 的「配置與曝險」是配置面向，不是動作詞 |
+| 替代比較 | （無；最近者為「轉換」） | 未對映（待 GPT 裁）；是否等同「轉換」未裁，不預設 |
+| 無法判定 | （無） | 未對映（待 GPT 裁）；r06 §4 的 L3 降級與「⬜ 無法判定」是狀態與降級，不是動作詞 |
+| （本檔無） | 買進、加碼、退出、轉換 | r06 有、本檔無；未裁定是否納入本檔詞彙 |
 
 ## 7. 第 5、6 節沒有查證的部分
 
-1. 第 5、6 節由執行組單組寫成，未經第二組獨立驗證（`CLAUDE.md` §-2 規則 6）；屬 AI decision semantics 與 data semantics 等級，依 `PROJECT_RULES.md` 第 8 節須至少 1 組真正獨立稽核。
+1. 第 5、6 節由執行組寫成；屬 AI decision semantics 與 data semantics 等級（`PROJECT_RULES.md` 第 8 節）。驗收記錄以 #1451 PR comment 為準；第 5.3 節讀碼量測與產品實機為 NV。
 2. 第 5.3 節「既有承載」與第 5.7 節的現有 AI 盤點是調查組 3 單組讀碼結果；執行組抽查四件（與第 5.3 節檔頭同一份清單）：`value_text`、`rule_version`、`build_ai_summary`、B 線沒有 AI 呼叫，其餘照錄，欄位是讀建構函式得出，沒有跑過實際回傳值。
 3. 第 5.1 節兩條鏈的對位、第 5.2 節第 3 點、第 5.5 節、第 6 節第 2、3、8 點為讀法，可被客戶推翻。
 
 ## 8. Final UI／Decision System Contract（客戶 2026-11-02 裁示，`DEC-2026-11-02-07`）
 
 > 出處：`docs/v2/79_final_ui_contract_freeze.md` 第 13 節 UI-1、UI-6、UI-7、UI-8、UI-9、UI-14，客戶 2026-11-02 依總管推薦 A 採用（`docs/DECISIONS.md` `DEC-2026-11-02-07`；逐字存檔 `docs/evidence/decisions/2026-11-02_new_ui2_ng_and_final_ui_contract_ruling.md`）。UI-1 選項 A 原文「全採，回寫 67 新節＋DEC」、UI-9 選項 A 原文「採用並回寫 67」，本節即該回寫；依 79 檔頭落盤策略，自本日起本節是這些規則的正式住址，79 對應各處只保留 rationale、不再作為條文引用來源。
-> 本節只把 79 已核准的 A 內容轉錄成條文，不新增任何行動詞、狀態符號、門檻數值、權重或分數；不改第 1～7 節原文（僅第 5.3 節末加一行指向第 8.5 節的指標）；不構成任何實作授權（`ui_v3` production 另受 Model／Mode／Effort Change Gate 約束，`DEC-2026-11-02-04`）。各小節標「仍待」者照舊另走 Gate。
+> 本節只把 79 已核准的 A 內容轉錄成條文，不新增任何行動詞、狀態符號、門檻數值、權重或分數；不構成任何實作授權（`ui_v3` production 另受 Model／Mode／Effort Change Gate 約束，`DEC-2026-11-02-04`）。各小節標「仍待」者照舊另走 Gate。
 
 ### 8.1 五條鐵則（UI-1 A；79 第 2 節）
 
@@ -299,7 +313,7 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 
 ### 8.5 Field-Level Provenance 與 Freshness Policy schema（UI-8 A；C-4；79 第 7 節）
 
-**決策欄位 schema**（作為 Decision Digest／L2 契約目標；對照本檔第 5.3 節最低概念欄位，屬第 5.3 節的增補）：
+**決策欄位 schema**（作為 Decision Digest／L2 契約目標；對照本檔第 5.3 節最低概念欄位，補充第 5.3 節）：
 
 | 欄 | 意思 | 本檔第 5.3 節已有概念？ |
 |---|---|---|
@@ -376,21 +390,21 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 
 **維持 proposal，不得 production；不是本檔的行動或狀態詞彙。** 候選項目與候選值只住在 79 第 8.5 節（proposal，Illustrative Only），本檔不收；一致性定義與輸出 schema 隨 OneBrain 批另走 Gate。在該 Gate 通過前，qualitative outlook 屬 interpretation 層，不是 System Action State，不得被畫成 regime chip，也不得帶 %（C-2）。
 
-### 8.9 🤖 AI 投資總結版面四區（UI-14 A；79 第 9.4 節）
+### 8.9 OneBrain 輸出版面四區（UI-14 A；79 第 9.4 節；套用於 r06 頁級槽與「我的」綜合決策）
 
-**方向核准**：System State（deterministic）／OneBrain Interpretation（AI）／Maximum Falsification（最大反證）／Evidence（可展開「查看依據」）四區分隔 —— deterministic 與 AI 分區、要有反證。Maximum Falsification 超出本檔第 6.1 節第 3 點固定輸出，屬新增內容。
+**方向核准**：System State（deterministic）／OneBrain Interpretation（AI）／Maximum Falsification（最大反證）／Evidence（可展開「查看依據」）四區分隔——deterministic 與 AI 分區、要有反證。四區語意全數保留，套用在 r06 的頁級 OneBrain 槽與「我的」綜合決策，**不因此恢復獨立 AI 頁**。Maximum Falsification 超出本檔第 6.1 節輸出，屬新增內容。
 
-**仍待**：精確版面於 Phase 7 實作時出線框再定；屆時擴充第 6.1 節輸出者再回寫本檔（BL-0531 UI-14 子項）。第 6.1 節第 3 點固定輸出與導覽時點（`DEC-2026-10-29-07`，UI-11 不變）照舊。
+**仍待**：精確版面於 Phase 7 實作時出線框再定；屆時擴充第 6.1 節輸出者再回寫本檔（BL-0531 UI-14 子項）。四區是否逐頁全套或精簡由線框決定，不預設。
 
 ### 8.10 本節沒有查證的部分
 
 1. 本節由單組轉錄（文件組依 79 第 2、6～9 節）；本批已經 1 組獨立稽核（含 delta 複驗），無剩餘 blocker（總管回報）。屬 AI decision semantics 等級（`DEC-2026-10-16-05`）。
 2. 轉錄範圍的取捨（只收 UI-1、UI-6、UI-7、UI-8、UI-9、UI-14；UI-2～UI-5、UI-10、UI-12、UI-13、UI-15 不收）是總管派工單的範圍、文件組照辦，可被客戶推翻。79 第 3 節概念鏈未綁任何 UI 題，本節未收。
-3. 第 8.5 節依 79 第 2 節 C-4「建議落點：67 第 5 節增補」，為不改第 5 節原文而住在本節；第 5.3 節末已加一行指標，讀第 5.3 節時須併讀第 8.5 節。
+3. 第 8.5 節依 79 第 2 節 C-4「建議落點：67 第 5 節增補」，本節是該欄位 schema 的落點；讀第 5.3 節時須併讀第 8.5 節。
 
-### 8.11 UI-15 的 Digest／OneBrain 邊界（UI-15 A；79 第 17.2、17.4、17.6、17.10 節；2026-11-03 補錄，`DEC-2026-11-03-02` G7）
+### 8.11 UI-15 的 Digest／OneBrain 邊界（UI-15 A；79 第 17.2、17.4、17.6、17.10 節；`DEC-2026-11-03-02` G7）
 
-> 本節是 Prior-Ruling Audit 補錄：8.10 第 2 點原把 UI-15 排除在轉錄範圍外，致使 UI-15 的 Digest／OneBrain 邊界只住在 79 第 17 節。以下由 79 原文轉錄，不新增語意；字句有出入時以 79 第 17 節為準。UI-15 A 只凍結 ownership／semantic boundary／migration contract，不授權 production migration（`DEC-2026-11-02-07` 讀法 (d)）。
+> 本節轉錄 UI-15 的 Digest／OneBrain 邊界（Prior-Ruling Audit，`DEC-2026-11-03-02` G7；UI-15 不在 8.10 第 2 點的轉錄範圍內，故在此補列）。以下由 79 原文轉錄，不新增語意；字句有出入時以 79 第 17 節為準。UI-15 A 只凍結 ownership／semantic boundary／migration contract，不授權 production migration（`DEC-2026-11-02-07` 讀法 (d)）。
 
 1. **Delivery metadata 必須 Excluded**（79 第 17.10 節）：LINE 是否已送達／已讀（delivery status）、notification retry count、Flex／PNG renderer metadata、delivery channel health、test notification state、UI widget state、Old UI presentation metadata，不得進投資 Decision Digest／OneBrain fingerprint；它們屬 notification infrastructure／audit，不得污染投資推理 fingerprint。
 2. **Objective facts 可作 Digest 候選輸入**（79 第 17.10 節）：若未來 Dividend Event 會影響 cash-flow reasoning，record date、ex-dividend date、confirmed／scheduled／estimated state、payment date、Missing、provenance、revision 可以是 Decision Digest 候選輸入；是否納入 Required／Optional 隨 Digest schema Gate。
