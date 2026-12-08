@@ -647,7 +647,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 - **Auto-Ship 常設授權（單一原文；客戶 2026-08-27 裁示；四個 repo〔本 repo、`my-stock-dashboard`、`mynews`、`2026_strategy_0719`〕一律直接 merge）**：開 PR → CI → 稽核 → merge → `--delete-branch`（僅限該 PR 自身 head 分支），不必逐次請示。授權的是「不必再問一次」，不是「不必先驗」。三道邊界，一條都不鬆：
   1. **範圍限定不外溢**：只涵蓋上列流程。`git push --force`、重寫已推送歷史、直接 push 主線（繞過 PR）、刪除生產資料（含 Google Sheet 政策表、`data_cache/` 凍結快照）、正式下架仍在使用的既有功能、改動或停用正式排程（GitHub Actions cron）一律逐案請示（第 4 節 Gate）；既有／歷史 remote branch 的刪除依 10.1。「Rebase 排程屬內部自決」只指尚未推送或本分支自用者，不得用來合理化 force-push。
   2. **前置條件不得省**：「四條件」＝本節 10.2 首條所列（CI 逐條 `conclusion` 為綠，不看 `mergeable_state`；逐項清單見附錄 A §-2.A 第 6 款），任一不成立不得 merge。另須：強制驗證機制、接線驗證（Wiring Test）、測試自身可執行性（Test Liveness）照跑（附錄 B §4）；稽核依風險分級（`DEC-2026-10-16-05`／`-06`：低風險由總管自驗，屬總管讀法，可被客戶推翻；治理規則、data semantics、investment meaning 等級以上須真正獨立稽核；稽核組數以第 8 節為準）；**跳過任一前置條件＝屬未經授權的不可逆操作，必須停下請示**；實作者不得自己驗收自己，QA／UAT 由既有適任且真正獨立的非作者角色執行（附錄 A §-1.5.1、附錄 B §8）；測試只被 skip 不算過。
-  3. **merge 完不算完**：合併後驗證（checkout `main` 並 pull、`git status`、`git log -1`、更新 `docs/HANDOFF.md`）＋線上驗收（附錄 B §4(4)「線上驗收 Deployment Verification」三步：commit 對得上 → 手動 Reboot → log 找得到本批診斷訊息）照跑。PR CI、main 後驗、正式部署後驗收三者分開，不以 CI 取代線上驗收。
+  3. **merge 完不算完**：合併後驗證（checkout `main` 並 pull、`git status`、`git log -1`、更新 `docs/HANDOFF.md`）；合併後main後驗照原程序；正式部署後驗收僅在原具名部署／Reboot授權及適用條件成立時按附錄B §4執行；PR CI、main後驗、正式部署後驗收三者分開，不以CI代替線上驗收。
 
   統一的只有「merge 這個動作免請示」；禁止把「四 repo 已統一」讀成「統一之後都鬆了」。
 
@@ -1098,7 +1098,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **6. 合併前檢查寫成機械清單，逐項打勾（不是憑印象）。**
 - **(a)** head **等於**獨立稽核驗過的那個 SHA。**不等 → 要嘛把 delta 送回同一組複驗，要嘛總管自驗並在合併訊息裡寫明**（**建議 ≠ 驗過**）。
-- **(b)** **現行四項，逐項看 `conclusion`，不降低驗收條件** —— **不看 `mergeable_state`**。
+- **(b)** **CI 驗收由舊三條 check-run 修正為現行四項，全部逐項檢查，不降低驗收條件。** 逐項看 `conclusion`，**不看 `mergeable_state`**。
   ⚠️ 理由（**實測，非推論**）：`.github/workflows/pr-check.yml` 的 slow lane 標了 **`continue-on-error: true`**，**它紅了 GitHub 照樣把 PR 顯示為 `clean`**。
 - **(c)** PR body 與 commit message 掃識別碼：先掃 `session_[0-9A-Za-z]{16,}`，再逐一取 `claude.ai/code/session` 的上下文判讀。⚠️ **不要用 `grep session_`**：`st.session_state` 會大量命中，**必然誤報**（命中數會漂移，引用前請現場重跑，§8.2.A.0 規則 4；要用的是機制，不是數字）。
 - **(d)** 檔案邊界**逐檔**確認無夾帶。
@@ -2337,7 +2337,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 - 契約內的模組、合法取數路徑、欄位映射與相容修復由 AI2 決定；門檻綁定與唯一安全修法 bug 之處理見第 4 節。
 - 正式門檻、業務定義與投資語意、新／替換正式資料源、不可逆操作等依第 4 節全部 Stop／Decision Gate（`DEC-2026-10-16-03`）。涉及版面、視覺元件增刪或分頁動線，依 `CLAUDE.md §-1.5.4` 兩步判定，須出線框者先交客戶拍板；分不清時先出草稿。數字定義變更依 `CLAUDE.md §7` 第 4 點請示，同定義下的算法實作由 AI2 決定。超出契約範圍依本檔 §6、§7(e) 與 `CLAUDE.md §8.4` 步驟 4，一次一單元、分開提案，交客戶定範圍。「原四例（UI 版面草稿先行、業務規則衝突或數字定義變更、不可逆毀滅性操作、範圍擴大）仍適用、與完整 Gate 併讀」屬總管讀法，可由客戶推翻。
 - **並行處理**：依 `CLAUDE.md §-2` 規則 4 派工；稽核組數以第 8 節為準；調查不可單點或自己查自己。
-  - ⚠️ **File Boundary（`CLAUDE.md §-1.5` 第一條第 2 點；#1296 c7432062121、c7434235912）**：新規範的「平行開發」以**嚴格隔離不同模組的檔案修改範圍（File Boundary）**為前提，**不是**「同一批檔案可以同時多手改」。一次一單元、單一 writer 及序列化，適用於同一寫入範圍、共用副作用及需獨立歸因的工作；不限制無衝突的五線動態平行。不擴張任務範圍。平行的是**調查／稽核／互不相干的模組**，兩條**取嚴**。
+  - ⚠️ **File Boundary（`CLAUDE.md §-1.5` 第一條第 2 點；#1296 c7432062121、c7434235912）**：新規範的「平行開發」以**嚴格隔離不同模組的檔案修改範圍（File Boundary）**為前提，**不是**「同一批檔案可以同時多手改」。一次一單元、單一 writer 及序列化，適用於同一寫入範圍、共用副作用及需獨立歸因的工作；不限制無衝突的五線動態平行。不擴張任務範圍。上述需序列化工作每步驗證。平行的是**調查／稽核／互不相干的模組**，兩條**取嚴**。
 
 ### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)
 - **強制驗證機制**：修改後必須通過 Type check 與 Lint，確認無誤後輸出簡短報告：[邏輯]、[邊界]、[效能]、[Debug]。
@@ -2364,7 +2364,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
   - **稽核落地**：新增依賴外部工具 / 外部服務 / 基準檔的測試時，必須回答「**缺件時它是紅還是綠？**」。答「skip」→ 要嘛改成 fail，要嘛在 `pytest.ini` marker 說明與檔案 docstring **雙處**標明「本組未啟用、不提供保護」，避免下一個人誤以為有保護網（`tests/test_app_playwright.py` 為此類標記的範例）。
   - **禁止**：把「測試 skip 了」寫進報告當作「測試通過」。統計行的 `skipped` 數字要逐項知道是誰、為什麼。
 - **線上驗收 (Deployment Verification) — 2026-08-11 新增**：改動推上 main 後，**在確認新 code 真的在線上跑之前，不得根據畫面結果判斷「功能有沒有效」**。
-  - **現行指向**：PR CI、main 後驗、正式部署後驗收三者分開，由 AI2 負責安排；不得以 CI 取代必要的線上驗收，不新增部署或 Reboot 授權。
+  - 明確區分 PR CI、main 後驗及正式部署後驗收。由 AI2 負責安排；不得以 CI 取代必要的線上驗收，不新增部署或 Reboot 授權。
   - **三步，缺一不可**：
     1. `git log --oneline -1` 對得上 GitHub main 最上面那筆（確認 commit 真的推上去，不是只 commit 沒 push、或根本沒 staged）
     2. **手動 Reboot app**（Streamlit Cloud → Manage app → ⋮ → Reboot app）。**自動部署對本 app 不可靠** —— 實測連續兩批 push 後 log 都沒有 `Pulling code changes`，reboot 後才生效。app 內建的「強制同步 GitHub 最新邏輯」按鈕**只查版本、不能觸發部署**（且常回「無法查 remote main（網路或 IP 限制）」）。

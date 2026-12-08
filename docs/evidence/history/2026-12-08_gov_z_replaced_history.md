@@ -29,3 +29,11 @@ QA / UAT 必須是**獨立 subagent**（非 Coder 自評），確保審查中立
 <!-- BLOCK-BEGIN id=Z5-L649 source=PROJECT_RULES.md@c6005c00 lines=649-649 sha256=8e0d81da894addbd42b81e86816750e5037866ae2c30f7a4431b4b4184eace86 bytes=27 -->
 QA／UAT 為獨立 subagent
 <!-- BLOCK-END id=Z5-L649 -->
+
+<!-- BLOCK-BEGIN id=Z1-MERGEABLE source=PROJECT_RULES.md@81fd5d4b lines=1101-1101 sha256=58aa5fc9cc755ae039cc8cb5df1fd2601f66530330e68f8ef0bbbebbf326c5ee bytes=38 -->
+—— **不看 `mergeable_state`**。
+<!-- BLOCK-END id=Z1-MERGEABLE -->
+
+<!-- BLOCK-BEGIN id=Z4-L650 source=PROJECT_RULES.md@81fd5d4b lines=650-650 sha256=2309dc4e0bdf9ab38900267bb942e8dd481316a0268018ca18fe6c23e598f271 bytes=255 -->
+＋線上驗收（附錄 B §4(4)「線上驗收 Deployment Verification」三步：commit 對得上 → 手動 Reboot → log 找得到本批診斷訊息）照跑。PR CI、main 後驗、正式部署後驗收三者分開，不以 CI 取代線上驗收。
+<!-- BLOCK-END id=Z4-L650 -->
