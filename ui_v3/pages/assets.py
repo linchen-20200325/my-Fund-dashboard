@@ -82,6 +82,12 @@ def _pending(key: str) -> str:
     return f'<span class="uv3-pending" data-pending-wording="{escape(key)}">{escape(item.text)}</span>'
 
 
+def _preview_tip() -> str:
+    """Shell 正式字樣 `Preview｜非正式頁面`（`rules.APPROVED_WORDING["shell_preview_tip"]`，DEC-2026-11-03-11 (4)；單一來源）。
+    已核准字樣＝純文字、不加暫行虛線（NOTE-LEAK-1364 N1；總管2 裁示方案 X，issue 1296 comment 7432090703）。"""
+    return escape(rules.APPROVED_WORDING["shell_preview_tip"].text)
+
+
 def _label(key: str) -> str:
     """版面標籤的暫行字樣（`assets_preview_wording`）。"""
     item = AW.preview_wording(key)
@@ -193,7 +199,7 @@ def a20_html(a20: vm.A20Summary) -> str:
             raise ValueError("A20 must not carry a value (formula not approved)")
         cells.append(f'<div class="uv3-card" data-cell="{escape(cell.cell_code)}" data-first-screen="{escape(cell.cell_code)}">'
                      f'<div class="uv3-label">{_label(labels[cell.cell_code])}</div><div class="uv3-row">{_missing()}</div></div>')
-    note = f'<div class="uv3-note" data-a20="labels-note">{_label("a20_labels_note")}</div>'
+    note = f'<div class="uv3-note" data-a20="labels-note">{_preview_tip()}</div>'
     return f'<div class="uv3-a20" data-block="a20">{"".join(cells)}</div>{note}'
 
 
@@ -224,7 +230,7 @@ def a50_html(a50: vm.A50Section, source_state: str) -> str:
     if a50.state == vm.A50_STATUS_ONLY:
         return f'<div class="uv3-row" data-a50="status-only"><span class="uv3-label">{_label("a50_title")}</span>{source_state_html(source_state)}</div>'
     rows = "".join(a50_row_html(r) for r in a50.rows)
-    note = f'<div class="uv3-note" data-a50="labels-note">{_label("a50_labels_note")}</div>'
+    note = f'<div class="uv3-note" data-a50="labels-note">{_preview_tip()}</div>'
     return (f'<details class="uv3-a50" data-block="a50"><summary>{_label("a50_title")}</summary>'
             f'{note}<div class="uv3-a50-body" data-a50="body">{rows}</div></details>')
 
@@ -279,7 +285,7 @@ def a60_html(a60: vm.A60Evidence, source_state: str) -> str:
     if not isinstance(a60, vm.A60Evidence):
         raise TypeError("a60 must be an A60Evidence")
     state = _a60_effective_state(a60, source_state)
-    note = f'<div class="uv3-note" data-a60="labels-note">{_label("a60_labels_note")}</div>'
+    note = f'<div class="uv3-note" data-a60="labels-note">{_preview_tip()}</div>'
     tabs = (f'<div class="uv3-row" data-a60="skipped-tabs"><span class="uv3-label">{_label("a60_label_skipped_tabs")}</span>'
             f'{_a60_count_html(a60.skipped_tab_count)}</div>')
     rows = (f'<div class="uv3-row" data-a60="skipped-rows"><span class="uv3-label">{_label("a60_label_skipped_rows")}</span>'
