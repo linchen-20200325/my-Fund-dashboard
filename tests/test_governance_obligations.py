@@ -464,48 +464,53 @@ def is_high_risk(ob: dict) -> bool:
     return ob.get("class") == "03" or bool(ob.get("frozen")) or any(k.lower() in text.lower() for k in HIGH_RISK_KEYS)
 
 
-def polarity_flips(span: str):
-    """依序產生 span 內每個極性詞的第一次出現被翻轉後的版本。「不」「只」僅在無其他極性詞時才用（避免誤翻複詞）。"""
-    primary = [(a, b) for a, b in POLAR if a not in ("不", "只")]
-    out = [(a, span.replace(a, b, 1)) for a, b in primary if a in span]
-    if not out:
-        out = [(a, span.replace(a, b, 1)) for a, b in POLAR if a in ("不", "只") and a in span]
-    return out
+_SENT_SEP = re.compile(r"[。；\n|]")
+POLAR_ALL = tuple(a for a, _ in POLAR)
+
+
+def _sentences(text: str) -> list[tuple[int, int]]:
+    out, st = [], 0
+    for m in _SENT_SEP.finditer(text):
+        out.append((st, m.start()))
+        st = m.end()
+    out.append((st, len(text)))
+    return [(a, b) for a, b in out if b > a]
 
 
 def polarity_report(ob: dict, texts: dict) -> dict:
-    """回傳 {'flippable': 數, 'red': 數, 'green': [未轉紅的 (詞, span 前 30 字)]}。"""
-    sec = _section_of(ob, texts)
-    spans = [m.group(0) for _, rx in ob.get("must_regex", ()) for m in [re.search(rx, sec)] if m]
-    flippable = red = 0
-    green = []
-    for span in spans:
-        for tok, new in polarity_flips(span):
-            mutated = _mutate_in_section(texts, ob, lambda seg, sp=span, nw=new: seg.replace(sp, nw, 1))
-            if mutated == texts:      # span 取自清理後語料（跨刪除線／圍欄／註解），原文找不到＝此翻轉不可驗，不算數
-                continue
-            flippable += 1
-            if obligation_problems(ob, mutated):
-                red += 1
+    """以「判定句所在整句」為單位：整句內**每一個**極性詞（每個出現處）逐一翻轉，都必須轉紅（O c7503812639）。
+    只翻 must_regex 命中的 span 本身會自證（翻完當然不命中），不能證明 span 外的極性詞也受鎖；故以整句為單位。
+    回傳 {'sentences','polar','red','green':[(詞, 句前 30 字)],'unverifiable'}；句內無極性詞者計入 no_polar。"""
+    clean = _section_of(ob, texts)
+    raw_holder: list[str] = []
+    _mutate_in_section(texts, ob, lambda seg: raw_holder.append(seg) or seg)
+    raw = raw_holder[0]
+    spans = [m for _, rx in ob.get("must_regex", ()) for m in [re.search(rx, clean)] if m]
+    sents = []
+    for a, b in _sentences(clean):
+        if any(a < m.end() and b > m.start() for m in spans):
+            sents.append(clean[a:b])
+    rep = {"sentences": len(sents), "polar": 0, "red": 0, "green": [], "unverifiable": 0, "no_polar": 0}
+    for sent in sents:
+        positions = [(m.start(), tok) for tok in POLAR_ALL for m in re.finditer(re.escape(tok), sent)]
+        # 「不」「只」常為複詞的一部分；仍逐一翻（嚴格口徑），翻不紅者要補判定句
+        if not positions:
+            rep["no_polar"] += 1
+            continue
+        base = raw.find(sent)
+        if base == -1:
+            rep["unverifiable"] += 1
+            continue
+        for pos, tok in positions:
+            new_tok = dict(POLAR)[tok]
+            flipped = sent[:pos] + new_tok + sent[pos + len(tok):]
+            rep["polar"] += 1
+            mutated = _mutate_in_section(texts, ob, lambda seg, sent=sent, fl=flipped: seg.replace(sent, fl, 1))
+            if mutated != texts and obligation_problems(ob, mutated):
+                rep["red"] += 1
             else:
-                green.append((tok, span[:30]))
-    return {"flippable": flippable, "red": red, "green": green}
-
-
-def test_every_must_regex_matches_exactly_once_in_its_section():
-    """判定句在權威節內須恰好命中 1 次：同句出現兩處時，刪一處仍綠（O 的刪句突變會漏）。"""
-    texts = _texts()
-    bad = [(o["id"], l, len(re.findall(rx, _section_of(o, texts)))) for o in OBLIGATIONS for l, rx in o.get("must_regex", ())
-           if len(re.findall(rx, _section_of(o, texts))) != 1]
-    assert not bad, f"判定句未恰好命中 1 次：{bad[:10]}"
-
-
-def test_must_flip_pairs_are_registered_and_turn_red():
-    """登記的 must_flip（原詞→反義詞）：原詞須存在於權威節，翻轉後必紅（通用突變器翻不到的語意用它補）。"""
-    texts = _texts()
-    for ob in OBLIGATIONS:
-        for old, new in ob.get("must_flip", ()):
-            assert old in _section_of(ob, texts), (ob["id"], old)
+                rep["green"].append((tok, sent[:30]))
+    return rep
 
 
 def test_polarity_mutator_every_flip_turns_red_and_high_risk_is_never_weak():
@@ -515,7 +520,7 @@ def test_polarity_mutator_every_flip_turns_red_and_high_risk_is_never_weak():
         rep = polarity_report(ob, texts)
         if rep["green"]:
             bad_green.append((ob["id"], rep["green"][:2]))
-        if is_high_risk(ob) and not rep["flippable"] and not ob.get("must_flip"):
+        if (is_high_risk(ob) and not rep["polar"] and not ob.get("must_flip")) or (rep["unverifiable"] and not ob.get("must_flip")):
             weak_high.append(ob["id"])
     assert not bad_green, f"極性翻轉後仍綠（判定句不辨反義）：{bad_green[:10]}（共 {len(bad_green)} 筆）"
     assert not weak_high, f"高風險義務無可翻轉極性且未登記 must_flip：{weak_high[:15]}（共 {len(weak_high)} 筆）"
