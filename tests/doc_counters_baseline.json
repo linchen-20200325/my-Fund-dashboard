@@ -287,149 +287,9 @@
       "file": "docs/v2/11_contradictions_resolution.md",
       "text": "沒動：現行 6 列的每一格文字逐字沿用 :636-641（本組以 awk 逐行取出後比對）"
     },
-    "5fb49edff08f34bf": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "1 處是 docs/v2/CONSTITUTION.md 的逐字引用（上面那條 git show 指令回出的第一行）"
-    },
-    "df6d35f64c33c33d": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "2 處是 CLAUDE.md §-2.A 執行條款第 1 款那一句（其一是為驗證它而重印的 grep 指令），"
-    },
-    "143cbfccb728d860": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "SIGNPOST_MARK 在該守衛檔共 5 個位點（本組實測 grep -n '_SIGNPOST_MARK'：:135 定義、:439 X3、:540、:662 註解、:670 切段器）——"
-    },
-    "6135505441d6fe51": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "docs/v2/21_decision_log.md 內 spec/UI_SPEC.md 64 處（另有 spec/PROPOSAL_4a.md／spec/PROPOSAL_4b.md），而 git ls-files | grep -c '^spec/' → 0"
-    },
-    "05eee75a68ee1e48": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git grep -li 'ERP' 「22 檔」"
-    },
-    "2661cf8ca9cd5d09": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git grep -nE 'asset_class.*return\\|資產類別.*報酬\\|BUCKET_RETURN\\|class_return' -- '*.py' → 0 命中（exit=1）"
-    },
-    "e413e15dd3b46c81": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git rev-list origin/main..HEAD → 13 筆」"
-    },
-    "d7983ba8991a409f": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "grep -c '至少 8 項' → 0（exit=1）"
-    },
-    "ca42f94863d1d7d4": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "grep -nE 'with card_row\\(|card_grid\\(' 在 page_03_research.py 回 4 行、page_05_settings.py 回 1 行，"
-    },
-    "f3d69993fd70afa7": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "invest_twd 在該段內 0 命中（實測 sed -n '365,450p' ui/tab3_portfolio.py | grep -n 'invest_twd' → 無輸出、exit=1）"
-    },
-    "573d28fe31897860": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "services/ai_prompts.py:102 build_structured_summary_prompt 的 production import 端恰好 2 個（本組實測 git grep -n 'build_structured_summary_prompt' origin/main -- '*.py'）："
-    },
-    "509a1c2b3c06b0c8": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "spec/UI_SPEC.md 這個路徑出現 64 處（實測 grep -c 'spec/UI_SPEC\\.md' docs/v2/21_decision_log.md → 64），"
-    },
-    "2174f4b5d93ac8e2": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "ui/views/page_04_portfolio.py ∈ 5 個 ui/views/page_0*.py ＝ F2（實測 ls ui/views/page_0*.py \\| wc -l → 5）"
-    },
     "2fd2d4c7aa7cdc29": {
       "file": "docs/v2/20_ui_spec.md",
       "text": "保留既有 1,091 行 cmp IDENTICAL 的證據"
-    },
-    "ca450d5699b0a846": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "全檔 grep -n '再平衡試算' → 只命中 :830（### ④-2 再平衡試算，屬既有 1–1,091 行，exit=0）"
-    },
-    "1a1a90373100daad": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "同一批行 grep -o 'G[123]†' | wc -l → 0（⇒ 那 45 處一處都沒有 †）"
-    },
-    "891e3d46944196fe": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "它為什麼要寫成明文：實測 三字 這個詞在 repo 全庫 0 命中（git grep -c '三字' origin/main -- '*.py' '*.md' 無輸出"
-    },
-    "9a96007c51a4071f": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "實測（量測日 2026-09-21）：grep -nE '^FRED_[A-Z_0-9]+' shared/fred_series.py → 41 個常數，其中至少四條不是純粋的歷史實績讀數："
-    },
-    "ea0c20ab89dade26": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "所有「0 命中」都是字面 git grep／grep，動態 getattr／importlib／字串組出的呼叫結構上掃不到"
-    },
-    "66d86ea59f74b485": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "所有「0 命中」都是字面 grep —— 換一種寫法（全形／半形空白、跨行斷開、「裁示三」這類國字寫法）能不能躲過，本輪沒有窮舉"
-    },
-    "140af4eaf664b14b": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "把它算成時間序列的實作查不到：git grep -nE 'quadrant_(series\\|history\\|hist)\\|historical_quadrant\\|象限.*歷史\\|歷史.*象限\\|quadrant_by_date' -- '*.py' → 0 命中（exit=1，量測日 2026-09-21）"
-    },
-    "a49787744553f2ee": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "改 git grep -nw 'ERP' -- '*.py'（詞界＋大小寫敏感）→ 0 命中（exit=1，量測日 2026-09-21）"
-    },
-    "f5b6934b7def3a6f": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "新頁自己的 session 鍵（v01_*／v04_*／v05_*）在盤點表 0 命中（實測：grep -c \"v01_\"／\"v04_\"／\"v05_\" 皆 0，正控 v03_research_batch_rows → 2）"
-    },
-    "6f1149fe7aa974e2": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "本檔 1–1091 行一個位元組未動（cmp → exit=0）"
-    },
-    "1d13d5939fdf6b4e": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "本檔 1–1091 行一個位元組都沒動（cmp → exit=0）"
-    },
-    "1168e5e89e0b2fda": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "本組實測 git ls-tree -r --name-only origin/main | grep -E '^ui/tab[^/]*\\.py$' → 16 檔，"
-    },
-    "fe634b83a87dae20": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "本輪另以自己的字表重掃仍然是 0 命中（git grep -niE 'fed_funds_futur|fedwatch|dot_"
-    },
-    "6286b31883b4d027": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "查法：對 40 個 commit 的 git ls-tree -r --name-only 聯集掃 終審令|final_order|final_decree|MOTHER|母法 → 0 命中"
-    },
-    "38555a17fd04ac1d": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "正控（刻意不是受測目標本身）git grep -lnE 'asset_class' -- 'services/' → 命中 2 檔（exit=0）"
-    },
-    "763680c2f74da9cc": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "生產端從來沒有寫過那個扁平鍵：grep -rn 'result[\"top_holdings\"]' --include=*.py . → 0 命中（同批正控 result[\"holdings\"] → 7 行、負控 0）"
-    },
-    "8ad96aef45507c1a": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "落在 9 塊」這半句未被推翻，故不劃掉：把 13 處丟回 awk 逐處歸屬，"
-    },
-    "6d968e168c1f9988": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "複驗實測推翻它的完整性 —— DGS5／T10YIE／DFII10／DFII5／real_yield／實質利率 全 repo 0 命中（六個詞逐一 git grep，exit=1，量測日 2026-09-21）"
-    },
-    "63df9ccfaf80c89a": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "負向指令 git grep -nE 'asset_class.*return\\|資產類別.*報酬\\|BUCKET_RETURN\\|class_return' -- '*.py' → 0 命中（exit=1）"
-    },
-    "b6237450f6410a4b": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "這一項出過一次誤報，查法本身要記下來：git grep -li 'ERP' -- '*.py' → → 40 檔（就地更正，見本表下方），看起來遍地都是"
-    },
-    "ad6c5c7ac29d9616": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "這個「2」是收斂出來的，不是寫出來的 —— 初稿寫「1 次」，漏算了自己那條 awk 樣式裡的那一次"
-    },
-    "8979b55424631b3d": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "這條指令會自計：本更正段自己也含那個字串 2 次（上面那條 awk 的樣式裡 1 次、④ 的括號裡 1 次），"
     },
     "f4798c96f27ae0f0": {
       "file": "docs/v2/21_decision_log.md",
@@ -715,103 +575,13 @@
     }
   },
   "self_scanning_commands": {
-    "fa651c31f7cd106e": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "18f5059] grep -c '母法逐字' docs/v2/20_ui_spec.md → 13 exit=0"
-    },
-    "1de0aa916a4d949c": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "18f5059] grep -n '2296a0d' docs/v2/20_ui_spec.md → 6 處（含 :1854） exit=0"
-    },
-    "2a45d14dbc49c95a": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "18f5059] grep -n '再平衡試算' docs/v2/20_ui_spec.md → 只有 :830 exit=0"
-    },
-    "1e1909210b03327f": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "J 組實測：sed -n '1093,$p' docs/v2/20_ui_spec.md | grep -cE '重複|同一個數字' → 0（exit=1）⇒ 全節沒有一處登記這件事"
-    },
-    "1196dd5cea9876b1": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "J 組實測：全檔 grep -n '執行期相依\\|_render_macro_indicator_card\\|_zs_danger_spec_key' docs/v2/20_ui_spec.md → 無輸出（exit=1）⇒ 確實一處都沒登記"
-    },
-    "b4b5bcdbbe946a33": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "fc34c6b] grep -c '母法逐字' docs/v2/20_ui_spec.md → 11 exit=0"
-    },
-    "0316860c86726a6e": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show 06ec061:docs/v2/20_ui_spec.md | grep -c <無空格變體> → 0 exit=1",
-      "why_safe": "**字面命中、機制無害：git show 06ec061:<本檔> 讀的是凍結的 blob**，本檔**現在**長什麼樣**影響不了它的輸出** ⇒ **機制上不可能自計**。它與下一筆（5f0f8dcdb1bb2d89）是同一組前後對照（同一個字串在 06ec061 上 0、在 0d9753f 上 1），拆開看會看不懂，兩筆要一起讀。⚠️ 守衛**判得出**這一形態（find_self_scanning_commands 裡那個 snapshot 分支），**但判定仍然紅燈，而且 baseline 只留 file 與 text、不留那個 note** —— 這正是 射程外 缺口 4 登記的東西。**本組實測**：git cat-file -t 06ec061 → commit。字面上仍違反客戶裁示裡「計數指令不准寫進被計數的檔」那一條，故登記。登記者：V 組（守衛提交組），2026-09-21。"
-    },
-    "5f0f8dcdb1bb2d89": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show 0d9753f:docs/v2/20_ui_spec.md | grep -c <無空格變體> → 1 exit=0",
-      "why_safe": "**字面命中、機制無害：與上一筆（0316860c86726a6e）同一組前後對照的另一端**，形態相同 —— git show 0d9753f:<本檔> 讀的是**凍結的 blob**，本檔現在長什麼樣影響不了它的輸出 ⇒ **機制上不可能自計**。**本組實測**：git cat-file -t 0d9753f → commit。⚠️ 同上，守衛把它與「讀工作樹的自掃」判成同一件事（射程外 缺口 4）。字面上仍違反客戶裁示裡「計數指令不准寫進被計數的檔」那一條，故登記。登記者：V 組（守衛提交組），2026-09-21。"
-    },
-    "3d1b1a20f77d9a60": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show 18f5059:docs/v2/20_ui_spec.md | grep -c '母法逐字' → 13（exit=0）"
-    },
     "74f638c403d03947": {
       "file": "docs/v2/20_ui_spec.md",
       "text": "git show 2296a0d:docs/v2/20_ui_spec.md > base.md（該版 1091 行）"
     },
-    "11f5d80660472c20": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show <sha>:docs/v2/20_ui_spec.md | grep -c '母法逐字' →"
-    },
-    "78aec379dbc4ab2c": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show <sha>:docs/v2/20_ui_spec.md | sed -n '1093,$p' | grep -c '預設收合' →"
-    },
-    "c00ca9e9c3639c5b": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "git show fc34c6b:docs/v2/20_ui_spec.md | grep -c '母法逐字' → 11（exit=0）"
-    },
     "76f9efcbbbd97a27": {
       "file": "docs/v2/20_ui_spec.md",
       "text": "head -1091 docs/v2/20_ui_spec.md > cur.md"
-    },
-    "f36a99cf18859443": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "sed -n '1,1091p' docs/v2/20_ui_spec.md | grep -o 'G[123]' | wc -l → 45"
-    },
-    "8e19defb1e15b796": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "sed -n '1093,$p' docs/v2/20_ui_spec.md | grep -c 'BLOCK_FORM' → 0（exit=1）"
-    },
-    "a0b19c957996bf5e": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "・本輪動手前（head fc34c6b）：grep -cE '^### ①-' docs/v2/20_ui_spec.md → 19（exit=0）"
-    },
-    "8f18548854d67dcb": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "以 sed -n '1093,$p' docs/v2/20_ui_spec.md 取本節後計算）（原『裁示 3』，改 2026-09-21-01）："
-    },
-    "4a0f50d6d3456e84": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "實測 awk '/^### /{h=$0} /母法逐字/{print NR\"\\t\"h}' docs/v2/20_ui_spec.md，量測日 2026-09-21）"
-    },
-    "9a9dcdc71cbeb7b3": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "實測：awk 'NR>=1111 && NR<=1113' docs/v2/20_ui_spec.md | grep -o 'G[123]' → 只回 G2／G3"
-    },
-    "7b9479fd998f651a": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "實測：awk 'NR>=1111 && NR<=1113' docs/v2/20_ui_spec.md | grep -o 'G[123]' → 只回 G2／G3，exit=0，量測日 2026-09-21），"
-    },
-    "96ac67b542239133": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "工作樹] grep -c '母法逐字' docs/v2/20_ui_spec.md → 13 exit=0"
-    },
-    "48b40f0cf0a33796": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "正控（刻意不是受測目標）：grep -c '母法' docs/v2/20_ui_spec.md 回非 0（exit=0）"
-    },
-    "a8eacc9abbb619d0": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "現有 10 塊」這個被加數沿用舊量測，未被裁示動到（實測 grep -oE '^### ①-[0-9]+' docs/v2/20_ui_spec.md"
     },
     "5c526b6847554aef": {
       "file": "docs/v2/21_decision_log.md",
@@ -965,10 +735,6 @@
       "file": "docs/v2/20_ui_spec.md",
       "text": "全部現有（fetch_all_indicators 的 10 個鍵）"
     },
-    "d69f6c1362c0d845": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "所有「0 命中」仍然取決於有沒有漏看（CLAUDE.md §-2 規則 6）"
-    },
     "b5f8f3e5d504c02c": {
       "file": "docs/v2/20_ui_spec.md",
       "text": "所有標的調整與再平衡一律採「偏離提示、客觀對照、情境試算」三種形式之一"
@@ -988,10 +754,6 @@
     "6dadba144addb75f": {
       "file": "docs/v2/20_ui_spec.md",
       "text": "都判不動 → 灰態「都判不出」＋明寫「判不出來不等於沒問題」"
-    },
-    "314d3623efc2665a": {
-      "file": "docs/v2/20_ui_spec.md",
-      "text": "都沒有指名金額以外的緩解"
     },
     "acad7364bfcc1b5b": {
       "file": "docs/v2/21_decision_log.md",
