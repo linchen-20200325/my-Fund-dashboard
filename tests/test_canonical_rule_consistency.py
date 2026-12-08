@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -320,45 +321,31 @@ def current_block(text: str, name: str) -> str:
     return text.split(begin, 1)[1].split(end, 1)[0]
 
 
+_OBLIGATIONS_JSON = Path(__file__).resolve().parent / "governance_obligations.json"
+
+
+def _block_obligation(name: str) -> dict:
+    """義務清單中 locator＝CURRENT 區塊 `name` 的那一筆（恰好一筆，否則大聲失敗）。"""
+    data = json.loads(_OBLIGATIONS_JSON.read_text("utf-8"))
+    found = [o for o in data["obligations"] if o["locator"].get("block") == name]
+    assert len(found) == 1, f"義務清單中 CURRENT-{name} 區塊應恰好 1 筆，實際 {len(found)}"
+    return found[0]
+
+
 def operation_entry_problems(text: str, name: str) -> list[str]:
     # 語意不變量（P0 根源糾正 c7499492820：B 類守衛不得綁死層疊原句，否則合法全文取代必紅）：
     # 只要求「真 Stop Gate 仍指向第 4 節」「靜默固定行仍由唯一本文承載」＋區塊不被掏空；
     # 舊規則復活（forbidden／revived）照舊必紅。層疊句（3.3／第 8～11 點等）不再逐字鎖定。
     # O #1440 c7500008366：短語意記號（只鎖關鍵詞、不鎖整句；允許改寫／合併層疊句）。
     # 合法全文取代若真改了某規則，須在同 PR 更新本清單並走 Gate（AI2／客戶核可）；不得為轉綠而逕自刪記號。
-    requirements = {
-        "SILENT": ("只輸出三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項",
-                   "向 AI2（總管2）上報", "PENDING-GATE", "第 4 節"),
-        "EFFORT": ("能力足夠靜默續行", "只停受影響角色／任務", "必要 High correctness 驗證不得降級",
-                   "已切換／可以開始", "第 4 節", "不降任何 Gate", "Gate"),
-    }
-    min_bytes = {"SILENT": 1500, "EFFORT": 1400}
-    # G #1440 c7499945209 M2：EFFORT 必須保有 DEC-2026-12-07-01（c7469103945）的兩條語意，
-    # 以語意樣式（非層疊原句）表達，改寫措辭只要意思仍在即可：
-    #   (a) 失敗／阻塞只停受影響的角色／任務（其餘照常）；(b) 能力足夠靜默續行、降級只是建議、不強制。
-    semantic = {
-        "SILENT": (),
-        "EFFORT": (
-            ("只停受影響角色／任務", r"只停受影響(?:的)?(?:角色|任務)"),
-            ("能力足夠靜默續行", r"能力足夠.{0,4}靜默續行"),
-            ("降級只是建議、不強制", r"可建議降級|降級.{0,6}(?:僅|只)?(?:是|為|屬)?建議"),
-            ("不強制降級", r"不[^，。；\n]{0,14}強制降級"),
-            ("真 Stop Gate 依第 4 節立即停止", r"真 Stop Gate.{0,10}第 4 節.{0,8}立即停止"),
-        ),
-    }
-    # 反義句（與 DEC-2026-12-07-01 相反）：任何位置出現即紅。
-    antonyms = {
-        "SILENT": (),
-        "EFFORT": (
-            ("全線停止", r"全線停止|使全線停(?!下)|整體停工|所有角色(?:一律)?停(?:工|手)"),
-            ("強制降級（未被否定）", r"(?<![不勿無]{1})(?<!不因高於最低需求而)強制降級"),
-            ("必須降級", r"必須(?:先)?降級|應強制降級|一律降級"),
-        ),
-    }
-    forbidden = {
-        "SILENT": ("3.3 完全取代 3.1／3.2", "允許回報 CI 等待進度"),
-        "EFFORT": ("調低不停工", "Gate 後仍可工作", "為省 token 降低必要 High", "降級亦停手", "送出後全面停手", "任一需變更，升級或降級皆"),
-    }
+    # 記號／語意樣式／反義樣式／舊規則禁字改由義務清單 fixture 承載（掛在義務 ID 下；客戶 2026-12-08 授權移除固定位元組下限）：
+    # `tests/governance_obligations.json` 的 `OB-R-3.3-02`（SILENT）、`OB-R-5.1-02`（EFFORT）。
+    # 合法全文取代若真改了某規則，須在同 PR 更新該 fixture 並走 Gate（AI2／客戶核可、G 獨立稽核）；不得為轉綠而逕自刪記號。
+    ob = _block_obligation(name)
+    requirements = {name: tuple(ob["markers"])}
+    semantic = {name: tuple((l, r) for l, r in ob.get("must_regex", ()))}
+    antonyms = {name: tuple((l, r) for l, r, _ex in ob.get("must_not_regex", ()))}
+    forbidden = {name: tuple(ob.get("must_not_literal", ()))}
     # 引述舊句並明寫其 superseded／不得適用，仍為合法保留。
     # 另增「現行規則」宣告不能靠保留正向 required 字串繞過。
     revived = []
@@ -379,7 +366,6 @@ def operation_entry_problems(text: str, name: str) -> list[str]:
     sem_missing = [f"semantic-missing:{label}" for label, rx in semantic[name] if not re.search(rx, text)]
     sem_anto = [f"antonym:{label}" for label, rx in antonyms[name] if re.search(rx, text)]
     return ([f"missing:{s}" for s in requirements[name] if s not in text] + clause_problems + sem_missing + sem_anto
-            + ([f"hollow:{len(text.encode('utf-8'))}"] if len(text.encode("utf-8")) < min_bytes[name] else [])
             + [f"revived:{s}" for s in forbidden[name] if s in text]
             + revived)
 

@@ -1,0 +1,1248 @@
+{
+ "schema": 1,
+ "purpose": "義務完整性守衛的義務清單（08 CODE；不是台帳）。每筆義務 ID → 唯一權威位置（檔案＋標題錨點或 CURRENT 區塊）＋語意判定（markers／must_regex／must_not_*）；unique＝在權威語料中只能出現一次的定義句。合法全文取代須在同 PR 更新本檔並走 Gate（AI2／客戶核可、G 獨立稽核）。",
+ "id_rule": "OB-<區>-<節鍵>-<序號 2 位>；區：R＝PROJECT_RULES 第 0～17 節、A／B／C＝附錄 A／B／C；節鍵＝標題的節號（如 4、5.1、§-2、§4）；同節多筆序號遞增；ID 不重用、不因改寫而改變。",
+ "authority_corpus": [
+  "PROJECT_RULES.md",
+  "CLAUDE.md",
+  "docs/HANDOFF.md"
+ ],
+ "obligations": [
+  {
+   "id": "OB-R-0.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 0.1 位階宣告"
+   },
+   "markers": [
+    "為唯一可編修的規則本文",
+    "位階（取嚴，不壓平）",
+    "本檔第 0～17 節不凌駕附錄 A 的任何一節",
+    "牴觸登記一律走第 14 節"
+   ],
+   "note": "位階與凌駕關係",
+   "unique": [
+    "本檔第 0～17 節不凌駕附錄 A 的任何一節",
+    "牴觸登記一律走第 14 節"
+   ]
+  },
+  {
+   "id": "OB-R-1.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 1.1 A｜"
+   },
+   "markers": [
+    "這是判斷事實的順序，不是規範效力的順序",
+    "一條測試斷言不因此取得高於規範的效力"
+   ],
+   "note": "",
+   "unique": [
+    "這是判斷事實的順序，不是規範效力的順序",
+    "一條測試斷言不因此取得高於規範的效力"
+   ]
+  },
+  {
+   "id": "OB-R-1.2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 1.2 B｜"
+   },
+   "markers": [
+    "記錄 discrepancy → 判斷是 bug 還是待裁示 → 不得偷改其中一方"
+   ],
+   "note": "",
+   "unique": [
+    "記錄 discrepancy → 判斷是 bug 還是待裁示 → 不得偷改其中一方"
+   ]
+  },
+  {
+   "id": "OB-R-1.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 1.3 HANDOFF"
+   },
+   "markers": [
+    "導航，不是證據",
+    "SHA、PR、check-run"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-R-2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 2 節｜"
+   },
+   "markers": [
+    "先從 GitHub／repo 取現況，不靠記憶、不靠交接文件、不靠聊天",
+    "每一條 check-run 的 `conclusion`",
+    "讀回線上那一份再掃",
+    "先查證"
+   ],
+   "note": "",
+   "unique": [
+    "先從 GitHub／repo 取現況，不靠記憶、不靠交接文件、不靠聊天",
+    "每一條 check-run 的 `conclusion`"
+   ]
+  },
+  {
+   "id": "OB-R-3.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 長期規則"
+   },
+   "markers": [
+    "其餘全部靜默執行",
+    "不得為了讓客戶知道還在做而回報進度"
+   ],
+   "note": "",
+   "unique": [
+    "不得為了讓客戶知道還在做而回報進度"
+   ]
+  },
+  {
+   "id": "OB-R-4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 4 節｜"
+   },
+   "markers": [
+    "必須停下問客戶",
+    "反向禁令",
+    "不得只丟選項不表態",
+    "同一個報錯連續重試 2 次未果 → 立即停該任務／該線並上報 AI2",
+    "本節唯一權威入口"
+   ],
+   "note": "",
+   "unique": [
+    "同一個報錯連續重試 2 次未果 → 立即停該任務／該線並上報 AI2"
+   ]
+  },
+  {
+   "id": "OB-R-5.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 5.1 長期規則"
+   },
+   "markers": [
+    "正確性優先於省 token",
+    "必要 High correctness 驗證不得降級",
+    "不得無理由要求 High"
+   ],
+   "note": "",
+   "unique": [
+    "必要 High correctness 驗證不得降級",
+    "不得無理由要求 High"
+   ]
+  },
+  {
+   "id": "OB-R-6.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 6.1 長期規則"
+   },
+   "markers": [
+    "不得寫入任何 secret",
+    "不得建立第二套 backlog、handoff 或 memory 文件"
+   ],
+   "note": "",
+   "unique": [
+    "不得寫入任何 secret",
+    "不得建立第二套 backlog、handoff 或 memory 文件"
+   ]
+  },
+  {
+   "id": "OB-R-7-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 7 節｜"
+   },
+   "markers": [
+    "不得虛構驗證",
+    "寫「完成」時必須能指出證據",
+    "未通過驗證禁報「完成」"
+   ],
+   "note": "",
+   "unique": [
+    "寫「完成」時必須能指出證據"
+   ]
+  },
+  {
+   "id": "OB-R-8-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 8 節｜"
+   },
+   "markers": [
+    "實作者不得自己驗收自己",
+    "不得用「文件修改」名義逃避高風險語意變更的獨立稽核",
+    "不得強行 merge"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-R-9-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 9 節｜"
+   },
+   "markers": [
+    "reproduce → root cause → minimum fix → regression proof",
+    "範圍外的新發現登記 `docs/BACKLOG.md`，不夾帶"
+   ],
+   "note": "",
+   "unique": [
+    "reproduce → root cause → minimum fix → regression proof",
+    "範圍外的新發現登記 `docs/BACKLOG.md`，不夾帶"
+   ]
+  },
+  {
+   "id": "OB-R-9.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 9.1 長期規則"
+   },
+   "markers": [
+    "旁支問題只登記 `docs/BACKLOG.md`，不順手擴做",
+    "停止擴張，把新增工作登記 `docs/BACKLOG.md`"
+   ],
+   "note": "",
+   "unique": [
+    "旁支問題只登記 `docs/BACKLOG.md`，不順手擴做",
+    "停止擴張，把新增工作登記 `docs/BACKLOG.md`"
+   ]
+  },
+  {
+   "id": "OB-R-10-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 10 節｜"
+   },
+   "markers": [
+    "Preservation Check"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-R-11-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 11 節｜"
+   },
+   "markers": [
+    "新對話不得要求客戶重講已落盤的資訊"
+   ],
+   "note": "",
+   "unique": [
+    "新對話不得要求客戶重講已落盤的資訊"
+   ]
+  },
+  {
+   "id": "OB-R-12.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 12.1 長期規則"
+   },
+   "markers": [
+    "不得只存在聊天記憶",
+    "rules／memory／PROJECT_STATE／backlog／handoff"
+   ],
+   "note": "",
+   "unique": [
+    "rules／memory／PROJECT_STATE／backlog／handoff"
+   ]
+  },
+  {
+   "id": "OB-R-12.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 12.3 長期規則"
+   },
+   "markers": [
+    "公開 GitHub repo 不得公開外部教材作者／老師的真實姓名",
+    "一律用中性名稱",
+    "不得保存作者姓名"
+   ],
+   "note": "",
+   "unique": [
+    "公開 GitHub repo 不得公開外部教材作者／老師的真實姓名"
+   ]
+  },
+  {
+   "id": "OB-R-13.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 13.1 長期規則"
+   },
+   "markers": [
+    "不得把 Missing 轉成 0／中性／HOLD／安全／未觸發",
+    "不得把資料本身視為投資判斷"
+   ],
+   "note": "",
+   "unique": [
+    "不得把 Missing 轉成 0／中性／HOLD／安全／未觸發",
+    "不得把資料本身視為投資判斷"
+   ]
+  },
+  {
+   "id": "OB-R-13.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 13.3 長期規則"
+   },
+   "markers": [
+    "在所有 view 必須得到同一個 canonical value",
+    "禁止各頁自行選來源，也禁止各頁平行計算同一 metric",
+    "不得靜默選一個"
+   ],
+   "note": "",
+   "unique": [
+    "在所有 view 必須得到同一個 canonical value",
+    "禁止各頁自行選來源，也禁止各頁平行計算同一 metric"
+   ]
+  },
+  {
+   "id": "OB-R-13.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 13.5 長期規則"
+   },
+   "markers": [
+    "工程資訊不得進一般 UI",
+    "Presentation Compression ≠ Information Loss",
+    "不得為美觀創造不存在的語意"
+   ],
+   "note": "",
+   "unique": [
+    "工程資訊不得進一般 UI",
+    "Presentation Compression ≠ Information Loss",
+    "不得為美觀創造不存在的語意"
+   ]
+  },
+  {
+   "id": "OB-R-13.6-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 13.6 長期規則"
+   },
+   "markers": [
+    "逐項判斷，不直接照搬",
+    "不能補 0"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-R-15-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 15 節｜"
+   },
+   "markers": [
+    "主動執行 Save Gate，不等使用者提醒",
+    "只更新既有權威文件",
+    "交接內容需能零聊天恢復"
+   ],
+   "note": "",
+   "unique": [
+    "主動執行 Save Gate，不等使用者提醒"
+   ]
+  },
+  {
+   "id": "OB-R-16-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 16 節｜"
+   },
+   "markers": [
+    "每條線獨立施工、獨立 QA、獨立驗收",
+    "已回答≠已施工；已施工≠已驗收；已合併≠正式功能完成",
+    "只停受影響角色／任務"
+   ],
+   "note": "",
+   "unique": [
+    "每條線獨立施工、獨立 QA、獨立驗收",
+    "已回答≠已施工；已施工≠已驗收；已合併≠正式功能完成"
+   ]
+  },
+  {
+   "id": "OB-R-17-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## 第 17 節｜"
+   },
+   "markers": [
+    "唯一產品目標",
+    "不得以等待、維持 HOLD 或重複計畫取代產品推進",
+    "禁止為單純文件或孤立原型另開新 PR",
+    "不刪分支"
+   ],
+   "note": "",
+   "unique": [
+    "不得以等待、維持 HOLD 或重複計畫取代產品推進",
+    "禁止為單純文件或孤立原型另開新 PR"
+   ]
+  },
+  {
+   "id": "OB-A-§-2-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-2. "
+   },
+   "markers": [
+    "subagent 回報**不等於**完成",
+    "總管**不得**把未經第二組驗證的全稱句當成事實交付給 user",
+    "免派工的只有一種：**唯讀、不產生 diff、而且不產生會被別人拿去用的結論**"
+   ],
+   "note": "",
+   "unique": [
+    "subagent 回報**不等於**完成",
+    "總管**不得**把未經第二組驗證的全稱句當成事實交付給 user",
+    "免派工的只有一種：**唯讀、不產生 diff、而且不產生會被別人拿去用的結論**"
+   ]
+  },
+  {
+   "id": "OB-A-§-1.5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1.5. "
+   },
+   "markers": [
+    "原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**",
+    "已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示",
+    "嚴禁把技術決定做成選擇題推回客戶"
+   ],
+   "note": "",
+   "unique": [
+    "原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**",
+    "嚴禁把技術決定做成選擇題推回客戶"
+   ]
+  },
+  {
+   "id": "OB-A-§-1.5.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### §-1.5.4 "
+   },
+   "markers": [
+    "兩步判定（必須兩步都過才算 UI 變更）",
+    "嚴禁把設計變更夾帶在 bug fix 裡"
+   ],
+   "note": "",
+   "unique": [
+    "兩步判定（必須兩步都過才算 UI 變更）"
+   ]
+  },
+  {
+   "id": "OB-A-§-1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §-1. "
+   },
+   "markers": [
+    "AI 提議任何新工作前,必須先驗證",
+    "禁止的提議模式",
+    "停手等指令"
+   ],
+   "note": "",
+   "unique": [
+    "AI 提議任何新工作前,必須先驗證"
+   ]
+  },
+  {
+   "id": "OB-A-§1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "## §1. "
+   },
+   "markers": [
+    "Fail Loud, Never Fake",
+    "一律 `raise` 並清楚說明",
+    "禁止**用以下手段讓流程「看起來成功」",
+    "在輸出帶旗標"
+   ],
+   "note": "",
+   "unique": [
+    "Fail Loud, Never Fake",
+    "一律 `raise` 並清楚說明",
+    "禁止**用以下手段讓流程「看起來成功」"
+   ]
+  },
+  {
+   "id": "OB-A-§2.1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 2.1 SSOT"
+   },
+   "markers": [
+    "5-Tier 權威分級",
+    "禁止平均"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-A-§3.3-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 3.3 反捏造"
+   },
+   "markers": [
+    "禁止 inline magic number",
+    "必須顯式呼叫 + log 受影響筆數"
+   ],
+   "note": "",
+   "unique": [
+    "禁止 inline magic number",
+    "必須顯式呼叫 + log 受影響筆數"
+   ]
+  },
+  {
+   "id": "OB-A-§8.4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 8.4 做到一半"
+   },
+   "markers": [
+    "禁止**自作主張大重構"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-B-§1-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §1 "
+   },
+   "markers": [
+    "唯一現行熱交接是 `docs/HANDOFF.md`",
+    "對話超過 10 輪時，修改程式碼前",
+    "不准信任記憶"
+   ],
+   "note": "",
+   "unique": [
+    "唯一現行熱交接是 `docs/HANDOFF.md`",
+    "對話超過 10 輪時，修改程式碼前"
+   ]
+  },
+  {
+   "id": "OB-B-§4-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §4 "
+   },
+   "markers": [
+    "強制驗證機制",
+    "接線驗證 (Wiring Test)",
+    "0 consumer",
+    "不得算完成"
+   ],
+   "note": "",
+   "unique": [
+    "接線驗證 (Wiring Test)"
+   ]
+  },
+  {
+   "id": "OB-B-§5-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §5 "
+   },
+   "markers": [
+    "門檻不變",
+    "不得因「閉環不得中斷」而放寬到 3 次、5 次"
+   ],
+   "note": "",
+   "unique": [
+    "不得因「閉環不得中斷」而放寬到 3 次、5 次"
+   ]
+  },
+  {
+   "id": "OB-B-§6-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §6 "
+   },
+   "markers": [
+    "據實記 WONTFIX，不製造 churn",
+    "禁止把「文件待議」當必做",
+    "禁自作主張大重構"
+   ],
+   "note": "",
+   "unique": [
+    "據實記 WONTFIX，不製造 churn",
+    "禁止把「文件待議」當必做"
+   ]
+  },
+  {
+   "id": "OB-B-§7-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §7 "
+   },
+   "markers": [
+    "不得用 mock/example 頂替"
+   ],
+   "note": "",
+   "unique": [
+    "不得用 mock/example 頂替"
+   ]
+  },
+  {
+   "id": "OB-B-§8-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "### 附錄 B §8 "
+   },
+   "markers": [
+    "QA / UAT 必須是**獨立 subagent**（非 Coder 自評）",
+    "總管**不自己寫實作**"
+   ],
+   "note": "",
+   "unique": [
+    "QA / UAT 必須是**獨立 subagent**（非 Coder 自評）",
+    "總管**不自己寫實作**"
+   ]
+  },
+  {
+   "id": "OB-C-8.2.A-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.2.A 前言"
+   },
+   "markers": [
+    "絕對禁止直接覆寫、修改或破壞現有線上正常運作的舊版 Tab 代碼",
+    "那不是客戶給的規矩"
+   ],
+   "note": "",
+   "unique": []
+  },
+  {
+   "id": "OB-C-8.3.P-01",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "heading": "#### 8.3.P 尚未判定"
+   },
+   "markers": [
+    "由誰查（§-2 規則 4：獨立分派，不可自己查自己）",
+    "觸發點（任一命中即應派工）"
+   ],
+   "note": "",
+   "unique": [
+    "由誰查（§-2 規則 4：獨立分派，不可自己查自己）",
+    "觸發點（任一命中即應派工）"
+   ]
+  },
+  {
+   "id": "OB-R-3.3-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "block": "SILENT"
+   },
+   "markers": [
+    "只輸出三類",
+    "固定行處置（唯一本文",
+    "靜默巡航中。",
+    "一個字也不輸出",
+    "每批最多 3 項",
+    "向 AI2（總管2）上報",
+    "PENDING-GATE",
+    "第 4 節"
+   ],
+   "must_not_literal": [
+    "3.3 完全取代 3.1／3.2",
+    "允許回報 CI 等待進度"
+   ],
+   "note": "靜默巡航單一操作入口（B3；原 test_canonical_rule_consistency.operation_entry_problems）",
+   "unique": []
+  },
+  {
+   "id": "OB-R-5.1-02",
+   "file": "PROJECT_RULES.md",
+   "locator": {
+    "block": "EFFORT"
+   },
+   "markers": [
+    "能力足夠靜默續行",
+    "只停受影響角色／任務",
+    "必要 High correctness 驗證不得降級",
+    "已切換／可以開始",
+    "第 4 節",
+    "不降任何 Gate",
+    "Gate"
+   ],
+   "must_regex": [
+    [
+     "只停受影響角色／任務",
+     "只停受影響(?:的)?(?:角色|任務)"
+    ],
+    [
+     "能力足夠靜默續行",
+     "能力足夠.{0,4}靜默續行"
+    ],
+    [
+     "降級只是建議、不強制",
+     "可建議降級|降級.{0,6}(?:僅|只)?(?:是|為|屬)?建議"
+    ],
+    [
+     "不強制降級",
+     "不[^，。；\n]{0,14}強制降級"
+    ],
+    [
+     "真 Stop Gate 依第 4 節立即停止",
+     "真 Stop Gate.{0,10}第 4 節.{0,8}立即停止"
+    ]
+   ],
+   "must_not_regex": [
+    [
+     "全線停止",
+     "全線停止|使全線停(?!下)|整體停工|所有角色(?:一律)?停(?:工|手)",
+     "全線停止。"
+    ],
+    [
+     "強制降級（未被否定）",
+     "(?<![不勿無]{1})(?<!不因高於最低需求而)強制降級",
+     "必要時強制降級。"
+    ],
+    [
+     "必須降級",
+     "必須(?:先)?降級|應強制降級|一律降級",
+     "必須降級。"
+    ]
+   ],
+   "must_not_literal": [
+    "調低不停工",
+    "Gate 後仍可工作",
+    "為省 token 降低必要 High",
+    "降級亦停手",
+    "送出後全面停手",
+    "任一需變更，升級或降級皆"
+   ],
+   "note": "Model／Effort 單一操作入口（B3；DEC-2026-12-07-01）",
+   "unique": [
+    "必要 High correctness 驗證不得降級"
+   ]
+  }
+ ],
+ "structure": [
+  {
+   "heading": "## 第 0 節",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 0.1 位階宣告",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 0.2 射程",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 0.3 出處",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## 第 1 節",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 1.1 A",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 1.2 B",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 1.3 HANDOFF 不得單獨作完成證明",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## 第 2 節",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## 第 3 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.1 長期規則：靜默自主巡航／回報節流",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.2 長期規則：恢復並嚴格執行 Silent Autonomous Cruise",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.3 長期規則：No Progress Narration Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 4 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 5 節",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 5.1 長期規則：模型／推理強度主動管理",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 6 節",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 6.1 長期規則：Handoff／Save Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 6.1.1 長期規則：Stateless AI Handoff／GitHub = Project Memory",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 6.1.2 長期規則：Quota-safe Resume Checkpoint／中斷續接",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 6.1.3 長期規則：Stop Gate 必須顯式回報，禁止靜默停住",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 7 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 8 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 9 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 9.1 長期規則：Minimum Sufficient Work",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 9.2 長期規則：多元解法與最小成本決策規則",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 10 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 11 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 11.1 長期規則：Context Efficiency",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### Context Compaction Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 12 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 12.1 長期規則：新裁示同批 GitHub 落盤",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 12.2 長期規則：GitHub Discussion Persistence Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 12.3 長期規則：Public Repository Personal Name Redaction Rule",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 13 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.1 長期規則：資料先行順序",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.2 長期規則：Long-term UI & Logic Sustainability Principles",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.3 長期規則：Cross-View Data Consistency Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.4 長期規則：Anti-Bloat / Minimum Governance Overhead",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.5 長期規則：New UI2 人類 UI 呈現原則",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 13.6 長期規則：New UI2 Legacy Capability Review Gate",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 1",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 2",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 3",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 4",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 5",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 7",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 之 8",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 9",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 之 10",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 之 11",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 15 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 第 17 節",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 附錄 A",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## §-2. AI 總管與執行分工",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 角色分工",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 規則",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-2.A 總管自身產出的執行條款",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 執行條款",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §-1.5. 虛擬軟體公司運行規範",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.0 為什麼編號是 §-1.5，而它為什麼**不**凌駕 §-1",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.1 頒布原文",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 精煉版原文",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 重點 2",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 重點 3",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 重點 4",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 接合 A1",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 接合 A2",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.1b 總管裁決回填",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 裁決一",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 裁決二",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.1c 第三版原文與差異對照",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 第三版原文",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### ⚠️ 三版編號體系對照",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### v3 `04` 交付報告：三段式與揭露義務",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 1",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 2",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 3",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 4",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 5",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 判定 6",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 判定 7",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.2 與既有條文的逐條盤點",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### §-1.5.3 三處最容易被誤讀的地方",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### §-1.5.5 本次盤點的方法與盲點",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## §-1. 工作準則(凌駕 §0~§8;§-2 凌駕本節)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §0. 填寫紀錄(首次填寫 2026-06-22;步驟 4 收尾 2026-06-23)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §1. 最高原則:Fail Loud, Never Fake(寧可炸掉,不可造假)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §2. 資料層(Data Integrity)",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 2.1 SSOT — 單一權威來源",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 2.2 Provenance — 血緣追蹤",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 2.3 Point-in-Time — 防 Lookahead",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 2.4 Freshness — Max Staleness",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §3. 驗證層(Validation)",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 3.1 邊界契約(Schema)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.2 範圍 / 合理性檢查",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.3 反捏造(Anti-Fabrication)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 3.4 統計異常偵測",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## §4. 計算層(Computation Correctness)",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 4.1 量綱 / 單位陷阱",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 4.2 不變量斷言",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 4.3 重算對帳(Reconciliation)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 4.4 數值穩定性",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 4.5 時序對齊",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 4.6 邊界條件",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §5. 流程層(Process)",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "## §6. AI 自審清單(每寫完一段主動執行,勿等問)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §7. 新功能動工前對齊",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## §8. 架構先行 — 涉及新模組 / 多檔案 / 改變資料流時",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 8.1 通則 — 先設計、自評過度設計、經核准才寫",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 8.2 本專案分層與依賴硬規則(evidence: ARCHITECTURE.md v11.0)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 8.3 灰色地帶(step 3 audit 確認結果)",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 8.4 做到一半的新增功能 — 先盤點再動",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 8.5 共同收尾",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 附錄 B",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "### 附錄 B §1 狀態與記憶管理 (State & Memory)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §2 精準讀寫與檢索 (Precision I/O)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §3 規劃與多線程 (Plan & Parallel Execute)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §5 卡關救援 (Anti-Loop Protocol)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §7 全自動自我修正迴圈 (Autonomous Self-Correction Loop)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "### 附錄 B §8 多 Agent 分工與 UAT 閉環 (Multi-Agent Division + UAT Loop)",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "## 附錄 C",
+   "must_state_obligation": false
+  },
+  {
+   "heading": "#### 本附錄內「本檔」「A／B／C 類」的讀法",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 8.2.A 前言：舊 Tab 凍結",
+   "must_state_obligation": true
+  },
+  {
+   "heading": "#### 8.3.P 尚未判定",
+   "must_state_obligation": true
+  }
+ ],
+ "protected_files": {
+  "docs/v2/44_fund_ui_ssot.md": "68b817ef66b19531dcc3392567464e455f70b07ce623d16bd47cc5bcfaa3d643",
+  "docs/v2/57_amendment_8_directional_judgment.md": "6a6470b15c603b48a9b07095419e7508f71936abf8671554b8c9fe08d51848e7",
+  "docs/v2/79_final_ui_contract_freeze.md": "103e19f8308203484c2eeb77567a8cc0793105be91d58318dd7d59991f3bf5f5",
+  "docs/v2/80_new_ui2_architecture_proposal.md": "908d8731f7e911520131b8c6412e93a691789165e869cde81ef1bd48ff0458a9"
+ }
+}
