@@ -166,3 +166,27 @@ def test_exp_正式頁_EXP4_EXP5_EXP6_EXP7展開區預設收合_塊名都在():
     at = _run(_EXP_SCRIPT)
     for code in ("EXP-4", "EXP-5", "EXP-6", "EXP-7"):
         assert _collapsed(at, logic.BLOCK_TITLES[code]), code
+
+
+def test_alo_正式頁_七個情境各自渲染得出來_零方向詞_零洩漏_按鈕零禁詞():
+    """P 表第 24 項：原本只掃 alo 的一個情境（`_DATASET`）；補成 `_plain_scan.SCRIPTS["alo"]` 的全部情境
+    （正常／未設定／未設定保單／取數失敗／局部失敗／stale／整頁失敗）。
+
+    NV：情境腳本是 `_plain_scan` 的合成替身（走正式管線），不是真試算表。
+    負控：在 `ui_v2/alo/page.py` 任一情境多印一個 `None`、或在字表放進方向詞 → 對應情境轉紅。
+    """
+    import _plain_scan as SCAN
+    from ui_v2.alo import logic
+
+    scripts = SCAN.SCRIPTS["alo"]
+    assert len(scripts) >= 7, list(scripts)          # 空掃防呆
+    for name, script in scripts.items():
+        at = _run(script)
+        strings = _rendered(at)
+        assert strings, name
+        assert logic.scan_forbidden(strings) == {}, name
+        leaks = _LEAK.findall(_visible_text(strings))
+        assert not leaks, (name, leaks)
+        for button in at.button:
+            for word in logic.FORBIDDEN_BUTTON_WORDS:
+                assert word not in button.label, (name, button.label)

@@ -11,6 +11,7 @@
 
 import html as _htmlmod
 import pathlib
+import re
 import secrets as _rnd
 import sys
 import types
@@ -332,3 +333,117 @@ def test_正式畫面按鈕標籤零禁詞(real):
     for label in labels:
         for word in set_logic.FORBIDDEN_BUTTON_WORDS:
             assert word not in label, (label, word)
+
+
+# ═══════ 補回示範入口退役後失去覆蓋的現行頁面行為（A-DEMO-RETIRE-COVERAGE-3 第 18～21 項）═══════
+
+
+def _lamp_text(at) -> str:
+    lamp = [m.value for m in at.markdown if 'class="set-lamp"' in m.value]
+    assert len(lamp) == 1, len(lamp)
+    return " ".join(_htmlmod.unescape(re.sub(r"<[^>]+>", " ", lamp[0])).split())
+
+
+def test_SET0灰燈_沒有逾期也沒有失敗來源_圖示與狀態字都在(real, monkeypatch):
+    """P 表第 18 項：新鮮度上限設得夠大、市場指標有取回資料 → 無逾期、無失敗來源：⬜＋「狀態：無逾期、無失敗來源」。
+
+    不靠顏色單獨辨識：圖示與文字同時出現。負控：把 `ui_v2/set/logic.py::_LAMP_LOOK["灰"]` 的狀態字改掉 → 轉紅；
+    把上限改成 1 日（資料已逾期）→ 燈變「有逾期」，本斷言轉紅（證明這一條不是不論狀態都綠）。
+    """
+    _stub_fetch(monkeypatch, _vix())
+    source.refetch("市場指標")
+    at = _run()
+    at.text_input(key="live_set_max_age_days").set_value("9999")
+    [b for b in at.button if b.label == "存檔"][0].click()
+    at.run()
+    at = _run()
+    assert not at.exception, [e.value for e in at.exception]
+    lamp = _lamp_text(at)
+    assert "⬜" in lamp and "狀態：無逾期、無失敗來源" in lamp, lamp
+    assert "有逾期" not in lamp
+
+
+def test_SET5初始狀態_重新取數停用並寫原因_層級單選的選項是四個來源層級(real):
+    """P 表第 19 項：尚未選定來源層級 → 「重新取數」停用、help 為「尚未選定來源層級」；單選的選項照 44 那四個層級，起始沒有選中。
+
+    負控：把 `ui_v2/set/live.py::refetch_button` 未選層級的停用原因拿掉（變成可按）→ 轉紅；把選項清單少一個層級 → 轉紅。
+    """
+    at = _run()
+    assert not at.exception, [e.value for e in at.exception]
+    refetch = [b for b in at.button if b.label == "重新取數"]
+    assert len(refetch) == 1 and refetch[0].disabled is True
+    assert refetch[0].help == "尚未選定來源層級"
+    tier = [r for r in at.radio if r.key == "live_set5_tier"]
+    assert len(tier) == 1 and list(tier[0].options) == ["淨值", "配息", "市場指標", "其他"], [t.options for t in tier]
+    assert tier[0].value is None
+    tier[0].set_value("市場指標")
+    at.run()
+    again = [b for b in at.button if b.label == "重新取數"][0]
+    assert again.disabled is False, "選定層級之後應該可以按（正控：停用是因為沒選，不是永遠停用）"
+
+
+def test_SET7_規格快照之外的欄位_單獨列出並掛未定義徽章_摘要說出來(real):
+    """P 表第 20 項（SET-7）：某一塊「來源」欄用到規格快照沒有的欄位 → 該欄位單獨列出、掛「未定義」徽章，展開區標題摘要寫「另有 1 個未定義」。
+
+    做法：包住真的 `source.load_live`，只在交給頁面的 spec 上多加一個塊來源（`nav.no_such_column`）。
+    負控：把 `ui_v2/set/logic.py::_build_set7` 的 `badges: [status_badge("未定義")]` 改成空清單 → 徽章消失 → 轉紅。
+    """
+    original = harness.LOADERS["load_live"]
+
+    def wrapped():
+        out = original()
+        spec = out["dataset"]["spec"]
+        out["dataset"]["spec"] = dict(
+            spec, block_sources=tuple(spec["block_sources"]) + (("HLD-1", ("nav.no_such_column",)),))
+        return out
+
+    harness.LOADERS["load_live"] = wrapped
+    at = _run()
+    assert not at.exception, [e.value for e in at.exception]
+    box = [e for e in at.expander if e.label.startswith("欄位對照")]
+    assert len(box) == 1 and "另有 1 個未定義" in box[0].label, [e.label for e in at.expander]
+    body = " ".join(_htmlmod.unescape(re.sub(r"<[^>]+>", " ", m.value)) for m in box[0].markdown)
+    assert "nav.no_such_column" in body and body.count("未定義") == 1, body[-400:]
+
+
+def test_SET6_保留筆數上限_超出的最舊列被移除_表尾寫已移除N筆(real, monkeypatch):
+    """P 表第 20 項（SET-6）：取數紀錄保留筆數＝1、本次工作階段取數 3 次 → 表上只留最新 1 列，表尾「已移除 2 筆」。
+
+    NV：取數紀錄在這個測試環境是 runtime-store（本次工作階段、未存入試算表），不是試算表那一份。
+    負控：把 `ui_v2/set/logic.py` 表尾那句 `已移除 {len(logs) - len(shown)} 筆` 的數字改成寫死 0 → 轉紅。
+    """
+    _stub_fetch(monkeypatch, _vix())
+    at = _run()
+    at.text_input(key="live_set_log_keep_rows").set_value("1")
+    [b for b in at.button if b.label == "存檔"][0].click()
+    at.run()
+    for _ in range(3):
+        source.refetch("市場指標")
+    at = _run()
+    assert not at.exception, [e.value for e in at.exception]
+    box = [e for e in at.expander if e.label.startswith("取數紀錄")]
+    assert len(box) == 1
+    text = "\n".join(_htmlmod.unescape(m.value) for m in box[0].markdown) + "\n".join(c.value for c in box[0].caption)
+    assert "保留筆數上限 1" in text and "已移除 2 筆" in text, text[-300:]
+    assert text.count("取數完成") == 1, "表上應只留最新一列"
+
+
+def test_取數失敗頁_每個資料區塊的失敗行恰好一行_不重複不缺(real):
+    """P 表第 21 項：沒有服務帳戶（取數失敗的整頁情境）→ 規則參數卡、來源健康卡、取數紀錄三個資料區塊，
+    各自「⛔ 尚未設定」的失敗標題掛在展開區標題上、區塊內文只再印一次失敗行 —— 每塊恰好一行，不是 0 也不是 2。
+
+    情境腳本同一般畫面掃描那一份（`_plain_scan.SCRIPTS["set"]["取數失敗"]`）。
+    負控：在 `ui_v2/set/page.py` 其中一個區塊的失敗行多印一次 → 該區塊 2 行 → 轉紅；拿掉一次 → 0 行 → 轉紅。
+    """
+    import _plain_scan as SCAN
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_string(SCAN.SCRIPTS["set"]["取數失敗"], default_timeout=90)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    names = ("規則參數卡", "來源健康卡", "取數紀錄")
+    boxes = [e for e in at.expander if e.label.startswith(names) and "⛔" in e.label]
+    assert [e.label.split("\u3000")[0] for e in boxes] == list(names), [e.label for e in at.expander]
+    for box in boxes:
+        body = "\n".join(_htmlmod.unescape(m.value) for m in box.markdown) + "\n".join(c.value for c in box.caption)
+        assert body.count("⛔") == 1, (box.label, body.count("⛔"))

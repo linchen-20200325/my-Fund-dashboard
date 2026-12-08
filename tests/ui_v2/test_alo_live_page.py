@@ -692,3 +692,44 @@ def test_正式畫面按鈕標籤零禁詞(monkeypatch):
     for label in labels:
         for word in logic.FORBIDDEN_BUTTON_WORDS:
             assert word not in label, (label, word)
+
+
+def _empty_holding_script():
+    import copy as _copy
+
+    dataset = _copy.deepcopy(_DATASET)
+    dataset["holding"] = []
+    return _SCRIPT_LIVE.replace(repr(_DATASET), repr(dataset))
+
+
+def test_ALO4空持倉_恰一枚前往Sheets維護持倉_並寫唯讀說明(monkeypatch):
+    """P 表第 22 項：持倉表為空（取數成功、零列）→ ALO-4 仍恰掛一枚「前往 Sheets 維護持倉」（不停用），下方一行「持倉資料在 Sheets 維護，本儀表板唯讀」。
+
+    負控：把 `ui_v2/alo/logic.py` 的 `buttons.append(_button(TEXT_GOTO_SHEETS, "導覽"))` 拿掉 → 轉紅；
+    把 `goto_note = TEXT_SHEETS_READONLY` 改成 None → 轉紅。
+    """
+    at = _run(_empty_holding_script(), monkeypatch)
+    assert not at.exception, [e.value for e in at.exception]
+    goto = [b for b in at.button if b.label == logic.TEXT_GOTO_SHEETS]
+    assert len(goto) == 1 and not goto[0].disabled, [b.label for b in at.button]
+    text = "\n".join(_rendered(at))
+    assert text.count(logic.TEXT_SHEETS_READONLY) == 1, text.count(logic.TEXT_SHEETS_READONLY)
+
+
+def _export_buttons(at):
+    return [e for e in at.get("download_button") if e.proto.label == "匯出"]
+
+
+def test_ALO5匯出鈕_無列停用並寫原因_有列可按(monkeypatch):
+    """P 表第 23 項：有持倉列 → 匯出鈕可按；持倉為空 → 停用且 help＝「目前沒有可匯出的列」。
+
+    負控：把 `ui_v2/alo/logic.py` 的 `has_rows` 改成永遠 True → 空持倉那一邊轉紅；改成永遠 False → 有列那一邊轉紅。
+    """
+    full = _run(_SCRIPT_LIVE, monkeypatch)
+    empty = _run(_empty_holding_script(), monkeypatch)
+    for at in (full, empty):
+        assert not at.exception, [e.value for e in at.exception]
+    f, e = _export_buttons(full), _export_buttons(empty)
+    assert len(f) == 1 and len(e) == 1, (len(f), len(e))
+    assert f[0].proto.disabled is False
+    assert e[0].proto.disabled is True and e[0].proto.help == logic.TEXT_NO_EXPORT_ROWS

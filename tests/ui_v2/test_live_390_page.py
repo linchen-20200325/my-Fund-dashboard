@@ -173,8 +173,24 @@ for _page in ("mkt", "hld", "exp", "alo", "set"):
     for _scenario in ("未設定", "取數失敗"):
         _SCRIPTS[f"{_page}/{_scenario}"] = _SCAN.SCRIPTS[_page][_scenario]
 
+# A-DEMO-RETIRE-COVERAGE-3 第 17 項：設定與診斷、資產配置兩頁原本只量 3 個情境（主情境＋未設定＋取數失敗），
+# 退役的示範入口當時涵蓋更多；這裡把兩頁的 `_plain_scan` 其餘情境（正常、局部失敗、stale、取數紀錄、未設定保單、整頁失敗）
+# 全部補進同一組量測（同一份腳本、同一把尺）。某個情境真的量到溢出時，標 `xfail(strict=True)` 並寫原因，不在這裡改版面。
+for _page in ("set", "alo"):
+    for _scenario in _SCAN.SCRIPTS[_page]:
+        _SCRIPTS.setdefault(f"{_page}/{_scenario}", _SCAN.SCRIPTS[_page][_scenario])
+
 # 各頁 Data Health 燈（`*-0`）的外框 class：`ui_v2/<頁>/page.py` 的 `_render_light`／`_render_lamp`／`_render_*0`。
 _LAMP = {"mkt": ".mkt-light", "hld": ".hld-lamp", "exp": ".exp-lamp", "alo": ".alo-lamp", "set": ".set-lamp"}
+
+# 整頁載入／組模型失敗的情境，頁面依設計不畫 Data Health 燈（整頁無法判定），首屏錨點改為那一行失敗訊息（`role="alert"`）。
+# 不是放寬：錨點仍要在首屏、可見、頁面零例外；沒有燈是產品行為（`_plain_scan.SCRIPTS["alo"]["整頁失敗"]` 實測只有 `alo-errline`）。
+_ANCHOR_OVERRIDE = {"alo/整頁失敗": ".alo-errline"}
+
+
+def _anchor(name: str) -> str:
+    return _ANCHOR_OVERRIDE.get(name, _LAMP[_slug(name)])
+
 
 # 設計上的容器內橫捲外框（`overflow-x: auto`）；裡面的元素不算「把整頁推寬」。
 _INNER_SCROLL = ".mkt-scroll, .hld-scroll, .exp-scroll"
@@ -260,13 +276,13 @@ def live_page(request, browser, tmp_path_factory):
 def _open(browser, base, name):
     tab = browser.new_page(viewport=_VIEWPORT)
     tab.goto(base + "/", wait_until="networkidle")
-    tab.wait_for_selector(_LAMP[_slug(name)], timeout=60000)
+    tab.wait_for_selector(_anchor(name), timeout=60000)
     tab.wait_for_timeout(1500)
     return tab
 
 
 def _measure(tab, name):
-    return tab.evaluate(_MEASURE_JS, [_LAMP[_slug(name)], _INNER_SCROLL])
+    return tab.evaluate(_MEASURE_JS, [_anchor(name), _INNER_SCROLL])
 
 
 def _expand_all(tab):
@@ -290,7 +306,7 @@ def test_390寬_正式模式_渲染無例外_DataHealth燈在首屏(live_page):
     tab.close()
     assert m["vw"] == _VIEWPORT["width"] and m["vh"] == _VIEWPORT["height"], m
     assert m["exceptions"] == [], (name, m["exceptions"])
-    assert m["lamp"] is not None, (name, "找不到 Data Health 燈", _LAMP[_slug(name)])
+    assert m["lamp"] is not None, (name, "找不到 Data Health 燈", _anchor(name))
     top, _bottom, height = m["lamp"]
     assert height > 0 and 0 <= top < m["vh"], (name, "Data Health 燈不在首屏", m["lamp"])
     if name == "mkt":     # 只有帶 Data View 的主情境；3-D 補的「mkt/…」情境沒有 market_view，走舊版面、沒有主圖
@@ -353,7 +369,7 @@ def test_沒有程式碼區塊外露_1400寬stMain不橫捲_正式模式(live_pa
     tab = browser.new_page(viewport=_WIDE)
     try:
         tab.goto(base + "/", wait_until="networkidle")
-        tab.wait_for_selector(_LAMP[_slug(name)], timeout=60000)
+        tab.wait_for_selector(_anchor(name), timeout=60000)
         tab.wait_for_timeout(1500)
         _assert_no_code_block_and_no_hscroll(tab, name, "正式模式")
     finally:
