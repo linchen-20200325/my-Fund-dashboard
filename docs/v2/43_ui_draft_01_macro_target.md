@@ -600,9 +600,11 @@ git grep -nE '^\s+_render_top_card_grid\(' -- 'ui/tab1_macro.py'
 ui/tab1_macro.py:2241:            _render_top_card_grid(ind, phase)
 exit=0
 git grep -n 'ui/tab1_macro.py::render_macro_tab' -- 'docs/v2/42_live_dead.md'
-docs/v2/42_live_dead.md:457:| `ui/tab1_macro.py::render_macro_tab` | **dead** | U 組判 dead；5A 組 AST 覆核：可達 production 的 import 與 call 皆為 0，repo 內唯一 importer 是一個 `tests/` 檔 | 2026-09-21 | — |
+（`docs/v2/42_live_dead.md` §4 主表該列；行號不穩，以符號為錨）| `ui/tab1_macro.py::render_macro_tab` | **dead** | U 組判 dead；5A 組 AST 覆核：可達 production 的 import 與 call 皆為 0，repo 內唯一 importer 是一個 `tests/` 檔 | 2026-09-21 | — |
 exit=0
 ```
+
+註：上列第二個指令的輸出行已改寫——原輸出帶 42 的行號，行號隨 42 改寫而漂移，故改以「42 §4 主表該列」為錨；該行不是逐字輸出，其餘各行為原輸出。
 
 `:864-868` 住在 `ui/tab1_macro.py:528` 的 `def _render_top_card_grid(...)` 裡；
 它在該檔的呼叫點是 `:2241`，而 `:2241` 住在 `:1774` 的 `def render_macro_tab()` 裡 —— **登記簿判該入口 dead。**
