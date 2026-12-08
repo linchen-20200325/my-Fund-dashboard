@@ -161,11 +161,13 @@ def test_keyboard_focus_ring_is_visible_on_controls(base_and_browser, theme, wid
         page = _open(ctx, base + "/exp" + ("?theme=dark" if theme == "dark" else ""))
         page.get_by_role("button", name="新增條件").click(); page.wait_for_timeout(1000)
         seen = set()
-        for _ in range(8):                                   # 欄位 / 比較方向 / 數值 / 按鈕…
+        for _ in range(24):                                  # 欄位 / 比較方向 / 數值 / 按鈕…；Tab 前的停駐點數量隨渲染時序而變，故以涵蓋為終止條件
+            if {"combo", "INPUT", "BUTTON"} <= seen:
+                break
             page.keyboard.press("Tab"); page.wait_for_timeout(200)
             f = page.evaluate(_FOCUS_JS)
             kind = "combo" if f["combo"] else f["tag"]
-            if kind in seen or f["tag"] == "SPAN":
+            if kind in seen or f["tag"] in ("SPAN", "BODY"):   # BODY＝重繪瞬間焦點暫落文件本身，非控件，不評焦點環
                 continue
             ind, how = _focus_indicator(f)
             assert ind is not None, f"{theme}/{width} {kind} 鍵盤焦點沒有可見指示：{f}"
