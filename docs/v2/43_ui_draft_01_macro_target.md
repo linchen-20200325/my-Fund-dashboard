@@ -604,6 +604,8 @@ git grep -n 'ui/tab1_macro.py::render_macro_tab' -- 'docs/v2/42_live_dead.md'
 exit=0
 ```
 
+註：上列第二個指令的輸出行已改寫——原輸出帶 42 的行號，行號隨 42 改寫而漂移，故改以「42 §4 主表該列」為錨；該行不是逐字輸出，其餘各行為原輸出。
+
 `:864-868` 住在 `ui/tab1_macro.py:528` 的 `def _render_top_card_grid(...)` 裡；
 它在該檔的呼叫點是 `:2241`，而 `:2241` 住在 `:1774` 的 `def render_macro_tab()` 裡 —— **登記簿判該入口 dead。**
 
