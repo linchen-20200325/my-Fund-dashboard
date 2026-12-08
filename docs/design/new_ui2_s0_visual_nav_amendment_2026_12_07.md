@@ -2,7 +2,7 @@
 
 > **性質**：現行契約文件（docs-only）。把客戶已核准的視覺／版位八項、共同導覽文案、跟隨式守衛更新程序、暗色與偏好記憶寫成可供實作批引用的契約。本檔不授權施工：實作批仍須各自的 Copy Gate、Gate-M、O／G／D 驗收。
 > **不改凍結文件**：`docs/v2/44_fund_ui_ssot.md`、`docs/v2/57_amendment_8_directional_judgment.md`、`docs/v2/CONSTITUTION.md` 及其他凍結 `docs/v2/` 檔不因本檔而變；與凍結文字衝突處由 AI2／GPT 依原 amendment 程序處理。
-> **依據**：客戶 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（逐字：「核准基金 UI 方案」；內容為 GPT 彙整的八項範圍）、[`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)（共同導覽文案與跟隨式守衛更新）、[`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)（暗色與偏好記憶，`DEC-2026-12-07-05`）、[`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)（CURRENT_TARGET r06，現行唯一產品目標：`docs/design/new_ui2_current_target_r06_2026_12_07.md`）；權利邊界 G [`7471174093`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471174093)。
+> **依據**：客戶 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（逐字：「核准基金 UI 方案」；八項內容來源為 A 的 D3 單頁彙整 v3 [`7471224204`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471224204)，GPT 階段 1 PASS [`7471380835`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471380835)）、G1／G2 [`7469587069`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469587069)、[`7471691818`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471691818)（共同導覽文案與跟隨式守衛更新）、[`7477770308`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7477770308)（暗色與偏好記憶，`DEC-2026-12-07-05`）、[`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)（CURRENT_TARGET r06，現行唯一產品目標：`docs/design/new_ui2_current_target_r06_2026_12_07.md`）；權利邊界 G [`7471174093`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471174093)。
 
 ## 1. 範圍與不變邊界
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | 1 | 頁集合 | 市場／標的／持有／我的／資料與設定 五頁；目標方向為不設獨立 AI 頁，改由各投資頁頁底承接；「我的」目標內容依 r06 §2；runtime 維持 G1：可見不可進＋既有「開發中」，不造空殼（registry 契約不改） | 頁可見≠已掛載；帳號放「我的」僅是放置題，不改 Auth／OAuth／Active Sheet／私人資料隔離；不得以頁名暗示資料可用；改契約先於改守衛，守衛改後須負控、不得刪 | 導覽名稱／圖示／短標已核（§3）；其餘依 Copy Gate |
 | 2 | 主題與導覽 | 與股票共同：明亮預設、可選暗色、桌機左導覽、手機上方五格、共同配色與操作方向 | 不引外部資源；不放寬既有可及性／viewport 守衛；守衛重寫屬視覺契約，不得順帶改資料／權利守衛；不改 provenance／缺值字樣 | 無 |
-| 3 | 市場主圖 8 欄＋右 4 欄 | 市場主圖 8 欄；既有 MKT-1～3 依據卡在右 4 欄，只移位；手機單欄順序＝主欄（圖卡→次要卡）→右欄（依據卡） | 不新增內容與來源（「重點／資金／風險」無規格，不得自造）；依據卡沿既有逐列來源／資料日／缺值；市場來源權利 UNKNOWN，不得出現「權利已核」；FRED／H.15 HOLD；`DEC-2026-10-27-44` 不作權利依據 | 區名 |
+| 3 | 市場主圖 8 欄＋右 4 欄 | 市場主圖 8 欄；既有 MKT-1～3 依據卡在右 4 欄，只移位 | 不新增內容與來源（「重點／資金／風險」無規格，不得自造）；依據卡沿既有逐列來源／資料日／缺值；市場來源權利 UNKNOWN，不得出現「權利已核」；FRED／H.15 HOLD；`DEC-2026-10-27-44` 不作權利依據 | 區名 |
 | 4 | 頁底 OneBrain 第一層 | 市場、標的、持有既有的**靜態槽**位於頁底（8:4 兩欄之後的全寬單一槽）；「我的」M4 只預留草稿位置、首片不加槽 | 只可呈現既有靜態句；不得有 AI 結論、行動詞、短中長期、風險燈／分數／機率／信心、證據項數／已核卡數、第二層欄位空殼、Provider／模型名、權利狀態欄、持倉／觀察清單／候選池衍生內容；第二層與 AI 呼叫不放行 | 槽內字樣（執行組暫擬，未經 Copy） |
 | 5 | 持有異動卡 A45 | 置 A40 之後、A50 之前；預設收合；非首片；整塊維持未接線 | A45 五項（NAV 日期、同幣別變動、匯率影響、回撤、配息）依賴 R2／R3／R4、配息 UNKNOWN、FX NO-RUN、BL-0567、D6，一律不得有值、不畫空殼指標、不寫「持倉 0」；持倉接線受 F2-GATE-CARD 與私人資料隔離 | 區名 |
 | 6 | 我的 M0–M6 | 首片僅導覽槽（可見不可進）；候選池／觀察清單／提醒／綜合決策／帳號為正式目標 | 真讀寫、回測、方向輸出原 Gate 不變；候選池（Sheets）、觀察清單讀寫、帳號／Active Sheet 保持未接線；M3 提醒、M5 回測歸因為新規則，不畫 | M0–M6 區名 |
@@ -26,7 +26,7 @@
 
 **現況槽位置**：市場槽在 8:4 兩欄之後的頁底；持有槽位於 Preview unwired 分支（`ui_v3/app_preview.py::_render_ast_unwired()`，非已接線、非 Phase 7 啟用）。
 
-**8:4 適用條件**：只在該頁有主圖／側重點時適用，無則不強加（客戶 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034) A2）。現況：市場頁已實作 8:4（主圖 8 欄＋依據卡 4 欄、頁底全寬單一 OneBrain 槽；Cloud／視覺未驗）；標的、持有無主圖，8:4 不適用，待出現真主圖再評。
+**8:4 適用條件**：只在該頁有主圖／側重點時適用，無則不強加（客戶 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034) A2）。現況：市場頁已實作 8:4（主圖 8 欄＋依據卡 4 欄、頁底全寬單一 OneBrain 槽；Cloud／視覺未驗）；標的、持有無主圖，8:4 不適用，待出現真主圖再評（此為 AI2 讀法，可被客戶推翻）。
 
 ## 3. 共同導覽文案（客戶逐字核准）
 
@@ -50,23 +50,24 @@
 - **程序**：每個 PR 列「舊值→新值＋契約錨點」、負控與等效性證據；O 與 D 雙非作者驗收、exact-head CI、main 後驗；G 原權利核證與 P 原產品核對保留。
 - **禁止**：刪測試、降低斷言數量或強度、放寬範圍、跳過測試；改安全／權利／金融／資料／AI／Phase 7／Gate-M／私人資料／部署守衛；掩飾缺陷。頁集合五頁不降；No-Fake、缺值、隔離、可及性、viewport 維持。
 - 獨立 AI 頁移除：涉及 Phase 7 錨點僅做等效遷移，不解除實際 AI 禁用。
-- 跨 `ui_v2` 相依守衛若無等效性或涉及非核准行為，另走原 Gate。
+- 跨 `ui_v2` 相依守衛若無等效性或涉及非核准行為，另走原 Gate；與凍結 44／57、`docs/v2/81`／`82` 的文字差異，於實作批前由 AI2／GPT 依原 amendment 程序處理。
 - 本核准不是 merge／deploy 聲明；P3 Gate-M、P4／D2、#1344／#1389、F1-S2、R2 UNKNOWN／R3／R4 False、`LIVE_ENABLED=False`、Phase 7、真取數／金融／通知／部署等原 Gate 不變。
 
 ## 5. 全站四軸健康集中
 
 - 全站四軸健康集中、完整明細、缺漏與診斷收合為已核准目標，不削減（r06 §3、客戶 `7471411671`）。
 - 位置：資料與設定頁為唯一全站總覽＋逐來源明細，進階診斷預設收合；各頁只保留數值旁必要來源／日期／缺值與判讀限制，以及健康中心入口。
-- 四軸定義、母集、待裁項與現行覆蓋範圍以 `docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md` 為準；本檔不列覆蓋數字、不冒充已接線。
+- 四軸定義、母集、待裁項與現行覆蓋範圍以 `docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md` 為準；本檔不列覆蓋數字、不冒充已接線、不改 Phase 1A 範圍。
+- 現況限制：基金設定頁現行覆蓋僅市場／利率兩類（`PHASE_1A_COVERAGE`，見 F5 amendment §1 第 4 點），非全站。
 
 ## 6. 暗色與刷新後偏好記憶（客戶 `7477770308`；`DEC-2026-12-07-05`）
 
 **狀態**：已實作、已合併（`ui_v3` 的 palette、偏好記憶、外觀區塊、原生元件覆蓋）；視覺／雙主題實渲染以 Chromium 實測，Cloud、WebView、真機（G7）未驗。
 
-- **D1 具名用途／值（僅以下 12 項，不是整包色值）**：page.bg `#0F1626`；surface `#172036`；sidebar.bg `#101A33`；hover 底 `#18254A`；主文字 `#E6EDF3`；次要／停用文字 `#AAB6CF`；主強調／選取／焦點 `#5FD3D0`；邊線 `#7F8CA6`；比較圖系列 1 `#5B9DFF`、系列 2 `#D06A00`；警示黃 `#E8B84A`；異常紅 `#FF8A7A`。以明亮 token 為基底另立具名深色 palette，同一權威 token 入口。tone／pill／hover／disabled 等映射須在已核用途色值與原不變語意內完成，並附逐項背景／文字／邊線與實渲染證據；未列色值（含 UNVALUED_BY_DESIGN）不得任意入值；超出具名用途／值或無法達標的差額集中送裁。
+- **D1 具名用途／值（僅以下 12 項，不是整包色值）**：page.bg `#0F1626`；surface `#172036`；sidebar.bg `#101A33`；hover 底 `#18254A`；主文字 `#E6EDF3`；次要／停用文字 `#AAB6CF`；主強調／選取／焦點 `#5FD3D0`；邊線 `#7F8CA6`；比較圖系列 1 `#5B9DFF`、系列 2 `#D06A00`；警示黃 `#E8B84A`；異常紅 `#FF8A7A`。以明亮 token 為基底另立具名深色 palette，同一權威 token 入口。tone／pill／hover／disabled 等精確映射由 AI2 在已核用途色值與原不變語意內完成，並提交逐項背景／文字／邊線與實渲染證據；未列研究候選色值（例 `#A9B4C9`、`#5A6C94`）與 UNVALUED_BY_DESIGN 不得任意入值，不認列亮晶片低對比方案；超出具名用途／值或無法達標的精確差額才集中送裁。
 - **D2**：`#5FD3D0` 用於深色選取／焦點，`#7F8CA6` 為深色必要邊線；色彩只作輔助，符號／字樣／粗體／輪廓／實虛線／末點標籤等原語意不變。數學對比（文字／強調／邊線對 page／surface）：主文字 15.28／13.71、次文字 8.86／7.95、accent 10.07／9.04、邊 5.33／4.79、系列 1 6.63／5.95、系列 2 4.94／4.43、黃 9.79／8.78、紅 7.88／7.07；系列 2 在卡面 4.43 只合圖形≥3，不當文字≥4.5；這是數學核對，不是實機 PASS。
-- **D3 偏好記憶**（部分取代 `DEC-2026-11-11-03` G2 的 session-only，只限 S1 `session_state`＋S2 單一 theme 網址鏡像；目標＝同網址刷新／書籤保留）八條必備：(1) 枚舉 light／dark，非法／重複／大小寫／超長值 fail closed 回淺色且不報錯；(2) 原始值永不回顯或拼入 HTML／CSS／錯誤／log；(3) 偏好只讀寫 theme 鍵；(4) 不在網址新增其他偏好或資料、不傳播 OAuth 敏感參數；(5) 不寫 cookie／localStorage、不用 JS／custom component、不新增依賴、不寫帳號／Sheet 或外部儲存；(6) 說明誠實限定「同網址刷新／書籤可保留、非永久、非跨裝置同步、無參數新分頁預設淺色」，有參數分享連結可帶外觀偏好，不得宣稱所有新分頁必淺色；(7) 惡意值及其他 query 鍵負控；(8) AppTest／真瀏覽器核換頁、刷新、新分頁、OAuth 清參數四情境與 rerun／首繪，如實披露限制（換頁後立即刷新可能回淺色）。不改 OAuth 清理／認證路由／舊 UI 行為，不為記憶保留敏感參數。
-- **D4**：資料與設定頁「資料健康度」下方獨立「外觀」區塊，不新增頁、不擠首屏；原生單選（明亮預設／暗色）、選取非僅色彩、觸控≥48px；精確文案與視覺依原 Copy 及線框 Gate。
+- **D3 偏好記憶**（部分取代 `DEC-2026-11-11-03` G2 的 session-only，只限 S1 `session_state`＋S2 單一 theme 網址鏡像；目標＝同網址刷新／書籤保留）八條必備：(1) 枚舉 light／dark，非法／重複／大小寫／超長值 fail closed 回淺色且不報錯；(2) 原始值永不回顯或拼入 HTML／CSS／錯誤／log；(3) 偏好只讀寫 theme 鍵；(4) 不在網址新增其他偏好或資料、不傳播 OAuth 敏感參數；(5) 不寫 cookie／localStorage、不用 JS／custom component、不新增依賴、不寫帳號／Sheet 或外部儲存；(6) 說明誠實限定「同網址刷新／書籤可保留、非永久、非跨裝置同步、無參數新分頁預設淺色」，有參數分享連結可帶外觀偏好，不得宣稱所有新分頁必淺色；(7) 惡意值及其他 query 鍵負控；(8) AppTest／真瀏覽器核換頁、刷新、新分頁、OAuth 清參數四情境與 rerun／首繪，如實披露限制（換頁後刷新可能回淺色，尚待實測）。不改 OAuth 清理／認證路由／舊 UI 行為，不為記憶保留敏感參數。
+- **D4**：資料與設定頁「資料健康度」下方獨立「外觀」區塊，不新增頁、不擠首屏；採文字線框方向 B：原生單選（明亮預設／暗色）、選取非僅色彩、觸控≥48px；精確文案與視覺依原 Copy 及線框 Gate。
 - **D5**：僅 `ui_v3` scoped CSS，對必要原生元件（radio、expander、popover／主選單、輸入框、selectbox／multiselect 控制項與開啟清單等）逐件覆蓋；禁止未核脆弱 selector、JS、共享 config 更動。文字對比≥4.5、必要圖形≥3；320／390／769／1280 與既有適用視窗、所有可見文字（含停用／alpha 混色）、焦點與非色彩辨識、圖表／狀態、雙主題／刷新／換頁實測。
 - **不變**：原 O＋D 獨立 QA、P 產品／G 權利、exact-head CI、AI2 親核、main 後驗；不動 STATUS_TONES、金融語意、資料來源／權利、私人資料、Phase 7／Gate-M、`.streamlit/config.toml`、部署；不新增未核色值或儲存機制。
 
