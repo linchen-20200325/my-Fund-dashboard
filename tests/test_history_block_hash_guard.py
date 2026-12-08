@@ -114,6 +114,20 @@ def check_manifest(texts: dict[str, str], manifest: dict[str, list[str]]) -> lis
     return problems
 
 
+def check_completeness(texts: dict[str, str], manifest: dict[str, list[str]]) -> list[str]:
+    """實際區塊集合須＝清單：任何 history 檔（含新增檔）內出現清單沒列的 ROW／BLOCK 都算違規
+    （AI2 裁定：強度優先；每新增 history 檔／區塊須同步更新 manifest）。"""
+    problems: list[str] = []
+    for fname, text in texts.items():
+        present = {f"{k}:{i}" for k, i in re.findall(r"<!-- (ROW|BLOCK)-BEGIN id=(\S+) ", text)}
+        listed = set(manifest.get(fname, ()))
+        if present and fname not in manifest:
+            problems.append(f"history 檔未進清單：{fname}（{len(present)} 個區塊）")
+        else:
+            problems += [f"{fname} 有區塊未列入清單 {e}" for e in sorted(present - listed)]
+    return problems
+
+
 def _texts() -> dict[str, str]:
     return {f.name: _read(f) for f in _history_files()}
 
@@ -160,6 +174,24 @@ def test_negative_control_every_manifest_file_is_guarded(fname):
     j = text.index("\n", j) + 1
     assert check_manifest(dict(texts, **{fname: text[:i] + text[j:]}), manifest), f"刪 {fname} 的 {entry} 未轉紅"
     assert check_manifest({k: v for k, v in texts.items() if k != fname}, manifest), f"整檔 {fname} 消失未轉紅"
+
+
+def test_actual_blocks_equal_manifest():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    problems = check_completeness(_texts(), manifest)
+    assert not problems, "history 區塊未列入 manifest：\n" + "\n".join(problems) + "\n" + _HOW
+
+
+def test_negative_control_unlisted_new_history_file_or_block_turns_red():
+    """在 history 目錄新增一個不在 manifest 的檔、或在既有檔新增一個沒列的區塊，皆須轉紅。"""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    texts = _texts()
+    assert check_completeness(texts, manifest) == []
+    new_file = dict(texts, **{"2099-01-01_unlisted_history.md": "<!-- BLOCK-BEGIN id=X1 source=x lines=1-1 sha256=0 bytes=1 -->\nx\n<!-- BLOCK-END id=X1 -->\n"})
+    assert check_completeness(new_file, manifest), "新增未列檔未轉紅"
+    fname = next(iter(manifest))
+    extra = dict(texts, **{fname: texts[fname] + "\n<!-- BLOCK-BEGIN id=X2 source=x lines=1-1 sha256=0 bytes=1 -->\nx\n<!-- BLOCK-END id=X2 -->\n"})
+    assert check_completeness(extra, manifest), "既有檔新增未列區塊未轉紅"
 
 
 # ───────────────────────── 負控：篡改後必須轉紅 ─────────────────────────
