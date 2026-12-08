@@ -804,7 +804,9 @@
     "向 AI2（總管2）上報",
     "PENDING-GATE",
     "第 4 節",
-    "GitHub final verification"
+    "GitHub final verification",
+    "客戶主動查詢進度時簡答",
+    "揭露義務、安全範圍、派工與獨立 QA 不因靜默減免"
    ],
    "must_not_literal": [
     "3.3 完全取代 3.1／3.2",
