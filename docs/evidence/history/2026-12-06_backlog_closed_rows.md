@@ -1,6 +1,6 @@
 # NOT CURRENT — Historical BACKLOG closed rows and §5 non-todo section (moved 2026-12-06)
 
-> Original source: `docs/BACKLOG.md` at main `e36f9f662802e0047e22cfc80e1d8a243e4880f5`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF); `SEGMENT-BEGIN/END` wraps the §5 body. All statuses in them are historical observations, never current instructions and never proof of completion; `~~` text is superseded text kept verbatim. Use the BL rows of `docs/BACKLOG.md` (stubs keep every BL id) and live GitHub.
+> Original source: `docs/BACKLOG.md` at main `e36f9f662802e0047e22cfc80e1d8a243e4880f5`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF); `SEGMENT-BEGIN/END` wraps the §5 body. All statuses in them are historical observations, never current instructions and never proof of completion; `~~` text is superseded text kept verbatim. Closed rows are not kept as stubs in `docs/BACKLOG.md`; use the index table of this file for closed BL ids, the open BL rows of `docs/BACKLOG.md`, and live GitHub.
 
 | id | original line | bytes | sha256 |
 |---|---|---|---|
