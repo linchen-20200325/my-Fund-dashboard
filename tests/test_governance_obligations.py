@@ -470,6 +470,23 @@ def test_x1_condition_clause_of_reverse_prohibition_is_locked():
     assert obligation_problems(ob, flip)
 
 
+def test_silent_block_five_mutants_from_g_turn_red():
+    """G c7502761198：OB-R-3.3-02 的五個子義務突變都必紅（刪第 (3) 類、固定行改一律輸出、提醒後改輸出、刪緊急安全停線、進度改出聲）。"""
+    ob = next(o for o in OBLIGATIONS if o["id"] == "OB-R-3.3-02")
+    texts = _texts()
+    assert obligation_problems(ob, texts) == []
+    muts = [
+        ("刪第 (3) 類", "；(3) 依法或平台必要通知", ""),
+        ("固定行改一律輸出", "只在平台強制要求非空可見輸出時才輸出這一行", "一律輸出這一行"),
+        ("提醒後改輸出", "不因收到提醒或通知而輸出", "因收到提醒或通知而輸出"),
+        ("刪緊急安全停線", "緊急安全／權利／資料風險依原 Gate 立即停受影響線；", ""),
+        ("進度改出聲", "派工狀態一律不在客戶聊天出聲", "派工狀態可以在客戶聊天出聲"),
+    ]
+    for name, old, new in muts:
+        mutated = _mutate_in_section(texts, ob, lambda seg, old=old, new=new: seg.replace(old, new, 1))
+        assert mutated != texts and obligation_problems(ob, mutated), name
+
+
 def test_whole_section_replaced_by_a_stub_turns_red():
     """整節被換成不含判定語意的空殼（標題還在）→ 義務清單必紅（取代舊「標題在就過」的缺口）。"""
     texts = _texts()
