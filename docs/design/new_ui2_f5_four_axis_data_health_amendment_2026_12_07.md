@@ -1,7 +1,7 @@
 # New UI2 F5｜四軸資料健康契約
 
 > **性質**：現行契約文件（docs-only）。只寫契約：**不冒充已接線**、**不列未實測的覆蓋數字**、**不自創門檻**；凡新定義一律標「**待裁**」。本檔不授權施工、取數、掛載或 Provider。
-> **不改凍結文件**：`docs/v2/44_fund_ui_ssot.md`、`docs/v2/57_amendment_8_directional_judgment.md` 及其他凍結 `docs/v2/` 檔不因本檔而變。四軸集中的版位與呈現規則見 `docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md`（該文件的取代版在 PR #1445；其 §5 為四軸集中），本檔不複寫其內容；本檔只定四軸資料契約。
+> **不改凍結文件**：`docs/v2/44_fund_ui_ssot.md`、`docs/v2/57_amendment_8_directional_judgment.md` 及其他凍結 `docs/v2/` 檔不因本檔而變。四軸集中的版位與呈現規則見 `docs/design/new_ui2_s0_visual_nav_amendment_2026_12_07.md`（其 §5 為四軸集中），本檔不複寫其內容；本檔只定四軸資料契約。
 > **依據**：B 的 S7 覆蓋分母提案 [`7471468418`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471468418)（O 驗收 PASS [`7471737062`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471737062)）；S7a [`7469262765`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469262765)；A-DRAFT-3 [`7467445959`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7467445959)；客戶核准 D3 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)（四軸健康集中為已核准目標）；CURRENT_TARGET r06 §3（`docs/design/new_ui2_current_target_r06_2026_12_07.md`）；私人持倉母集 [`7479863480`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479863480)（`DEC-2026-12-07-07`）。
 > **權利軸不變**：R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`、白名單空；權利狀態**不在四軸內**（逐來源權利值本版不顯示）。
 
