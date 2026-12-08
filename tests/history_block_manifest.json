@@ -273,5 +273,35 @@
  "2026-12-07_p0_batch_g_replaced_history.md": [
   "BLOCK:G1-HO7",
   "BLOCK:G1-HO15"
+ ],
+ "2026-12-08_rules_s3_notification_lists_history.md": [
+  "BLOCK:S51-L513",
+  "BLOCK:S51-L445",
+  "BLOCK:S51-L446",
+  "BLOCK:S51-L424",
+  "BLOCK:S5-L352",
+  "BLOCK:S14-2",
+  "BLOCK:S33-P1",
+  "BLOCK:S33-L323",
+  "BLOCK:S32-P4",
+  "BLOCK:S32-P2",
+  "BLOCK:S32-P1",
+  "BLOCK:S31-P6",
+  "BLOCK:S31-P5a",
+  "BLOCK:S31-P5b",
+  "BLOCK:S31-P5c",
+  "BLOCK:S31-P5d",
+  "BLOCK:S31-P3a",
+  "BLOCK:S31-P3b",
+  "BLOCK:S31-P3c",
+  "BLOCK:S31-P3d",
+  "BLOCK:S31-P2e",
+  "BLOCK:S31-P2d",
+  "BLOCK:S31-P2c",
+  "BLOCK:S31-P2b",
+  "BLOCK:S31-P2a",
+  "BLOCK:S31-P2h",
+  "BLOCK:S31-P2t",
+  "BLOCK:S31-P1"
  ]
 }
