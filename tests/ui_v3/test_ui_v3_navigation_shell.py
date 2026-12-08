@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """全站共用 Navigation Shell 守衛（BL-0536 Shell 批；選型 Route C，見 `docs/v2/80` 第 17 節）。
 
-涵蓋：導覽（五頁、順序、只有已掛載頁可進、未掛載頁可見但不可進、無空殼頁、🤖 不可進）、Status Bar／側欄資料狀態區
+涵蓋：導覽（五頁、順序、只有已掛載頁可進、未掛載頁可見但不可進、無空殼頁、「我的」不可進）、Status Bar／側欄資料狀態區
 （內容只來自既有 health；全取得時不寫「正常」；沒有取得時間寫缺資料、不推估）、更新資料 CTA（本批不可用＋原因）、
 Responsive（斷點、頁首導覽與側欄不同時出現、觸控高度、無吸頂／無底部 overlay——靜態 CSS 檢查；真實 390／1280 量測見
 `docs/evidence/bl0536_shell_h5_2026-11-03/`）、字樣（Shell 新字樣一律 pending、不外漏工程資訊）、Missing（complete／partial／
@@ -445,7 +445,7 @@ def test_app_renders_shell_with_five_pages_status_bar_cta_and_footer(monkeypatch
 
 def test_app_has_exactly_five_navigable_pages_and_no_empty_shell_pages(monkeypatch):
     at = run(monkeypatch)
-    # 導覽連結＝五頁（各：側欄一個＋頁首一個）；💼、🤖 為離線示範頁；沒有任何空殼頁
+    # 導覽連結＝五頁（各：側欄一個＋頁首一個）；「我的」可見不可進、無連結；沒有任何空殼頁
     links = [e for e in at.get("page_link")] if hasattr(at, "get") else []
     assert len(links) == 8, links            # 舊值 10（五頁×2）；S0：「我的」可見不可進、沒有連結 → 四頁×2
     assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"])

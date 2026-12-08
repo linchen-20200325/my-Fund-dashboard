@@ -8,7 +8,7 @@
 驗：
 1. 從 🌍 經導覽進 ⚙️（390 用頁首五格、1280 用側欄）；頁首明示「市場與利率／不是全站」；逐列有 ok 也有 failed、失敗列不補日期；
 2. 無橫向溢出（文件與主區）；主區內文字 ≥13px；返回市場的連結高度 ≥48；
-3. 鍵盤：Tab 只落在可進的連結（🌍／⚙️／返回市場），不落在 `aria-disabled` 的三項；焦點外框可見；Enter 可返回市場；
+3. 鍵盤：Tab 只落在可進的連結（導覽已掛載頁／返回市場），不落在 `aria-disabled` 的停用項（👤 我的）；焦點外框可見；Enter 可返回市場；
 4. 市場→設定→市場→設定 往返後逐列 data 屬性逐值一致；
 5. 全新 session 直接開 `/set`：只有「尚未評估」與市場入口，沒有任何逐列；另一個 session 的快照不洩漏。
 """
@@ -248,6 +248,6 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
         _back_to_market(page)
         assert page.evaluate("() => (document.querySelector('h1') || {}).innerText") == "📊 市場"
         # 停用入口：嘗試 focus() 也不得取得焦點
-        # （💼、🤖 皆為可進的離線示範頁，目前沒有停用入口；停用入口的焦點行為由 market_adaptation_browser 在「🤖 未掛載」fixture 下負責）
+        # （👤 我的為停用入口；其焦點行為由 market_adaptation_browser 負責）
     finally:
         ctx.close()

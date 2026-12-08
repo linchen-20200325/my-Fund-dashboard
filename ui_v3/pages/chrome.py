@@ -4,7 +4,7 @@
 - 導覽：`st.navigation(position="hidden")` 只負責 routing／頁登錄（沿用 `app_preview`）；側欄與手機頁首 S1 導覽由本檔自畫
   （`st.sidebar`＋`st.page_link`；頁首五格由 `st.container(key=…, horizontal=True)` 在文件流內呈現（不吸頂，隨頁面捲動移走））。
   五頁全部可見；已掛載的頁是真連結（`st.page_link`），未掛載的頁是**不可點的文字項**（`aria-disabled`、標「開發中」），
-  沒有 renderer、沒有空殼頁、沒有假資料；🤖 在 Phase 7 前不可進（登錄表建構時就擋）。
+  沒有 renderer、沒有空殼頁、沒有假資料（現為「我的」）；🤖 已不在頁集，Phase 7 前不得 real 掛載（登錄表建構時就擋）。
 - Status Bar：純文字「PREVIEW」＋（有缺資料時）資料狀態一句＋更新時間（不放 chip 形式元素；客戶 2026-11-03 裁示第一項）；內容全來自 `ShellStatus`（既有 health／provenance），沒有自造狀態；
   沒有取得時間就寫規則表的缺資料字樣（純文字、零 chip；`_missing_text`），不推估。⚠️ 資料全部取得時**不寫「正常」「資料齊」**（`rules.entry("ok")` 刻意無字，44 頁首資料狀態行規則）。
 - 更新資料 CTA：本批沒有安全可接的正式 refresh 流程 → 不可用＋一句原因（一般使用者看得懂；不外漏工程資訊）。

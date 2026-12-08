@@ -26,7 +26,7 @@ SIDEBAR_KEY = "uv3-sidebar-nav"
 
 
 def split_title(title: str) -> tuple:
-    """`"🌍 市場與趨勢"` → `("🌍", "市場與趨勢")`。沒有空白、或第一段含文字／數字（不是 emoji）就整串當名稱、圖示空字串（不猜）。"""
+    """`"📊 市場"` → `("📊", "市場")`。沒有空白、或第一段含文字／數字（不是 emoji）就整串當名稱、圖示空字串（不猜）。"""
     icon, sep, name = title.partition(" ")
     if not sep or any(ch.isalnum() for ch in icon):
         return "", title
@@ -41,7 +41,7 @@ class NavItem:
     title: str           # 圖示＋空白＋頁名（＝ registry 的 title，原字）
     available: bool      # True＝可進；False＝可見但不可進（開發中；不是空殼頁）
     short_key: str       # 手機頁首導覽短字樣在規則表 `APPROVED_WORDING` 的鍵
-    soon_key: str        # 未掛載時的標籤鍵：🤖 用「尚未開放」（Phase 7 前不可進）、其餘用「開發中」（客戶 2026-11-03，`DEC-2026-11-03-11`）
+    soon_key: str        # 未掛載時的標籤鍵：其餘未掛載頁（現為「我的」）用「開發中」；「尚未開放」為 🤖 專用的保留鍵（🤖 已不在頁集，Phase 7 前不可進）（客戶 2026-11-03，`DEC-2026-11-03-11`）
 
 
 def nav_items(pages: Optional[Tuple[PageSlot, ...]] = None) -> Tuple[NavItem, ...]:
