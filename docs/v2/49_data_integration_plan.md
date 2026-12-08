@@ -152,7 +152,7 @@ hld 的配息不走 `fetch_div`（上一句描述的 `fetch_div` 本身仍為真
 
 **客戶裁示 U9（2026-09-27）**：`DIRECT` 列**暫不開放**。上句講的是「做得到」，不是「要做」（文件組解讀）。第一階段轉換層**不產生** `DIRECT` 保留列（文件組解讀：客戶裁示是「暫不開放」，由此推得轉換層不產生）；Sheets 若已有 `DIRECT` 列，讀入但不計入配置——`DIRECT` 列照讀，但 `issuer`、`ccy`、`opened_on`（保單欄）不寫入（規格組讀法，見 6.1 Q4 末尾 U9），並顯示警告「DIRECT 列暫不支援，該筆不計入配置」（**客戶逐字核准**：此字串是客戶在 U9 裁示中逐字給出的）。「Sheets 已有 `DIRECT` 列」實務上是指兩種：名為 `DIRECT` 的保單分頁，或保單分頁中 `policy_id` 為 `DIRECT` 的持倉。**hld 頁如何顯示 `DIRECT` 未定**，登記為待辦（見第 8 節 (k)）。詳見 6.1 Q4 末尾。
 
-`fund_profile`（本頁只用 `inception_on`）：`_src_allianzgi_meta` 與 `_src_fundclear_meta` 兩條解析路徑有 `inception_date`；其他來源本組沒有逐一查。⚠️ `fund_profile.dividend_policy` 是不可空欄，Q6 下裁示前 `fund_profile` 一列都寫不進去，本頁也就拿不到 `inception_on`（3.2）。
+`fund_profile`（本頁只用 `inception_on`）：`_src_allianzgi_meta` 與 `_src_fundclear_meta` 兩條解析路徑有 `inception_date`；其他來源本組沒有逐一查。⚠️ `fund_profile.dividend_policy` 是不可空欄；其轉換規則 Q6 下已裁示（客戶 2026-09-26 同意，對照表定案，見 6.1 Q6 下）：對不上的該格不寫入、顯示 ⬜資料未備（3.2）。
 
 `user_setting`：鍵為 `hld_window_start`／`hld_window_end`／`hld_deviation_rules`，持久化見 2.7。
 
@@ -162,10 +162,10 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 | 假資料欄位 | 建議真實來源 | 現有函式 | 狀態 |
 |---|---|---|---|
-| 基金母體（有哪些候選） | 待裁示（Q6 上半） | 候選：`repositories/pool_repository.py::list_pool`（使用者選股池）、`tdcc_search_fund`（境外基金關鍵字搜尋，吞例外）、`repositories/fundclear_offshore.py::list_funds`（逐機構） | **缺口**：沒有一個函式交出「全量母體＋完整基本資料」 |
+| 基金母體（有哪些候選） | 已裁示（6.1 Q6 上；客戶 2026-09-26 同意，用選股池 `list_pool`） | 候選：`repositories/pool_repository.py::list_pool`（使用者選股池）、`tdcc_search_fund`（境外基金關鍵字搜尋，吞例外）、`repositories/fundclear_offshore.py::list_funds`（逐機構） | **缺口**：沒有一個函式交出「全量母體＋完整基本資料」 |
 | `fund_profile.fund_name`／`ccy` | MoneyDJ／各 `_src_*_meta` | `fetch_fund_multi_source` 回傳 dict 的 `fund_name`、`currency` | 有，但**幣別多半是預設值或推測值**（1.3 出入 5、6） |
 | `fund_profile.inception_on` | 同上 | `inception_date`（`_src_allianzgi_meta`、`_src_fundclear_meta`） | 部分 |
-| `fund_profile.dividend_policy`（`accum`／`dist`） | 無直接欄位 | 現有只有 `dividend_freq`（配息頻率文字） | **缺口**（Q6 下半） |
+| `fund_profile.dividend_policy`（`accum`／`dist`） | 無直接欄位 | 現有只有 `dividend_freq`（配息頻率文字） | 轉換規則已裁示（6.1 Q6 下；客戶 2026-09-26 同意，對照表定案）；實作現況 NV |
 | `fund_profile.mgmt_fee_rate_pct` | 同上 | `mgmt_fee` | 部分（可空） |
 | `nav.nav_date`／`nav_orig_ccy` | MoneyDJ | `fetch_nav` 取最後一筆 | 有；逐檔抓取，母體大時成本高（4.2） |
 | `div_ratio_pct`（近 12 個月配息佔淨值比） | 由 `nav`＋`dividend` 計算 | 無 | **缺口**：`44` 只給欄名、沒給算式（Q7）。⚠️ `fetch_div` 只取最近 24 筆且同日只留一筆，月配基金的 12 個月大致夠，但同日多筆配息會被合併掉 |
@@ -223,7 +223,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | `dividend.ccy` | `fetch_div` 不給；`_src_fundclear_div` 有這一欄（缺值時在 `16eb828` 預設 USD，#923〔merge `4cd7bf8`〕起改填空字串，本組讀 `224f233` 的 `repositories/fund/sources.py`）。B 線配息已改走 A 鏈同一次呼叫交出的 `dividends`（合庫 MoneyDJ → FundClear → 鉅亨，`services/v2_tables/nav_dividend.py::rows_from_chain_dividends`；依據：客戶 2026-10-13 裁示〔B 線配息沿用 A 鏈、幣別規則與淨值相同〕＋commit 756242a8），不再走 `fetch_div`；合庫配息頁有幣別欄（以表頭第 7 格恰為「幣別」為準），FundClear 取自 `Currency` 欄（解析器也收小寫 `currency` 欄，兩者都算來源自報），鉅亨不回報幣別 | 技術題 T3：來源**必須自報**幣別（沒宣告 → 不寫該列）；自報值（經 L1 `repositories/fund/sources.py::normalize_declared_ccy` 精確對照中文名）與持倉手填意思相同才寫，**標籤用持倉手填值**；不同或認不出 → 該檔配息整檔不寫。同時逐來源核對除息日與每單位配息兩欄的出處（合庫看表頭文字、FundClear／鉅亨看 JSON 欄名），證明不了就列 pending、不寫。配息幣別可能與計價幣別不同，不得拿持倉幣別冒充：持倉幣別只當標籤、而且只在來源自報值與它相同時才用 | 來源自報幣別與持倉相同、且除息日與金額欄出處核對通過的基金，配息照寫；其餘基金不寫。hld 目前只有表層級的「資料未備」畫法，故**只要有一檔持倉的配息不是「已確定」**（不寫、分辨不出不配息還是沒抓到、有丟列、或所選區間起點早於有配息列那幾檔的最舊除息日），整張配息表仍顯示資料未備；`div_kind` 恆為 `unknown`，`HLD-8` 本金類佔比恆為不適用（Q5）。不配息的認定要有「同一輪同一來源認得這個代碼」的證據，沒有就視為未定（GAP-DIV-NONE-EVIDENCE-1） |
 | `nav.is_estimated` | 來源不給 | 技術題 T3：即時公布值寫否；**退回舊序列那一支（4.3）不得寫成一般即時值**，須另行標示或不寫 | — |
 | `dividend.div_kind` | 無 | 寫 `unknown`（`44` 4.3 已定義此值） | `HLD-8` 的本金類佔比恆為不適用（Q5） |
-| `fund_profile.dividend_policy` | 無 | 待裁示（Q6 下半） | 裁示前 `dividend_policy` 該格不寫入、顯示 ⬜資料未備（`44` §7.3.2 其二「缺欄照列」），exp 候選清單照列該檔；hld 的 `HLD-2` 也拿不到 `inception_on` |
+| `fund_profile.dividend_policy` | 無 | 已裁示（6.1 Q6 下；客戶 2026-09-26 同意，對照表定案） | 對照表對不上時 `dividend_policy` 該格不寫入、顯示 ⬜資料未備（`44` §7.3.2 其二「缺欄照列」），exp 候選清單照列該檔；hld 的 `HLD-2` 也拿不到 `inception_on` |
 | `fund_profile.inception_on`、`ccy` | 部分來源有 | 有真值才寫 | 缺的基金不寫列 |
 | `fetch_log` 全表 | 無實作 | 待裁示（Q10、Q12） | set 頁 SET-2／SET-6 顯示無紀錄 |
 
@@ -279,8 +279,8 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | 1 | mkt（部分鍵） | Q1、Q2、Q3、T1 | 唯一不碰使用者持倉、不需要 Sheets 的一頁。**但它不能整頁一次接完**：依 2.6，七鍵裡只有日頻行情兩鍵在 Q3 裁完後就能寫列，FRED 三鍵要等 T1 的 vintage 取數，MKT-2 兩鍵要等 Q2、Q3。接上的鍵照出數、沒接上的照 `44` 顯示資料未備，頁面不會整頁被擋 |
 | 2 | set（只診斷已接上的層） | Q12 | mkt 接上之後，`市場指標` 這一層就有真的取數可以診斷；其他三層誠實顯示無紀錄。放在 alo／hld 之前的理由：那兩頁要等 Q4，而 Q4 會改動客戶的 Sheets 結構，時程不在我方手上 |
 | 3 | alo | Q4（含 `last_synced_at` 的對帳定義）、Q8；市值基準另需 Q9 | 依 2.6，Q4 裁示前每一列持倉都寫不進去，**整頁只剩空狀態**。`last_synced_at` 是最容易漏掉的一欄：它唯一的來源 `_持倉總覽` 沒有讀取函式，所以 Q4 必須連同「什麼算一次對帳」一起裁，否則其他欄補齊了仍然寫不進去（已由 U5／R1 裁示（2026-09-27），見 6.1 Q4 末尾 R1）。Q4 裁完後，成本基準只需要 `cost_twd` 與 `bucket`，比 hld 少淨值序列與配息 |
-| 4 | hld | Q4、Q5、Q6 下、T3 | 沿用 alo 的持倉轉換，再加淨值序列與配息。**Q6 下也是前提**：`HLD-2` 要用 `fund_profile.inception_on`，而 `fund_profile.dividend_policy` 是不可空欄，沒裁就一列 `fund_profile` 都寫不進去。`div_kind` 只讓 `HLD-8` 那一欄誠實顯示不適用；`dividend.ccy` 仍須來源自報，與持倉手填意思相同才寫、標籤用持倉手填（2.6）；通過核對的基金照寫，只要有一檔不是「已確定」，hld 整張配息表仍顯示資料未備；所選區間起點早於有配息列那幾檔的最舊除息日時同樣整張顯示資料未備，不配息的認定要有本輪同一來源認得這個代碼的證據（詳 §2.6） |
-| 5 | exp | Q6、Q7 | 母體、配息方式、配息佔比算式三件未裁之前，`fund_profile` 一列都寫不進去 |
+| 4 | hld | Q4、Q5、Q6 下、T3 | 沿用 alo 的持倉轉換，再加淨值序列與配息。**Q6 下也是前提**：`HLD-2` 要用 `fund_profile.inception_on`，而 `fund_profile.dividend_policy` 是不可空欄，其轉換規則已裁示（6.1 Q6 下），對照表對不上的該格不寫入、顯示 ⬜資料未備。`div_kind` 只讓 `HLD-8` 那一欄誠實顯示不適用；`dividend.ccy` 仍須來源自報，與持倉手填意思相同才寫、標籤用持倉手填（2.6）；通過核對的基金照寫，只要有一檔不是「已確定」，hld 整張配息表仍顯示資料未備；所選區間起點早於有配息列那幾檔的最舊除息日時同樣整張顯示資料未備，不配息的認定要有本輪同一來源認得這個代碼的證據（詳 §2.6） |
+| 5 | exp | Q6、Q7 | 母體（Q6 上）、配息方式（Q6 下）、配息佔比算式（Q7）三件皆已裁示（客戶 2026-09-26 同意，見 6.1）；實作現況 NV |
 
 ### 3.3 接線架構（寫給總管審；`CLAUDE.md` §8.1 六步）
 
