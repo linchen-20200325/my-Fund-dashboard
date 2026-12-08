@@ -6,7 +6,7 @@
 ① 義務清單（`tests/governance_obligations.json`；08 CODE，不是台帳）
    每筆義務 ID → 唯一權威位置（檔案＋標題錨點或 CURRENT 區塊）＋語意判定（markers／must_regex／must_not_*）。
    斷言：每個 ID 恰好解析到一個權威位置、該處含判定語意、反義樣式不出現、unique 定義句在權威語料中只出現一次（不得在第二處重複定義）。
-   `structure`：每個標題錨點恰好一個；標明 `must_state_obligation` 的節，非劃線本文仍須含義務語氣（防掏空成空殼）。
+   不綁固定標題清單：合法整併（搬移、標題合併改名）時只改該義務的 locator／`alt`，ID 不變。
 ② 受保護逐字原件以 hash／位元組鎖：凍結契約檔（`protected_files`）、`docs/DECISIONS.md` 既有裁示列（`tests/decisions_block_hashes.json`；只增不改）。
    CLAUDE.md 受保護原文與 CONSTITUTION 存檔由既有守衛（`test_client_verbatim_blocks_unchanged`、`test_constitution_archive_integrity`）鎖。
 ③ B3 語意標記／B5 保留掛在義務 ID 下（`OB-R-3.3-02`、`OB-R-5.1-02`；`test_canonical_rule_consistency.py` 讀同一份 fixture）。
@@ -116,6 +116,13 @@ def block_text(text: str, name: str, literal: bool = False) -> str | None:
 # ───────────────────────── 判定 ─────────────────────────
 def obligation_problems(ob: dict, texts: dict[str, str]) -> list[str]:
     oid, loc = ob["id"], ob["locator"]
+    if "heading" in loc and loc.get("alt"):      # 合法標題改名／合併：primary 找不到時依序試 alt（locator 異動須同 PR 走 Gate）
+        text0 = texts.get(ob["file"]) or ""
+        for cand in [loc["heading"], *loc["alt"]]:
+            if len(find_headings(text0, cand)) == 1:
+                loc = {**loc, "heading": cand}
+                ob = {**ob, "locator": loc}
+                break
     text = texts.get(ob["file"])
     if text is None:
         return [f"{oid}: 權威檔 {ob['file']} 不存在"]
@@ -144,22 +151,6 @@ def obligation_problems(ob: dict, texts: dict[str, str]) -> list[str]:
         n = sum(strip_struck(texts[f]).count(m) for f in CORPUS if f in texts)
         if n != 1:
             problems.append(f"{oid}: 定義句「{m}」在權威語料中出現 {n} 次（須恰好 1 次，不得在第二處重複定義）")
-    return problems
-
-
-def structure_problems(texts: dict[str, str]) -> list[str]:
-    text = texts["PROJECT_RULES.md"]
-    problems = []
-    for item in FIXTURE["structure"]:
-        key = item["heading"]
-        n = len(find_headings(text, key))
-        if n != 1:
-            problems.append(f"structure: 標題「{key}」應恰好 1 個，實際 {n}")
-            continue
-        if item["must_state_obligation"]:
-            body = "\n".join((section_text(text, key, own_only=True) or "").split("\n")[1:])   # 不含標題行本身
-            if not FORCE.search(body):
-                problems.append(f"structure: 「{key}」節本文已不含任何義務語氣（疑被掏空）")
     return problems
 
 
@@ -199,7 +190,7 @@ def decision_blocks(text: str) -> dict[str, str]:
             blocks[cur] = hashlib.sha256("\n".join(buf).rstrip("\n").encode()).hexdigest()[:16]
     for line in text.split("\n"):
         m = re.match(r"### (DEC-\d{4}-\d{2}-\d{2}-\d+)", line)
-        if m or re.match(r"#{1,3} ", line):
+        if m or re.match(r"#{1,3} ", line) or line.strip() == "---":      # 分隔線不屬於任何一列（在其前插入新 DEC 不得誤紅）
             flush()
             cur, buf = (m.group(1) if m else None), ([line] if m else [])
         elif cur:
@@ -290,11 +281,6 @@ def test_every_obligation_resolves_to_exactly_one_authority_location_with_its_se
     texts = _texts()
     problems = [p for o in FIXTURE["obligations"] for p in obligation_problems(o, texts)]
     assert not problems, "義務完整性未過：\n" + "\n".join(problems) + "\n" + _HOW
-
-
-def test_structure_headings_are_unique_and_not_hollowed():
-    problems = structure_problems(_texts())
-    assert not problems, "\n".join(problems) + "\n" + _HOW
 
 
 def test_protected_originals_are_byte_locked():
@@ -446,43 +432,29 @@ def test_section_hollowed_to_heading_plus_a_force_line_turns_red():
         assert obligation_problems(ob, mutated), ob["id"]
 
 
+def test_legit_move_and_heading_merge_stay_green():
+    """正控（合法整併）：整節搬到檔案他處仍綠；標題被合併改名時，登記 alt 的義務仍綠，未登記 alt 的轉紅。"""
+    ob = next(o for o in OBLIGATIONS if o["id"] == "OB-R-4-05")
+    texts = _texts()
+    t = texts["PROJECT_RULES.md"]
+    lines = t.split("\n")
+    i = find_headings(t, ob["locator"]["heading"])[0]
+    heads = _heads(lines)
+    end = next((j for j, l2 in heads if j > i and l2 <= dict(heads)[i]), len(lines))
+    moved = "\n".join(lines[:i] + lines[end:] + [""] + lines[i:end])
+    assert obligation_problems(ob, {**texts, "PROJECT_RULES.md": moved}) == []                 # 搬移不誤紅
+    merged = t.replace(ob["locator"]["heading"], "## 合併後的 Stop 與 Gate 節", 1)
+    assert obligation_problems(ob, {**texts, "PROJECT_RULES.md": merged})                       # 未登記 alt：紅
+    with_alt = {**ob, "locator": {**ob["locator"], "alt": ["## 合併後的 Stop 與 Gate 節"]}}
+    assert obligation_problems(with_alt, {**texts, "PROJECT_RULES.md": merged}) == []            # 登記 alt：綠
+
+
 def test_whole_section_replaced_by_a_stub_turns_red():
     """整節被換成不含判定語意的空殼（標題還在）→ 義務清單必紅（取代舊「標題在就過」的缺口）。"""
     texts = _texts()
     for ob in OBLIGATIONS:
         mutated = _mutate_in_section(texts, ob, lambda seg: seg.split("\n")[0] + "\n（略）")
         assert obligation_problems(ob, mutated), ob["id"]
-
-
-@pytest.mark.parametrize("item", [s for s in FIXTURE["structure"] if s["must_state_obligation"]],
-                         ids=[s["heading"] for s in FIXTURE["structure"] if s["must_state_obligation"]])
-def test_structure_negative_controls(item):
-    texts = _texts()
-    key = item["heading"]
-    # 掏空：本文換成不含義務語氣的空殼 → 紅
-    lines = texts["PROJECT_RULES.md"].split("\n")
-    i = find_headings(texts["PROJECT_RULES.md"], key)[0]
-    heads = _heads(lines)
-    end = next((j for j, _ in heads if j > i), len(lines))
-    stub = dict(texts)
-    stub["PROJECT_RULES.md"] = "\n".join(lines[:i + 1] + ["（略）"] + lines[end:])
-    assert any(key in p for p in structure_problems(stub)), key
-    # 標題消失 → 紅
-    gone = dict(texts)
-    gone["PROJECT_RULES.md"] = texts["PROJECT_RULES.md"].replace(key, "（已移除）", 1)
-    assert any(key in p and "實際 0" in p for p in structure_problems(gone)), key
-    # 重複標題 → 紅
-    dup = dict(texts)
-    dup["PROJECT_RULES.md"] = texts["PROJECT_RULES.md"] + "\n" + lines[i] + "\n"
-    assert any(key in p and "實際 2" in p for p in structure_problems(dup)), key
-
-
-def test_structure_allows_legit_rewrite_of_body_wording():
-    """正控：節內措辭改寫但義務語氣仍在 → 不誤紅（合法全文取代）。"""
-    texts = _texts()
-    t = texts["PROJECT_RULES.md"].replace("不得偷改其中一方", "不得私自改動其中任何一方", 1)
-    assert t != texts["PROJECT_RULES.md"]
-    assert structure_problems({**texts, "PROJECT_RULES.md": t}) == []
 
 
 # ── 受保護原件的負控 ──
@@ -514,6 +486,12 @@ def test_decisions_are_append_only():
     assert any(some in p and "不見了" in p for p in hash_problems(_fake_read({"docs/DECISIONS.md": removed.encode()})))
     appended = raw + "\n### DEC-2099-01-01-01｜新增\n- 新裁示只增不改\n"          # 正控：新增不誤紅
     assert hash_problems(_fake_read({"docs/DECISIONS.md": appended.encode()})) == []
+    last = list(DEC_HASHES)[-1]
+    tail = raw.rstrip("\n") + "\n\n---\n"                                       # 正控：最後一列尾端有分隔線時，在「---」前插入新 DEC 不誤紅
+    inserted = tail.rsplit("---", 1)[0] + "### DEC-2099-01-01-02｜插入\n- 新列\n\n---\n"
+    assert hash_problems(_fake_read({"docs/DECISIONS.md": inserted.encode()})) == []
+    mid = raw.replace(f"### {last}", f"### {last}\n（竄改）", 1)                  # 改既有列仍紅
+    assert any(last in p and "被改" in p for p in hash_problems(_fake_read({"docs/DECISIONS.md": mid.encode()})))
 
 
 def test_protected_sections_negative_controls():
