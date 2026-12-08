@@ -17,6 +17,10 @@
 - 強制 `stHorizontalBlock` 不折行（`flex-wrap:nowrap`）且欄 `min-width:0` → 320 堆疊量測必須紅。
 - 強制槽 `max-width:50%`（縮窄）→ 全寬量測必須紅；槽搬進欄內以 CSS 無法現編，故「不在 stColumn 內」只有判定函式層級負控。
 還原（不加 CSS 的新頁面）→ 綠。
+
+暗色（O 驗收 #1435 7529517344 缺口 1；本檔下半「暗色」段）：同樣的量測與突變在 `?theme=dark` 下再做一次。每個暗色測試先斷言**暗色真的套用**
+（`stApp` 背景＝核准深色 page.bg `rgb(15, 22, 38)`），避免「參數沒生效、其實量到淺色」的假綠；負控：不帶參數的頁面該斷言必須報違規。
+只加測試，不動產品程式、色值與版面。
 """
 from __future__ import annotations
 
@@ -52,14 +56,16 @@ _MEASURE_JS = r"""
   const rc = e => { if (!e) return null; const r = e.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width}; };
   const col = e => e && e.closest('[data-testid="stColumn"]');
   const chart = q('[data-testid="stMain"] svg.uv3-chart'), card = q('[data-card="MKT-1"]'), slot = q('[data-block="onebrain-slot"]');
+  const app = q('[data-testid="stApp"]');
   const blk = q('[data-testid="stMainBlockContainer"]'), cs = blk && getComputedStyle(blk), main = q('[data-testid="stMain"]');
-  return {vw: window.innerWidth, docSW: document.documentElement.scrollWidth, mainSW: main && main.scrollWidth, mainCW: main && main.clientWidth,
+  return {bg: app && getComputedStyle(app).backgroundColor, vw: window.innerWidth, docSW: document.documentElement.scrollWidth, mainSW: main && main.scrollWidth, mainCW: main && main.clientWidth,
           mainCol: rc(col(chart)), sideCol: rc(col(card)), slot: rc(slot), slotInCol: !!col(slot),
           content: blk && {w: blk.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}};
 }
 """
 
 _TOL = 2.0   # px：子像素與捲軸／邊框誤差
+_DARK_RGB = "rgb(15, 22, 38)"   # #0f1626（核准 page.bg 深色；與 appearance_memory_browser 同值）
 
 
 # ───────────────────────── 判定函式（量測值 → 違規清單；負控共用） ─────────────────────────
@@ -136,12 +142,19 @@ def base_and_browser(tmp_path_factory):
             browser.close()
 
 
-def _measure(base_and_browser, width, *, css=None):
+def dark_applied_violations(m):
+    """暗色量測的前提：頁面真的是暗色（否則量到的是淺色，暗色測試會假綠）。"""
+    if m.get("bg") != _DARK_RGB:
+        return [("暗色沒有套用", m.get("bg"))]
+    return []
+
+
+def _measure(base_and_browser, width, *, css=None, theme=None):
     base, browser = base_and_browser
     ctx = browser.new_context(viewport={"width": width, "height": 844 if width <= 768 else 800}, locale="zh-TW", has_touch=width <= 768)
     page = ctx.new_page()
     try:
-        page.goto(f"{base}/", wait_until="networkidle")
+        page.goto(f"{base}/" + (f"?theme={theme}" if theme else ""), wait_until="networkidle")
         page.wait_for_selector('[data-block="onebrain-slot"]', state="attached", timeout=60000)
         page.wait_for_timeout(1200)
         if css:
@@ -223,3 +236,70 @@ def test_judge_negative_controls_offline():
     wide = {"mainCol": {"l": 16, "r": 640, "t": 300, "b": 900, "w": 624}, "sideCol": {"l": 656, "r": 964, "t": 300, "b": 900, "w": 308}}
     assert side_by_side_violations(wide) == []
     assert side_by_side_violations(dict(wide, sideCol={"l": 16, "r": 324, "t": 920, "b": 1300, "w": 308}))   # 堆疊＝沒並排
+
+
+# ───────────────────────── 暗色（?theme=dark）：同一組量測與突變 ─────────────────────────
+
+def test_dark_applied_judge_negative_control_offline():
+    assert dark_applied_violations(dict(_OK, bg=_DARK_RGB)) == []
+    assert dark_applied_violations(dict(_OK, bg="rgb(245, 247, 251)"))     # 淺色背景＝暗色沒套用 → 必須報出
+    assert dark_applied_violations(_OK)                                    # 沒有 bg 欄 → 必須報出
+
+
+def test_dark_precondition_is_not_vacuous_without_the_theme_param_the_page_is_light(base_and_browser):
+    assert dark_applied_violations(_measure(base_and_browser, 1280)), "不帶 theme 參數卻通過暗色前提＝暗色斷言是空的"
+    assert dark_applied_violations(_measure(base_and_browser, 1280, theme="dark")) == []
+
+
+def test_dark_measure_320_no_horizontal_scroll_for_the_market_page_including_the_bottom_slot(base_and_browser):
+    m = _measure(base_and_browser, 320, theme="dark")
+    assert dark_applied_violations(m) == [], m
+    assert m["vw"] == 320
+    assert overflow_violations(m) == [], m
+
+
+def test_dark_measure_320_top_level_columns_stack(base_and_browser):
+    m = _measure(base_and_browser, 320, theme="dark")
+    assert dark_applied_violations(m) == [], m
+    assert stack_violations(m) == [], m
+
+
+def test_dark_measure_1280_columns_sit_side_by_side_8_to_4(base_and_browser):
+    m = _measure(base_and_browser, 1280, theme="dark")
+    assert dark_applied_violations(m) == [], m
+    assert side_by_side_violations(m) == [], m
+
+
+@pytest.mark.parametrize("width", [320, 1280])
+def test_dark_measure_bottom_slot_is_full_content_width_and_top_level(base_and_browser, width):
+    m = _measure(base_and_browser, width, theme="dark")
+    assert dark_applied_violations(m) == [], m
+    assert full_width_violations(m) == [], m
+
+
+def test_dark_mutation_forcing_the_slot_wider_than_the_viewport_turns_the_320_overflow_measure_red(base_and_browser):
+    assert overflow_violations(_measure(base_and_browser, 320, theme="dark")) == []
+    bad = overflow_violations(_measure(base_and_browser, 320, theme="dark", css='[data-block="onebrain-slot"]{min-width:600px !important}'))
+    assert bad, "暗色下強制 min-width:600px 後橫捲量測沒有轉紅"
+
+
+def test_dark_mutation_forcing_columns_not_to_wrap_turns_the_320_stack_measure_red(base_and_browser):
+    assert stack_violations(_measure(base_and_browser, 320, theme="dark")) == []
+    css = '[data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important}[data-testid="stColumn"]{min-width:0 !important}'
+    bad = stack_violations(_measure(base_and_browser, 320, theme="dark", css=css))
+    assert bad, "暗色下強制欄不折行後堆疊量測沒有轉紅"
+
+
+@pytest.mark.parametrize("width", [320, 1280])
+def test_dark_mutation_narrowing_the_slot_turns_the_full_width_measure_red(base_and_browser, width):
+    assert full_width_violations(_measure(base_and_browser, width, theme="dark")) == []
+    bad = full_width_violations(_measure(base_and_browser, width, theme="dark", css='.uv3-onebrain-slot{max-width:50% !important}'))
+    assert bad, "暗色下縮窄槽後全寬量測沒有轉紅"
+
+
+def test_dark_mutation_forcing_the_two_columns_to_6_6_turns_the_1280_side_by_side_ratio_measure_red(base_and_browser):
+    """暗色下 8:4 比例本身的負控：把兩欄強制成 1:1，寬度比量測（約 2:1）必須轉紅。"""
+    assert side_by_side_violations(_measure(base_and_browser, 1280, theme="dark")) == []
+    css = '[data-testid="stColumn"]{flex:1 1 0 !important;width:auto !important;min-width:0 !important}'
+    bad = side_by_side_violations(_measure(base_and_browser, 1280, theme="dark", css=css))
+    assert bad, "暗色下強制 1:1 後 8:4 比例量測沒有轉紅"

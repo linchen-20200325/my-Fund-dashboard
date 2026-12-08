@@ -82,6 +82,68 @@ def _theme_param(page):
     return parse_qs(urlparse(page.url).query)
 
 
+# 市場頁結構（O 驗收 #1435 7529517344 缺口 2）：暗色＋刷新後仍有頁底靜態槽、且槽是最後一個內容區塊（其後只剩頁尾 `.uv3-footer`），位於 8:4 兩欄之下。
+_MARKET_STRUCTURE_JS = r"""
+() => {
+  const slots = document.querySelectorAll('[data-block="onebrain-slot"]');
+  if (slots.length !== 1) return {slots: slots.length};
+  const slot = slots[0], ec = slot.closest('[data-testid="stElementContainer"]');
+  const after = []; let n = ec && ec.nextElementSibling;
+  while (n) { after.push({footer: !!n.querySelector('.uv3-footer'), h: n.getBoundingClientRect().height}); n = n.nextElementSibling; }
+  const cols = Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stColumn"]')).map(c => c.getBoundingClientRect());
+  const sr = slot.getBoundingClientRect();
+  return {slots: 1, inCol: !!slot.closest('[data-testid="stColumn"]'), after, colBottoms: cols.map(r => r.bottom), colCount: cols.length, slotTop: sr.top};
+}
+"""
+
+
+def market_structure_violations(m):
+    """暗色＋刷新後的市場頁結構：恰一個槽、不在欄內、其後只有頁尾、在 8:4 欄之下（判定函式；負控共用）。"""
+    if m.get("slots") != 1:
+        return [("頁底槽數量不是 1", m.get("slots"))]
+    bad = []
+    if m["inCol"]:
+        bad.append(("槽在欄內（不是頁底全寬）",))
+    if any(not a["footer"] and a["h"] > 0 for a in m["after"]):
+        bad.append(("槽之後還有非頁尾的可見區塊", m["after"]))
+    if m["colCount"] < 2:
+        bad.append(("8:4 兩欄不見了", m["colCount"]))
+    elif m["slotTop"] < max(m["colBottoms"]) - 2:
+        bad.append(("槽不在兩欄之下", m["slotTop"], m["colBottoms"]))
+    return bad
+
+
+def test_market_structure_judge_negative_controls_offline():
+    ok = {"slots": 1, "inCol": False, "after": [{"footer": True, "h": 24}], "colBottoms": [900, 900], "colCount": 2, "slotTop": 1000}
+    assert market_structure_violations(ok) == []
+    assert market_structure_violations(dict(ok, slots=0))
+    assert market_structure_violations(dict(ok, slots=2))
+    assert market_structure_violations(dict(ok, inCol=True))
+    assert market_structure_violations(dict(ok, after=[{"footer": False, "h": 40}]))
+    assert market_structure_violations(dict(ok, colCount=0, colBottoms=[]))
+    assert market_structure_violations(dict(ok, slotTop=500))
+
+
+def test_dark_plus_refresh_keeps_the_market_page_bottom_slot_last_below_the_8_4_columns(base_and_browser):
+    """暗色→換到市場→同網址刷新：頁面仍暗色，且市場頁仍有頁底靜態槽、槽是最後一個內容區塊、8:4 兩欄仍在。"""
+    base, browser = base_and_browser
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="zh-TW")
+    try:
+        page = _open(ctx, base + "/set")
+        page.get_by_text("暗色", exact=False).first.click(); _settle(page)
+        page.click('a:has-text("市場")'); _settle(page)
+        page.reload(wait_until="networkidle"); _settle(page)
+        page.wait_for_selector('[data-block="onebrain-slot"]', state="attached", timeout=60000)
+        assert _bg(page) == _DARK_RGB and _theme_param(page) == {"theme": ["dark"]}
+        m = page.evaluate(_MARKET_STRUCTURE_JS)
+        assert market_structure_violations(m) == [], m
+        # 負控：同一頁面現編把槽搬進欄內／在槽後插入可見區塊，判定必須報出（證明斷言量得到結構，不是空斷言）
+        page.evaluate("""() => { const s = document.querySelector('[data-block="onebrain-slot"]'); const c = document.querySelector('[data-testid="stMain"] [data-testid="stColumn"]'); c.appendChild(s); }""")
+        assert market_structure_violations(page.evaluate(_MARKET_STRUCTURE_JS)), "槽被搬進欄內後結構判定沒有轉紅"
+    finally:
+        ctx.close()
+
+
 def test_constants_match_approved_dark_page_bg():
     assert _hex_to_rgb(tokens.PALETTE_DARK["color.page.bg"]) == _DARK_RGB and _hex_to_rgb(tokens.PALETTE["color.page.bg"]) == _LIGHT_RGB
 
