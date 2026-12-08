@@ -57,4 +57,3 @@ open（`superseded:` 舊頁名工作項——⚖️ 資產配置／💼 我的�
 <!-- BLOCK-BEGIN id=BL0552-S4RNAV source=docs/BACKLOG.md@aaa3516c lines=515-515 sha256=ba8fcaf90fb3abb5e7013d4edfab94deedd6a71d2bfca65e648cfa9540ddf153 bytes=321 -->
 #1259 S4（A50 標題出處前綴 `_SRC_WIRE`）已核對、暫不修（`docs/v2/82 §11.9.4` 有『完整持倉』字面，前提不成立）；R-NAV-4／R-NAV-6 與 BL-0545 維持不變（2026-11-18 註：R-NAV-4 已由 `DEC-2026-11-17-06` 核准〔僅 `source_tier` 契約文字 `T-NAV4`〕，R-NAV-6 仍 Pending）。
 <!-- BLOCK-END id=BL0552-S4RNAV -->
-
