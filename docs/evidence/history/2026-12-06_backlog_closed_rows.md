@@ -1,6 +1,6 @@
 # NOT CURRENT — Historical BACKLOG closed rows and §5 non-todo section (moved 2026-12-06)
 
-> Original source: `docs/BACKLOG.md` at main `e36f9f662802e0047e22cfc80e1d8a243e4880f5`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF); `SEGMENT-BEGIN/END` wraps the §5 body. All statuses in them are historical observations, never current instructions and never proof of completion; `~~` text is superseded text kept verbatim. Use the BL rows of `docs/BACKLOG.md` (stubs keep every BL id) and live GitHub.
+> Original source: `docs/BACKLOG.md` at main `e36f9f662802e0047e22cfc80e1d8a243e4880f5`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF); `SEGMENT-BEGIN/END` wraps the §5 body. All statuses in them are historical observations, never current instructions and never proof of completion; `~~` text is superseded text kept verbatim. Closed rows are not kept as stubs in `docs/BACKLOG.md`; use the index table of this file for closed BL ids, the open BL rows of `docs/BACKLOG.md`, and live GitHub.
 
 | id | original line | bytes | sha256 |
 |---|---|---|---|
@@ -18,6 +18,8 @@
 | BL-0221 | L376 | 2033 | `f06777a3fab8d3560885cd0b382dc0d020e316ef80b01781cc2d42f621c8dfc0` |
 | BL-0222 | L377 | 895 | `e6cae2ca2efa4bdb6b9e9124c2a2b41fc6c6b71ad5dfe84e4952dbba3af0a0dc` |
 | BL-0228 | L383 | 1221 | `adb3e440fe03186c9316f37bf2925094bb6dbb6cbaa491c5b8caa5bacb2323dd` |
+| BL-0234 | L389 | 767 | `51eeddf56f99cb9012af037092f5fc5f8da863a23dffeb9f66351fc40da00818` |
+| BL-0236 | L391 | 904 | `e26c7bcd1534578dbcb1aea693b562a91d810a1f6a1b0495316f682b21813c4d` |
 | BL-0244 | L399 | 702 | `c5cf36597e24e8f85fe07ca9aa7ba3ad90673811afff008796064b95a1d24bca` |
 | BL-0249 | L409 | 738 | `18c3d0618ab92e1f9584721666f5f5e1da8cab7509d382ab0a73eedc80c3d318` |
 | BL-0252 | L417 | 1083 | `de55f35e8de361183cb4ef7e9b7a8531f44018f2916cc6e4ad16d2c9d8ec44e6` |
@@ -43,6 +45,7 @@
 | BL-0434 | L734 | 1525 | `97121a415de5af4ef8a59c02cff15ea31f0336bffdd2058ae56ead8ea29cd681` |
 | BL-0441 | L755 | 5190 | `61df874070e40d76d112c0a37d7cfd46d4b49f5779075f1f4e525a03b8bebeb9` |
 | BL-0443 | L757 | 5173 | `965c418ccacc8420ae0dd7493eef95af79442680c6da08c04f624f1186d8e028` |
+| BL-0444 | L758 | 2029 | `a70f147e5f03ddb7e328442f0e3e20949324792c5e3027491159c74a8693bc58` |
 | BL-0447 | L761 | 2895 | `5b829c54323da4596b9ec18ae76e9cd8016f53b66e68c212124095e43f293c22` |
 | BL-0449 | L763 | 1379 | `066d30459cf4b45d38a4242321f53c58a2bca0d89eb93ac931aa2c18daa530bf` |
 | BL-0450 | L764 | 1791 | `e9c5073d40b8a94dc2e2418d82c30dd1c10c440c77fe32481377ef1c3c39ab5a` |
@@ -147,6 +150,18 @@
 <!-- ROW-BEGIN id=BL-0228 source=docs/BACKLOG.md@e36f9f66 line=383 sha256=adb3e440fe03186c9316f37bf2925094bb6dbb6cbaa491c5b8caa5bacb2323dd bytes=1221 -->
 | BL-0228 | closed（~~open~~） | bug | 2026-10-16 | #971 (b)：MKT-5 從未存過且一個都沒勾時按存檔會寫入 `"[]"`；EXP-1／EXP-4 可能同型（未查證）。 | 交接本〈登記待辦〉:3536 | 否 | — | 待派工（下次動到該處時處理）。→ 2026-10-17 補（`DEC-2026-10-17-03`；本列狀態不變）：客戶已裁示 58 第 13 節 8 題（全部選項 A，附六條護欄），DEC-03 已核准方向；動工見 Phase 3 批次（58 附錄 C，每批最多 3 項；44 對應條文已於第七節第三小節之七解凍改寫）。對應 P0-③（MKT 控制項簡化時順修）。→ **2026-10-17 已處理（狀態更新，不是漏刪；決策者：AI 總管，依 58 附錄 C P0-③；#991）**：範圍只限**正式模式 `MKT-5`** —— 從未存過（試算表沒有 `mkt_indicator_keys` 這一列，或最新一筆的值已被清除）且一個都沒選時，存檔停用，第二道 `ui_v2/mkt/live.py::mkt5_save_entry` 也拒絕，不寫 `"[]"`；已存過的 `"[]"` 照舊讀成「已存、一個都沒選」（44 `MKT-5` 判準）。示範模式未改（屬 BL-0367 範圍）。EXP-1／EXP-4 是否同型**未查**，本條不涵蓋，查到同型請另開一列 | 否 |
 <!-- ROW-END id=BL-0228 -->
+
+## 區塊 BL-0234｜原 L389
+
+<!-- ROW-BEGIN id=BL-0234 source=docs/BACKLOG.md@e36f9f66 line=389 sha256=51eeddf56f99cb9012af037092f5fc5f8da863a23dffeb9f66351fc40da00818 bytes=767 -->
+| BL-0234 | closed（~~deferred~~） | research | 2026-10-16 | #841 分支 `services/regime_fit.py` 段落門檻擋不住短敘述句（15～39 字段比 MoneyDJ 源頭閘門弱）；客戶 2026-10-09 裁示不帶入 F4 門檻。 | 交接本〈登記待辦〉:3549 | 未記載 | — | 只登記，不是已核准規格。→ **2026-10-19 關閉**（有意識的狀態變更，不是漏刪；決策者：AI 總管（總管依清整指示所做的逐列判讀，非客戶裁示；`DEC-2026-10-19-02` 第 6 項）；證據文件組 2026-10-19 於 `a50c328e` 實查）：客戶 2026-10-09 已裁示不帶入 F4 門檻（本列原文）；分支不再保留（`DEC-2026-10-17-06`）；沒有剩餘待辦，日後要改仍須客戶裁示 | 是（要改需客戶裁示） |
+<!-- ROW-END id=BL-0234 -->
+
+## 區塊 BL-0236｜原 L391
+
+<!-- ROW-BEGIN id=BL-0236 source=docs/BACKLOG.md@e36f9f66 line=391 sha256=e26c7bcd1534578dbcb1aea693b562a91d810a1f6a1b0495316f682b21813c4d bytes=904 -->
+| BL-0236 | closed（~~deferred~~） | governance | 2026-10-16 | #799 舊 `HANDOVER.md` 未被遷移、也不在客戶裁示 (c) 範圍內的工作原則（歷史工作原則，未重新核准）。 | 交接本〈登記待辦〉:3551；另見 `docs/evidence/branch_archive/pr799/` | 未記載 | — | 不得當現行規矩引用；要採用須客戶重新核准；2026-10-17：不再為此保留舊 branch，見 `DEC-2026-10-17-06`。→ **2026-10-19 關閉**（有意識的狀態變更，不是漏刪；決策者：AI 總管（總管依清整指示所做的逐列判讀，非客戶裁示；`DEC-2026-10-19-02` 第 6 項）；證據文件組 2026-10-19 於 `a50c328e` 實查）：知悉項：舊 `HANDOVER.md` 工作原則不得當現行規矩引用（原文封存於 `docs/evidence/branch_archive/pr799/`）；沒有排定動作，要採用須客戶重新核准（另開列） | 是（若要採用） |
+<!-- ROW-END id=BL-0236 -->
 
 ## 區塊 BL-0244｜原 L399
 
@@ -297,6 +312,12 @@
 <!-- ROW-BEGIN id=BL-0443 source=docs/BACKLOG.md@e36f9f66 line=757 sha256=965c418ccacc8420ae0dd7493eef95af79442680c6da08c04f624f1186d8e028 bytes=5173 -->
 | BL-0443 | closed（~~open~~） | bug | 2026-10-24 | **BL-0442 盤點第 1 問：可在既有原則下安全修的明確 bug（未動）**：(1) `assess_underperformance` 紅燈 None→False，`scripts/weekly_switch_notify.py` except 無 log（總表 #4）；(2) `ui/components/mk_dashboard.py::tag_health_check` 遇 sharpe 或 ma20 缺回 Healthy，違反自身 docstring「缺欄→N/A」（#8）；(3) `satellite_stop_gain` `_cost<=0` → pl 0.0 →「續抱」、匯率 fallback 用帳本平均買入匯率未揭露、無報價誤標「未填成本」（#13）；(4) `ladder235` `_blank` `deploy_pct=0.0` 應為 None（#14）；(5) 健診「倉位」欄未揭露 `calc_metrics` 區間σ fallback（#6）；(6) Tab2 −2σ 卡布林窗口不足（5～19 筆）未揭露（#7）；(7) `switch_advisor` 成長型分支 UI caption「先跑總經分頁→成長型判斷才啟用」不實（#2，推論未驗）；(8) `peer_rank`「無同類可比(未分類)」標籤也套用於因缺序列被排除的已分類基金（用字） | `docs/v2/64_v2_ssot_convergence.md` §10.7.1、§10.7.3 第 1 問（main `11b28f8d`；研究組實跑／讀碼，總管彙整轉述，文件組未重跑） | 否 | 動工授權 | 屬既有原則下的單一安全修法（保留 None＋揭露、補 log），不改公式、門檻、投資行動；仍須客戶或總管依 `CLAUDE.md` §-1 指派後才動；第 (5)(6) 只補揭露，拿掉行動屬 BL-0444／DG-1／DG-2。→ **2026-10-24 客戶授權執行 BL-0443 安全修**（狀態更新，不是漏刪；決策者：客戶；Opus 5.5 Medium；不授權 BL-0445、BL-0446、BL-0442 其他行動路徑、DG-1～DG-3、BL-0440）。→ **2026-10-24 closed**（狀態更新，不是漏刪；main `1c777667` 起算逐項存在性檢查；判法、公式、門檻、資料源、schema、行動語意皆未動）：(1) **A 部分處置**（~~A 已修~~ → 有意識的更正，不是漏刪；2026-10-24，決策者：AI 總管，依獨立稽核）—— 只處置了 `assess_underperformance` 自己的 None→False；呼叫端在資料缺（`switch_signal` 回 GRAY）時仍把紅燈記成 False，另登 BL-0450 —— `services/switch_advisor.py::assess_underperformance` 重算條件 ~~`eat_status is not None`~~ → `bool(eat_status)`：紅燈判定失敗（`redlight=None`）而吃本金燈號為空字串時，不再以全 None 輸入重算成 `redlight=False`，維持 None；`is_underperforming` 判法不變；`ui/helpers/fund_grp_health/switch_advisor_section.py` 表現差欄揭露「⬜ 絕對虧損未判定」（只涵蓋計算失敗／未評估，不涵蓋資料缺）；`scripts/weekly_switch_notify.py::_assemble_rows` 兩處靜默 except 補 log（退值不變）；(2) **C → BL-0448** —— `tag_health_check` 缺 sharpe／ma20 回 Healthy 若改 N/A，`_verdict_text` 會由「✅ 核心健康，續抱領息」「✅ 衛星健康，等待訊號」變「—」，改變的是行動字樣不只是健康標籤，屬 §10.7.1 #8「N/A／Unset 是否擋行動」（DG-2），本批未改；(3) **A 已修** —— `ui/tab3_t7_ledger.py` 成本基礎 ≤0 時 `_pl_pct` 由 0.0 改 None（未實現損益 % 顯示「—」、衛星停利 ⬜ 而非「續抱」）；`_sat_stop_label` 缺值原因由呼叫端帶入（無持倉／無今日報價／成本基礎 ≤0），不再一律「⬜ 未填成本」；帳本平均買入匯率 fallback 補 log＋每輪重設的 `_t7_fx_ledger_avg` 旗標＋帳本面板 ⚠️ 揭露（行為不變）；`services/satellite.py` 未動；(4) **A 已修** —— `services/ladder235.py::_blank` `deploy_pct` 0.0 → None（唯一 consumer `ui/tab_fund_grp_health.py` 只在 lamp 非 None 時讀，顯示不變）；(5) **A 已修** —— `services/fund_row.py` 健診「倉位」欄在 `buy_mode` 為區間σ fallback 時加「（⚠️ 區間σ·資料不足）」（字樣同 `services/fund_grp_health/signals.py`）；同欄 help 原寫「MoneyDJ 頁面上直接標示……本站不重算」不實（實為 `calc_metrics` 自算 `pos_label`），一併更正說明文字；(6) **A 已修** —— `ui/tab2_single_fund.py` −2σ 卡觸發時，若布林窗 min(20, len(s)) < 20 加一行窗口不足揭露；觸發條件與「小量試單」文字不變；(7) **A 已修（推論改為讀碼確認）** —— `_macro_composite()` 讀的 `session_state["composite_score"]` 唯一寫入點 `ui/tab1_macro.py::render_macro_tab` 無 production 呼叫點（`git grep`，單組），caption 改為「未取得(本頁目前沒有總經 composite 來源 → 成長型賣出判斷未啟用)」；未接線（屬 DG）；(8) **A 已修** —— `ui/tab_fund_grp_health.py` 同類四分位預設標籤 ~~「無同類可比(未分類)」~~ →「無同類可比(未分類或無淨值序列)」。測試 `tests/test_bl0443_safe_fixes.py`（17 項）；`tests/test_bl0440_followup.py` 兩處斷言 0.0 → None（`# BL-0443`）。B 項：無。旁項另登 BL-0449；獨立稽核另指出 BL-0450（第 (1) 項上游 GRAY→False 未處置）、BL-0451（T7 組合總報酬率成本 ≤0 退 0.0，既有）。由實作組單組寫成，未經第二組驗證 | 否（動工仍需指派） |
 <!-- ROW-END id=BL-0443 -->
+
+## 區塊 BL-0444｜原 L758
+
+<!-- ROW-BEGIN id=BL-0444 source=docs/BACKLOG.md@e36f9f66 line=758 sha256=a70f147e5f03ddb7e328442f0e3e20949324792c5e3027491159c74a8693bc58 bytes=2029 -->
+| BL-0444 | closed | governance | 2026-10-24 | **BL-0442 盤點第 10 問：新 Decision Gate 候選 DG-6（未裁示）**：`DEC-2026-10-24-10` 永久原則（Missing／Unknown 不得經另一單軸訊號重新產生行動）是否擴及 BL-0442 平行引擎。總管推薦先只收斂兩條：(a) `services/switch_advisor.py` INSUFFICIENT 時抑制「表現差 → 建議換入」overlay（含 LINE 週報；總表 #1）；(b) `services/health/replacement.py::check_replacement_recommendation` 在分類未判定時比照 🎯 不給換／留，且判不動時不給「🟢 保留」（#5）；其餘（#3、#8 N/A／Unset、#9、#10、#11、#12、#15 等）留待 BL-0438 DG-1／DG-2。編號說明：§9.7 已有 DG-4／DG-5（BL-0428，已裁示），研究彙整原稿暫稱 DG-5，順延為 DG-6 | `docs/v2/64_v2_ssot_convergence.md` §10.7.3 第 10 問（main `11b28f8d`；總管推薦方案，不是客戶裁示） | 否 | 客戶裁示 | 依 v1.0 Decision Gate（`PROJECT_RULES.md` 第 4 節）請示客戶，附總管推薦方案；裁示前不改任何行動路徑（`DEC-2026-10-24-10` 禁擴張 BL-0442 其他引擎）（→ 2026-10-24 客戶裁示 DEC-2026-10-24-12：核准 (a)(b)，本批落地；其餘平行引擎未核准（狀態更新，不是漏刪；決策者：客戶）。落地：(a) `advise_holding` 在 INSUFFICIENT 時不挑候選、標 `underperf_suppressed`，`switch_notify` 不判 actionable、週報 ⬜ 一行揭露，④ 換股顧問表「換入標的」顯示「⬜ 資料不足，不提供」；(b) `check_replacement_recommendation` 分類未判定 → ⬜「分類未判定」（`status="core_unknown"`），規則判不動且無觸發／觀察 → ⬜「無法判定」（`status="rules_incomplete"`），不再給 🟢。測試 `tests/test_dg6_missing_no_action.py`。狀態改 `closed`，關閉依據＝`DEC-2026-10-24-12` 實作 PR 合併（SHA 以 `git log origin/main` 為準）。由實作組單組寫成，未經第二組驗證）| ~~是~~ → 已裁示（`DEC-2026-10-24-12`） |
+<!-- ROW-END id=BL-0444 -->
 
 ## 區塊 BL-0447｜原 L761
 
