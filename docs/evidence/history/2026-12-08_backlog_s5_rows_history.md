@@ -37,3 +37,12 @@ open（`superseded:` 舊頁名工作項——⚖️ 資產配置／💼 我的�
 <!-- BLOCK-BEGIN id=BL0552-MAIN source=docs/BACKLOG.md@aaa3516c lines=515-515 sha256=bfad5acbeedb440e35cbdbaf3694879d2de02e166a5b7d098765fc4c888839af bytes=457 -->
 **2026-11-17 狀態更新**：#1259 S1（A50 出處斷言）、S2（holding_id 測試不依賴 ui_v2 的斷言拆出）、S3（A50 結構判定共用函式）與 #1254 S1（PROJECT_RULES.md 張力指標指稱精確化，治理文件文字修改，需獨立稽核）、S2（evidence 補單組實測註記）已修復待合併（本批 should-fixes；**2026-11-17 補：已隨 #1265 合併 main `0ac6c086`**，合併前是否經獨立稽核 NOT VERIFIED）；
 <!-- BLOCK-END id=BL0552-MAIN -->
+
+<!-- BLOCK-BEGIN id=BL0565-R05 source=docs/BACKLOG.md@aaa3516c lines=528-528 sha256=d9f14c2ac73496da7c7bc8e3ab9f1edc855436ef20f3026ae4f1b17205b8a89f bytes=367 -->
+<br>**→ 2026-12-06 r05 取代式更新（上列一字未刪）**：F4／F6 併入「各投資頁頁級分析」與「我的」綜合決策區（不再是獨立 AI 總結頁）；原阻塞理由（須先有可信證據 producer 與 Digest／Provider／Runtime／Phase 7 各自具名授權）**仍有效**；重評實作切片屬 [A]（導航、Copy），尚未開始
+<!-- BLOCK-END id=BL0565-R05 -->
+
+<!-- BLOCK-BEGIN id=BL0552-OLDPENDING source=docs/BACKLOG.md@aaa3516c lines=515-515 sha256=b5e439489f150e3eb652598a320e2c270c03c40aaa35fea1759aeff62d48ecd7 bytes=646 -->
+以下為更新前的原登記文字（保留）：(1) #1259（A50，merged `f75e07a5`）**四個 SHOULD 仍 Pending**；(2) #1254（merged `b5e79605`）**兩個 SHOULD 仍 Pending**。上兩項的逐字內容**無法從 PR 描述取得**（#1259 描述僅載一輪 SHOULD 已於 `eec34058` 處理，與本處『仍 Pending』的四項是否同一批 NOT VERIFIED），**見 PR 審查紀錄**，標 **NOT VERIFIED**，不編造；(3) **BL-0545 仍 BLOCKED**（外部輸入驅動，不變）；(4) → 2026-11-18：R-NAV-4 已由 `DEC-2026-11-17-06` 核准（僅 `T-NAV4`；經對話提示語轉達自稱客戶，待核），R-NAV-6 仍 Pending；
+<!-- BLOCK-END id=BL0552-OLDPENDING -->
+
