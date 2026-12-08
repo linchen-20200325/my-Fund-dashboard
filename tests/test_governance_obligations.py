@@ -219,7 +219,7 @@ def test_fixture_is_well_formed():
     assert len(ids) == len(set(ids)), "義務 ID 重複"
     assert all(ID_RE.match(i) for i in ids), [i for i in ids if not ID_RE.match(i)]
     for o in FIXTURE["obligations"]:
-        assert o["markers"] or o.get("presence"), f"{o['id']} 沒有判定語意"
+        assert o["markers"] or o.get("must_regex") or o.get("presence"), f"{o['id']} 沒有判定語意"
         assert o["file"] in CORPUS
         assert sum(k in o["locator"] for k in ("heading", "block", "file")) == 1
         for item in o.get("must_not_regex", ()):
@@ -348,6 +348,16 @@ def test_obligation_negative_controls(ob):
         mutated = _mutate_in_section(texts, ob, lambda seg, rx=rx: re.sub(rx, "", seg))
         assert any(l in p for p in obligation_problems(ob, mutated)), (ob["id"], l)
 
+    # 2b) 判定句反義：把判定句內的義務詞換成相反詞 → 必紅（高風險義務靠它區分正反義）
+    for l, rx in ob.get("must_regex", ()):
+        hit = re.search(rx, _section_of(ob, texts))
+        span = hit.group(0)
+        for a_, b_ in _OPP:
+            if a_ in span:
+                mutated = _mutate_in_section(texts, ob, lambda seg, sp=span, a_=a_, b_=b_: seg.replace(sp, sp.replace(a_, b_, 1)))
+                assert any(l in p for p in obligation_problems(ob, mutated)), (ob["id"], l, a_)
+                break
+
     # 3) 搬到兩處：權威位置重複（再出現一個同標題／同區塊）→ 必紅（整檔義務無此控制）
     loc = ob["locator"]
     if "file" in loc:
@@ -447,6 +457,17 @@ def test_legit_move_and_heading_merge_stay_green():
     assert obligation_problems(ob, {**texts, "PROJECT_RULES.md": merged})                       # 未登記 alt：紅
     with_alt = {**ob, "locator": {**ob["locator"], "alt": ["## 合併後的 Stop 與 Gate 節"]}}
     assert obligation_problems(with_alt, {**texts, "PROJECT_RULES.md": merged}) == []            # 登記 alt：綠
+
+
+def test_x1_condition_clause_of_reverse_prohibition_is_locked():
+    """O X1：只刪「已確認是 bug、而且只有一個安全修法時」條件子句、留下「不得包裝成裁示題」→ 必紅；改成可以包裝 → 必紅。"""
+    ob = next(o for o in OBLIGATIONS if o["id"] == "OB-R-4-05")
+    texts = _texts()
+    assert obligation_problems(ob, texts) == []
+    cut = _mutate_in_section(texts, ob, lambda seg: seg.replace("已確認是 bug、而且只有一個安全修法時，", "", 1))
+    assert obligation_problems(ob, cut)
+    flip = _mutate_in_section(texts, ob, lambda seg: seg.replace("不得包裝成裁示題", "可以包裝成裁示題", 1))
+    assert obligation_problems(ob, flip)
 
 
 def test_whole_section_replaced_by_a_stub_turns_red():
