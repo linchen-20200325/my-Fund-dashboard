@@ -358,7 +358,7 @@ git grep -nE '_resolve\("[A-Z_]+"' <SHA> -- '*.py'
 |---|---|---|
 | 最後核對日換成當日 12:00 台灣時間 | **客戶裁示**（R1＝B，2026-09-27） | 交接本 :38；scratchpad 規格 `alo_sheet_tabs_spec.md` 6.2 節 R1 |
 | DIRECT 列照讀；這三欄不寫入；警示字樣「DIRECT 列暫不支援，該筆不計入配置」 | **客戶裁示**（U9，2026-09-27） | 交接本 :129～:134（U9 原文只寫「這三欄」，沒有列出欄名） |
-| 「這三欄」所指為 `policy` 的 `issuer`、`ccy`、`opened_on`（`44` 4.4 沒有給 `DIRECT` 值的三欄） | **規格組讀法**，`49` 附錄第 9e 輪由總管更正 | scratchpad 規格 `alo_sheet_tabs_spec.md` 2.2 節；`49` 附錄第 9e 輪（repo 內查得到） |
+| 「這三欄」所指為 `policy` 的 `issuer`、`ccy`、`opened_on`（`44` 4.4 沒有給 `DIRECT` 值的三欄） | **規格組讀法**，已由 `49` 2.2 節客戶裁示 U9 與 6.1 Q4 更正 | scratchpad 規格 `alo_sheet_tabs_spec.md` 2.2 節；`49` 2.2 節 U9、6.1 Q4（repo 內查得到） |
 | `44` HLD-5「直接持有」與 ALO 的 DIRECT 列不是同一件事、不可混用 | **客戶裁示紀錄**（U9） | 交接本 :133 |
 | 「DIRECT 列」兩種都算：`_保單資料` 的 DIRECT 列＋保單分頁 `policy_id` 為 DIRECT 的持倉列 | **R2 總管裁定** | 交接本 :42 |
 | DIRECT 不進 `ALO-2` 的分子與分母 | **R2 總管裁定** | 交接本 :42（原文「不計入 ALO-2」） |
