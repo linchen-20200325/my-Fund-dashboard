@@ -424,7 +424,7 @@ def test_operation_entries_o_semantic_mutants_and_marker_deletion():
     assert operation_entry_problems(silent, "SILENT") == [] and operation_entry_problems(effort, "EFFORT") == []
     cases = [
         ("SILENT", silent.replace("三類", "任意類")),
-        ("SILENT", silent.replace("只輸出三類", "輸出三類與其他任意內容")),  # R2
+        ("SILENT", silent.replace("主動出聲僅三類", "輸出三類與其他任意內容")),  # R2
         ("EFFORT", effort.replace("真 Stop Gate 依第 4 節立即停止", "真 Stop Gate 可忽略")),  # R1
         ("EFFORT", effort.replace("真 Stop Gate 依第 4 節立即停止", "真 Stop Gate 依第 4 節可延後停止")),  # R1
         ("EFFORT", effort + "高於最低需求即強制降級停工。"),  # R3：不再有「停工」後綴豁免
@@ -445,7 +445,7 @@ def test_operation_entries_o_semantic_mutants_and_marker_deletion():
     for name, mutant in cases:
         assert operation_entry_problems(mutant, name), (name, mutant[:60])
     markers = {
-        "SILENT": ("只輸出三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項", "向 AI2（總管2）上報", "PENDING-GATE"),
+        "SILENT": ("主動出聲僅三類", "固定行處置（唯一本文", "靜默巡航中。", "一個字也不輸出", "每批最多 3 項", "向 AI2（總管2）上報", "方案B已核；非受保護失效副本"),
         "EFFORT": ("能力足夠靜默續行", "只停受影響角色／任務", "必要 High correctness 驗證不得降級", "已切換／可以開始", "立即停止", "第 4 節", "不降任何 Gate"),
     }
     for name, base in (("SILENT", silent), ("EFFORT", effort)):

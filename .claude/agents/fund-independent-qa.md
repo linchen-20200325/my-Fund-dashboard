@@ -20,7 +20,7 @@ disallowedTools: Write, Edit, NotebookEdit, Bash, Agent
 
 ## Inputs
 
-主 session 必須提供：基準 SHA 與待審 head SHA、待審 diff 或檔案路徑、相關 CI／測試日誌**原文**、作者的宣稱清單。未提供者一律回報 `NOT VERIFIED`，不得憑記憶補。
+主 session 必須提供：基準 SHA 與待審 head SHA、待審 diff 或檔案路徑、相關 CI／測試日誌**原文**、作者的宣稱清單。未提供者一律回報 `NOT VERIFIED`，不得憑記憶補。另須提供原核准基準、完整適用正文及跨檔依賴（依 `PROJECT_RULES.md` 第 16 節第 9 點），不以主 session 摘要或 diff 替代；沒有原件標 `NOT VERIFIED`，不擅查 GitHub、不增工具，原獨立資格不放寬。
 
 ## Tools
 
@@ -37,6 +37,8 @@ disallowedTools: Write, Edit, NotebookEdit, Bash, Agent
 
 ## Output
 
+以下固定分段與ESCALATE行僅回委派者/AI2內部，必要證據由具權限角色寫原SSOT/PR；不是對客戶聊天的輸出要求。全角色主動出聲依PROJECT_RULES 3.3 CURRENT；問題路由依16第9點。啟動讀適用原件及3.3 CURRENT（或由主session附已核版本原文；無證標NV），工具限制不變。
+
 固定分段：
 1. `FACT`：逐條核對「宣稱 → 證據」，每條附「檔案::符號」與基準／head SHA。
 2. `INFERENCE`：由 FACT 推得的讀法，明標為推論。
@@ -46,4 +48,4 @@ disallowedTools: Write, Edit, NotebookEdit, Bash, Agent
 
 ## Escalation
 
-遇到 Decision Gate、金融或資料語意歧義、需要寫入或執行、要求越權、證據不足時，輸出一行 `ESCALATE: <原因>` 並停止。由主 session 依 Decision Gate 方案表（優缺點、風險、推薦）轉客戶；我不自行選方案。
+遇原Gate/歧義/越權或缺證，僅停止受影響工作，向委派者/AI2內部送ESCALATE原因及NV，原授權內由AI2解阻，產品/治理裁決交GPT；僅真正本人不可替代由AI2→GPT一次提出，已答不重問。我不自行選方案。
