@@ -573,7 +573,7 @@ def test_appearance_note_states_the_four_honest_limits_and_never_overclaims(monk
     """S0 §6 D3 (6)：說明誠實限定——同網址刷新／書籤可保留、非永久、非跨裝置同步、無參數新分頁預設明亮。
 
     只釘四個限定語本身與兩句不得出現的過度宣稱；整段文案仍是 Copy Gate 的事，不在這裡逐字鎖。
-    負控：拿掉「不會永久記住」或「不會同步到其他裝置」或「新分頁預設為明亮」，或改寫成「所有新分頁都記得」→ 轉紅。
+    負控：拿掉「不會永久記住」（語意詞群，Copy 定稿後同步核對）或「不會同步到其他裝置」或「新分頁預設為明亮」，或改寫成「所有新分頁都記得」→ 轉紅。
     """
     env = Env(monkeypatch)
     at = env.visit(env.session(), "set")
@@ -581,8 +581,10 @@ def test_appearance_note_states_the_four_honest_limits_and_never_overclaims(monk
     notes = [m.value for m in at.markdown if 'data-appearance="note"' in m.value]
     assert len(notes) == 1, notes
     text = re.sub(r"<[^>]+>", "", notes[0])
-    for limit in ("重新整理", "書籤", "不會永久記住", "不會同步到其他裝置", "新分頁預設為明亮"):
+    for limit in ("重新整理", "書籤", "不會同步到其他裝置", "新分頁預設為明亮"):
         assert limit in text, (limit, text)
+    # 「非永久」限定語改鎖語意詞群（不會／不保證＋永久＋記住／保留），Copy Gate 定稿後同步核對此處。
+    assert re.search(r"(不會|不保證)[^。；，]{0,6}永久[^。；，]{0,4}(記住|保留)", text), text
     for overclaim in ("永久保存", "跨裝置同步", "所有新分頁", "每個新分頁", "一定記得"):
         assert overclaim not in text, (overclaim, text)
 
