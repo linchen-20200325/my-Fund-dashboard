@@ -2626,7 +2626,7 @@ _ORPHAN_FIELD = "orphaned_since_r13"
 def test_control_annotated_orphans_are_really_orphans():
     """正控：baseline 裡標為「第十三輪之後不再命中」的列，**必須真的不再命中**。
 
-    ⚠️ **這一條是第十三輪那 10 筆註記的唯一機器守衛。** 那些列一個字都沒刪
+    ⚠️ **這一條是第十三輪那 7 筆孤兒註記的唯一機器守衛。** 那些列一個字都沒刪
     （刪不刪是總管的決定），但**一筆留著卻又重新命中的「孤兒」註記就是一句謊**：
     它會讓下一個人以為那句話已經不在檢查範圍內。這條讓它當場紅燈。
     ⚠️ **刻意只驗一個方向（註記 ⊆ 孤兒），不驗反向（孤兒 ⊆ 註記）** ——
@@ -2638,7 +2638,7 @@ def test_control_annotated_orphans_are_really_orphans():
     """
     data = load_baseline()
     # ⚠️ **G7（第十三輪回修）**：先驗母體非空。稽核實測把 `_ORPHAN_FIELD` 打成一個
-    #    不存在的欄位名 → 下面的過濾回空集合 → **全綠**，而這是那 10 筆註記的**唯一**守衛。
+    #    不存在的欄位名 → 下面的過濾回空集合 → **全綠**，而這是那 7 筆註記的**唯一**守衛。
     annotated = [(s_, k) for s_, _ in CHECKS
                  for k, v in data[s_].items() if _ORPHAN_FIELD in v]
     assert annotated, (
