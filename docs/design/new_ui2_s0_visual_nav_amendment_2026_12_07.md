@@ -82,5 +82,5 @@
 
 - Cloud、WebView、真機（G7）未驗；市場 8:4 的 Cloud／視覺未驗。
 - 現行規格欄（`IA_PAGES`、短標、槽位置）取自實讀，本檔未逐項重驗程式。
-- 深色 tone／pill／hover／disabled 逐項映射與 `preview_wording` 最新字樣的比對仍未驗（12 個具名值已有守衛逐值比對）。
+- 深色 tone／pill／hover／disabled 逐項映射與 `preview_wording` 最新字樣的比對仍未驗（12 個值的集合已由守衛鎖定，用途對映未逐項斷言）。
 - 七條候選 Copy 仍 PENDING，不代表正式文案核准。
