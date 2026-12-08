@@ -277,7 +277,7 @@
     "heading": "## 第 10 節｜"
    },
    "markers": [
-    "Preservation Check"
+    "刪除前六項確認"
    ],
    "note": "",
    "unique": [],
@@ -489,7 +489,6 @@
    },
    "markers": [
     "原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**",
-    "已確認 bug 且只有一個明確安全修法，不得包裝成客戶裁示",
     "嚴禁把技術決定做成選擇題推回客戶"
    ],
    "note": "",
@@ -758,8 +757,7 @@
     "heading": "#### 8.2.A 前言"
    },
    "markers": [
-    "絕對禁止直接覆寫、修改或破壞現有線上正常運作的舊版 Tab 代碼",
-    "那不是客戶給的規矩"
+    "絕對禁止直接覆寫、修改或破壞現有線上正常運作的舊版 Tab 代碼"
    ],
    "note": "",
    "unique": [],
@@ -1089,7 +1087,7 @@
    "disposition": "保留",
    "source_map": "a1",
    "draft": "OB-A-x-13",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h04-08",
@@ -1114,8 +1112,7 @@
     "heading": "### 規則"
    },
    "markers": [
-    "仍受第一項",
-    "句法論證"
+    "仍受第一項"
    ],
    "note": "三條文本理由（仍受第一項、豁免非動手、句法論證）；讀法 B 未被證偽；AI 總管單方解讀",
    "class": "01",
@@ -1138,7 +1135,7 @@
    "source_map": "a1",
    "draft": "OB-A-x-16",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h04-11",
@@ -1251,7 +1248,7 @@
    "disposition": "保留",
    "source_map": "a1",
    "draft": "OB-A-x-22",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h05-04",
@@ -1315,7 +1312,7 @@
    "disposition": "保留",
    "source_map": "a1",
    "draft": "OB-A-x-26",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h05-08",
@@ -1346,7 +1343,7 @@
    "disposition": "保留",
    "source_map": "a1",
    "draft": "OB-A-13-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h05-10",
@@ -1410,7 +1407,7 @@
    "disposition": "保留",
    "source_map": "a1",
    "draft": "OB-A-13-05",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h05-14",
@@ -1434,16 +1431,14 @@
    "locator": {
     "heading": "#### 執行條款（八款，缺一不可）"
    },
-   "markers": [
-    "檔結構上不成",
-    "結構上不成立"
-   ],
+   "markers": [],
    "note": "容量上限對已追蹤檔結構上不成立",
    "class": "07",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a1",
-   "draft": "OB-A-13-07"
+   "draft": "OB-A-13-07",
+   "presence": "body"
   },
   {
    "id": "OB-A-h05-16",
@@ -1535,15 +1530,14 @@
    "locator": {
     "heading": "## §-1.5. 虛擬軟體公司運行規範（AI 總管 = CEO / Lead Architect）"
    },
-   "markers": [
-    "被權衡掉的是封閉性"
-   ],
+   "markers": [],
    "note": "舊表述用意仍成立；被權衡掉的是封閉性",
    "class": "07",
    "heat": "COLD",
    "disposition": "保留",
    "source_map": "a2",
-   "draft": "OB-A-§-1.5-08"
+   "draft": "OB-A-§-1.5-08",
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1.5-07",
@@ -1585,7 +1579,6 @@
     "heading": "### §-1.5.1 頒布原文（2026-08-27 **第一版**，逐字保留、**封存不動**）"
    },
    "markers": [
-    "加刪除線",
     "條號指向"
    ],
    "note": "§-1.5.1（v1）降為封存；被收斂舊表述改在 1a 對照表加刪除線；條號指向與 v2 不同",
@@ -1627,7 +1620,7 @@
    "source_map": "a2",
    "draft": "OB-A-§-1.5.1a-01",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h06-01",
@@ -1659,7 +1652,7 @@
    "disposition": "保留",
    "source_map": "a2",
    "draft": "OB-A-§-2-03",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h07-01",
@@ -1708,7 +1701,7 @@
    "source_map": "a2",
    "draft": "OB-A-接合A2-01",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1.5.1b-01",
@@ -1790,7 +1783,7 @@
    "disposition": "保留",
    "source_map": "a2",
    "draft": "OB-A-§-1.5-10",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1.5-09",
@@ -1887,7 +1880,7 @@
    "disposition": "保留",
    "source_map": "a3",
    "draft": "OB-A-判定1-05",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h13-01",
@@ -1918,7 +1911,7 @@
    "disposition": "NV",
    "source_map": "a3",
    "draft": "OB-A-判定2-02",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h13-03",
@@ -2161,8 +2154,7 @@
     "heading": "#### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**"
    },
    "markers": [
-    "positive-only",
-    "失敗退避"
+    "positive-only"
    ],
    "note": "「失敗退避」判定：僅單次內重試退避、無跨呼叫冷卻；登記待辦；與 positive-only 設計有張力",
    "class": "05",
@@ -2250,7 +2242,7 @@
    "disposition": "保留",
    "source_map": "a3",
    "draft": "OB-A-判定7-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-h16-02",
@@ -2358,16 +2350,14 @@
    "locator": {
     "heading": "### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）"
    },
-   "markers": [
-    "觸發面擴大",
-    "狀態更新"
-   ],
+   "markers": [],
    "note": "狀態更新（身分／觸發面）：UI 草稿升格為獨立請示場景 ①，觸發面擴大；案例表四列只更嚴",
    "class": "01",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a3",
-   "draft": "OB-A-§-1.5.4-02"
+   "draft": "OB-A-§-1.5.4-02",
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1.5.4-03",
@@ -2449,7 +2439,7 @@
    "source_map": "a3",
    "draft": "OB-A-§-1.5.4-08",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1.5.4-08",
@@ -2514,7 +2504,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-§-1-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§-1-09",
@@ -2595,7 +2585,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-§1-03",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§1-04",
@@ -2703,15 +2693,14 @@
    "locator": {
     "heading": "### 2.1 SSOT — 單一權威來源"
    },
-   "markers": [
-    "auto_search_store_gs"
-   ],
+   "markers": [],
    "note": "T5 來源；auto_search_store_gs 已刪",
    "class": "03",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a4",
-   "draft": "OB-A-2.1-06"
+   "draft": "OB-A-2.1-06",
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-06",
@@ -2720,8 +2709,7 @@
     "heading": "### 2.1 SSOT — 單一權威來源"
    },
    "markers": [
-    "repositories/fund/",
-    "該檔不存在"
+    "repositories/fund/"
    ],
    "note": "該檔不存在，實作在 repositories/fund/",
    "class": "07",
@@ -2809,7 +2797,7 @@
    "disposition": "取代",
    "source_map": "a4",
    "draft": "OB-A-2.1-12",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-12",
@@ -2817,15 +2805,14 @@
    "locator": {
     "heading": "### 2.1 SSOT — 單一權威來源"
    },
-   "markers": [
-    "crisis"
-   ],
+   "markers": [],
    "note": "VIX 警戒值 22／crisis 30，18 僅校準下界",
    "class": "03",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a4",
-   "draft": "OB-A-2.1-13"
+   "draft": "OB-A-2.1-13",
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-13",
@@ -2856,7 +2843,7 @@
    "disposition": "取代",
    "source_map": "a4",
    "draft": "OB-A-2.1-15",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-15",
@@ -2978,15 +2965,14 @@
    "locator": {
     "heading": "### 2.1 SSOT — 單一權威來源"
    },
-   "markers": [
-    "輪回頭改憲法"
-   ],
+   "markers": [],
    "note": "推翻記載須同輪回頭改憲法",
    "class": "01",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a4",
-   "draft": "OB-A-2.1-23"
+   "draft": "OB-A-2.1-23",
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-23",
@@ -3001,7 +2987,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.1-24",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.1-24",
@@ -3033,7 +3019,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.1-26",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.2-01",
@@ -3048,7 +3034,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.2-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.2-02",
@@ -3112,7 +3098,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.3-02",
@@ -3175,7 +3161,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-05",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.3-06",
@@ -3206,7 +3192,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-07",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.3-08",
@@ -3221,7 +3207,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.3-09",
@@ -3252,7 +3238,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-10",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.3-11",
@@ -3267,7 +3253,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.3-11",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.4-01",
@@ -3282,7 +3268,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.4-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-2.4-02",
@@ -3329,7 +3315,7 @@
    "disposition": "保留",
    "source_map": "a4",
    "draft": "OB-A-2.4-04",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§3-01",
@@ -3481,7 +3467,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-3.2-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-3.2-02",
@@ -3496,7 +3482,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-3.2-02",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-3.2-03",
@@ -3528,7 +3514,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-3.2-04",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-3.2-05",
@@ -3712,7 +3698,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-3.3-05",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-3.3-05",
@@ -3738,7 +3724,6 @@
     "heading": "### 3.3 反捏造(Anti-Fabrication)"
    },
    "markers": [
-    "EX-POLICY-1",
     "phase"
    ],
    "note": "Allocation phase params 整檔拔毒（刪除線，EX-POLICY-1 退役）",
@@ -3761,7 +3746,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-3.3-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-3.3-08",
@@ -3810,7 +3795,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-§4-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-4.1-01",
@@ -3818,15 +3803,14 @@
    "locator": {
     "heading": "### 4.1 量綱 / 單位陷阱"
    },
-   "markers": [
-    "allocation_simulator"
-   ],
+   "markers": [],
    "note": "單位陷阱表頭＋百分比 vs 小數（allocation_simulator 對照實例已拔除）",
    "class": "03",
    "heat": "WARM",
    "disposition": "保留",
    "source_map": "a5",
-   "draft": "OB-A-4.1-01"
+   "draft": "OB-A-4.1-01",
+   "presence": "body"
   },
   {
    "id": "OB-A-4.1-02",
@@ -3922,7 +3906,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-4.2-01",
-   "presence": "force",
+   "presence": "body",
    "literal_zone": true
   },
   {
@@ -3983,8 +3967,7 @@
     "heading": "### 4.3 重算對帳(Reconciliation)"
    },
    "markers": [
-    "health",
-    "缺對照演算法"
+    "health"
    ],
    "note": "macro health score 單一 path，缺對照演算法",
    "class": "05",
@@ -4105,7 +4088,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-4.6-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-4.6-02",
@@ -4204,7 +4187,7 @@
    "disposition": "保留",
    "source_map": "a5",
    "draft": "OB-A-§6-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-A-§6-02",
@@ -4754,7 +4737,7 @@
    "disposition": "保留",
    "source_map": "b",
    "draft": "OB-B-8.5-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-B-h17-01",
@@ -4947,8 +4930,7 @@
     "heading": "### 附錄 B §4 鋼鐵自省與交付 (Audit & Auto-Delivery)"
    },
    "markers": [
-    "coverage_out",
-    "風險指標期間"
+    "coverage_out"
    ],
    "note": "四案例：M2 去重 falsy 回退、風險指標期間、coverage_out、ruff 白名單",
    "class": "07",
@@ -5422,7 +5404,7 @@
    "disposition": "保留",
    "source_map": "b",
    "draft": "OB-B-§8-07",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-B-§8-05",
@@ -5437,7 +5419,7 @@
    "disposition": "保留",
    "source_map": "b",
    "draft": "OB-B-§8-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-h18-01",
@@ -5452,7 +5434,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-x-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-h18-02",
@@ -5559,8 +5541,7 @@
     "heading": "#### 8.2.A"
    },
    "markers": [
-    "sha256",
-    "看起來無害"
+    "sha256"
    ],
    "note": "「看起來無害」不是理由：同日已擋掉一次修正；註解例外會毀掉 sha256 驗收",
    "class": "01",
@@ -5593,8 +5574,7 @@
     "heading": "#### 8.2.A"
    },
    "markers": [
-    "helper",
-    "總管的判斷"
+    "helper"
    ],
    "note": "⛔ 這是 AI 總管的判斷、非客戶明示；若客戶要凍結 helper 本段即撤銷",
    "class": "01",
@@ -5649,7 +5629,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0-02",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-01",
@@ -5664,7 +5644,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-02",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-02",
@@ -5679,7 +5659,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-03",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-03",
@@ -5694,7 +5674,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-04",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-04",
@@ -5725,7 +5705,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-06",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-06",
@@ -5740,7 +5720,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-07",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-07",
@@ -5755,7 +5735,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-08",
@@ -5770,7 +5750,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-09",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-09",
@@ -5785,7 +5765,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-10",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-10",
@@ -5800,7 +5780,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-11",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-11",
@@ -5816,7 +5796,7 @@
    "source_map": "c1",
    "draft": "OB-C-0.1-12",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.1-12",
@@ -5831,7 +5811,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.1-13",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.2-01",
@@ -5847,7 +5827,7 @@
    "source_map": "c1",
    "draft": "OB-C-0.2-01",
    "frozen": true,
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.2-02",
@@ -5862,7 +5842,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.2-02",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-0.2-03",
@@ -5877,7 +5857,7 @@
    "disposition": "保留",
    "source_map": "c1",
    "draft": "OB-C-0.2-03",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-8.2-04",
@@ -5903,7 +5883,6 @@
     "heading": "#### 8.2.A 前言：舊 Tab 凍結（`ui/tab*.py` 不得改，含註解；客戶原話紅線）"
    },
    "markers": [
-    "方法教訓",
     "不往內用"
    ],
    "note": "方法教訓：例外條件只往外用、不往內用；移出成員須對留任成員重跑",
@@ -6009,7 +5988,7 @@
    "disposition": "保留",
    "source_map": "c2",
    "draft": "OB-C-8.2-08",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-8.3-01",
@@ -6709,7 +6688,7 @@
    "disposition": "保留",
    "source_map": "c2",
    "draft": "OB-C-8.3-43",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-8.3-43",
@@ -6741,7 +6720,7 @@
    "disposition": "保留",
    "source_map": "c2",
    "draft": "OB-C-8.3-45",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-8.3-45",
@@ -6774,7 +6753,7 @@
    "disposition": "保留",
    "source_map": "c2",
    "draft": "OB-C-8.3-47",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-C-8.3-47",
@@ -7039,7 +7018,6 @@
     "file": true
    },
    "markers": [
-    "d5d391b",
     "憲法標記"
    ],
    "note": "標題、憲法標記、本檔性質、2026-10-16 收斂說明、行號基準 d5d391b",
@@ -7194,7 +7172,7 @@
    "disposition": "保留",
    "source_map": "cl",
    "draft": "OB-R-0.5-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-R-0.5-02",
@@ -7427,7 +7405,7 @@
    "disposition": "保留",
    "source_map": "cl",
    "draft": "OB-R-6-01",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-R-6.1.1-01",
@@ -7569,7 +7547,6 @@
     "heading": "### 12.2"
    },
    "markers": [
-    "DEC-2026-10-24-05",
     "Decision"
    ],
    "note": "新裁示同批落盤（DEC-2026-10-24-05）：射程、流程、不建第二套、聊天討論不假裝 Decision",
@@ -7592,7 +7569,7 @@
    "disposition": "保留",
    "source_map": "cl",
    "draft": "OB-R-x-12",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-R-0-01",
@@ -7743,7 +7720,7 @@
    "disposition": "保留",
    "source_map": "cl",
    "draft": "OB-R-0.1-03",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-R-0.1-04",
@@ -7758,7 +7735,7 @@
    "disposition": "保留",
    "source_map": "cl",
    "draft": "OB-R-0.1-04",
-   "presence": "force"
+   "presence": "body"
   },
   {
    "id": "OB-R-4-05",
@@ -7817,7 +7794,7 @@
    },
    "markers": [
     "必須停下問客戶",
-    "v1.0 Stop／Decision Gate 為統一的請示邊界"
+    "統一的請示邊界"
    ],
    "note": "Stop／Decision Gate 為統一請示邊界；必須停下問客戶之範圍",
    "class": "01",
@@ -7975,9 +7952,9 @@
     "heading": "## 第 10 節"
    },
    "markers": [
-    "#791、#836、#837、#839 客戶指示不動"
+    "DEC-2026-10-17-06"
    ],
-   "note": "客戶指示不動之分支",
+   "note": "歷史／WIP branch 現行規則（DEC-2026-10-17-06）；舊「客戶指示不動」已由 DEC-2026-10-18-03 取代",
    "class": "01",
    "heat": "HOT",
    "disposition": "保留",

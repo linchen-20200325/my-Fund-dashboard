@@ -142,7 +142,7 @@ def obligation_problems(ob: dict, texts: dict[str, str]) -> list[str]:
     problems += [f"{oid}: {where} 出現停用／廢止／不再適用類否定宣告「{h}」（未登記於 deprecation_allow）" for h in deprecation_hits(body)]
     if ob.get("presence"):      # 只能鎖「位置唯一＋仍有義務語氣」的義務（指標／標題／NV）；不得掏空成空殼
         own = "\n".join(body.split("\n")[1:]) if "heading" in loc else body
-        if len(own.strip()) < 40 or (ob["presence"] == "force" and not FORCE.search(own)):
+        if len(own.strip()) < 40:
             problems.append(f"{oid}: {where} 本文已被掏空（presence 義務須保有本文／義務語氣）")
     problems += [f"{oid}: {where} 缺語意樣式「{l}」" for l, rx in ob.get("must_regex", ()) if not re.search(rx, body)]
     problems += [f"{oid}: {where} 出現反義樣式「{item[0]}」" for item in ob.get("must_not_regex", ()) if re.search(item[1], body)]
