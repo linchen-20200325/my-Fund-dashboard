@@ -27,19 +27,19 @@
 
 | 項目 | 現況 | 出處 |
 |---|---|---|
-| L2 接線狀態 | `PENDING_TABLES = ("nav", "dividend")`；`WIRED_TIERS = (mi.SOURCE_TIER,)`（只有市場指標） | `services/v2_tables/settings_store.py:69`、`:71`；註記「`nav`、`dividend` 等到 hld 階段再裁」:66-67 |
+| L2 接線狀態 | `PENDING_TABLES = ("nav", "dividend")`；`WIRED_TIERS = (mi.SOURCE_TIER,)`（只有市場指標）（`c15073d` 時狀態） | `services/v2_tables/settings_store.py:69`、`:71`；註記「`nav`、`dividend` 等到 hld 階段再裁」:66-67 |
 | hld | 每次開頁即時取淨值、不寫表：`ui_v2/hld/source.py:71` 解代碼 → `:73` `nav_dividend.build_nav_table`；`224f233` 起 `build_nav_table` 經 `fetch_nav_chain_with_error` 走 A 鏈 `auto_fetch_moneydj`（見 §0 第三點）；檔頭明寫「不另疊快取、不寫任何試算表」 | nav_dividend.py:7-8、:14（`224f233` 量測） |
 | L1 快取 | `fetch_nav` 掛 `@_daily_cache`（台灣日曆日為界）。B 線經 A 鏈取數，A 鏈主入口 `repositories/fund/fund_orchestration.py::fetch_fund_from_moneydj_url` 另掛 L1 15 分鐘快取（`cache_if=_moneydj_url_result_cacheable`：序列、名稱、wb07、wb01、持股、配息都成功才存；回傳一律深拷貝），`fetch_nav` 的日快取是 A 鏈的 legacy 最終備援；set 頁重新取數清的是 `nav_dividend.CHAIN_CACHED_FUNCTIONS` 所列各快取 | nav_metrics.py:162-163（`224f233` 量測） |
 | 幣別 | nav_dividend 檔頭：「`fetch_nav` 目前**從不**自報幣別，實務上 `nav.ccy` 只會來自持倉列」；A 鏈回的幣別一律不採用（檔頭註記非逐字），`nav.ccy` 仍只來自持倉列。分工：持倉手填互相矛盾的情形由 `resolve_nav_ccy` 判 `ccy_conflict`；序列宣告的幣別與持倉手填意思不同、或非原生報價來源（晨星／Yahoo／AlphaVantage）序列未宣告幣別，由 `_chain_ccy_gate` 擋下，整檔不寫 | nav_dividend.py:19-20（`224f233` 量測）；`resolve_nav_ccy`、`_chain_ccy_gate` 同檔 |
-| 舊序列退回 | 即時網址全敗退回預存序列時，`fetched_at` 改取 `attrs["cache_updated_at"]`，無則整批不寫；不寫進 `is_estimated` | nav_dividend.py:22-26 |
-| alo | `nav` 寫死空列表 | `ui_v2/alo/source.py:116` |
-| set | `nav` 寫死空列表；`refetch()` 非 `WIRED_TIERS` 一律 `ValueError` | `ui_v2/set/source.py:120`、`:149-152` |
+| 舊序列退回 | 即時網址全敗退回預存序列時，`fetched_at` 改取 `attrs["cache_updated_at"]`，無則整批不寫；不寫進 `is_estimated`（`c15073d` 時狀態） | nav_dividend.py:22-26 |
+| alo | `nav` 寫死空列表（`c15073d` 時狀態） | `ui_v2/alo/source.py:116` |
+| set | `nav` 寫死空列表；`refetch()` 非 `WIRED_TIERS` 一律 `ValueError`（`c15073d` 時狀態） | `ui_v2/set/source.py:120`、`:149-152` |
 | exp | 只有假資料入口，無 `ui_v2/exp/source.py` | `ui_v2/app_exp.py:4`；`git ls-tree -r --name-only c15073d ui_v2 \| grep exp` |
 | 寫表端 | 設定試算表 `TAB_SPECS` 為四個分頁（`user_setting_log`、`market_indicator`、`fetch_log`、`fetch_log_open`），無 nav 分頁；`git show c15073d:repositories/settings_sheet_repository.py \| grep -n "^def "` 的清單內無 nav 寫入函式；`SOURCE_TIER_VALUES` 含「淨值」 | `repositories/settings_sheet_repository.py:61-64`、`:97-102`、`:105` |
 | 淨值層 fetch_log | `open_fetch_log` 已支援任何 `SOURCE_TIER_VALUES` 值（:699-705）；非測試呼叫點只有 `settings_store.py:312`，傳的是 `mi.SOURCE_TIER` | `git grep -n "open_fetch_log(" c15073d -- '*.py'`，排除 `tests/` 後 2 行（定義＋該呼叫點） |
 | 既有累積本 | `services/nav_history_gs.py`（`NAV_SHEET_ID`）；A 鏈本身會併入累積表，B 線逐點分辨。累積表出處閘門 `NAV_HISTORY_PROVENANCE_VERIFIED = False` 關閉中：`build_nav_table` 在 `nav_history_shared_reads(skip_reads=True)` 範圍內執行，本次 build 不讀累積表、累積點一律不寫；閘門待客戶裁示才可開 | nav_history_gs.py:103-111（`224f233` 量測）；nav_dividend.py 檔頭 |
-| 匯率 | `FX_OBS_DATE_RULE_VERIFIED = False` ⇒ `fx_twd_per_usd` 不取數、不寫列；alo 市值基準就算有 nav 也缺匯率 | `services/v2_tables/market_indicator.py:63-68` |
-| set 文案 | SET-0 `TEXT_PENDING_NAV_DIVIDEND`（:28，只在 nav 與 dividend 都 pending 時印，:348-349）；SET-1 `TEXT_REASON_KIND_PENDING`（:29）；SET-2 `TEXT_REASON_TIER_PENDING`（:30）；SET-5 `TEXT_TIER_NOT_WIRED`（:47）、`TEXT_SET5_NOTE`「目前只有市場指標可以重新取數…」（:54） | `ui_v2/set/live.py` |
+| 匯率 | `FX_OBS_DATE_RULE_VERIFIED = False` ⇒ `fx_twd_per_usd` 不取數、不寫列；alo 市值基準就算有 nav 也缺匯率（`c15073d` 時狀態） | `services/v2_tables/market_indicator.py:63-68` |
+| set 文案 | SET-0 `TEXT_PENDING_NAV_DIVIDEND`（:28，只在 nav 與 dividend 都 pending 時印，:348-349）；SET-1 `TEXT_REASON_KIND_PENDING`（:29）；SET-2 `TEXT_REASON_TIER_PENDING`（:30）；SET-5 `TEXT_TIER_NOT_WIRED`（:47）、`TEXT_SET5_NOTE`「目前只有市場指標可以重新取數…」（:54）（`c15073d` 時狀態） | `ui_v2/set/live.py` |
 | 驗收登記 | `ACCEPTANCE.md` 第十一節（設定與診斷頁 SET-0）：SET-0 暫留，等 #3 後 SET-0 與 SET-1／SET-2 一起處理；**未點名 SET-5**（`c15073d` 時）。該節於現行 main 的現況與節號未重驗（基準 `c15073d`；該 SHA 為 main 祖先，GitHub compare） | `ACCEPTANCE.md` 第十一節（依標題定位，不用行號） |
 
 ### 1.3 決策紀錄面
@@ -120,7 +120,7 @@
 
 ### Q-E　SET-0/1/2/5 新文案
 
-- **已裁（客戶 2026-10-09）** —— 依 Q-A～Q-D 裁示提出 SET-0／SET-1／SET-2／SET-5 文案草稿；涉及 44 新文案仍須客戶核准，不能自行實作。草稿見 **§7**（待客戶核准）
+- **已裁（客戶 2026-10-09）** —— 依 Q-A～Q-D 裁示提出 SET-0／SET-1／SET-2／SET-5 文案草稿；涉及 44 新文案仍須客戶核准，不能自行實作。草稿見 **§7**（客戶 2026-10-09 已核准；出處：交接本 2026-10-09 已裁示第 28 點〔索引編號 `H5-1009-28`，要點轉述〕）
 - **為何 SSOT 決定不了**：`c15073d` 時四塊文案都是「尚未接上」語意（set/live.py:28-30、47、54）；B 句後半「淨值即時取得」只在 Q-A 選 (1) 時為真；ACCEPTANCE 十一節只點名 SET-0/1/2，但 SET-5 兩句（`TEXT_TIER_NOT_WIRED`、`TEXT_SET5_NOTE`）同樣會受影響。
 - **總管推薦：Q-A、Q-B 裁定後，四塊文案一次出草稿送審**（含 SET-5），不分批改，避免同頁互相矛盾。
 
