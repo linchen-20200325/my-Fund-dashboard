@@ -404,3 +404,17 @@ def test_last_data_dates_nat_epoch_rows_become_null():
     conn.execute("INSERT INTO fred_macro VALUES('1970-01-01 00:00:00','x',1)")
     d = E._last_data_dates(conn)
     assert d["fx"] is None and d["fred_macro"] is None
+
+
+def test_last_data_dates_nat_does_not_mask_real_date_and_future_is_null():
+    from datetime import datetime, timezone
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)",
+                     [("NaT", 1.0), ("2026-12-08", 1.0), ("2026-12-07", 1.0), ("2099-01-01", 9.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")
+    conn.execute("INSERT INTO fred_macro VALUES('2099-05-05','x',1)")        # 只有未來日 → null
+    now = datetime(2026, 12, 9, 8, 0, tzinfo=timezone.utc)
+    d = E._last_data_dates(conn, now)
+    assert d["fx"] == "2026-12-08"                        # 'NaT' 不遮蔽；未來日 2099 不採
+    assert d["fred_macro"] is None

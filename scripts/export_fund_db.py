@@ -297,16 +297,21 @@ def _iso_or_none(v) -> str | None:
     return d.isoformat() if d.year > 1970 else None
 
 
-def _last_data_dates(conn: sqlite3.Connection) -> dict[str, str | None]:
-    """各含 date 欄之表的最後資料日（YYYY-MM-DD）；表不存在／零列 → None（缺≠0，不補值）。"""
+def _last_data_dates(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, str | None]:
+    """各含 date 欄之表的最後資料日（YYYY-MM-DD）；表不存在／零列／無有效日 → None（缺≠0，不補值）。
+
+    先逐值驗證再取最大：'NaT'／epoch／非 ISO 不得遮蔽真日期（字串 MAX 下 'NaT' > '2026-…'）；
+    晚於匯出時刻（UTC 當日）的未來日視為不可信 → 略過。"""
+    today = (now or datetime.now(timezone.utc)).date().isoformat()
     have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     out: dict[str, str | None] = {}
     for t in _DATE_TABLES:
         if t not in have:
             out[t] = None
             continue
-        v = conn.execute(f"SELECT MAX(date) FROM {t}").fetchone()[0]
-        out[t] = _iso_or_none(v)
+        valid = [d for (v,) in conn.execute(f"SELECT DISTINCT date FROM {t}")
+                 if (d := _iso_or_none(v)) is not None and d <= today]
+        out[t] = max(valid) if valid else None
     return out
 
 
