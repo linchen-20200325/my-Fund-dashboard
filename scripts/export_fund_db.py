@@ -34,6 +34,7 @@ fund.db 會 force-push 到公開 `data` 分支。`--scope public`（CI 即 `GITH
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import sqlite3
@@ -275,6 +276,25 @@ def _attributions(conn: sqlite3.Connection, reg: dict) -> list[dict]:
     return out
 
 
+# fund.db 對外 schema 版本（下游讀取端契約）。v1＝無 export_meta／metadata 側檔的舊版；
+# v2＝新增 exported_at、tables_last_data_date、schema_version（本次 bump；欄名／表結構本身未改）。
+SCHEMA_VERSION = 2
+_DATE_TABLES = ("global_index", "fred_macro", "us_market", "fx")
+
+
+def _last_data_dates(conn: sqlite3.Connection) -> dict[str, str | None]:
+    """各含 date 欄之表的最後資料日（YYYY-MM-DD）；表不存在／零列 → None（缺≠0，不補值）。"""
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    out: dict[str, str | None] = {}
+    for t in _DATE_TABLES:
+        if t not in have:
+            out[t] = None
+            continue
+        v = conn.execute(f"SELECT MAX(date) FROM {t}").fetchone()[0]
+        out[t] = str(v)[:10] if v else None
+    return out
+
+
 def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dict[str, int],
                 excluded: list[dict]) -> dict:
     """public 範圍：把授權排除結果寫進 `export_meta` 表與側檔 `<db>.metadata.json`（Fail Loud）。"""
@@ -286,6 +306,9 @@ def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dic
         "excluded_by_license": excluded,
         "attribution": _attributions(conn, _ACTIVE_REG or load_registry()),
         "registry": "config/source_license.json",
+        "schema_version": SCHEMA_VERSION,
+        "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "tables_last_data_date": _last_data_dates(conn),
     }
     pd.DataFrame([{"key": k, "value": json.dumps(v, ensure_ascii=False)}
                   for k, v in meta.items()]).to_sql("export_meta", conn, if_exists="replace", index=False)

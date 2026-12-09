@@ -347,3 +347,30 @@ def test_mutant_no_projection_is_caught(monkeypatch):
     monkeypatch.setattr(E, "_project_columns", lambda df, *a, **k: df)
     out = E._gate(pd.DataFrame({"code": ["a"], "name": ["n"], "nav": [1.0]}), "fund_universe", None, "public", [])
     assert "nav" in out.columns      # 證明拔掉後洩漏；真實作下 test_public_projection… 斷言其不存在
+
+
+# ── export 端 metadata（P 核：exported_at／各表最後資料日／schema_version bump）────
+def test_public_meta_has_exported_at_schema_version_and_last_data_dates(tmp_path):
+    db, _ = _export(tmp_path, "public")
+    meta = json.loads(E._meta_path(db).read_text(encoding="utf-8"))
+    assert meta["schema_version"] == E.SCHEMA_VERSION and E.SCHEMA_VERSION >= 2
+    from datetime import datetime
+    datetime.strptime(meta["exported_at"], "%Y-%m-%dT%H:%M:%SZ")
+    d = meta["tables_last_data_date"]
+    assert set(d) == {"global_index", "fred_macro", "us_market", "fx"}
+    # 公開閘下這些表被排除/零列 → 最後資料日為 None（缺≠0，不得補日期）
+    assert d["global_index"] is None and d["fred_macro"] is None
+    # export_meta 表同步（下游可從 DB 內讀）
+    conn = sqlite3.connect(str(db))
+    keys = {k for (k,) in conn.execute("SELECT key FROM export_meta")}
+    conn.close()
+    assert {"schema_version", "exported_at", "tables_last_data_date"} <= keys
+
+
+def test_last_data_dates_real_max_and_missing_is_none():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)", [("2026-12-01 00:00:00", 1.0), ("2026-12-08", 2.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")  # 零列
+    d = E._last_data_dates(conn)
+    assert d["fx"] == "2026-12-08" and d["fred_macro"] is None and d["us_market"] is None
