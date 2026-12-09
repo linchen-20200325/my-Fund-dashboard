@@ -215,3 +215,41 @@ def test_split_pure_function_never_cuts_inside_a_code_for_all_offsets():
         return hit
     assert _leaks_with(W._FdMask._split) is False
     assert _leaks_with(_old) is True                      # 突變：還原舊切法 → 外露（證明測試能抓到 F-1）
+
+
+# ── 記憶體有界性（O 次要項）：全英數長輸出時 pending 不得無限成長 ─────────────────────
+def _max_pending(stream: str, chunk: int, split) -> int:
+    pending, peak = "", 0
+    for i in range(0, len(stream), chunk):
+        pending += stream[i:i + chunk]
+        _emit, pending = split(pending)
+        peak = max(peak, len(pending))
+    return peak
+
+
+def test_pending_bounded_for_pure_alnum_long_stream():
+    peak = _max_pending("x" * 1_000_000, 65536, W._FdMask._split)
+    assert peak <= 4096, peak                              # 純英數：超過 limit 即整段送出
+
+
+def test_pending_bounded_for_alnum_tail_after_separator():
+    peak = _max_pending("a " + "x" * 1_000_000, 65536, W._FdMask._split)
+    assert peak <= 4096 + 65536, peak                      # 尾端英數連續段最多多留一個 chunk，之後整段送出
+
+
+def test_pending_bounded_for_no_separator_mixed_with_cjk():
+    peak = _max_pending(("中" + "x" * 50) * 20000, 65536, W._FdMask._split)
+    assert peak <= 4096 + 65536, peak
+
+
+def test_pending_unbounded_mutant_is_caught():
+    """突變：全英數永久保留（不切）→ pending 隨輸入線性成長，上列有界斷言必紅。"""
+    def _never_flush_alnum(text, limit=4096):
+        if "\n" in text:
+            k = text.rindex("\n") + 1
+            return text[:k], text[k:]
+        k = len(text)
+        while k > 0 and text[k - 1].isascii() and text[k - 1].isalnum():
+            k -= 1
+        return (text[:k], text[k:])                        # k==0（全英數）時 emit 為空 → 永久保留
+    assert _max_pending("x" * 1_000_000, 65536, _never_flush_alnum) > 4096 + 65536
