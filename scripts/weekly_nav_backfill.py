@@ -203,6 +203,18 @@ class _FdMask:
             k -= 1
         return (text[:k], text[k:]) if k > 0 else (text, "")
 
+    def write_original(self, fd: int, text: str) -> None:
+        """直寫『原始』fd（略過 pipe／白名單／遮蔽）：僅供 `::add-mask::` 這類必須原值、由 runner 消化的
+        工作流程命令使用。fd 層尚未安裝時退回 sys 串流。"""
+        saved = self._saved.get(fd)
+        buf = text.encode("utf-8", errors="replace")
+        if saved is None:
+            (sys.stdout if fd == 1 else sys.stderr).write(text)
+            return
+        while buf:
+            n = os.write(saved, buf)
+            buf = buf[n:]
+
     def set_mask(self, mask):
         """蒐集代號後換上真正的遮蔽函式（白名單過濾從程序最早點就已生效，與代號無關）。"""
         self._mask = mask
@@ -552,13 +564,21 @@ def _main(argv=None) -> int:
         # 否則代號會被我們自己的遮蔽改成序號而失效。大小寫各一（add-mask 區分大小寫）。
         # 只對 ^[A-Za-z0-9._-]{1,32}$ 的代號發命令（避免含換行／`::` 的值注入其他 workflow 命令）；
         # 不符者不發、不印原值，只計數（遮蔽層仍照常遮它）。
+        # ⚠️ 必須直寫「原始 fd」：此時 fd 1 已被早裝的白名單 pipe 接管，經 sys.stdout 會被自家白名單丟棄
+        # （真實 runner 上 add-mask 因此失效；pytest capfd 繞過 pipe 而假綠）。
         _unsafe = 0
+        _cmds = []
         for _c in sorted({x for c in codes for x in (str(c), str(c).lower()) if x}):
             if _SAFE_CODE.fullmatch(_c):
-                _real_out.write(f"::add-mask::{_c}\n")
+                _cmds.append(f"::add-mask::{_c}\n")
             else:
                 _unsafe += 1
-        _real_out.flush()
+        if _cmds:
+            if _FD_MASK is not None:
+                _FD_MASK.write_original(1, "".join(_cmds))
+            else:
+                _real_out.write("".join(_cmds))
+                _real_out.flush()
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
         return 2

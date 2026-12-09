@@ -588,3 +588,54 @@ def test_ci_traceback_mutant_full_message_leaks(monkeypatch, ci, capfd):
     _wire_backfill(monkeypatch, lambda codes: (_ for _ in ()).throw(RuntimeError(f"外層 {NAME}")))
     W.main([])
     assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())
+
+
+# ── 真實子行程經 main()（G c7563609399 §2）：add-mask 不得被自家白名單丟棄 ───────────────────────────
+_REAL_MAIN = textwrap.dedent("""
+    import os, sys
+    sys.path.insert(0, {root!r})
+    import scripts.weekly_nav_backfill as W
+    W._load_client_and_holdings_sheet = lambda: (object(), "SID")
+    W._gather_codes = lambda c, s: {codes!r}
+    rc = W.main(["--dry-run"])
+    sys.exit(rc)
+""")
+
+
+def _run_real_main(extra_env=None):
+    env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_STEP_SUMMARY",)}
+    env["GITHUB_ACTIONS"] = "true"
+    env.update(extra_env or {})
+    code = _REAL_MAIN.format(root=str(ROOT), codes=CODES)
+    return subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60, env=env)
+
+
+def test_real_subprocess_main_emits_add_mask_per_code_on_stdout():
+    r = _run_real_main()
+    assert r.returncode == 0, r.stderr
+    out_lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
+    masks = {ln.split("::add-mask::", 1)[1] for ln in out_lines if ln.startswith("::add-mask::")}
+    assert masks == {"ACDD01", "acdd01", "JFZN3", "jfzn3"}                  # 逐代號（大小寫）都真的到了 stdout
+    assert all(ln.startswith("::add-mask::") for ln in out_lines), out_lines   # stdout 不含其他未遮行
+    # stderr 只剩受控前綴行（含丟棄計數行也帶前綴）；且代號全已遮蔽
+    assert all(ln.startswith("[weekly_nav_backfill]") for ln in r.stderr.splitlines() if ln.strip()), r.stderr
+    assert not _leak(r.stderr)
+
+
+def test_real_subprocess_mutant_add_mask_via_sys_stdout_is_dropped():
+    """突變：add-mask 改走 sys.stdout（被白名單丟棄）→ 真實子行程 stdout 無 add-mask，上測必紅。"""
+    src = (ROOT / "scripts" / "weekly_nav_backfill.py").read_text(encoding="utf-8")
+    needle = '                _FD_MASK.write_original(1, "".join(_cmds))'
+    assert needle in src
+    mutated = src.replace(needle, '                _real_out.write("".join(_cmds)); _real_out.flush()')
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "scripts").mkdir()
+        (Path(d) / "scripts" / "__init__.py").write_text("", encoding="utf-8")
+        (Path(d) / "scripts" / "weekly_nav_backfill.py").write_text(mutated, encoding="utf-8")
+        code = _REAL_MAIN.format(root=d, codes=CODES) .replace(
+            f"sys.path.insert(0, {d!r})", f"sys.path.insert(0, {str(ROOT)!r}); sys.path.insert(0, {d!r})")
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
+        env["GITHUB_ACTIONS"] = "true"
+        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60, env=env)
+    assert "::add-mask::" not in r.stdout                                  # 突變後 add-mask 失效（被自家白名單丟棄）
