@@ -136,7 +136,8 @@
       "source": "config/preset_funds.json",
       "class": "own_content",
       "basis": "repo 自有設定檔（code／name），非第三方資料、非私人持倉（G #1435 c7551814231 §1）",
-      "evidence_url": "config/preset_funds.json（repo 內自有檔）",
+      "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/blob/main/config/preset_funds.json（自指：本 repo 自有檔，僅 code／name 欄為自有內容）",
+      "columns_allowed": ["code", "name"],
       "reviewed_by": "G #1435 c7551814231 §1（非作者）",
       "review_by": "2027-03-09",
       "decided": "2026-12-09"

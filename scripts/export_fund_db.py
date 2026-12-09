@@ -46,7 +46,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
 from shared.restricted_sources import REASON, is_isolated_unit, isolation_on  # noqa: E402
-from shared.source_license import attribution_for, classify, is_public_allowed, load_registry  # noqa: E402
+from shared.source_license import allowed_columns, attribution_for, classify, is_public_allowed, load_registry  # noqa: E402
 _DATA_CACHE = _ROOT / "data_cache"
 
 # 連動美股預設清單（下游 TW 標的所連動的美股;可用 env US_STOCK_IDS 覆蓋）。
@@ -106,11 +106,37 @@ def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
             if excluded is not None:
                 excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": n})
             drop.append("*" if k is None else k)
-    if not drop:
-        return df
     if key_col is None or "*" in drop:
-        return df.iloc[0:0]
-    return df[~df[key_col].astype(str).isin(drop)]
+        out = df.iloc[0:0] if drop else df
+    else:
+        out = df[~df[key_col].astype(str).isin(drop)] if drop else df
+    return _project_columns(out, table, key_col, reg, excluded)
+
+
+def _project_columns(df: pd.DataFrame, table: str, key_col: str | None,
+                     reg: dict, excluded: list[dict] | None) -> pd.DataFrame:
+    """欄級白名單投影（fail-closed）：登記簿 columns_allowed 之外的欄一律剔除並記 excluded_by_license。
+
+    各 key 單位若白名單不一致，取交集（保守）。無列時仍依白名單投影（結構一致）。
+    """
+    keys = [None] if key_col is None else sorted(out_keys(df, key_col))
+    wl: set[str] | None = None
+    for k in keys or [None]:
+        cols = allowed_columns(f"{table}:{'*' if k is None else k}", reg)
+        if cols is not None:
+            wl = set(cols) if wl is None else wl & set(cols)
+    if wl is None:
+        return df
+    dropped = [c for c in df.columns if c not in wl]
+    if dropped and excluded is not None:
+        excluded.append({"unit": f"{table}:*", "class": "column_excluded",
+                         "reason": "欄未列於 columns_allowed（未登記欄＝排除）",
+                         "columns_excluded": dropped})
+    return df[[c for c in df.columns if c in wl]]
+
+
+def out_keys(df: pd.DataFrame, key_col: str) -> list[str]:
+    return list(df[key_col].astype(str).unique()) if key_col in df.columns else []
 
 
 # ── 🟢 離線層 ────────────────────────────────────────────────────────────────
