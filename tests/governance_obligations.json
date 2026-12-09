@@ -150,6 +150,9 @@
     "先從 GitHub／repo 取現況，不靠記憶、不靠交接文件、不靠聊天",
     "每一條 check-run 的 `conclusion`"
    ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
    "must_regex": [
     [
      "原句片段：*：開工、宣稱完成、合併、交接之前，先從",
@@ -319,6 +322,9 @@
    ],
    "note": "",
    "unique": [],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：實作者不得自己驗收自己",
@@ -454,6 +460,9 @@
    "unique": [
     "rules／memory／PROJECT_STATE／backlog／handoff"
    ],
+   "class": "06",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：rship、Stop Gate／授權範圍",
@@ -507,6 +516,9 @@
     "不得把 Missing 轉成 0／中性／HOLD／安全／未觸發",
     "不得把資料本身視為投資判斷"
    ],
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：不得把 Missing 轉成",
@@ -550,6 +562,9 @@
     "在所有 view 必須得到同一個 canonical value",
     "禁止各頁自行選來源，也禁止各頁平行計算同一 metric"
    ],
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句： as-of＋同一 currency／s",
@@ -574,6 +589,9 @@
     "Presentation Compression ≠ Information Loss",
     "不得為美觀創造不存在的語意"
    ],
+   "class": "02",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：不得為美觀創造不存在的語意、",
@@ -593,6 +611,9 @@
    ],
    "note": "",
    "unique": [],
+   "class": "03",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：缺 NAV、FX、日期、身份證據、占比分",
@@ -627,6 +648,9 @@
    "unique": [
     "主動執行 Save Gate，不等使用者提醒"
    ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "原句片段：2. **主動執行 Save Gate，",
@@ -684,6 +708,9 @@
     "每條線獨立施工、獨立 QA、獨立驗收",
     "已回答≠已施工；已施工≠已驗收；已合併≠正式功能完成"
    ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：共用檔案與分支須先做衝突檢查",
@@ -720,6 +747,9 @@
     "不得以等待、維持 HOLD 或重複計畫取代產品推進",
     "禁止為單純文件或孤立原型另開新 PR"
    ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留",
    "must_regex": [
     [
      "義務句：1. 唯一產品目標＝完整可操作 U",
@@ -1223,6 +1253,9 @@
    ],
    "note": "靜默巡航單一操作入口（B3；原 test_canonical_rule_consistency.operation_entry_problems）",
    "unique": [],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留",
    "must_regex": [
     [
      "三類輸出（1）（2）",
@@ -1339,7 +1372,10 @@
    "note": "Model／Effort 單一操作入口（B3；DEC-2026-12-07-01）",
    "unique": [
     "必要 High correctness 驗證不得降級"
-   ]
+   ],
+   "class": "01",
+   "heat": "WARM",
+   "disposition": "保留"
   },
   {
    "id": "OB-A-h01-01",
@@ -16540,7 +16576,10 @@
      "不繼承舊 head 的 PASS",
      "繼承舊 head 的 PASS"
     ]
-   ]
+   ],
+   "class": "01",
+   "heat": "HOT",
+   "disposition": "保留"
   },
   {
    "id": "OB-R-5.1-08",
