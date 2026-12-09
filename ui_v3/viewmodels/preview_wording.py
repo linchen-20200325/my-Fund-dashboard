@@ -142,6 +142,23 @@ _LIST = (
     _w("health_cov_not_evaluated", "本頁尚未評估", _SRC_EXEC),
     _w("health_cov_not_wired", "資料來源尚待建立", _SRC_EXEC),
     _w("health_cov_pending_ruling", "判定規則待客戶裁示", _SRC_EXEC),
+    # 設定頁四軸（①取得完整度、③新鮮度＋②④占位；承 F5 文字線框版位，客戶 2026-12-09 核准版位）：卡標題、計數句式、卡尾句全為執行組暫擬，正式用字走原核准流程
+    _w("axis_completeness_title", "取得完整度", _SRC_EXEC),
+    _w("axis_freshness_title", "新鮮度", _SRC_EXEC),
+    _w("axis_correctness_title", "正確性", _SRC_EXEC),
+    _w("axis_onebrain_title", "OneBrain 分析完整度", _SRC_EXEC),
+    _w("axis_obtained", "已取得 {a}／應有 {n} 項", _SRC_EXEC),
+    _w("axis_breakdown", "缺資料 {m} ｜ 取數失敗 {f} ｜ 尚未設定 {u} ｜ 無法判定 {d}", _SRC_EXEC),
+    _w("axis_gaps", "其中 {g} 項證據欄位有缺口", _SRC_EXEC),
+    _w("axis_no_list", "尚無應有項清單", _SRC_EXEC),
+    _w("axis_none_judgeable", "沒有可判定新鮮度的項目", _SRC_EXEC),
+    _w("axis_delay", "延遲 {d} 日（取得日減資料日，不是距今）", _SRC_EXEC),
+    _w("axis_delay_missing", "延遲算不出來", _SRC_EXEC),
+    _w("axis_no_as_of", "{k} 項沒有資料日，不判新鮮度", _SRC_EXEC),
+    _w("axis_footer_completeness", "取得完整度高不代表可用，也不代表已授權。", _SRC_EXEC),
+    _w("axis_footer_freshness", "延遲不是距今；新鮮度資訊不代表可用，也不代表已授權。", _SRC_EXEC),
+    _w("axis_placeholder_correctness", "檢查清單與母集尚未核定", _SRC_EXEC),
+    _w("axis_placeholder_onebrain", "分析母集與資料產生端尚未核定", _SRC_EXEC),
     # 💼 離線示範頁（A-AST-MOUNT-FAKE-1；客戶 2026-11-25 方案甲）：四句為客戶已核准字樣（逐字），OneBrain 槽字樣為執行組暫擬
     # 🌍／💼 共用的 OneBrain 解釋槽（MK-1）：恆「未啟用」，不是 AI 結論
     _w("onebrain_slot_title", "OneBrain 解釋：未啟用", _SRC_EXEC),
