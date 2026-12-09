@@ -129,13 +129,21 @@ def test_132_point1_has_no_old_top_level_pages():
 
 
 OLD_PAGE_NAMES = ("⚖️", "💼 我的持股")
-_EXEMPT = ("superseded", "NOT CURRENT", "~~", "歷史")
+# 行級豁免只認「結構化歷史標記」：superseded／NOT CURRENT。
+# 單獨的「歷史」二字**不再**豁免（現行行夾「歷史」字樣即可偽標歷史、掩蓋失效舊頁名／操作句）；
+# 劃線改為「先移除 ~~…~~ 劃線段、剩餘文字仍含舊頁名才算命中」（局部劃線不能整行豁免；整行劃線取代仍合法）。
+_EXEMPT = ("superseded", "NOT CURRENT")
+
+
+def _strip_struck_keep_lines(text: str) -> str:
+    """移除 ~~…~~ 劃線段但保留換行數，使命中行號仍對應原檔。"""
+    return re.sub(r"~~.*?~~", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
 
 
 def old_page_hits(text: str) -> list:
-    """整檔掃舊頁名；排除含 superseded／NOT CURRENT／劃線／歷史標記的行。"""
+    """整檔掃舊頁名；排除含 superseded／NOT CURRENT 標記的行，且只看未劃線文字（局部劃線、「歷史」字樣皆不豁免）。"""
     hits = []
-    for n, line in enumerate(text.splitlines(), 1):
+    for n, line in enumerate(_strip_struck_keep_lines(text).splitlines(), 1):
         if any(x in line for x in _EXEMPT):
             continue
         if any(o in line for o in OLD_PAGE_NAMES):
@@ -152,6 +160,25 @@ def test_page_name_guard_negative_control():
     assert "⚖️ 資產配置" in strip_struck("🌍 市場與趨勢、⚖️ 資產配置、💼 我的持股")
     assert old_page_hits("新五頁 🌍 → ⚖️資產配置 → 💼 我的持股") == [1]
     assert old_page_hits("舊頁序 ⚖️資產配置（superseded: DEC）") == []
+
+
+# ---- 負控：偽標歷史／局部劃線不得掩蓋現行區的舊頁名操作句 ----
+def test_page_name_guard_history_word_does_not_exempt_a_current_line():
+    assert old_page_hits("請前往 ⚖️ 資產配置 頁操作（歷史）") == [1]
+    assert old_page_hits("歷史上曾叫 ⚖️資產配置，現行仍請點 ⚖️資產配置 設定") == [1]
+
+
+def test_page_name_guard_partial_strike_does_not_exempt_a_current_line():
+    assert old_page_hits("~~舊稱~~ 請點 💼 我的持股 進入") == [1]            # 劃線段在別處、舊頁名在未劃線處
+    assert old_page_hits("先看 ~~⚖️ 資產配置~~ 再點 ⚖️ 資產配置") == [1]      # 一處劃線、一處仍現行
+
+
+# ---- 正控：合法歷史例外保留，不誤報 ----
+def test_page_name_guard_legit_history_exceptions_are_not_flagged():
+    assert old_page_hits("~~⚖️ 資產配置 → 💼 我的持股~~") == []                    # 整行劃線取代
+    assert old_page_hits("~~舊：\n⚖️ 資產配置\n💼 我的持股~~\n新：🌍 市場") == []     # 跨行劃線段
+    assert old_page_hits("舊頁序 ⚖️資產配置（NOT CURRENT）") == []                  # 結構化歷史標記
+    assert old_page_hits("x\n舊 ⚖️（superseded: DEC-1）\n⚖️ 現行誤用") == [3]           # 行號對應原檔
 
 
 # ---------------------------------------------------------------- 3 現行區殘留

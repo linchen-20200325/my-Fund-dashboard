@@ -6,6 +6,9 @@
 錨點取自現行 main 的原件句首／表列首；基準 commit 8666d2df 在淺 clone 取不到，故以現行原件為錨，
 並刻意避開 #1505 改寫中的句子（第 3.3 節、3.2 L267、16.1 READY 首句、取嚴句、附錄 B §3 的 File Boundary 子點）。
 允許合法精簡：改寫時請同步更新本表（舊錨點必須有對應新句），不得單向放寬下限。
+已知缺陷（見下方 xfail(strict)）：×0.6 容量判準會把「合法精簡到低於 60% 但義務錨點完整」的改寫誤判為紅。
+替代方案 `check_obligations`（只認義務逐字錨點集合，遺失任一必紅，不看容量）已實作並以兩控證明，
+但**是否以它取代 0.6 容量判準＝待 O（非作者）＋G（治理）核的具名守衛 Gate 項**；未經 PASS 前保留原 0.6 斷言，不得降。
 負控：以記憶體臨時副本掏空（刪錨點行／截去內文／改錨點一字）必紅；不改真檔。
 """
 from __future__ import annotations
@@ -53,6 +56,24 @@ def check(text: str, name: str) -> list:
     return errs
 
 
+def check_obligations(text: str, name: str) -> list:
+    """替代判準（待 O＋G 核；未取代 0.6 容量判準）：每節只看義務逐字錨點集合，遺失任一即紅；不看容量。"""
+    start, level, _min_bytes, anchors = _SPEC[name]
+    try:
+        body = extract(text, start, level)
+    except AssertionError as e:
+        return [str(e)]
+    return [f"{name}: 義務錨點缺失「{a}」" for a in anchors if a not in body]
+
+
+def _slim(rules_text: str, name: str) -> str:
+    """合法精簡的模擬：只保留標題與每個義務錨點各一行（義務完整、文字大幅縮短）。"""
+    start, level, _, anchors = _SPEC[name]
+    body = extract(rules_text, start, level)
+    head = body.split("\n", 1)[0]
+    return rules_text.replace(body, head + "\n" + "\n".join(f"- {a}" for a in anchors) + "\n\n", 1)
+
+
 @pytest.fixture(scope="module")
 def rules_text() -> str:
     return RULES.read_text(encoding="utf-8")
@@ -89,3 +110,36 @@ def test_negative_control_deleting_a_whole_decision_gate_item_is_caught(rules_te
 
 def test_spec_covers_exactly_the_required_locations():
     assert set(_SPEC) == {"B2", "B3", "B4", "B6", "B8", "A21", "R4"}
+
+
+# ───────── 判準對照（O 補控；0.6 容量判準的已知缺陷與替代方案證據） ─────────
+_LARGE = ("B4", "A21", "R4")        # 這些節精簡到只剩義務錨點時，確實低於 60% 容量下限
+
+
+@pytest.mark.xfail(strict=True, reason="已知缺陷：×0.6 容量判準誤判『合法精簡到 <60% 但義務完整』為紅；替代判準待 O＋G 核（具名守衛 Gate）")
+@pytest.mark.parametrize("name", _LARGE)
+def test_known_defect_legit_slimming_below_60_percent_is_misjudged_by_the_size_rule(rules_text, name):
+    assert check(_slim(rules_text, name), name) == []          # 理想：義務完整就不該紅；現判準會紅 → xfail(strict)
+
+
+@pytest.mark.parametrize("name", _LARGE)
+def test_alternative_obligation_rule_accepts_legit_slimming(rules_text, name):
+    slim = _slim(rules_text, name)
+    assert any("內容量" in e for e in check(slim, name)), "前提：此縮減確實低於 60% 容量下限"
+    assert check_obligations(slim, name) == []
+
+
+@pytest.mark.parametrize("name", list(_SPEC))
+def test_true_loss_of_an_obligation_is_caught_by_both_rules(rules_text, name):
+    """真正遺失義務（刪掉一個錨點但以等長填充維持容量，容量判準單獨抓不到）：錨點判準（現判準含錨點檢查）與替代判準皆必紅。"""
+    start, level, _, anchors = _SPEC[name]
+    body = extract(rules_text, start, level)
+    for a in anchors[1:]:                                       # 首個錨點是標題，另測
+        lost = body.replace(a, "〓" * len(a), 1)
+        assert check_obligations(rules_text.replace(body, lost, 1), name), f"{name} 遺失義務未被錨點判準抓到：{a}"
+        assert check(rules_text.replace(body, lost, 1), name), f"{name} 遺失義務未被現判準抓到：{a}"
+
+
+def test_alternative_rule_passes_on_the_real_file(rules_text):
+    for name in _SPEC:
+        assert check_obligations(rules_text, name) == []
