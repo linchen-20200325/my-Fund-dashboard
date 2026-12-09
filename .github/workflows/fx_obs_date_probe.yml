@@ -112,7 +112,7 @@ jobs:
 
       - name: Commit report to probe/fx-obs-date-results
         # 探測失敗（主要代號取不到）時報告照樣寫出，失敗原文也要留下來 → always()。
-        if: always()
+        if: always() && vars.PUBLIC_PUBLISH_ENABLED == 'true'
         env:
           # 只在這一步注入；以 http.extraheader 傳給單次 git 指令，不寫進 .git/config、不印出。
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

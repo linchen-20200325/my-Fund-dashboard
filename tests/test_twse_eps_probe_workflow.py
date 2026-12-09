@@ -151,17 +151,30 @@ def test_push_trigger_only_button_branch(wf):
     assert push["branches"] == [_TRIGGER]
     for forbidden in ("pull_request", "pull_request_target", "workflow_run", "issue_comment", "repository_dispatch"):
         assert forbidden not in on, f"不得有 {forbidden} 觸發"
-    assert set(on) == {"push", "schedule", "workflow_dispatch"}, f"on: 只允許 push／schedule／workflow_dispatch：{sorted(on, key=str)}"
+    assert set(on) == {"push", "workflow_dispatch"}, f"on: 只允許 push／workflow_dispatch（schedule 已暫停）：{sorted(on, key=str)}"
 
 
 _EXPECTED_CRONS = ["37 11 * * 1-5", "43 22 * * 1-5"]   # 台北週一至週五 19:37／週二至週六 06:43
 
 
+def _paused_crons() -> list:
+    """排程暫停（2026-12-09 本人核准：公開發布權利未確認）後，cron 以註解保留在 `# schedule:` 之下供還原。"""
+    out, inside = [], False
+    for line in _WF.read_text(encoding="utf-8").splitlines():
+        if re.match(r"^\s*#\s*schedule:\s*$", line):
+            inside = True
+            continue
+        if inside:
+            m = re.match(r'^\s*#\s+- cron:\s*"([^"]+)"', line)
+            if not m:
+                break
+            out.append(m.group(1))
+    return out
+
+
 def test_schedule_exactly_two_weekday_crons_off_the_hour(wf):
-    sched = _on(wf).get("schedule")
-    assert isinstance(sched, list), "應有 schedule（2026-10-27 客戶裁示 A）"
-    assert all(isinstance(x, dict) and set(x) == {"cron"} for x in sched), f"schedule 項目只允許 cron：{sched!r}"
-    crons = [x["cron"] for x in sched]
+    assert "schedule" not in _on(wf), "排程已暫停（2026-12-09 本人核准；原 2026-10-27 客戶裁示 A 排程以註解保留）"
+    crons = _paused_crons()
     assert crons == _EXPECTED_CRONS, f"cron 與裁示不符：{crons}"
     for c in crons:
         f = c.split()
@@ -177,8 +190,9 @@ def test_schedule_utc_to_taipei_matches_header_comment(wf):
     """cron 為 UTC；換算成台北（UTC+8，可能跨日）後的星期範圍與時刻，必須與檔頭註解逐條一致。"""
     names = "日一二三四五六"
     head = _WF.read_text(encoding="utf-8").split("\non:\n", 1)[0]
-    for item in _on(wf)["schedule"]:
-        cron = item["cron"]
+    crons = _paused_crons()
+    assert crons == _EXPECTED_CRONS
+    for cron in crons:
         minute, hour, _dom, _mon, dow = cron.split()
         lo, hi = (int(x) for x in dow.split("-"))
         total = int(hour) + 8

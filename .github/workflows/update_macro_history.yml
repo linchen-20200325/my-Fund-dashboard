@@ -52,6 +52,7 @@ jobs:
           fi
 
       - name: Commit and push cache
+        if: vars.PUBLIC_PUBLISH_ENABLED == 'true'  # 公開發布閘門（2026-12-09 暫停；權利確認前預設關）
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

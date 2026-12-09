@@ -152,7 +152,7 @@ def test_push_trigger_only_button_branch(wf):
     assert push["branches"] == [_TRIGGER]
     for forbidden in ("pull_request", "pull_request_target", "workflow_run", "issue_comment", "repository_dispatch"):
         assert forbidden not in on, f"不得有 {forbidden} 觸發"
-    assert set(on) == {"push", "schedule", "workflow_dispatch"}, f"on: 只允許 push／schedule／workflow_dispatch：{sorted(on, key=str)}"
+    assert set(on) == {"push", "workflow_dispatch"}, f"on: 只允許 push／workflow_dispatch（schedule 已暫停）：{sorted(on, key=str)}"
 
 
 def test_exactly_one_checkout_and_it_pins_main(wf):
@@ -358,11 +358,24 @@ def test_only_commit_step_has_write_token_and_checkout_has_no_persisted_creds(wf
 _EXPECTED_CRONS = ["17 13 * * 1-5"]   # UTC 13:17 ＝ 台北週一至週五 21:17（2026-10-29 客戶裁示）
 
 
+def _paused_crons() -> list:
+    """排程暫停（2026-12-09 本人核准：公開發布權利未確認）後，cron 以註解保留在 `# schedule:` 之下供還原。"""
+    out, inside = [], False
+    for line in _WF.read_text(encoding="utf-8").splitlines():
+        if re.match(r"^\s*#\s*schedule:\s*$", line):
+            inside = True
+            continue
+        if inside:
+            m = re.match(r'^\s*#\s+- cron:\s*"([^"]+)"', line)
+            if not m:
+                break
+            out.append(m.group(1))
+    return out
+
+
 def test_schedule_exactly_this_weekday_cron_documented_in_header(wf):
-    sched = _on(wf).get("schedule")
-    assert isinstance(sched, list), "應有 schedule（2026-10-29 客戶裁示：沿用既有 workflow 累積多日）"
-    assert all(isinstance(x, dict) and set(x) == {"cron"} for x in sched), f"schedule 項目只允許 cron：{sched!r}"
-    assert [x["cron"] for x in sched] == _EXPECTED_CRONS
+    assert "schedule" not in _on(wf), "排程已暫停（2026-12-09 本人核准；原 2026-10-29 客戶裁示排程以註解保留）"
+    assert _paused_crons() == _EXPECTED_CRONS, f"暫停之 cron 應以註解原樣保留供還原：{_paused_crons()}"
     minute, _hour, _dom, _mon, dow = _EXPECTED_CRONS[0].split()
     assert minute not in ("0", "30") and dow == "1-5"
     head = "\n".join(l for l in _WF.read_text(encoding="utf-8").splitlines() if l.startswith("#"))
