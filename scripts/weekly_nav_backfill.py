@@ -505,7 +505,7 @@ def _main(argv=None) -> int:
         # 不符者不發、不印原值，只計數（遮蔽層仍照常遮它）。
         _unsafe = 0
         for _c in sorted({x for c in codes for x in (str(c), str(c).lower()) if x}):
-            if _SAFE_CODE.match(_c):
+            if _SAFE_CODE.fullmatch(_c):
                 _real_out.write(f"::add-mask::{_c}\n")
             else:
                 _unsafe += 1

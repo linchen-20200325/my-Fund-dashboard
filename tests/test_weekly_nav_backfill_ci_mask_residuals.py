@@ -358,7 +358,7 @@ def test_add_mask_only_for_safe_shaped_codes_no_injection(monkeypatch, ci, capfd
 
 def test_add_mask_injection_mutant_is_caught(monkeypatch, ci, capfd):
     """突變：拿掉形狀檢查（全放行）→ 注入命令外露，必紅（以等價替換演練）。"""
-    monkeypatch.setattr(W, "_SAFE_CODE", type("All", (), {"match": staticmethod(lambda s: True)}))
+    monkeypatch.setattr(W, "_SAFE_CODE", type("All", (), {"fullmatch": staticmethod(lambda s: True)}))
     monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["ACDD01", EVIL])
     import services.nav_history_gs as GS
     import services.nav_history_store as ST
@@ -403,3 +403,21 @@ def test_cr_mutant_old_splitlines_state_leaks():
                 self.s = seg.endswith("\n")
             return "".join(out)
     assert NAME in Old().feed(f"[weekly_nav_backfill] ok\r{NAME}\n")
+
+
+def test_safe_code_regex_rejects_trailing_newline():
+    """O nit：`re.match` ＋ `$` 會接受結尾換行；改 fullmatch 後 "ABC\\n" 必須被拒。"""
+    assert W._SAFE_CODE.fullmatch("ABC") and not W._SAFE_CODE.fullmatch("ABC\n")
+    assert W._SAFE_CODE.match("ABC\n")                      # 證明舊寫法（match）確實會放行 → 此測能抓到回歸
+
+
+def test_trailing_newline_code_gets_no_add_mask(monkeypatch, ci, capfd):
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["ACDD01", "ABC\n"])
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", lambda codes: _ok_result())
+    W.main([])
+    out = capfd.readouterr().out
+    masks = [ln for ln in out.splitlines() if ln.startswith("::add-mask::")]
+    assert {m.split("::add-mask::", 1)[1] for m in masks} == {"ACDD01", "acdd01"}
