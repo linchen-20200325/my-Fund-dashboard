@@ -98,3 +98,52 @@ def test_dividend_calendar_token_gated():
     toks = [e["GITHUB_TOKEN"] for e in envs if "GITHUB_TOKEN" in e]
     assert toks == ["${{ vars.PUBLIC_PUBLISH_ENABLED == 'true' && secrets.GITHUB_TOKEN || '' }}"], toks
     assert "schedule" in _on(wf), "通知排程保留（只停公開發布）"
+
+
+# ── 具名豁免步驟內容釘住（O #1507 c7551505313 第 5 點）：只得 add 一次性授權宣告檔 ─────────────
+_CLAIM_ADD = 'git add "results/${AUTH_CODE}/claim.json"'
+
+
+def _exempt_run(name: str, step: str) -> str:
+    by_name = {s.get("name"): s for s in _steps(_load(name))}
+    assert step in by_name, f"{name} 缺豁免步驟 {step}"
+    return str(by_name[step].get("run") or "")
+
+
+def _exempt_lines(run: str) -> list[str]:
+    return [" ".join(ln.split()) for ln in run.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+
+
+@pytest.mark.parametrize("name,step", sorted(EXEMPT_STEPS))
+def test_exempt_step_only_adds_claim_json(name, step):
+    lines = _exempt_lines(_exempt_run(name, step))
+    adds = [ln for ln in lines if ln.startswith("git add") or " git add " in f" {ln} "]
+    assert adds == [_CLAIM_ADD], f"豁免步驟的 git add 只得 {_CLAIM_ADD!r}，實為 {adds!r}"
+    # 不得有其他把內容納入 commit 的捷徑
+    for ln in lines:
+        assert "commit -a" not in ln and "--all" not in ln and "commit -am" not in ln, ln
+        assert "--force" not in ln and " -f " not in f" {ln} " or ln.startswith("git clean"), ln
+    # 只得推一次、且只推結果分支
+    pushes = [ln for ln in lines if " push " in f" {ln} "]
+    assert pushes == ['agit push origin "HEAD:refs/heads/$RESULT_BRANCH"'], pushes
+
+
+@pytest.mark.parametrize("name,step", sorted(EXEMPT_STEPS))
+def test_exempt_step_claim_payload_has_fixed_keys_only(name, step):
+    """claim.json 只含授權識別欄位（不含資料）：printf 範本的鍵集合固定。"""
+    import re
+    run = _exempt_run(name, step)
+    keys = set(re.findall(r'\\"?([a-z_]+)\\"?:\\"?%s', run.replace('"', '\\"'))) or set(
+        re.findall(r'"([a-z_]+)":"%s"', run))
+    assert keys == {"auth_code", "run_id", "run_attempt", "trigger_sha", "executed_sha", "claimed_at_utc"}, keys
+
+
+def test_exempt_guard_mutants_are_caught():
+    """突變：把 add 改成 `git add -A`／多一行 `git add .` → 上列斷言必紅（本測內以字串突變演練）。"""
+    base = _exempt_lines(_exempt_run(*sorted(EXEMPT_STEPS)[0]))
+
+    def _adds(lines):
+        return [ln for ln in lines if ln.startswith("git add")]
+    assert _adds(base) == [_CLAIM_ADD]
+    assert _adds([ln.replace(_CLAIM_ADD, "git add -A") for ln in base]) != [_CLAIM_ADD]
+    assert _adds(base + ["git add ."]) != [_CLAIM_ADD]
