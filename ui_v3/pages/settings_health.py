@@ -19,6 +19,8 @@ from ui_v3.pages import chrome, mkt
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
 from ui_v3.viewmodels import settings_health as vm
+from ui_v3.viewmodels import settings_health_completeness as sc
+from ui_v3.viewmodels import settings_health_freshness as sf
 from ui_v3.viewmodels.common import STATUS_FAILED, STATUS_MISSING, STATUS_UNDETERMINED
 
 PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "set")
@@ -119,6 +121,93 @@ def categories_html(model: vm.SettingsHealthModel) -> str:
     rows = "".join(category_html(c) for c in model.categories)
     return (f'<div class="uv3-card uv3-health-cats" data-health="categories"><div class="uv3-row"><strong>{W.span("health_cat_title")}</strong></div>'
             f'{rows}<div class="uv3-row">{W.span("health_cat_note")}</div></div>')
+
+
+# ───────────── 四軸卡（純函式；**未掛載到 `render()`**）：①取得完整度、③新鮮度＋②④未核占位 ─────────────
+# F5 文字線框版位（客戶 2026-12-09 核准版位）：四軸各自獨立、不合成、沒有任何比例／百分比／整體燈號；
+# 狀態與缺值字樣取規則表；計數句式、卡標題、卡尾句為暫擬字樣（W 的 `axis_*`）。`no_row`（清單內沒有狀態列）F5 未定義，**不顯示、不併入缺資料**。
+
+
+def _sym_word(key: str) -> str:
+    """規則表狀態的「符號＋字樣」（缺值語意：missing≠0）。"""
+    entry = rules.entry(key)
+    return f'<span data-status-key="{escape(key)}">{escape(entry.symbol)} {escape(entry.wording)}</span>'
+
+
+def _axis_card(axis: str, title_key: str, body: str, footer_key: Optional[str] = None) -> str:
+    foot = f'<div class="uv3-row">{W.span(footer_key)}</div>' if footer_key else ""
+    return (f'<div class="uv3-card uv3-health-cats" data-health="axis" data-axis="{escape(axis)}">'
+            f'<div class="uv3-row"><strong>{W.span(title_key)}</strong></div>{body}{foot}</div>')
+
+
+def _cat_name(category_key: str) -> str:
+    return W.span(f"health_cat_{category_key}")
+
+
+def _row(category_key: str, basis: str, inner: str) -> str:
+    return (f'<div class="uv3-row" data-axis-cat="{escape(category_key)}" data-basis="{escape(basis)}">'
+            f'<strong>{_cat_name(category_key)}</strong> {inner}</div>')
+
+
+def _undetermined(reason_html: str) -> str:
+    return f'{_sym_word("undetermined")} {reason_html}'
+
+
+def completeness_category_html(cat: sc.CategoryCompleteness) -> str:
+    """①一個類別：可計數＝「已取得 a／應有 n 項」＋四個獨立計數；沒有清單／未評估＝無法判定（不顯示 0／0、百分比）。"""
+    if cat.basis == sc.BASIS_NO_EXPECTED_LIST:
+        return _row(cat.category_key, cat.basis, _undetermined(W.span("axis_no_list")))
+    if cat.basis == sc.BASIS_NOT_COUNTABLE:
+        return _row(cat.category_key, cat.basis, _undetermined(W.span(_COVERAGE_KEY.get(cat.coverage, "health_cov_not_evaluated"))))
+    c = cat.counts
+    parts = [W.span("axis_obtained", a=c.obtained, n=cat.denominator),
+             W.span("axis_breakdown", m=c.missing, f=c.failed, u=c.not_configured, d=c.undetermined)]
+    if c.ok_with_gaps:
+        parts.append(W.span("axis_gaps", g=len(c.ok_with_gaps)))
+    return _row(cat.category_key, cat.basis, " ｜ ".join(parts))
+
+
+def completeness_html(model: sc.CompletenessModel) -> str:
+    """①取得完整度卡：八類固定順序；沒有整體欄位、沒有比例。"""
+    if not isinstance(model, sc.CompletenessModel):
+        raise TypeError("model 必須是 CompletenessModel")
+    return _axis_card("completeness", "axis_completeness_title", "".join(completeness_category_html(c) for c in model.categories), "axis_footer_completeness")
+
+
+def freshness_category_html(cat: sf.CategoryFreshness) -> str:
+    """③一個類別：逐項「延遲 d 日」＋規則表「門檻待裁示」；不判新舊、不寫「正常」；沒有資料日＝資料日缺漏、新鮮度無法判定。"""
+    if cat.basis == sf.BASIS_NOT_EVALUATED:
+        return _row(cat.category_key, cat.basis, _undetermined(W.span(_COVERAGE_KEY.get(cat.coverage, "health_cov_not_evaluated"))))
+    parts = []
+    for r in cat.rows:
+        delay = W.span("axis_delay", d=r.delay_days) if r.delay_days is not None else f'{_sym_word("missing")} {W.span("axis_delay_missing")}'
+        parts.append(f'<span data-axis-item="{escape(r.key)}">{escape(r.key)}：{delay}</span>')
+    if cat.no_as_of_keys:
+        parts.append(f'{_sym_word("missing")} {W.span("axis_no_as_of", k=len(cat.no_as_of_keys))}')
+    if cat.basis == sf.BASIS_NONE_JUDGEABLE:
+        parts.insert(0, _undetermined(W.span("axis_none_judgeable")))
+    else:
+        parts.append(_sym_word("threshold_pending"))
+    return _row(cat.category_key, cat.basis, " ｜ ".join(parts))
+
+
+def freshness_html(model: sf.FreshnessModel) -> str:
+    """③新鮮度卡：八類固定順序；沒有整體欄位、沒有比例、沒有任何新舊判定。"""
+    if not isinstance(model, sf.FreshnessModel):
+        raise TypeError("model 必須是 FreshnessModel")
+    return _axis_card("freshness", "axis_freshness_title", "".join(freshness_category_html(c) for c in model.categories), "axis_footer_freshness")
+
+
+def axis_placeholders_html() -> str:
+    """②正確性、④OneBrain 分析完整度：只保留軸名與「無法判定」占位（母集／檢查清單／產生端未核；非真值、非掛載）。"""
+    cor = _axis_card("correctness", "axis_correctness_title", f'<div class="uv3-row" data-basis="placeholder">{_undetermined(W.span("axis_placeholder_correctness"))}</div>')
+    one = _axis_card("onebrain", "axis_onebrain_title", f'<div class="uv3-row" data-basis="placeholder">{_undetermined(W.span("axis_placeholder_onebrain"))}</div>')
+    return cor + one
+
+
+def four_axes_html(completeness: sc.CompletenessModel, freshness: sf.FreshnessModel) -> str:
+    """四軸各自獨立呈現：①、③、②占位、④占位；不合成總分。**純函式；呼叫端（尚未有）才決定掛載**。"""
+    return completeness_html(completeness) + freshness_html(freshness) + axis_placeholders_html()
 
 
 def no_snapshot_html() -> str:

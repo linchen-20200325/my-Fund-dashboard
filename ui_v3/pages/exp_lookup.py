@@ -94,6 +94,8 @@ h1{{font-size:{page} !important;padding:.2rem 0 !important}}
 .fl-withheld{{display:block;box-sizing:border-box;margin:{space1} 0;border:1px solid {grey['border']};background:{grey['background']};color:{grey['text']};border-radius:{radius};padding:{space1} {space2};font-weight:700;overflow-wrap:anywhere}}
 .fl-fold{{border-top:1px solid {border};padding-top:{space1};margin-top:{space1}}}
 .fl-fold summary{{cursor:pointer;min-height:32px}}
+/* 手機（≤768px）折疊列觸控高度 ≥48px；桌機維持 32px；不擴全站（客戶 2026-12-09 核准） */
+@media (max-width:768px){{.fl-fold summary{{min-height:48px}}}}
 .fl-slot{{box-sizing:border-box;max-width:100%;border:1px dashed {border};border-radius:{radius};padding:{space1} {space2};margin-top:{space2};color:{text2};font-size:{caption}}}
 .fl-card[data-state="failed"]{{border-color:{red['border']}}}
 .fl-card[data-state="unmatched"],.fl-card[data-state="blocked"]{{border-style:dashed;border-color:{text2}}}

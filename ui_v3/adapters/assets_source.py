@@ -157,7 +157,7 @@ def _json_array(text) -> list:
 
 
 def _finite_number(value):
-    """有限數 → float，否則 None（bool 不是數）。超大整數（`math.isfinite` 會 OverflowError）一律當不可用——與 ui_v2 的唯一有意差異。"""
+    """有限數 → float，否則 None（bool 不是數）。超大整數（`math.isfinite` 會 OverflowError）一律當不可用；ui_v2 對同輸入現亦回缺值（不再崩潰），兩邊一致。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     try:

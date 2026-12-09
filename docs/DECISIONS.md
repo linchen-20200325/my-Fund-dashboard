@@ -4494,6 +4494,114 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O（全文語意）、G（權利邊界）、P（義務覆蓋）、D（CI／history 第二簽）非作者驗收後才可進 main。 |
 
+
+### DEC-2026-12-09-01｜標的探索頁手機觸控高度 ≥48px（登記；解除該項 HOLD；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**。本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。 |
+| 內容 | 標的探索頁 `fl-fold summary`：手機（≤768px）有效觸控高度 ≥48 CSS px；桌機維持 32px；不擴及全站；以尺寸標註代替線框（GPT 提案，AI2 執行紀錄 c7550656682）。解除此項 HOLD：施工先紅後綠＋CSS＋手機實測；`docs/design/new_ui2_current_target_r06_2026_12_07.md` §2 於原位補一句（落盤隨後續文件批）。 |
+| 保留未動 | 全站其他元件觸控尺寸、既有 Gate、Cloud／真機驗證要求。 |
+| 是否可逆／影響範圍 | 可逆（CSS）；僅標的探索頁手機版。 |
+| provenance | 單一 writer（C）登記；施工與驗證不在本條。 |
+
+### DEC-2026-12-09-02｜F5 amendment §3.1 設定頁①③文字線框版位核准（登記；A-2 解阻；A-3 原 Gate 不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**。本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。 |
+| 內容 | 核准 F5 amendment §3.1 設定頁①③區塊版位（以 #1504 head `b1b18817` 版為準，已入 main）。BL-0536 A-2（`pages/settings_health.py` 純函式 renderer＋fixture 單測，不掛載 `render()`）解阻，施工 PR #1512（未合併）。 |
+| 保留未動 | 正式 Copy 仍走 Copy Gate；A-3（正式掛載、②正確性、④OneBrain 分析完整度）原 Gate 不解；不列覆蓋數字／百分比／整體燈號；分母不明＝「⬜ 無法判定」。 |
+| 是否可逆／影響範圍 | 可逆（未掛載的純函式與測試）。 |
+| provenance | 單一 writer（C）登記；BL-0536 同步。 |
+
+### DEC-2026-12-09-03｜暫停公開發布：四排程暫停＋公開出口閘門（登記；與 `DEC-2026-11-08-01` 為範圍限定例外關係；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**（暫停 `export_db`、`update_macro_history` 兩排程：本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。）；GPT 補充裁示（#1435 [`7551246130`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7551246130)，本人於 AI2 會話轉達；要點轉述、非逐字）。 |
+| 內容 | (1) 暫停公開發布：`export_db`（每日推 `data` 分支）、`update_macro_history`（每週推 main）、`moneydj_nav_equivalence_probe`、`twse_eps_probe` 四排程暫停（`schedule` 註解保留、保留 `workflow_dispatch`）；(2) 全部 workflow 的公開出口（推分支、上傳 artifact，含 `workflow_dispatch`）以 `vars.PUBLIC_PUBLISH_ENABLED=='true'` 閘門，未設＝關；權利未確認前不得手動公開發布受限資料；(3) `dividend_calendar_notify`：僅停公開月曆圖（未開閘不給 token → 既有降級退 Flex→文字），排程與 LINE 通知保留（G 讀回 `disabled_manually`，現值 NV，見 BL-0597 (4)）；(4) 保留合法取數／內部運算／通知；(5) 平台 API 403 不重試、不繞過，改走可審查 PR；(6) 既有公開資料與 git 歷史只盤點風險，不刪不改；歷史清除屬破壞性，須獨立裁示。實作＝PR #1507（已合併，`12058efa`；守衛 `tests/test_public_publish_gate.py`）。 |
+| 與 `DEC-2026-11-08-01` 的關係（G 建議文 c7550860368，C 登錄；非 G 自定） | `DEC-2026-11-08-01`（保留 10 條非 main 分支、不停 cron、不改 workflow）係公開發布資料權利未釐清前的運維裁示；本條對其屬**範圍限定例外**，其餘 cron 與分支保留不變；暫停可逆（還原註解區塊並設閘門變數），不刪歷史、不改權限。舊 DEC 列原文不動。 |
+| 保留未動／NV | 權利五項逐來源核對（B 線第一優先）；`PUBLIC_PUBLISH_ENABLED` 現值未驗；公開 repo Actions log 本身公開；`dividend_calendar_notify` 與 2026-11-30 客戶停用核准（#1296 c7277319746／c7277529070）之關係待 GPT／客戶確認；殘留登記見 BL-0597。 |
+| 是否可逆／影響範圍 | 可逆（還原註解與設定變數）；暫停期間不得手動開閘公開發布。 |
+| provenance | 單一 writer（C）登記；G 建議文與 P／O 稽核分見 #1507 與 #1435。 |
+
+### DEC-2026-12-09-04｜#1296 SSOT 舊留言安全瘦身：先保全、先遷移、非作者驗收後才刪（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**（「雙專案 P0｜SSOT 舊留言安全瘦身」，本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。）；GPT 補充裁示（c7551246130，要點轉述）。 |
+| 內容 | #1296 已達 2500 則上限暫無法寫入：保留最新 500 則；先保全與引用遷移，非作者驗收後分批由舊往新刪；達 1,000 則時以既有巡查機制再瘦身至近 500。刪除前置：(1) 保全（`docs/evidence/history/issue1296_comments_archive`，逐則 `verbatim` 旗標）；(2) 全面引用核對（main 全樹、commit 訊息、issue／PR 本文與留言）；(3) 仍有效裁示遷移至權威文件（DECISIONS／r06／BACKLOG／HANDOFF／對應契約）並引原 cID；被引用者沿遷移計畫；(4) 非作者驗收（含公開資訊安全）。遮蔽（masking）須逐則標記，不得宣稱完全逐字。 |
+| 執行紀錄（FACT，AI2 #1296 [`7554075539`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7554075539)） | PR #1508 已合併（封存 1426 則未被引用留言）；第 1 批實刪 323 則（O 核准清單 324，留置 `7330428962`——被 #1435 c7551814231 引用），#1296：2500 → 2177（讀回）；ruling 類 1099 則、G M1–M6／P 12／O 12 hold、574 則引用遷移尚未動，待遷移與非作者驗收。 |
+| 保留未動 | 所有 HOLD／Gate；未新增排程；被引用留言與保留集合。 |
+| 是否可逆／影響範圍 | **刪除不可逆**（封存為唯一副本）；故逐批先保全、讀回驗證。 |
+| provenance | 單一 writer（C）登記；遷移批另開 PR。 |
+
+
+### DEC-2026-12-09-05｜2026-11-22 正式使用情境與八序列權利邊界（遷移登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-22（Asia/Taipei）；決策者：**客戶**；原文 [`7075209214`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7075209214)（GPT 總管回存，含客戶逐字）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 客戶逐字（原文引） | 「投資基金 New UI2 正式使用情境：使用對象＝本人與指定登入者；資料用途＝僅網站查看圖表，不對外下載或分享；OneBrain 使用 Yahoo/FRED 市場資料＝預計使用，但須另通過授權與 AI Gate。請將我的用途選擇正式回存 #1296，安排原 A 與 Work 後續差額工作；目前八序列權利仍未驗，不得視為已授權。」 |
+| 內容（回存留言之界線整理，非客戶逐字） | (1) 使用者限本人及管理員明確指定的登入者；登入牆不取代資料使用權；(2) 資料用途限網頁內顯示圖表，不允許下載／匯出／轉售／對外分享／再散布功能，未經客戶另核不得實作匯出；(3) OneBrain 讀 Yahoo／FRED 是未來需求，不是現行取數或模型輸入授權，須先獨立確認來源是否允許 AI 處理、第三方模型傳送、保留／訓練、輸出引用及隱私，並完成其他 OneBrain Gate；(4) 八序列 `^VIX`、`^TWII`、`^GSPC`、`DGS10`、`DGS2`、`T10Y2Y`、`BAMLH0A0HYM2`、`FEDFUNDS` 各自維持 RIGHTS／AI USE NOT VERIFIED，未取得合法使用證據者不得以真來源數值展示或作 AI 輸入，可明示停用或提經權利驗證的替代候選，不可用 FAKE 補真資料；(5) 舊正式 URL 繼續 Old UI，既有 OAuth／Sheet 寫入能力不因「圖表-only」被廢止。 |
+| 與現行文件的關係 | 現行資料權利軸（R2 UNKNOWN、R3／R4 False、`LIVE_ENABLED=False`）與 `DEC-2026-12-09-03`（暫停公開發布）同向；附錄 A §2.1 來源分級是否補一句交叉指標屬位階項，待 AI2 具名後另批，本條不改該附錄。 |
+| 保留未動 | 所有權利 Gate、AI Gate、匯出功能限制。 |
+| provenance | 單一 writer（C）依封存原文登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-09-06｜連線問題參考舊 UI NAS 中繼；客戶拒絕對外詢問（遷移登記；NAS 可達性不等於來源權利）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-30（[`7281474954`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281474954)）與 2026-12-02（[`7329199640`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7329199640)）；決策者：**客戶**（GPT 總管回存，含客戶逐字）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 客戶逐字（原文引） | 「如果是連線問題，請讓Ai參考 舊UI NAS中繼站」；「不同意，之前舊UI可以透過NAS抓取也不需詢問，為何現在就需要」（對 GPT 總管擬對外詢問資料方之詢問稿 #7328811164）。 |
+| 內容（回存留言整理，非客戶逐字） | (1) 允許重用既有連線設計作解阻參考，不等於重新部署 NAS、不變更 Streamlit Cloud only、不授權實際代理取數；(2) 先合法直連，僅必要且合規時才提既有 NAS 路徑候選；禁止照搬 `verify=False`、驗證失敗自動降級、暴露帳密／端點（BL-0551）；(3) 客戶拒絕對外詢問：不發詢問稿、不聯絡機關、不提交表單、不再以同一詢問反覆請示；(4) **NAS 可達性≠來源權利；客戶拒絕詢問不自動等於 `DEC-2026-11-27-03` 決定 6(d) 已滿足**——須在契約明寫以 (a) 為唯一依據及殘餘風險；權利 UNKNOWN 時中繼不能解權，禁止藉代理規避供應方限制。 |
+| 狀態 | NAS 實際可達性、權限、TLS 與 Cloud 連線 NOT VERIFIED；零 NAS 配置改動；後續逐來源權利核對依 BL-0597 與 G／B 現行任務。轉 G 判定項：本條與現行 B 線「權利核對第一優先」的對照，由 G 核。 |
+| provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-09-07｜美 2Y／10Y：財政部（Treasury）官方資料候選與一次受控探測（遷移登記；權利維持 UNKNOWN，不升 verified）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-30；決策者：**客戶**——對總管 #7281691143 的必要裁示（「是否同意美國財政部官方資料作為美2Y／10Y替代來源候選，並允許最多兩次受控取數驗證？正式使用仍須權利核證。」）逐字回覆：「同意」（[`7281727062`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281727062)）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 授權範圍（回存原文） | 一次性、最多 2 個 GET、僅 `daily_treasury_yield_curve` 近一月、串行間隔 ≥5 秒、禁自動重試；非 2xx／429／schema 異常即停；不得擴至其他序列、持久化／跨 session 快取、衍生／AI、正式取數／來源切換、部署；權利 UNKNOWN 不升 verified；一次授權用畢即止。 |
+| 探測事實（G [`7281773773`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281773773)；FACT） | 實際只用 1 個 GET（2026-11-30T14:40:48Z；HTTP 200 XML；授權視同用畢）；端點 `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202611`；欄位 `NEW_DATE`、`BC_2YEAR`、`BC_10YEAR`（`Edm.Double`）；2026-11 共 18 列、日期升冪、無重複；休市日無列（非空值）；2Y／10Y 皆非空、百分比、2 位小數；與 FRED `DGS2／DGS10` 逐日對拍＝NOT VERIFIED（離線資料權利未證，已跳過）；原始回應未入 repo。 |
+| 權利核對（G [`7281528509`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281528509)、[`7281567806`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281567806)；INFERENCE，非法律意見） | Treasury 兩頁（feed、methodology）無授權／再散布／快取／衍生／AI／速率限制明文；站台政策頁已補讀（[`7281567806`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7281567806)）未見授權或限制條款；展示、衍生＝UNKNOWN（偏有利），快取、AI＝UNKNOWN；「聯邦政府作品公有領域」是背景知識、非頁面證據，客戶未具名採用；Fed 的 public domain 聲明不得轉用於 Treasury 站。Treasury 保留隨時改方法與輸入之權，無修訂標記。 |
+| 仍欠（不得宣稱等義） | (a) 與 FRED 逐日同值；(b) 更長歷史、年邊界、跨年 pagination；(c) 四用途權利（UNKNOWN）；(d) 請求頻率容許度。正式 source-switch 另需客戶具名＋權利前置＋原 Gate；保存分支 `claude/a-stash-treasury-parser-preserve@c308be2b`（BL-0591）不得視為可用成果。 |
+| provenance | 單一 writer（C）登記；來源 id 已補入 BL-0591；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-09-08｜客戶分級決策邊界（2026-11-27）（遷移登記）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-27；決策者：**客戶**；原文 [`7207966131`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7207966131)（GPT 總管 r56 增量回存，含客戶逐字）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 客戶逐字（原文引） | 「往後只有涉及金融規則、私人資料、安全、費用、重大架構變更等事項才需要你裁示。其他小事項由我決定。」及「那繼續派工」。 |
+| 內容（回存留言之執行解讀，非客戶逐字） | 重大事項由總管審核，必要時客戶確認；一般事項尊重客戶決定，已授權的例行施工、測試及排序不額外設裁示；**此非撤銷正式 Gate、非角色資格變更或指定 SHA 合併授權**。 |
+| 與現行文件的關係 | 精神已由 `PROJECT_RULES.md` 第 4 節 Stop／Decision Gate 與 3.3 CURRENT 承載（C 未逐條核）；本條補客戶逐字出處，不新增規則、不放寬任何 Gate。 |
+| provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-09-09｜2026-12-04 五張治理卡之有效條款索引（遷移登記；不新增規則、不放寬任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-04；決策者：**客戶**（各卡為 GPT 總管回存，並載客戶核准語；本組無逐字客戶對話）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 卡一：永久自主產品交付閉環 r3（[`7410080898`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7410080898)） | 客戶「好~~就這方案」；循環＝缺口倒推→自主規劃／平行派工→施工／測試／獨立驗收→判斷阻斷；有阻先自主尋解（兩輪熔斷不盲修），無解才集中升級 GPT 重大裁決或客戶保留授權，僅受影響線 HOLD；全部正式 Gate 通過才結案；無合法差額、全部阻斷或平台／額度限制則存檔停止，不得空轉。其中「最多三活躍施工線」已被 PARALLEL-5（五線，`#7439336251`）取代。現行承載（P 核屬實）：`PROJECT_RULES.md` 第 16 節第 1、5、7、11 點、第 17 節第 1 點、第 4 節（同檔回修超過 2 輪停手）與附錄 B 兩次重試熔斷。 |
+| 卡二：跨對話協作優先 r1（[`7410427647`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7410427647)） | 客戶「好~~聽你的建議 跨對話協作模式」；基金總管 AI2 為唯一 Team Lead，透過可用的跨 session 傳訊與既有獨立對話雙向派工；子 Agent 僅作短期研究／備援，不取代獨立驗收；**傳訊送達≠完成**，僅採實際回覆、固定版本、GitHub 證據；不假稱可喚醒離線 session。現行承載：`PROJECT_RULES.md` 第 17 節第 5 點與第 16 節第 9 點僅部分近似；**「Team Lead」「傳訊送達≠完成」「不假稱喚醒離線 session」三句於規則本文 0 命中，以本條為唯一出處**（仍有效、未見被取代；納入規則本文＝待 GPT）。 |
+| 卡三：CUSTOMER-DECISION-FORMAT-V1（[`7415304109`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7415304109)） | 僅在 LIVE 確認仍有具名客戶保留授權或必須本人決策時，於 SSOT 追加待裁示（唯一問題 ID＋證據連結）；格式依序：①問題②方案（含保留現狀）③影響（優缺點、風險，未證者明示）④GPT 建議（無充分證據不硬推薦）⑤回覆方式（可複製的具名核准／拒絕／選項文字）；不得把建議當客戶核准；已提出且無新差額者不重複通知。**現行承載：規則本文 0 命中（G、P 皆核），以本條為唯一出處；最近鄰為附錄 A §-1.5 請示附總管推薦方案與 REUSE-1「已答不重問」；五段格式是否仍採為現行格式＝待 GPT。** |
+| 卡四：ISSUE-FIRST-SILENT-LOOP-V1（[`7416225699`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416225699)） | 問題回填 GitHub，由 Claude 總管處理，處理不了才由 GPT 回覆，需客戶決策才在 GPT 側提出；問題紀錄首 200 字內放唯一問題 ID、角色、PR／版本、狀態、需誰回答；同根因兩輪未解以同一問題 ID 具名升級 GPT_NEEDED／CUSTOMER_NEEDED；全體 Claude 靜默、只在需回答問題時出聲；收件、回覆、解除、驗收、結案沿原 ID 追加證據，未收件／未派工／未驗收不得稱 PASS。**GPT_NEEDED／CUSTOMER_NEEDED 標籤升級與「先 GPT 後 Claude」層級已被 `PROJECT_RULES.md` 第 16 節第 9 點（問題路由，AI2 首責）與第 4 節（5）取代**（舊標籤僅供定位、非現行授權）；其餘仍有效：靜默見 3.3 CURRENT，問題路由見第 16 節第 9 點；「首 200 字放問題 ID」欄位格式規則本文 0 命中，是否仍現行＝待 GPT（問題 ID→現行權威索引＝`docs/HANDOFF.md` 第 19 行「有效裁示索引」；REUSE-1 條亦提「依問題 ID 定點搜」）。「NAS 訊號／待收件」之字面機制是否仍為現行通道，待 AI2 確認，C 不推定。 |
+| 卡五：LEAN-DELIVERY-CONTINUITY-V1 八項（[`7416445219`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7416445219)） | 客戶「聽你的建議 你來安排」：一般技術／方向自主，**新增費用／對外寄信先請客戶**；(1) 讀取與 Token 限制；(2) 有效摘要與封存（不刪原始留言、不改歷史）；(3) 換窗／額度恢復；(4) 任務與問題防遺失（READY／ACTIVE／VERIFY／BLOCKED／DONE）；(5) 積壓／停滯（連續兩輪無進展須定位瓶頸）；(6) 資源／成本；(7) 故障恢復與競寫（NAS TTL、最短 15 分鐘、滾動 24h 每案 24 次、不補送過期訊號）；(8) 交付與結案以適用 Gate 判定。現行承載（P 逐條核）：(1) `PROJECT_RULES.md` 第 4 節（8）A6 Token；(2)(3) 第 6 節與附錄 B、§0.4；(5) 第 4 節回修 2 輪、第 16 節第 11 點；(6) 第 16 節 70／20／10 與 5.1；(8) 第 16 節第 5 點、第 17 節第 1、7 點；**(4) 五態標籤字面 0 命中**（僅 READY 於第 16 節第 1 點定義）；**(7) NAS TTL／最短 15 分鐘／每案 24 小時 ≤24 次／同根因兩輪熔斷／decision_key 仍現行，出處為 `DEC-2026-12-07-10` 邊界列**（該 DEC 取消的是「RECONCILE 一律禁 WAKE」，非節流參數）；**「新增費用／對外寄信先請客戶」規則本文 0 命中（最近鄰：第 4 節 A8 不開新付費或真通知），以本條為唯一出處**（仍有效；納入規則本文＝待 GPT）。注意：此處 NAS 為跨 session 喚醒節流，與 `DEC-2026-12-09-06` 的資料連線 NAS 中繼是兩件事。 |
+| 邊界 | 本條只補出處與有效條款索引；若某卡內容已被現行文件取代，以現行文件為準；未逐條比對處已明標，不宣稱已完全承載。 |
+| provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-09-10｜`dividend_calendar_notify` 2026-11-30 客戶停用核准與現況對照（遷移登記；補 `DEC-2026-12-09-03`）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-11-30；決策者：**客戶**（逐字授權留言 [`7277319746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277319746)，保留於 #1296 未封存；G 執行回報 [`7277346858`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277346858)〔auto mode 權限分類器拒絕，尚未取得對話內授權〕，已封存；授權後實際執行與 GitHub 403 見 [`7277529070`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277529070)，保留於 #1296 未封存）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 內容 | 客戶授權停用 `dividend_calendar_notify` workflow（不刪資料）；G 當時分兩階段未能執行：先被權限分類器拒絕（7277346858），授權後 PUT 遇 GitHub 403（7277529070）（NOT VERIFIED）；G 以 Actions API 讀回 `state=disabled_manually`、`updated_at=2026-11-30T11:58:39Z`（G [`7277952476`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277952476)；2026-12-09 G 於 #1507 c7550860368 更正段重核仍同；最後排程 run 2026-11-28），API 無法確認停用者，以客戶回報為準（USER REPORTED）（G [`7276681044`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7276681044) 同批盤點：13 個 workflow 的公開／LINE 出口盤點，現況以 #1507 核證為準）。 |
+| 與 `DEC-2026-11-08-01`／`DEC-2026-12-09-03` 的關係 | 本停用屬 `DEC-2026-11-08-01`「不停 cron」之客戶授權例外；`DEC-2026-12-09-03` 另依 #1507 將月曆圖公開出口加閘，兩者並存：現值是否仍 `disabled_manually` 為 NV（BL-0597 (4)），是否視為已取代待 GPT／客戶確認，C 不推定。HANDOFF 的 `push-assets` 保留描述亦待該確認後對齊。 |
+| provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）

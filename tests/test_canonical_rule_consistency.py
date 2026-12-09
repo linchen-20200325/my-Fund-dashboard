@@ -574,7 +574,10 @@ def test_silent_fixed_line_single_authority_and_sec17_with_negative_controls():
     two = rules.replace("<!-- CURRENT-SILENT-END -->", _CURRENT_AUTHORITY + "<!-- CURRENT-SILENT-END -->", 1)
     assert silent_fixed_line_problems(two)
     # 負控：第 17 節恢復未劃線的舊要求須紅
-    mutant = rules.replace("2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`；", "2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`，**回應開頭明示讀取版本與 `main`／PR `head_sha`**；")
+    # GPT c7548171648 取代 §17 第 2 點後，錨點改指新句開頭；強度不變（加回「回應開頭明示」須紅）
+    _s17_anchor = "2. 接續與執行中的增量核證："
+    assert rules.count(_s17_anchor) == 1 and "CURRENT" in rules.split(_s17_anchor, 1)[1].split("\n", 1)[0]
+    mutant = rules.replace(_s17_anchor, _s17_anchor + "**回應開頭明示讀取版本與 `main`／PR `head_sha`**；")
     assert mutant != rules and section17_chat_output_problems(mutant)
     mutant2 = rules.replace("6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配", "6. 總管每輪必列**立即／條件式／暫不接續**角色；固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）；角色分配")
     assert mutant2 != rules and section17_chat_output_problems(mutant2)

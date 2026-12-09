@@ -46,6 +46,8 @@ silent data loss;理由與「天天紅」的權衡完整寫在 `main` 末段)。
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -56,6 +58,158 @@ if str(_ROOT) not in sys.path:
 
 def _log(msg: str) -> None:
     print(f"[weekly_nav_backfill] {msg}", file=sys.stderr)
+
+
+# ── G-LOG-1：公開 repo 的 Actions log／Step Summary 不得外露持倉∪選股池代號 ──────────
+# 本 repo 公開 → Actions log 與 Step Summary 任何人可讀；代號清單＝私人持倉外露。
+# 只在 `GITHUB_ACTIONS=true` 遮蔽（本機／NAS 維持原輸出）。遮蔽放在輸出端（stderr／stdout
+# 包裝＋Summary 寫檔前），因此涵蓋本檔與下游 `backfill_to_gs` 等服務層的 print，
+# 也涵蓋夾在 error 字串裡的代號；不改任何取數／寫入邏輯。
+_MASK = None  # type: ignore[var-annotated]  # Callable[[str], str] | None；僅 CI 下於 main() 設定
+_FD_MASK = None  # type: ignore[var-annotated]  # _FdMask | None（fd 層遮蔽）
+_WINDOW = None  # type: ignore[var-annotated]  # _WindowCapture | None（蒐集代號前窗口）
+
+
+def _ci_mode() -> bool:
+    return os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+
+
+def _build_mask(codes):
+    """代號 → 序號標記（`#i/N`，i 依蒐集順序自 1 起）；回傳 str→str 遮蔽函式。
+
+    比對：不分大小寫、前後不得為英數（避免誤傷較長單字）；長代號優先。
+    """
+    ordered = [str(c).strip().upper() for c in codes if str(c).strip()]
+    n = len(ordered)
+    mapping = {c: f"#{i}/{n}" for i, c in reversed(list(enumerate(ordered, 1)))}  # 重複取最先序號
+    if not mapping:
+        return lambda t: t
+    alts = "|".join(re.escape(c) for c in sorted(mapping, key=len, reverse=True))
+    rx = re.compile(rf"(?<![A-Za-z0-9])(?:{alts})(?![A-Za-z0-9])", re.IGNORECASE)
+    return lambda t: rx.sub(lambda m: mapping[m.group(0).upper()], t)
+
+
+class _MaskedStream:
+    """包裝 stderr／stdout：每次 write 先遮蔽（供 CI 模式）。"""
+
+    def __init__(self, inner, mask):
+        self._inner = inner
+        self._mask = mask
+
+    def write(self, text):
+        return self._inner.write(self._mask(text) if isinstance(text, str) else text)
+
+    def __getattr__(self, name):  # flush／isatty／encoding 等一律轉發
+        return getattr(self._inner, name)
+
+
+class _FdMask:
+    """fd 層遮蔽（G-LOG-1 殘留 B）：把行程的 fd 1／2 導向 pipe，由背景執行緒逐行遮蔽後寫回原 fd。
+
+    涵蓋 `sys.stderr.buffer.write`、`os.write(2, …)`、子行程與 C 擴充直寫 fd（Python 層包裝攔不到的出口）。
+    以「行」為單位遮蔽（代號不會跨行）；無換行的殘段累積到結束才送出，過長（>4096 字）則切在最後一個非英數字元之後先送（保留尾端英數連續段），
+    避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號（遮蔽前後界即為非英數，切點因此精確）。僅 CI 模式啟用；結束必須 `restore()`。
+    """
+
+    def __init__(self, mask):
+        self._mask = mask
+        self._saved: dict = {}
+        self._threads: list = []
+        self._write_fds: dict = {}
+
+    def install(self):
+        import threading
+        for fd in (1, 2):
+            try:
+                sys_stream = sys.stdout if fd == 1 else sys.stderr
+                sys_stream.flush()
+            except Exception:  # noqa: BLE001
+                pass
+            saved = os.dup(fd)
+            r, w = os.pipe()
+            os.dup2(w, fd)
+            os.close(w)
+            self._saved[fd] = saved
+            t = threading.Thread(target=self._pump, args=(r, saved), daemon=True)
+            t.start()
+            self._threads.append((t, r))
+        return self
+
+    @staticmethod
+    def _split(text: str, limit: int = 4096) -> "tuple[str, str]":
+        """回 (可送出段, 保留段)。遮蔽規則的前後界是「非 [A-Za-z0-9]」，故代號只可能出現在被非英數字元
+        隔開的片段內：切點一律落在『最後一個非英數字元之後』，保留段只含尾端的英數連續段（它若是代號，
+        後界還沒到、前界已在送出段尾端）。有換行就切在最後一個換行（維持整行輸出）；無換行且未超過 limit 則全數保留。
+        整段都是英數連續段且過長：其中不可能含「前後皆非英數」的代號，可全數送出。"""
+        if "\n" in text:
+            k = text.rindex("\n") + 1
+            return text[:k], text[k:]
+        if len(text) <= limit:
+            return "", text
+        k = len(text)
+        while k > 0 and text[k - 1].isascii() and text[k - 1].isalnum():
+            k -= 1
+        return (text[:k], text[k:]) if k > 0 else (text, "")
+
+    def _emit_text(self, out_fd, text: str):
+        buf = self._mask(text).encode("utf-8", errors="replace")
+        while buf:
+            n = os.write(out_fd, buf)
+            buf = buf[n:]
+
+    def _pump(self, r, out_fd):
+        import codecs
+        dec = codecs.getincrementaldecoder("utf-8")(errors="replace")   # 跨 chunk 的多位元組字元不被切壞
+        pending = ""
+        try:
+            while True:
+                chunk = os.read(r, 65536)
+                if not chunk:
+                    break
+                pending += dec.decode(chunk)
+                emit, pending = self._split(pending)
+                if emit:
+                    self._emit_text(out_fd, emit)
+        finally:
+            pending += dec.decode(b"", final=True)
+            if pending:
+                self._emit_text(out_fd, pending)
+
+    def restore(self):
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except Exception:  # noqa: BLE001
+                pass
+        for fd, saved in self._saved.items():
+            os.dup2(saved, fd)          # fd 1/2 還原 → pipe 寫端關閉 → pump 讀到 EOF
+        for t, r in self._threads:
+            t.join(timeout=5)
+            os.close(r)
+        for saved in self._saved.values():
+            os.close(saved)
+        self._saved, self._threads = {}, []
+
+
+class _WindowCapture:
+    """蒐集代號前的窗口（G-LOG-1 殘留 C）：此時還不知道要遮哪些代號，先把 stdout／stderr 暫存在記憶體，
+    代號蒐集完成後經遮蔽再放行；窗口內若有未捕獲例外，只輸出例外型別（訊息可能夾帶代號 → 省略）。"""
+
+    def __init__(self):
+        self.buf: list = []
+
+    def write(self, text):
+        self.buf.append(text if isinstance(text, str) else text.decode("utf-8", "replace"))
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return False
+
+    def text(self) -> str:
+        return "".join(self.buf)
 
 
 def _gather_codes(client, sheet_id) -> list:
@@ -212,27 +366,89 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
                 "這幾檔不處理就會每天重演。",
             ]
     try:
+        _text = "\n".join(_lines) + "\n"
+        if _MASK is not None:  # G-LOG-1：CI 下 Summary 不含代號
+            _text = _MASK(_text)
         with open(_path, "a", encoding="utf-8") as _f:
-            _f.write("\n".join(_lines) + "\n")
+            _f.write(_text)
     except Exception as _e:  # noqa: BLE001 — 寫 summary 失敗不該擋補淨值;§1 記 log 不靜默
         _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_e}")
 
 
 def main(argv=None) -> int:
+    """入口：CI 下於蒐集代號後安裝遮蔽，結束時還原（避免洩漏到同進程其他呼叫端）。"""
+    global _MASK, _FD_MASK, _WINDOW
+    _saved = (sys.stderr, sys.stdout, _MASK)
+    try:
+        return _main(argv)
+    except Exception as _exc:  # noqa: BLE001
+        import traceback
+        if _MASK is not None:
+            # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
+            # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
+            sys.stderr.write(_MASK(traceback.format_exc()))
+            sys.stderr.flush()
+            return 1
+        if _WINDOW is not None:
+            # 蒐集代號前的窗口：還不知道要遮哪些代號 → 訊息一律省略，只留例外型別（Fail Loud 仍 exit 1）。
+            _WINDOW = None
+            sys.stderr, sys.stdout = _saved[0], _saved[1]
+            sys.stderr.write(f"[weekly_nav_backfill] ❌ 蒐集代號階段未捕獲例外：{type(_exc).__name__}"
+                             "（CI 模式：訊息可能含基金代號，已省略；請於本機重現）\n")
+            sys.stderr.flush()
+            return 1
+        raise
+    finally:
+        if _FD_MASK is not None:
+            try:
+                _FD_MASK.restore()
+            finally:
+                _FD_MASK = None
+        _WINDOW = None
+        sys.stderr, sys.stdout, _MASK = _saved
+
+
+def _main(argv=None) -> int:
+    global _MASK
     ap = argparse.ArgumentParser(description="每週 NAV 自動補齊(持倉 ∪ 選股池 → 雲端 nav_history)")
     ap.add_argument("--dry-run", action="store_true", help="只列將補的代號,不抓取/不寫入")
     args = ap.parse_args(argv)
 
+    global _FD_MASK, _WINDOW
+    if _ci_mode():
+        # 蒐集代號前的窗口：先暫存輸出，待代號已知再經遮蔽放行（殘留 C）
+        _WINDOW = _WindowCapture()
+        _real_err, _real_out = sys.stderr, sys.stdout
+        sys.stderr = sys.stdout = _WINDOW
     client, sheet_id = _load_client_and_holdings_sheet()
     if client is None:
+        if _WINDOW is not None:       # 尚無代號可遮：放行暫存輸出（此路徑未讀任何持倉資料）
+            sys.stderr, sys.stdout = _real_err, _real_out
+            sys.stderr.write(_WINDOW.text())
+            _WINDOW = None
         _log("缺 Service Account → 無法讀持倉/選股池(§1 exit 2)")
         return 2
 
     codes = _gather_codes(client, sheet_id)
+    if _ci_mode():
+        _win, _WINDOW = _WINDOW, None
+        sys.stderr, sys.stdout = _real_err, _real_out
+        _MASK = _build_mask(codes)
+        # 窗口內暫存的輸出：以已蒐集的代號遮蔽後放行（codes 為空時無可遮，原樣放行）
+        _txt = _MASK(_win.text()) if _win is not None else ""
+        if _txt:
+            sys.stderr.write(_txt)
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
         return 2
-    _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
+    if _ci_mode():
+        sys.stderr = _MaskedStream(sys.stderr, _MASK)
+        sys.stdout = _MaskedStream(sys.stdout, _MASK)
+        _FD_MASK = _FdMask(_MASK).install()   # fd 層（buffer／os.write／子行程）
+        # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
+        _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
+    else:
+        _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
 
     if args.dry_run:
         _log("--dry-run:不抓取/不寫入,結束。")

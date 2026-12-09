@@ -49,9 +49,10 @@ on:
   push:
     branches:
       - probe/twse-eps-trigger
-  schedule:
-    - cron: "37 11 * * 1-5"   # 台北週一至週五 19:37（當日盤後）
-    - cron: "43 22 * * 1-5"   # 台北週二至週六 06:43（前一交易日的隔日清晨）
+  # 排程暫停（2026-12-09 公開發布權利未確認；恢復＝還原下三行）
+  # schedule:
+  #   - cron: "37 11 * * 1-5"   # 台北週一至週五 19:37（當日盤後）
+  #   - cron: "43 22 * * 1-5"   # 台北週二至週六 06:43（前一交易日的隔日清晨）
   workflow_dispatch:
 
 permissions:
@@ -102,7 +103,7 @@ jobs:
 
       - name: Commit report to probe/twse-eps-results
         # 探測部分失敗時報告照樣寫出，失敗原文也要留下來 → always()。
-        if: always()
+        if: always() && vars.PUBLIC_PUBLISH_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

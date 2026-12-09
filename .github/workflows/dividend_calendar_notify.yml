@@ -92,7 +92,8 @@ jobs:
       - name: Run monthly dividend-calendar LINE summary
         env:
           # asset_publish 用:發佈月曆 PNG 到 push-assets 分支換取公開圖片網址
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 公開發布閘門（2026-12-09）：未開閘時不給 token → 月曆圖不發佈到公開 push-assets，程式退 Flex 卡，LINE 通知照常
+          GITHUB_TOKEN: ${{ vars.PUBLIC_PUBLISH_ENABLED == 'true' && secrets.GITHUB_TOKEN || '' }}
           google_service_account: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           macro_weights_sheet_id: ${{ secrets.MACRO_WEIGHTS_SHEET_ID }}
           # 持倉自 v19.462 起存 POLICY_SHEET_ID 那本;_load_client_and_sheet 優先讀它(未設才退
