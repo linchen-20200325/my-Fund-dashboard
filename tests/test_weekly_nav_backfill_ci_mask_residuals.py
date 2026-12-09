@@ -421,3 +421,92 @@ def test_trailing_newline_code_gets_no_add_mask(monkeypatch, ci, capfd):
     out = capfd.readouterr().out
     masks = [ln for ln in out.splitlines() if ln.startswith("::add-mask::")]
     assert {m.split("::add-mask::", 1)[1] for m in masks} == {"ACDD01", "acdd01"}
+
+
+# ── 受控行 error 穿透（G c7561771417 ①）：CI 下自由文字改為例外型別／固定原因碼 ───────────────────
+URL = "https://www.moneydj.com/funddj/yp/yp011000.djhtm?a=ACDD01"
+ISIN = "LU0123456789"
+
+
+def _res_with_free_text():
+    return {
+        "n_ok": 1, "n_fail": 3, "n_blocked": 1, "n_ccy_refused": 1, "gs_written": 0,
+        "gate_mode": "enforce", "gs_error": f"APIError: 寫入 {NAME} 失敗 {URL}",
+        "results": [
+            {"code": "ACDD01", "error": None, "fetched": 5, "date_min": "a", "date_max": "b", "source": "x"},
+            {"code": "JFZN3", "error": f"Gate 0 差異 {NAME} {ISIN}", "fetched": 3, "blocked": True},
+            {"code": "ACDD01", "error": f"ConnectionError: 連 {URL} 失敗（{NAME}）", "fetched": 0},
+            {"code": "JFZN3", "error": f"{NAME} 抓不到", "fetched": 0,
+             "ccy_refused": f"幣別 USD≠TWD {NAME} {ISIN}"},
+        ],
+    }
+
+
+def test_ci_controlled_lines_never_carry_free_text(monkeypatch, ci, capfd, tmp_path):
+    summ = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    _wire_backfill(monkeypatch, lambda codes: _res_with_free_text())
+    rc = W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr()) + summ.read_text(encoding="utf-8")
+    for bad in (NAME, URL, ISIN, "moneydj", "安聯"):
+        assert bad not in out, bad                                       # log 與 Step Summary 皆無自由文字
+    assert "type=ConnectionError" in out and "type=APIError" in out      # 例外型別仍可見
+    assert "gate0_integrity_mismatch" in out and "fetch_failed" in out and "ccy_mismatch_refused" in out
+    assert rc == 1                                                       # Fail Loud：非零退出不變
+    assert not _leak(out)
+
+
+def test_local_controlled_lines_keep_free_text_unchanged(monkeypatch, capfd):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    _wire_backfill(monkeypatch, lambda codes: _res_with_free_text())
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME in out and ISIN in out and "Gate 0 差異" in out          # 本機語意不變
+
+
+def test_reason_mutant_passthrough_leaks(monkeypatch, ci, capfd):
+    """突變：_reason 直通（CI 也帶原文）→ 名稱外露，必紅。"""
+    monkeypatch.setattr(W, "_reason", lambda text, kind: str(text or ""))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    _wire_backfill(monkeypatch, lambda codes: _res_with_free_text())
+    W.main([])
+    assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())
+
+
+# ── 窗口 (c)：白名單 fd 層於程序最早點安裝，不依賴代號 ─────────────────────────────────────────
+def test_fd_whitelist_active_before_codes_known(monkeypatch, ci, capfd):
+    import subprocess
+    seen = {}
+
+    def _gather(c, s):
+        # 蒐集代號期間：已綁 handler／os.write／子行程直寫（不經 Python print 窗口暫存）
+        os.write(2, f"early fd2 {NAME}\n".encode())
+        subprocess.run(["sh", "-c", f"echo early child {NAME} >&2"])
+        seen["fd_installed"] = W._FD_MASK is not None
+        return list(CODES)
+    monkeypatch.setattr(W, "_gather_codes", _gather)
+    import services.nav_history_gs as GS
+    monkeypatch.setattr(GS, "is_enabled", lambda: False)
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert seen["fd_installed"] is True
+    assert NAME not in out                                               # 蒐集期間的直寫 fd 也被白名單擋下
+
+
+def test_fd_whitelist_mutant_not_early_leaks(monkeypatch, ci, capfd):
+    """突變：fd 白名單改在蒐集後才安裝 → 蒐集期間直寫 fd 的名稱外露，必紅。"""
+    import subprocess
+    monkeypatch.setattr(W, "_FdMask", type("Late", (), {
+        "__init__": lambda self, mask, whitelist=False: None,
+        "install": lambda self: self, "set_mask": lambda self, m: None, "restore": lambda self: None}))
+
+    def _gather(c, s):
+        os.write(2, f"early fd2 {NAME}\n".encode())
+        return list(CODES)
+    monkeypatch.setattr(W, "_gather_codes", _gather)
+    import services.nav_history_gs as GS
+    monkeypatch.setattr(GS, "is_enabled", lambda: False)
+    W.main([])
+    assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())

@@ -203,6 +203,10 @@ class _FdMask:
             k -= 1
         return (text[:k], text[k:]) if k > 0 else (text, "")
 
+    def set_mask(self, mask):
+        """蒐集代號後換上真正的遮蔽函式（白名單過濾從程序最早點就已生效，與代號無關）。"""
+        self._mask = mask
+
     def _emit_text(self, out_fd, text: str):
         text = self._mask(text)
         if self._whitelist:
@@ -313,6 +317,25 @@ def _load_client_and_holdings_sheet():
     return client, (str(_sid) if _sid else None)
 
 
+_REASON_CODES = {"fetch": "fetch_failed", "gate0": "gate0_integrity_mismatch",
+                 "ccy": "ccy_mismatch_refused", "gs": "gs_write_failed"}
+_EXC_PREFIX = re.compile(r"\s*([A-Za-z_][\w.]*(?:Error|Exception|Timeout|Warning))\b")
+
+
+def _reason(text, kind: str) -> str:
+    """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
+    自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
+    Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
+    if _MASK is None:
+        return str(text or "")
+    t = str(text or "")
+    if not t.strip():
+        return ""
+    m = _EXC_PREFIX.match(t)
+    code = _REASON_CODES.get(kind, "error")
+    return f"{code}（type={m.group(1)}；細節於 CI 省略，請本機重現）" if m else f"{code}（細節於 CI 省略，請本機重現）"
+
+
 def _ccy_outcome(r: dict) -> str:
     """一檔「幣別拒絕換源」的**實際結局**一句話。
 
@@ -381,7 +404,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
         f"- Gate 0 模式:`{res.get('gate_mode', '?')}`",
     ]
     if res.get("gs_error"):
-        _lines += ["", f"> 🔴 雲端寫入:{res['gs_error']}"]
+        _lines += ["", f"> 🔴 雲端寫入:{_reason(res['gs_error'], 'gs')}"]
     if blocked:
         _lines += [
             "",
@@ -389,7 +412,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
             "",
             "| 代號 | 原因 |", "|---|---|",
         ]
-        _lines += [f"| `{r['code']}` | {str(r.get('error') or '').replace('|', '/')} |"
+        _lines += [f"| `{r['code']}` | {_reason(r.get('error'), 'gate0').replace('|', '/')} |"
                    for r in blocked]
         _lines += [
             "",
@@ -404,7 +427,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
             "| 代號 | 這一檔今天的結局 | 理由 |", "|---|---|---|",
         ]
         _lines += [f"| `{r['code']}` | {_ccy_outcome(r)} | "
-                   f"{str(r.get('ccy_refused') or '').replace('|', '/')} |"
+                   f"{_reason(r.get('ccy_refused'), 'ccy').replace('|', '/')} |"
                    for r in _ccy]
         _lines += [
             "",
@@ -435,6 +458,10 @@ def main(argv=None) -> int:
     global _MASK, _FD_MASK, _WINDOW
     _saved = (sys.stderr, sys.stdout, _MASK)
     _DROPPED["lines"] = 0
+    if _ci_mode():
+        # 白名單過濾不依賴代號 → 在程序最早點就安裝 fd 層（os.write／子行程／已綁 handler 皆經過）；
+        # 代號遮蔽與 add-mask 於蒐集後再疊加（set_mask）。
+        _FD_MASK = _FdMask(lambda t: t, whitelist=True).install()
     try:
         return _main(argv)
     except Exception as _exc:  # noqa: BLE001
@@ -516,7 +543,10 @@ def _main(argv=None) -> int:
     if _ci_mode():
         sys.stderr = _MaskedStream(sys.stderr, _MASK, whitelist=True)
         sys.stdout = _MaskedStream(sys.stdout, _MASK, whitelist=True)
-        _FD_MASK = _FdMask(_MASK, whitelist=True).install()   # fd 層（buffer／os.write／子行程）
+        if _FD_MASK is None:                  # （直接呼叫 _main 的路徑）
+            _FD_MASK = _FdMask(_MASK, whitelist=True).install()
+        else:
+            _FD_MASK.set_mask(_MASK)          # fd 層早已安裝白名單；此時疊加代號遮蔽
         # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
         _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
         if _unsafe:
@@ -555,14 +585,14 @@ def _main(argv=None) -> int:
                  f"src={r.get('source')}")
         elif r.get("blocked"):
             # 🔴 不是「抓不到」—— 抓得好好的,是**資料完整性偵測**把它擋下來的。
-            _log(f"  🔴 {r['code']}: 【Gate 0 擋下,未寫入】{r['error']}")
+            _log(f"  🔴 {r['code']}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")
         else:
-            _log(f"  ⬜ {r['code']}: {r['error']}")
+            _log(f"  ⬜ {r['code']}: {_reason(r['error'], 'fetch')}")
         # 幣別拒絕與上面三態**正交**（一檔可以同時「抓到並寫入」＋「拒絕過換源」）,
         # 故獨立一行,不塞進 if/elif 鏈裡。🟠 而不是 🔴:它沒有造成任何資料遺失。
         if r.get("ccy_refused"):
             _log(f"  🟠 {r['code']}: 【幣別不一致,已拒絕換源;{_ccy_outcome(r)}】"
-                 f"{r['ccy_refused']}")
+                 f"{_reason(r['ccy_refused'], 'ccy')}")
     # 2026-08-28 稽核修正:被擋下的檔**抓得好好的**,舊版把它併進「N 檔抓不到」是說謊。
     _n_blocked = int(res.get("n_blocked") or 0)
     _n_nofetch = int(res["n_fail"]) - _n_blocked
@@ -580,7 +610,7 @@ def _main(argv=None) -> int:
     if res.get("gs_error"):
         # ⚠️ 把「上面那些 ✅ 不等於有寫入」講死在同一行 —— 事故當天正是因為這件事
         # 只能靠讀者自己把最後兩行拼起來才看得出來。
-        _log(f"⚠️ 雲端寫入失敗:{res['gs_error']}"
+        _log(f"⚠️ 雲端寫入失敗:{_reason(res['gs_error'], 'gs')}"
              f" —— 上面每一行 ✅ 都只代表「抓到」,本次雲端實際新增 "
              f"{res.get('gs_written', 0)} 筆(§1 exit 1)")
         return 1
