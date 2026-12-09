@@ -370,7 +370,8 @@ def test_expiring_soon_lists_only_allowed_entries_within_30_days():
                 {"unit": "b:*", **_OWN, "review_by": _due(31)},       # 31 天 → 不列
                 {"unit": "c:*", **_OWN, "review_by": _due(0)},        # 今天最後一天 → 列（days_left=0）
                 {"unit": "d:*", **_OWN, "review_by": _due(-1)},       # 已過期 → 不列（另由排除揭露）
-                {"unit": "e:*", "class": "tos_restricted"}])          # 非放行類 → 不列
+                {"unit": "e:*", "class": "tos_restricted"},           # 非放行類 → 不列
+                {"unit": "f:*", "class": "tos_restricted", "review_by": _due(5)}])   # 非放行類即使有近期 review_by 也不列
     out = SL.expiring_soon(reg)
     assert [(r["unit"], r["days_left"]) for r in out] == [("c:*", 0), ("a:*", 30)]
 
