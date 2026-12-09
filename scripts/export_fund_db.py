@@ -72,6 +72,18 @@ def _read_parquet(name: str, cols: list[str]) -> pd.DataFrame:
 
 
 _SCOPES = ("local", "public")
+# 固定欄型別：全排除時零列表亦須保有 TEXT／DATE／REAL（pandas 3 對空欄會推成 REAL；O F-1）
+_TABLE_DTYPES: dict[str, dict[str, str]] = {
+    "global_index": {"date": "DATE", "symbol": "TEXT", "close": "REAL"},
+    "fred_macro": {"date": "DATE", "series_id": "TEXT", "value": "REAL"},
+    "fund_universe": {"code": "TEXT", "name": "TEXT"},
+}
+
+
+def _to_sql(df: pd.DataFrame, table: str, conn: sqlite3.Connection) -> None:
+    dt = {c: t for c, t in _TABLE_DTYPES.get(table, {}).items() if c in df.columns}
+    df.to_sql(table, conn, if_exists="replace", index=False, dtype=dt or None)
+
 EXIT_ALL_EMPTY = 3   # 核心表全空：明示狀態碼，不靜默 exit 0（Fail Loud）
 _ACTIVE_REG: dict | None = None   # export_all 期間使用的登記簿（測試可注入；None＝讀 config/source_license.json）
 
@@ -168,7 +180,7 @@ def write_global_index(conn: sqlite3.Connection, scope: str = "local",
     base = (pd.concat(frames, ignore_index=True) if frames
             else pd.DataFrame({"date": [], "symbol": [], "close": []}))
     out = _gate(base, "global_index", "symbol", scope, excluded)   # 已放行者再過一次閘（欄投影＋雙保險）
-    out.to_sql("global_index", conn, if_exists="replace", index=False)
+    _to_sql(out, "global_index", conn)
     return len(out)
 
 
@@ -188,7 +200,7 @@ def write_fred_macro(conn: sqlite3.Connection, scope: str = "local",
     else:
         df = pd.DataFrame({"date": [], "series_id": [], "value": []})
     df = _gate(df, "fred_macro", "series_id", scope, excluded)     # 欄投影＋雙保險
-    df.to_sql("fred_macro", conn, if_exists="replace", index=False)
+    _to_sql(df, "fred_macro", conn)
     return len(df)
 
 
@@ -202,7 +214,7 @@ def write_fund_universe(conn: sqlite3.Connection, scope: str = "local",
     if not rows:
         raise RuntimeError("基金清單為空 → 拒絕寫空表")
     out = _gate(pd.DataFrame(rows), "fund_universe", None, scope, excluded)
-    out.to_sql("fund_universe", conn, if_exists="replace", index=False)
+    _to_sql(out, "fund_universe", conn)
     return len(out)
 
 

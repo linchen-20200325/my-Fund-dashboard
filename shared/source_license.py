@@ -88,19 +88,24 @@ def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date 
 
 
 # 永不得進入「本機維持現況」清單的類別（程式硬編，不讀登記簿；防被改成放行受限來源）
-NEVER_STATUS_QUO = frozenset({"tos_restricted", "third_party_licensed", "unknown"})
+NEVER_STATUS_QUO = frozenset({"tos_restricted", "third_party_licensed", "unknown", "third_party_identifier_nv"})
+
+
+def _never_status_quo(c: str) -> bool:
+    """受限／未判定類，以及一切 `*_nv`（NV 風險類）：本機亦不得以『維持現況』名義落地（不創設本機例外）。"""
+    return c in NEVER_STATUS_QUO or c.endswith("_nv")
 
 
 def local_status_quo_classes(reg: dict[str, Any] | None = None) -> list[str]:
     """本機匯出『維持現況』可落地的 class（**非權利授予**；NV 風險照記）。
 
     登記簿 `local_export_status_quo_classes` 未設 → 回落 `public_allowed_classes`（fail-closed）。
-    程式硬編濾除 `NEVER_STATUS_QUO`：即使登記簿被誤加受限類，也不會落地（縱深防禦）。
+    程式硬編濾除 `NEVER_STATUS_QUO` 與任何 `*_nv` 類：即使登記簿被誤加，也不會落地（縱深防禦）。
     """
     reg = reg or load_registry()
     cls = reg.get("local_export_status_quo_classes")
     base = cls if isinstance(cls, list) else reg.get("public_allowed_classes", [])
-    return [str(c) for c in base if str(c) not in NEVER_STATUS_QUO]
+    return [str(c) for c in base if not _never_status_quo(str(c))]
 
 
 def is_local_exportable(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:

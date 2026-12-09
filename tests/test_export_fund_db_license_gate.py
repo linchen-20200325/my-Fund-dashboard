@@ -468,16 +468,18 @@ def test_s1_mutant_read_before_gate_is_caught(tmp_path, monkeypatch):
     assert not all(c == ("series_id",) for c in seen)                   # 突變確實全欄讀 → 上測判準會紅
 
 
-def test_local_allows_registry_listed_local_class_but_not_public(tmp_path):
+def test_local_status_quo_matches_public_classes_and_excludes_nv(tmp_path):
+    """維持現況清單只含 open_attrib／own_content；NV 類即使被登記簿列入也不落地（不創設本機例外）。"""
     reg = _reg([{"unit": "fund_universe:*", "class": "third_party_identifier_nv"},
-                {"unit": "global_index:*", "class": "tos_restricted"}],
+                {"unit": "global_index:*", "class": "tos_restricted"},
+                {"unit": "t:*", **_OWN}],
                local_export_status_quo_classes=["own_content", "third_party_identifier_nv"])
-    assert SL.is_local_exportable("fund_universe:ACCP138", reg)
+    assert not SL.is_local_exportable("fund_universe:ACCP138", reg)      # NV 本機亦不落地
     assert not SL.is_public_allowed("fund_universe:ACCP138", reg)
-    assert not SL.is_local_exportable("global_index:SPX", reg)          # tos_restricted 本機亦不落地
-    assert not SL.is_local_exportable("t:unregistered", reg)            # 未登記＝排除
-    # 登記簿缺 local_export_status_quo_classes → 回落 public 集合（fail-closed）
-    assert SL.local_status_quo_classes(_reg([])) == ["open_attrib", "own_content"]
+    assert not SL.is_local_exportable("global_index:SPX", reg)           # tos_restricted 本機亦不落地
+    assert not SL.is_local_exportable("t2:unregistered", reg)            # 未登記＝排除
+    assert SL.is_local_exportable("t:x", reg)
+    assert SL.local_status_quo_classes(_reg([])) == ["open_attrib", "own_content"]   # 缺 key → 回落 public 集合
 
 
 def test_all_core_empty_flag_exit_code_and_summary(tmp_path, capsys):
@@ -528,7 +530,7 @@ def test_live_local_does_not_fetch_when_not_allowed(tmp_path, monkeypatch):
 
 
 # ── 「本機維持現況」清單守衛（G #1531：key 不得被讀成授權；受限類永不得列入）──────────
-_RESTRICTED_CLASSES = ("tos_restricted", "third_party_licensed", "unknown")
+_RESTRICTED_CLASSES = ("tos_restricted", "third_party_licensed", "unknown", "third_party_identifier_nv", "any_new_nv")
 
 
 def test_real_registry_status_quo_classes_never_contain_restricted():
@@ -536,8 +538,9 @@ def test_real_registry_status_quo_classes_never_contain_restricted():
     listed = set(reg["local_export_status_quo_classes"])
     iso = set(reg.get("isolation", {}).get("isolated_classes", []))
     assert not listed & set(_RESTRICTED_CLASSES)
+    assert not any(c.endswith("_nv") for c in listed)                              # *_nv 類永不得列入
     assert not listed & iso
-    assert listed <= {"open_attrib", "own_content", "third_party_identifier_nv"}   # 白名單：新增任何類須改本測並重審
+    assert listed <= {"open_attrib", "own_content"}   # 白名單：新增任何類須改本測並重審
     assert "非權利授予" in reg["local_export_status_quo_note"]
     assert "local_export_allowed_classes" not in reg                                # 舊名（易讀成授權）不得殘留
 
@@ -549,3 +552,81 @@ def test_mutant_adding_restricted_class_is_neutralised_and_guard_goes_red(bad):
     assert bad not in SL.local_status_quo_classes(reg)
     assert not SL.is_local_exportable("t:x", reg)                                   # 縱深防禦：仍不落地
     assert set(reg["local_export_status_quo_classes"]) & set(_RESTRICTED_CLASSES)   # 守衛判準會因此為真→上測 assert not … 紅
+
+
+# ── O F-1：全排除時零列表欄名＋型別不變（pandas 3 空欄會推成 REAL）──────────────────
+_EXPECT = {"global_index": [("date", "DATE"), ("symbol", "TEXT"), ("close", "REAL")],
+           "fred_macro": [("date", "DATE"), ("series_id", "TEXT"), ("value", "REAL")],
+           "fund_universe": [("code", "TEXT"), ("name", "TEXT")]}
+
+
+def _table_types(db, t):
+    conn = sqlite3.connect(str(db))
+    try:
+        return [(r[1], r[2]) for r in conn.execute(f"PRAGMA table_info({t})")]
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("scope", ["public", "local"])
+def test_fully_excluded_tables_keep_column_names_and_types(tmp_path, scope):
+    db = tmp_path / "e.db"
+    E.export_all(db, live=False, scope=scope, registry=_reg([]))        # 全未登記 → 全排除
+    for t, exp in _EXPECT.items():
+        assert _table_types(db, t) == exp, t
+
+
+def test_allowed_tables_keep_same_types_as_excluded(tmp_path):
+    reg = _reg([{"unit": u, **_OWN, "columns_allowed": ["date", "symbol", "close", "series_id", "value", "code", "name"]}
+                for u in ("global_index:*", "fred_macro:*", "fund_universe:*")])
+    db = tmp_path / "a.db"
+    E.export_all(db, live=False, scope="public", registry=reg)
+    for t, exp in _EXPECT.items():
+        assert _table_types(db, t) == exp, t
+
+
+def test_mutant_plain_to_sql_empty_columns_become_real(tmp_path, monkeypatch):
+    """突變：拿掉固定 dtype → 全排除表欄型別變 REAL，上方不變測試必紅（此處證明突變確有差異）。"""
+    monkeypatch.setattr(E, "_TABLE_DTYPES", {})
+    db = tmp_path / "m.db"
+    E.export_all(db, live=False, scope="public", registry=_reg([]))
+    assert _table_types(db, "global_index") != _EXPECT["global_index"]
+
+
+# ── O M2：FRED 放行分支不得整檔讀，只讀放行序列 ─────────────────────────────────
+def test_fred_allowed_branch_reads_only_allowed_series_via_filters(tmp_path, monkeypatch):
+    reg = _reg([{"unit": "fred_macro:UNRATE", **_OWN, "columns_allowed": ["date", "series_id", "value"]}])
+    calls: list = []
+    real = pd.read_parquet
+
+    def spy(path, *a, **k):
+        if Path(str(path)).name == "fred_indicators.parquet":
+            calls.append((tuple(k.get("columns") or ()), k.get("filters")))
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(E.pd, "read_parquet", spy)
+    db = tmp_path / "f.db"
+    res = E.export_all(db, live=False, scope="public", registry=reg)
+    assert res["fred_macro"] > 0
+    assert calls[0] == (("series_id",), None)
+    assert calls[1][1] == [("series_id", "in", ["UNRATE"])]                # 第二次讀必帶放行序列 filter
+    conn = sqlite3.connect(str(db))
+    assert {r[0] for r in conn.execute("SELECT DISTINCT series_id FROM fred_macro")} == {"UNRATE"}
+    conn.close()
+
+
+def test_mutant_fred_allowed_branch_full_read_is_detected(tmp_path, monkeypatch):
+    """突變：放行分支改整檔讀（不帶 filters）→ 上測的 filters 斷言必紅（此處證明突變可被偵測）。"""
+    reg = _reg([{"unit": "fred_macro:UNRATE", **_OWN, "columns_allowed": ["date", "series_id", "value"]}])
+    calls: list = []
+    real = pd.read_parquet
+
+    def spy(path, *a, **k):
+        if Path(str(path)).name == "fred_indicators.parquet":
+            k = dict(k); k.pop("filters", None)                          # 突變：吃掉 filters
+            calls.append((tuple(k.get("columns") or ()), k.get("filters")))
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(E.pd, "read_parquet", spy)
+    E.export_all(tmp_path / "g.db", live=False, scope="public", registry=reg)
+    assert calls[1][1] != [("series_id", "in", ["UNRATE"])]
