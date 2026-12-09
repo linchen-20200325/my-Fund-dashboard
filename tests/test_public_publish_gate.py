@@ -25,6 +25,18 @@ GATED_STEPS = {
     "moneydj_basic_probe.yml": ["Commit report to probe/moneydj-basic-results"],
     "yahoo_indices_sp_probe.yml": ["Commit report to probe/yahoo-indices-sp-results"],
 }
+#: 具名豁免（檔名, 步驟名）：只推一次性授權宣告檔、不含資料（G #1507 判可接受；待 GPT 確認）
+EXEMPT_STEPS = {("yahoo_indices_sp_probe.yml", "Claim authorization (push claim.json before any request)")}
+
+
+def _gated(cond: str) -> bool:
+    """閘門須為頂層 AND 條件：不得含 `||`（避免 `always() || x && gate` 類旁路），且以 `&& gate` 結尾或僅為 gate。"""
+    c = " ".join(str(cond or "").split())
+    if "||" in c:
+        return False
+    return c == GATE or c.endswith(f" && {GATE}")
+
+
 PAUSED_SCHEDULES = ["export_db.yml", "update_macro_history.yml",
                     "moneydj_nav_equivalence_probe.yml", "twse_eps_probe.yml"]
 
@@ -50,7 +62,7 @@ def test_publish_steps_are_gated(name, steps):
     for step in steps:
         assert step in by_name, f"{name} 缺步驟 {step}"
         cond = str(by_name[step].get("if") or "")
-        assert cond == GATE or cond.endswith(f" && {GATE}"), f"{name}「{step}」未受公開發布閘門控制：if={cond!r}"
+        assert _gated(cond), f"{name}「{step}」未受公開發布閘門控制：if={cond!r}"
 
 
 @pytest.mark.parametrize("name", PAUSED_SCHEDULES)
@@ -72,9 +84,9 @@ def test_every_branch_push_or_artifact_step_is_gated():
                 "git push" in ln and not ln.strip().startswith("#") for ln in run.splitlines())
             if not publishes:
                 continue
-            cond = str(s.get("if") or "")
-            claim = "claim.json" in run  # yahoo 一次性授權宣告：只推宣告檔、不含資料
-            if not (GATE in cond or claim):
+            if (path.name, s.get("name")) in EXEMPT_STEPS:
+                continue
+            if not _gated(str(s.get("if") or "")):
                 offenders.append(f"{path.name}:{s.get('name')}")
     assert not offenders, f"未受閘門控制的公開出口：{offenders}"
 
