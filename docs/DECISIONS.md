@@ -4494,6 +4494,49 @@
 | 是否可逆／影響範圍 | 可逆（文件；Git 可回查）。 |
 | provenance | 單一 writer（C）整理；治理規則級，須 O（全文語意）、G（權利邊界）、P（義務覆蓋）、D（CI／history 第二簽）非作者驗收後才可進 main。 |
 
+
+### DEC-2026-12-09-01｜標的探索頁手機觸控高度 ≥48px（登記；解除該項 HOLD；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**。本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。 |
+| 內容 | 標的探索頁 `fl-fold summary`：手機（≤768px）有效觸控高度 ≥48 CSS px；桌機維持 32px；不擴及全站；以尺寸標註代替線框（GPT 提案，AI2 執行紀錄 c7550656682）。解除此項 HOLD：施工先紅後綠＋CSS＋手機實測；`docs/design/new_ui2_current_target_r06_2026_12_07.md` §2 於原位補一句（落盤隨後續文件批）。 |
+| 保留未動 | 全站其他元件觸控尺寸、既有 Gate、Cloud／真機驗證要求。 |
+| 是否可逆／影響範圍 | 可逆（CSS）；僅標的探索頁手機版。 |
+| provenance | 單一 writer（C）登記；施工與驗證不在本條。 |
+
+### DEC-2026-12-09-02｜F5 amendment §3.1 設定頁①③文字線框版位核准（登記；A-2 解阻；A-3 原 Gate 不變）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**。本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。 |
+| 內容 | 核准 F5 amendment §3.1 設定頁①③區塊版位（以 #1504 head `b1b18817` 版為準，已入 main）。BL-0536 A-2（`pages/settings_health.py` 純函式 renderer＋fixture 單測，不掛載 `render()`）解阻，施工 PR #1512（未合併）。 |
+| 保留未動 | 正式 Copy 仍走 Copy Gate；A-3（正式掛載、②正確性、④OneBrain 分析完整度）原 Gate 不解；不列覆蓋數字／百分比／整體燈號；分母不明＝「⬜ 無法判定」。 |
+| 是否可逆／影響範圍 | 可逆（未掛載的純函式與測試）。 |
+| provenance | 單一 writer（C）登記；BL-0536 同步。 |
+
+### DEC-2026-12-09-03｜暫停公開發布：四排程暫停＋公開出口閘門（登記；與 `DEC-2026-11-08-01` 為範圍限定例外關係；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**（暫停 `export_db`、`update_macro_history` 兩排程：本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。）；GPT 補充裁示（#1435 [`7551246130`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7551246130)，本人於 AI2 會話轉達；要點轉述、非逐字）。 |
+| 內容 | (1) 暫停公開發布：`export_db`（每日推 `data` 分支）、`update_macro_history`（每週推 main）、`moneydj_nav_equivalence_probe`、`twse_eps_probe` 四排程暫停（`schedule` 註解保留、保留 `workflow_dispatch`）；(2) 全部 workflow 的公開出口（推分支、上傳 artifact，含 `workflow_dispatch`）以 `vars.PUBLIC_PUBLISH_ENABLED=='true'` 閘門，未設＝關；權利未確認前不得手動公開發布受限資料；(3) `dividend_calendar_notify`：僅停公開月曆圖（未開閘不給 token → 既有降級退 Flex→文字），排程與 LINE 通知保留（G 讀回 `disabled_manually`，現值 NV，見 BL-0597 (4)）；(4) 保留合法取數／內部運算／通知；(5) 平台 API 403 不重試、不繞過，改走可審查 PR；(6) 既有公開資料與 git 歷史只盤點風險，不刪不改；歷史清除屬破壞性，須獨立裁示。實作＝PR #1507（已合併，`12058efa`；守衛 `tests/test_public_publish_gate.py`）。 |
+| 與 `DEC-2026-11-08-01` 的關係（G 建議文 c7550860368，C 登錄；非 G 自定） | `DEC-2026-11-08-01`（保留 10 條非 main 分支、不停 cron、不改 workflow）係公開發布資料權利未釐清前的運維裁示；本條對其屬**範圍限定例外**，其餘 cron 與分支保留不變；暫停可逆（還原註解區塊並設閘門變數），不刪歷史、不改權限。舊 DEC 列原文不動。 |
+| 保留未動／NV | 權利五項逐來源核對（B 線第一優先）；`PUBLIC_PUBLISH_ENABLED` 現值未驗；公開 repo Actions log 本身公開；`dividend_calendar_notify` 與 2026-11-30 客戶停用核准（#1296 c7277319746／c7277529070）之關係待 GPT／客戶確認；殘留登記見 BL-0597。 |
+| 是否可逆／影響範圍 | 可逆（還原註解與設定變數）；暫停期間不得手動開閘公開發布。 |
+| provenance | 單一 writer（C）登記；G 建議文與 P／O 稽核分見 #1507 與 #1435。 |
+
+### DEC-2026-12-09-04｜#1296 SSOT 舊留言安全瘦身：先保全、先遷移、非作者驗收後才刪（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**（「雙專案 P0｜SSOT 舊留言安全瘦身」，本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。）；GPT 補充裁示（c7551246130，要點轉述）。 |
+| 內容 | #1296 已達 2500 則上限暫無法寫入：保留最新 500 則；先保全與引用遷移，非作者驗收後分批由舊往新刪；達 1,000 則時以既有巡查機制再瘦身至近 500。刪除前置：(1) 保全（`docs/evidence/history/issue1296_comments_archive`，逐則 `verbatim` 旗標）；(2) 全面引用核對（main 全樹、commit 訊息、issue／PR 本文與留言）；(3) 仍有效裁示遷移至權威文件（DECISIONS／r06／BACKLOG／HANDOFF／對應契約）並引原 cID；被引用者沿遷移計畫；(4) 非作者驗收（含公開資訊安全）。遮蔽（masking）須逐則標記，不得宣稱完全逐字。 |
+| 執行紀錄（FACT，AI2 #1296 [`7554075539`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7554075539)） | PR #1508 已合併（封存 1426 則未被引用留言）；第 1 批實刪 323 則（O 核准清單 324，留置 `7330428962`——被 #1435 c7551814231 引用），#1296：2500 → 2177（讀回）；ruling 類 1099 則、G M1–M6／P 12／O 12 hold、574 則引用遷移尚未動，待遷移與非作者驗收。 |
+| 保留未動 | 所有 HOLD／Gate；未新增排程；被引用留言與保留集合。 |
+| 是否可逆／影響範圍 | **刪除不可逆**（封存為唯一副本）；故逐批先保全、讀回驗證。 |
+| provenance | 單一 writer（C）登記；遷移批另開 PR。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
