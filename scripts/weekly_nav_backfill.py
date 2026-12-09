@@ -271,6 +271,28 @@ class _WindowCapture:
         return "".join(self.buf)
 
 
+def _exc_msg(e: BaseException) -> str:
+    """例外訊息：CI 下只輸出固定說明（str(e) 可能夾帶名稱／URL／ISIN／代號）；本機原樣 str(e)。"""
+    return "（細節於 CI 省略，請本機重現）" if _ci_mode() else str(e)
+
+
+def _safe_traceback(exc: BaseException) -> str:
+    """CI 用 traceback：保留各層堆疊框架（診斷用，內容是程式碼位置／原始碼行），例外行只印型別＋固定說明，
+    不含 `str(e)`；沿 `__cause__`／`__context__` 鏈逐層處理。"""
+    import traceback
+    chain, seen, cur = [], set(), exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        chain.append(cur)
+        cur = cur.__cause__ or cur.__context__
+    out = []
+    for e in reversed(chain):
+        out.append("Traceback (most recent call last):\n")
+        out.extend(traceback.format_list(traceback.extract_tb(e.__traceback__)))
+        out.append(f"{type(e).__name__}: （細節於 CI 省略，請本機重現）\n\n")
+    return "".join(out)
+
+
 def _gather_codes(client, sheet_id) -> list:
     """持倉(政策 Sheet)∪ 選股池 → 去重(§2.1 upper)代號清單。純函式(client/sheet 注入,可測)。"""
     _codes: list = []
@@ -279,13 +301,13 @@ def _gather_codes(client, sheet_id) -> list:
         from scripts.weekly_switch_notify import _read_holdings
         _codes.extend(_read_holdings(client, sheet_id) if (client and sheet_id) else [])
     except Exception as _e:  # noqa: BLE001 — 讀持倉失敗不擋(還有選股池);§1 記 log 不靜默
-        _log(f"讀持倉失敗(略過持倉):{type(_e).__name__}: {_e}")
+        _log(f"讀持倉失敗(略過持倉):{type(_e).__name__}: {_exc_msg(_e)}")
     # 選股池(self-contained,SA 內部解析)
     try:
         from repositories.pool_repository import list_pool
         _codes.extend(str(e.code or "").strip().upper() for e in list_pool())
     except Exception as _e:  # noqa: BLE001
-        _log(f"讀選股池失敗(略過選股池):{type(_e).__name__}: {_e}")
+        _log(f"讀選股池失敗(略過選股池):{type(_e).__name__}: {_exc_msg(_e)}")
     _seen: set = set()
     out: list = []
     for _c in _codes:
@@ -302,7 +324,7 @@ def _load_client_and_holdings_sheet():
         from infra.config import get_secret
         from repositories.policy_repository import get_gspread_client
     except Exception as _e:  # noqa: BLE001
-        _log(f"import 失敗:{type(_e).__name__}: {_e}")
+        _log(f"import 失敗:{type(_e).__name__}: {_exc_msg(_e)}")
         return None, None
     _sa = get_secret("google_service_account")
     if not _sa:
@@ -311,7 +333,7 @@ def _load_client_and_holdings_sheet():
     try:
         client = get_gspread_client(_sa)
     except Exception as _e:  # noqa: BLE001
-        _log(f"建 gspread client 失敗:{type(_e).__name__}: {_e}")
+        _log(f"建 gspread client 失敗:{type(_e).__name__}: {_exc_msg(_e)}")
         return None, None
     _sid = get_secret("POLICY_SHEET_ID") or get_secret("macro_weights_sheet_id")
     return client, (str(_sid) if _sid else None)
@@ -450,7 +472,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
         with open(_path, "a", encoding="utf-8") as _f:
             _f.write(_text)
     except Exception as _e:  # noqa: BLE001 — 寫 summary 失敗不該擋補淨值;§1 記 log 不靜默
-        _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_e}")
+        _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_exc_msg(_e)}")
 
 
 def main(argv=None) -> int:
@@ -469,7 +491,7 @@ def main(argv=None) -> int:
         if _MASK is not None:
             # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
             # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
-            _tb = _MASK(traceback.format_exc())
+            _tb = _MASK(_safe_traceback(_exc) if _ci_mode() else traceback.format_exc())
             if _ci_mode():                 # 白名單輸出：traceback 每行加受控前綴才放行（Fail Loud 不被吞）
                 _tb = "".join(f"{_ALLOW_PREFIX}[traceback] {ln}\n" for ln in _tb.splitlines())
             sys.stderr.write(_tb)

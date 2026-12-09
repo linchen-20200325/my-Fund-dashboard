@@ -510,3 +510,81 @@ def test_fd_whitelist_mutant_not_early_leaks(monkeypatch, ci, capfd):
     monkeypatch.setattr(GS, "is_enabled", lambda: False)
     W.main([])
     assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())
+
+
+# ── 回歸缺口：set_mask（受控前綴的 fd 直寫含代號必被遮蔽）＋ 蒐集階段／traceback 自由文字 ───────────
+def test_prefixed_fd_direct_write_with_code_is_masked_after_codes_known(monkeypatch, ci, capfd):
+    def _bf(codes):
+        os.write(2, b"[weekly_nav_backfill] direct ACDD01 and jfzn3 ok\n")     # 帶受控前綴 → 放行，但代號必遮蔽
+        return _ok_result()
+    _wire_backfill(monkeypatch, _bf)
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert "direct #" in out and not _leak(out), out
+
+
+def test_set_mask_mutant_removed_leaks_prefixed_fd_write(monkeypatch, ci, capfd):
+    """突變：拿掉 set_mask → 帶前綴的 fd 直寫代號外露（證明上測守得到 set_mask）。"""
+    monkeypatch.setattr(W._FdMask, "set_mask", lambda self, m: None)
+
+    def _bf(codes):
+        os.write(2, b"[weekly_nav_backfill] direct ACDD01 ok\n")
+        return _ok_result()
+    _wire_backfill(monkeypatch, _bf)
+    W.main([])
+    assert _leak((lambda c: c.out + c.err)(capfd.readouterr()))
+
+
+@pytest.mark.parametrize("which", ["holdings", "pool"])
+def test_gather_phase_exception_text_is_type_only_in_ci(monkeypatch, ci, capfd, which):
+    """蒐集階段 `_gather_codes` 內的受控 _log：CI 下不得帶 str(e)（可能含名稱／代號）。"""
+    monkeypatch.undo()                                                    # 還原 ci fixture 對 _gather_codes 的假替換前提
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    import scripts.weekly_switch_notify as SW
+    import repositories.pool_repository as PR
+    boom = ValueError(f"壞檔 {NAME} {CODES[0]}")
+    if which == "holdings":
+        monkeypatch.setattr(SW, "_read_holdings", lambda c, s: (_ for _ in ()).throw(boom))
+        monkeypatch.setattr(PR, "list_pool", lambda: [])
+    else:
+        monkeypatch.setattr(SW, "_read_holdings", lambda c, s: [CODES[1]])
+        monkeypatch.setattr(PR, "list_pool", lambda: (_ for _ in ()).throw(boom))
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    import services.nav_history_gs as GS
+    monkeypatch.setattr(GS, "is_enabled", lambda: False)
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME not in out and "ValueError" in out and "細節於 CI 省略" in out
+
+
+def test_gather_phase_local_keeps_exception_text(monkeypatch, capfd):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    import scripts.weekly_switch_notify as SW
+    import repositories.pool_repository as PR
+    monkeypatch.setattr(SW, "_read_holdings", lambda c, s: (_ for _ in ()).throw(ValueError(f"壞檔 {NAME}")))
+    monkeypatch.setattr(PR, "list_pool", lambda: [])
+    W._gather_codes(object(), "SID")
+    assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())            # 本機不變
+
+
+def test_ci_traceback_keeps_frames_but_not_exception_message(monkeypatch, ci, capfd):
+    def _bf(codes):
+        try:
+            raise KeyError(f"內層 {NAME}")
+        except KeyError as inner:
+            raise RuntimeError(f"外層 {NAME} {CODES[0]}") from inner
+    _wire_backfill(monkeypatch, _bf)
+    assert W.main([]) == 1                                                  # Fail Loud 非零退出不變
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME not in out and not _leak(out)
+    assert "RuntimeError" in out and "KeyError" in out                      # 型別（含鏈）仍在
+    assert "_bf" in out and "Traceback (most recent call last)" in out      # 堆疊框架保留
+
+
+def test_ci_traceback_mutant_full_message_leaks(monkeypatch, ci, capfd):
+    """突變：_safe_traceback 退回完整 format_exc（含 str(e)）→ 名稱外露，必紅。"""
+    import traceback
+    monkeypatch.setattr(W, "_safe_traceback", lambda exc: "".join(traceback.format_exception(exc)))
+    _wire_backfill(monkeypatch, lambda codes: (_ for _ in ()).throw(RuntimeError(f"外層 {NAME}")))
+    W.main([])
+    assert NAME in (lambda c: c.out + c.err)(capfd.readouterr())
