@@ -292,7 +292,7 @@ r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／�
 ### 8.3 Constraint Precedence（UI-6 A；C-3；79 第 6.2 節）
 
 ```text
-資料狀態（取數失敗／資料未備／不是最新）
+資料狀態（取數失敗／資料未備／不是最新／尚未評估〔無法判定〕）
   ＞ Hard Constraints（含 Risk Cap 超限）
   ＞ Deterministic Rule Result
   ＞ System Action State
