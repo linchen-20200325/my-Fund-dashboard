@@ -2,8 +2,8 @@
 > 本檔只保存：現在做到哪、Current Task、Blocking Issue、單一接手點、先讀哪些 SSOT。它是導航，不是專案全史、不是完成／CI／獨立 QA 證明（`PROJECT_RULES.md` 第 1 節 1.3）；動態的 main／PR／分支／CI 一律使用前重查 GitHub 與 [#1296](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296)，本檔不複寫 SHA。歷史由 Git 與既有 `docs/evidence/` 保存。不可用舊文件、對話記憶、PR body 或排程回報推翻即時 GitHub 證據。
 
 ## Resume Checkpoint（`PROJECT_RULES.md` 第 6 節 6.1 第 6 點、6.1.2 第 2 點；導航快照，使用前重查 GitHub）
-- **現在做到哪**：Governance Sync V1.0 與後續文件瘦身、RULE-FIX-1、GOV-SINGLE-1 及 P0 取代批、UI 切片已合併，不重做；#1375 已關閉未合併（分支保留，不刪、不重建）；GOV-SINGLE-1 後唯一可編修的規則本文為 `PROJECT_RULES.md`（含附錄 A／B／C）。目前階段＝P0 文件全面取代（治理／適用契約整理與驗收）；已授權產品切片與前置研究平行進行、不暫緩。階段與 READY 定義見 `PROJECT_RULES.md` 第 16 節第 1 點；歷史清理延後見 `DEC-2026-12-06-03`。
-- **Current Task**：P0 文件取代驗收；產品線依 AI2 最新五線重算（以 #1296 最新有效留言為準）。#1435 入口：只做不依賴 NAS 的準備，切換前仍以 #1296 為現行（GPT [`7500130763`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500130763) ④）。
+- **現在做到哪**：目前階段＝階段2產品優先，承重治理／資料分類同步收尾；已授權產品切片及前置研究平行，非必要深清理階段5。
+- **Current Task**：指向 AI2 現行五線（以 #1296 最新有效留言為準）、#1497／#1498 及原有效產品前置；#1296 為正式、#1435 為候選，切換前以 #1296 為現行；#1481／#1389／#1344 原 HOLD 保留不解。
 - **Blocking Issue**：具名 HOLD 各自維持（見下「HOLD 與具名 Gate」）；平台限制唯一登記處＝G 台帳 [`7456846591`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7456846591)（C #1389 V1、B F1-S2 本機分支、A harness 指示三筆；處置見 AI2 [`7456997039`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7456997039)），原文與分類只在該台帳；不新增授權、不解除任何平台限制（`DEC-2026-12-05-04`；ROLE-LOAD-CHECK-1 [`7452621794`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7452621794)）。BL-0545 只是該具名任務（真實覆蓋率）的區域 blocker，不使其他已授權工作停工。
 - 唯一下一接手點：重查 GitHub 與 #1296 最新有效裁示後，依 AI2 具名派工接手，不重做已合併項目；push 後 Ready／merge 依 Auto-Ship（`DEC-2026-10-16-06`）自主，前置條件（CI 綠、依風險分級的獨立稽核、三邊界）照舊；deploy 仍為保留事項。
 - **checkpoint 其餘欄位**（main SHA、branch、current PR、CI 完成／未完成、uncommitted／unpushed）：一律現查 GitHub，本檔不複寫；unresolved Stop Gates＝本檔 HOLD 清單；建議 Model／Effort：取得合法輸入後的 BL-0545 Phase 1 唯讀探針＝Sonnet 5.5／Medium，純 HANDOFF／BACKLOG／DECISIONS 機械同步＝Haiku 5.5／Low（`PROJECT_RULES.md` §5.1 表；總管讀法，可被客戶推翻）。
