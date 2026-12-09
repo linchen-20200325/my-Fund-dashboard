@@ -38,8 +38,9 @@ on:
   push:
     branches:
       - probe/moneydj-nav-trigger
-  schedule:
-    - cron: "17 13 * * 1-5"   # 台北週一至週五 21:17
+  # 排程暫停（2026-12-09 公開發布權利未確認；恢復＝還原下兩行）
+  # schedule:
+  #   - cron: "17 13 * * 1-5"   # 台北週一至週五 21:17
   workflow_dispatch:
 
 permissions:
@@ -87,7 +88,7 @@ jobs:
         run: python scripts/probe_moneydj_nav_equivalence.py --out "$REPORT_PATH"
 
       - name: Upload report artifact
-        if: always()
+        if: always() && vars.PUBLIC_PUBLISH_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: moneydj-nav-report
@@ -96,7 +97,7 @@ jobs:
 
       - name: Commit report to probe/moneydj-nav-results
         # 探測部分失敗時報告照樣寫出，失敗原文也要留下來 → always()。
-        if: always()
+        if: always() && vars.PUBLIC_PUBLISH_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
