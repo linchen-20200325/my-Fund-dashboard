@@ -44,8 +44,14 @@ def count_unstruck(text: str, phrase: str) -> int:
 STALE_MARKERS = ("PENDING", "擬：", "待客戶定字")
 
 
+def strip_struck_inline(text: str) -> str:
+    """只移除「同一行內」成對的 ~~…~~ 劃線段（不跨行）。
+    跨行配對會讓相距很遠的兩個落單 ~~ 吞掉中間整片現行內文，掩蓋殘留字樣；現行區的合法劃線都在單行內。"""
+    return re.sub(r"~~[^\n]*?~~", "", text)
+
+
 def stale_hits(text: str) -> list:
-    t = strip_struck(text)
+    t = strip_struck_inline(text)
     return [m for m in STALE_MARKERS if m in t]
 
 
@@ -136,8 +142,8 @@ _EXEMPT = ("superseded", "NOT CURRENT")
 
 
 def _strip_struck_keep_lines(text: str) -> str:
-    """移除 ~~…~~ 劃線段但保留換行數，使命中行號仍對應原檔。"""
-    return re.sub(r"~~.*?~~", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    """移除單行內成對的 ~~…~~ 劃線段（不跨行；行號不變）。"""
+    return strip_struck_inline(text)
 
 
 def old_page_hits(text: str) -> list:
@@ -173,10 +179,14 @@ def test_page_name_guard_partial_strike_does_not_exempt_a_current_line():
     assert old_page_hits("先看 ~~⚖️ 資產配置~~ 再點 ⚖️ 資產配置") == [1]      # 一處劃線、一處仍現行
 
 
+def test_page_name_guard_stray_cross_line_strike_does_not_mask_current_lines():
+    assert old_page_hits("落單 ~~\n請點 ⚖️ 資產配置 設定\n落單 ~~") == [2]
+
+
 # ---- 正控：合法歷史例外保留，不誤報 ----
 def test_page_name_guard_legit_history_exceptions_are_not_flagged():
     assert old_page_hits("~~⚖️ 資產配置 → 💼 我的持股~~") == []                    # 整行劃線取代
-    assert old_page_hits("~~舊：\n⚖️ 資產配置\n💼 我的持股~~\n新：🌍 市場") == []     # 跨行劃線段
+    assert old_page_hits("~~舊：⚖️ 資產配置~~\n~~💼 我的持股~~\n新：🌍 市場") == []        # 逐行劃線
     assert old_page_hits("舊頁序 ⚖️資產配置（NOT CURRENT）") == []                  # 結構化歷史標記
     assert old_page_hits("x\n舊 ⚖️（superseded: DEC-1）\n⚖️ 現行誤用") == [3]           # 行號對應原檔
 
@@ -217,6 +227,13 @@ def test_bl0536_row_stays_slim():
 def test_stale_marker_negative_control():
     assert stale_hits("字樣 PENDING 中") == ["PENDING"]
     assert stale_hits("~~擬：舊字~~ 新字") == []
+
+
+def test_stale_marker_partial_or_stray_strike_does_not_mask_current_text():
+    assert stale_hits("~~舊~~ 但現行仍寫 PENDING") == ["PENDING"]                 # 局部劃線，殘留字樣在未劃線處
+    assert stale_hits("開頭落單 ~~\n現行 待客戶定字 內文\n結尾落單 ~~") == ["待客戶定字"]   # 跨行落單 ~~ 不得吞掉中間現行內文
+    assert stale_hits("歷史上曾 PENDING") == ["PENDING"]                          # 「歷史」字樣不豁免
+    assert stale_hits("~~擬：舊字~~\n~~PENDING~~") == []                          # 逐行整段劃線仍合法
 
 
 # ---------------------------------------------------------------- 4 history 無遺失
