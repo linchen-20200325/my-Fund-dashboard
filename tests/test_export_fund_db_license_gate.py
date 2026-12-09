@@ -58,17 +58,20 @@ def test_public_export_excludes_restricted_sources(tmp_path):
     assert sorted(meta["empty_by_license"]) == ["fred_macro", "global_index"]   # 「空」被明示，不是缺 0
     side = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
     assert side["excluded_by_license"] == meta["excluded_by_license"]
-    assert all(e["rows_excluded"] > 0 for e in side["excluded_by_license"])
+    assert all(e["rows_excluded"] > 0 for e in side["excluded_by_license"] if e["unit"].split(":")[0] not in ("us_market", "fx"))
 
 
-def test_local_scope_unchanged_full_export(tmp_path):
+def test_local_scope_is_fail_closed_like_public(tmp_path):
+    """GPT c7553554243：本機預設舊行為不是合法豁免 → local 同為 fail-closed，受限單位不落地。"""
     db, res = _export(tmp_path, "local")
-    assert res["global_index"] > 0 and res["fred_macro"] > 0
+    assert res["global_index"] == 0 and res["fred_macro"] == 0
     conn = sqlite3.connect(str(db))
-    assert {r[0] for r in conn.execute("SELECT DISTINCT symbol FROM global_index")} == YAHOO
-    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert "export_meta" not in tables                              # 本機輸出與舊版一致
+    assert conn.execute("SELECT COUNT(*) FROM global_index").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM fred_macro").fetchone()[0] == 0
+    meta = {k: json.loads(v) for k, v in conn.execute("SELECT key,value FROM export_meta")}
     conn.close()
+    assert meta["scope"] == "local"                                  # local 亦有 metadata（缺≠0，明示排除）
+    assert {f"global_index:{s}" for s in YAHOO} <= {e["unit"] for e in meta["excluded_by_license"]}
 
 
 def test_unregistered_new_symbol_is_excluded_in_public():
@@ -76,7 +79,7 @@ def test_unregistered_new_symbol_is_excluded_in_public():
     ex: list = []
     out = E._gate(df, "global_index", "symbol", "public", ex)
     assert out.empty and ex[0]["unit"] == "global_index:NEWSRC" and ex[0]["class"] == "unknown"
-    assert len(E._gate(df, "global_index", "symbol", "local", None)) == 1
+    assert E._gate(df, "global_index", "symbol", "local", []).empty      # local 亦 fail-closed（未登記＝排除）
 
 
 def test_allowed_class_without_evidence_falls_back_to_unknown():
@@ -122,12 +125,12 @@ def test_registry_covers_every_real_parquet_key():
 def test_scope_default_follows_github_actions(tmp_path, monkeypatch):
     out = tmp_path / "fund.db"
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    assert E.main(["--no-live", "--output", str(out)]) == 0
-    assert {r[0] for r in sqlite3.connect(str(out)).execute("SELECT name FROM sqlite_master")} >= {"export_meta"}
+    assert E.main(["--no-live", "--output", str(out)]) in (0, E.EXIT_ALL_EMPTY)   # 全空時 3（取決於登記簿；見 all-empty 專測）
+    assert json.loads(E._meta_path(out).read_text(encoding="utf-8"))["scope"] == "public"
     out2 = tmp_path / "local.db"
     monkeypatch.delenv("GITHUB_ACTIONS")
-    assert E.main(["--no-live", "--output", str(out2)]) == 0
-    assert "export_meta" not in {r[0] for r in sqlite3.connect(str(out2)).execute("SELECT name FROM sqlite_master")}
+    assert E.main(["--no-live", "--output", str(out2)]) in (0, E.EXIT_ALL_EMPTY)
+    assert json.loads(E._meta_path(out2).read_text(encoding="utf-8"))["scope"] == "local"
     with pytest.raises(ValueError):
         E.export_all(tmp_path / "x.db", live=False, scope="bogus")
 
@@ -400,3 +403,125 @@ def test_expiring_soon_boundary_mutants_are_caught():
     reg = _reg([{"unit": "a:*", **_OWN, "review_by": _due(30)}, {"unit": "d:*", **_OWN, "review_by": _due(-1)}])
     assert [r["unit"] for r in SL.expiring_soon(reg, within_days=29)] == []     # 30 天者在 29 內不列
     assert [r["unit"] for r in SL.expiring_soon(reg, within_days=30)] == ["a:*"]
+
+
+def _stub_durable(rows: dict):
+    """替身離線寫入器：建立同名空表（_attributions 需要表存在），回傳指定列數。"""
+    def mk(name, n):
+        def w(conn, scope="local", excluded=None):
+            conn.execute(f"CREATE TABLE IF NOT EXISTS {name} (code TEXT, symbol TEXT, series_id TEXT)")
+            return n
+        return w
+    return [(k, mk(k, v)) for k, v in rows.items()]
+
+
+# ── S1 先閘後讀／S2 local fail-closed／下游缺口（AI2 c7567899845 後續）──────────────────
+def _fred_read_columns(tmp_path, monkeypatch, durable=None) -> list:
+    """跑 public／local 匯出，回傳對 fred_indicators.parquet 的每次讀取所指定的 columns。"""
+    seen: list = []
+    real = pd.read_parquet
+
+    def spy(path, *a, **k):
+        if Path(str(path)).name == "fred_indicators.parquet":
+            seen.append(tuple(k.get("columns") or ()))
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(E.pd, "read_parquet", spy)
+    if durable is not None:
+        monkeypatch.setattr(E, "_DURABLE", durable)
+    for scope in ("public", "local"):
+        E.export_all(tmp_path / f"{scope}.db", live=False, scope=scope)
+    return seen
+
+
+def test_s1_excluded_parquet_content_is_never_read(tmp_path, monkeypatch):
+    """受限單位內容不得被讀：FRED 只讀 `series_id` 欄；Yahoo 三 parquet 完全不讀（`_read_parquet` 零呼叫）。"""
+    monkeypatch.setattr(E, "_read_parquet", lambda name, cols: (_ for _ in ()).throw(
+        AssertionError(f"S1 破：讀取了被排除單位內容 {name}")) if name != "preset" else None)
+    seen = _fred_read_columns(tmp_path, monkeypatch)
+    assert seen and all(c == ("series_id",) for c in seen)
+
+
+def test_s1_rows_excluded_matches_real_row_counts(tmp_path):
+    """不讀內容仍須給出正確 rows_excluded（footer／series_id 計數），不退化為 0 或 None。"""
+    import pyarrow.parquet as pq
+    db, _ = _export(tmp_path, "public")
+    meta = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
+    ex = {e["unit"]: e["rows_excluded"] for e in meta["excluded_by_license"]}
+    dc = _ROOT / "data_cache"
+    assert ex["global_index:SPX"] == pq.ParquetFile(dc / "spx_history.parquet").metadata.num_rows
+    fred = pd.read_parquet(dc / "fred_indicators.parquet", columns=["series_id"])["series_id"].value_counts()
+    for sid in FRED9:
+        assert ex[f"fred_macro:{sid}"] == int(fred[sid])
+
+
+def test_s1_mutant_read_before_gate_is_caught(tmp_path, monkeypatch):
+    """突變：write_fred_macro 改回先整檔讀（含 value）→ 與上測同一判準 `all(c==("series_id",))` 必為 False。"""
+    def old_style(conn, scope="local", excluded=None):
+        df = E.pd.read_parquet(E._parquet_path("fred_indicators"))      # 突變：先讀全欄
+        out = E._gate(df, "fred_macro", "series_id", scope, excluded)
+        out.to_sql("fred_macro", conn, if_exists="replace", index=False)
+        return len(out)
+
+    seen = _fred_read_columns(tmp_path, monkeypatch,
+                              durable=[("fred_macro", old_style)] + _stub_durable({"global_index": 0, "fund_universe": 0}))
+    assert not all(c == ("series_id",) for c in seen)                   # 突變確實全欄讀 → 上測判準會紅
+
+
+def test_local_allows_registry_listed_local_class_but_not_public(tmp_path):
+    reg = _reg([{"unit": "fund_universe:*", "class": "third_party_identifier_nv"},
+                {"unit": "global_index:*", "class": "tos_restricted"}],
+               local_export_allowed_classes=["own_content", "third_party_identifier_nv"])
+    assert SL.is_local_exportable("fund_universe:ACCP138", reg)
+    assert not SL.is_public_allowed("fund_universe:ACCP138", reg)
+    assert not SL.is_local_exportable("global_index:SPX", reg)          # tos_restricted 本機亦不落地
+    assert not SL.is_local_exportable("t:unregistered", reg)            # 未登記＝排除
+    # 登記簿缺 local_export_allowed_classes → 回落 public 集合（fail-closed）
+    assert SL.local_allowed_classes(_reg([])) == ["open_attrib", "own_content"]
+
+
+def test_all_core_empty_flag_exit_code_and_summary(tmp_path, capsys):
+    reg = _reg([])                                                       # 全未登記 → 全空
+    db = tmp_path / "e.db"
+    E.export_all(db, live=False, scope="public", registry=reg)
+    meta = json.loads(E._meta_path(db).read_text(encoding="utf-8"))
+    assert meta["all_core_tables_empty"] is True
+    assert sorted(meta["empty_by_license"]) == ["fred_macro", "fund_universe", "global_index"]
+
+
+def test_main_exits_3_with_explicit_summary_when_all_core_empty(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(E, "_DURABLE", _stub_durable({"global_index": 0, "fred_macro": 0, "fund_universe": 0}))
+    rc = E.main(["--no-live", "--scope", "public", "--output", str(tmp_path / "x.db")])
+    out = capsys.readouterr().out
+    assert rc == E.EXIT_ALL_EMPTY == 3 and "全部核心表" in out and "不是「資料為 0」" in out
+
+
+def test_main_exit_0_when_some_core_table_has_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "_DURABLE", _stub_durable({"global_index": 0, "fred_macro": 0, "fund_universe": 8}))
+    assert E.main(["--no-live", "--scope", "public", "--output", str(tmp_path / "x.db")]) == 0
+
+
+def test_mutant_all_empty_silent_exit_zero_is_caught(tmp_path, monkeypatch):
+    """突變：_all_core_empty 恆 False（靜默 exit 0）→ 上方 exit-3 測試必紅。"""
+    monkeypatch.setattr(E, "_DURABLE", _stub_durable({"global_index": 0, "fred_macro": 0, "fund_universe": 0}))
+    monkeypatch.setattr(E, "_all_core_empty", lambda r: False)
+    assert E.main(["--no-live", "--scope", "public", "--output", str(tmp_path / "x.db")]) == 0   # 突變後確實靜默 0
+
+
+@pytest.mark.parametrize("scope", ["public", "local"])
+def test_no_live_still_lists_us_market_and_fx_in_excluded(tmp_path, scope):
+    db, res = _export(tmp_path, scope)                                   # live=False
+    meta = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
+    units = {e["unit"]: e for e in meta["excluded_by_license"]}
+    assert "us_market:*" in units and "fx:*" in units
+    assert "--no-live" in units["us_market:*"]["reason"]
+    assert res["us_market"] == -2 and res["fx"] == -2
+    assert meta["tables"]["us_market"] == -2
+
+
+def test_live_local_does_not_fetch_when_not_allowed(tmp_path, monkeypatch):
+    called = []
+    monkeypatch.setattr(E, "write_us_market", lambda *a, **k: called.append("us") or 5)
+    monkeypatch.setattr(E, "write_fx", lambda *a, **k: called.append("fx") or 5)
+    res = E.export_all(tmp_path / "l.db", live=True, scope="local")
+    assert called == [] and res["us_market"] == -2 and res["fx"] == -2

@@ -5,6 +5,11 @@
     "open_attrib",
     "own_content"
   ],
+  "local_export_allowed_classes": [
+    "open_attrib",
+    "own_content",
+    "third_party_identifier_nv"
+  ],
   "classes": {
     "open_attrib": "政府開放授權／public domain 類，須顯名（attribution_text 必填）；目前無任何已核放行項",
     "own_content": "本 repo 自有設定／自有內容，非第三方資料",

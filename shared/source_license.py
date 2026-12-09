@@ -87,6 +87,25 @@ def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date 
     return cls in reg.get("public_allowed_classes", [])
 
 
+def local_allowed_classes(reg: dict[str, Any] | None = None) -> list[str]:
+    """本機匯出可落地的 class。登記簿 `local_export_allowed_classes` 未設 → 回落 `public_allowed_classes`（fail-closed）。"""
+    reg = reg or load_registry()
+    cls = reg.get("local_export_allowed_classes")
+    base = cls if isinstance(cls, list) else reg.get("public_allowed_classes", [])
+    return [str(c) for c in base]
+
+
+def is_local_exportable(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:
+    """本機匯出閘：與公開閘同為 fail-closed（未登記／unknown／tos_restricted／third_party_licensed 一律不落地）。
+
+    差別只在可放行的 class 集合（`local_allowed_classes`）：允許登記簿明列的「本機引用必要」類別
+    （例：第三方識別碼 NV）落地本機，但**不得公開**。證據欄／review_by 規則沿用 `classify`。
+    """
+    reg = reg or load_registry()
+    cls, _ = classify(unit, reg, today)
+    return cls in local_allowed_classes(reg)
+
+
 def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,
                   within_days: int = 30) -> list[dict[str, Any]]:
     """目前仍可公開、但 `review_by` 在 `within_days` 天內到期的單位（到期前預警；O #1511 c7552905976 第 12 點(b)）。
