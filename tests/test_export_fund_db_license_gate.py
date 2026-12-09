@@ -347,3 +347,13 @@ def test_mutant_no_projection_is_caught(monkeypatch):
     monkeypatch.setattr(E, "_project_columns", lambda df, *a, **k: df)
     out = E._gate(pd.DataFrame({"code": ["a"], "name": ["n"], "nav": [1.0]}), "fund_universe", None, "public", [])
     assert "nav" in out.columns      # 證明拔掉後洩漏；真實作下 test_public_projection… 斷言其不存在
+
+
+def test_multi_key_whitelists_use_intersection_not_union(monkeypatch):
+    """兩個 key 單位白名單不同 → 取交集（保守）；聯集會外洩只被單一單位允許的欄（突變：&→| 必紅）。"""
+    reg = _reg([{"unit": "t:a", **_OWN, "columns_allowed": ["k", "x"]},
+                {"unit": "t:b", **_OWN, "columns_allowed": ["k", "y"]}])
+    monkeypatch.setattr(E, "_ACTIVE_REG", reg)
+    df = pd.DataFrame({"k": ["a", "b"], "x": [1, 2], "y": [3, 4]})
+    out = E._gate(df, "t", "k", "public", [])
+    assert list(out.columns) == ["k"]
