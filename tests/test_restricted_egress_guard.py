@@ -91,3 +91,46 @@ def test_financial_repository_yfinance_isolated(monkeypatch):
     monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")
     F.fetch_stock_three_ratios("x")
     assert called == [1]                                                  # mutant：off 即恢復呼叫
+
+
+# ── O 殘留修：FQDN 尾點／urllib3 直用／登記簿快取與 fail-closed ─────────────────────
+@pytest.mark.parametrize("u", ["https://moneydj.com./x", "https://MoneyDJ.COM/x", "https://www.MONEYDJ.com../x",
+                               "https://API.StLouisFed.org./x", "https://openapi.tdcc.com.tw./v1"])
+def test_fqdn_trailing_dot_and_case_cannot_bypass(u):
+    assert RS.blocked_host_status(u) in ("tos_restricted", "NV")
+
+
+def test_urllib3_pool_path_blocked_before_network(monkeypatch):
+    import urllib3
+    called = []
+    monkeypatch.setattr(urllib3.connectionpool.HTTPConnectionPool, "_make_request",
+                        lambda *a, **k: called.append(1))
+    pool = urllib3.HTTPSConnectionPool("openapi.tdcc.com.tw", retries=False)
+    with pytest.raises(RS.RestrictedSourceIsolated):
+        pool.urlopen("GET", "/v1/x")
+    pool2 = urllib3.HTTPSConnectionPool("openapi.tdcc.com.tw.", retries=False)
+    with pytest.raises(RS.RestrictedSourceIsolated):
+        pool2.urlopen("GET", "/v1/x")
+    assert called == []
+
+
+def test_registry_cached_by_mtime_not_reread_per_request(monkeypatch):
+    RS.blocked_hosts()                                    # 暖機
+    calls = []
+    real = RS.load_registry
+    monkeypatch.setattr(RS, "load_registry", lambda *a, **k: calls.append(1) or real(*a, **k))
+    for _ in range(50):
+        RS.blocked_host_status("https://www.moneydj.com/x")
+    assert calls == []                                    # mtime 未變 → 不重讀
+
+
+def test_registry_unreadable_fails_closed_blocks_all(monkeypatch, tmp_path):
+    from shared import source_license as SL
+    monkeypatch.setattr(SL, "_REGISTRY_PATH", tmp_path / "missing.json")
+    assert RS.blocked_host_status("https://sheets.googleapis.com/x") == "registry_unreadable"
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    monkeypatch.setattr(SL, "_REGISTRY_PATH", bad)
+    assert RS.blocked_host_status("https://example.org/") == "registry_unreadable"
+    with pytest.raises(RS.RestrictedSourceIsolated):
+        RS.check_url("https://example.org/")
