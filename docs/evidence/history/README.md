@@ -70,3 +70,5 @@
 2026-12-07 P0 批 F（`DEC-2026-12-07-14`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_f_replaced_history.md`（`docs/HANDOFF.md` L74 進度分類快照：#1429／#1430／#1431 在途→已合併；L7 資源比例索引→PROJECT_RULES 第 16 節第 1 點；`PROJECT_RULES.md` L360 GOV-NOTE-1 (7) 驗收語序、9.1 第 8 點降級語氣；區塊 F1-HO74、F2-PR-L360、F2-PR-L587、F2-HO7；`PROJECT_RULES.md` 同錯 2 次停機範圍 L221／L236／L351、9.1 第 3 點稽核分級 L582：F3-PR-L221、F3-PR-L236、F3-PR-L351、F3-PR-L582）。
 
 2026-12-07 P0 批 G（`DEC-2026-12-07-15`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_g_replaced_history.md`（`docs/HANDOFF.md` L7／L15 出處標示：7486077997 原列於「客戶」之下→改標 GPT 抽核；區塊 G1-HO7、G1-HO15）。
+
+2026-12-09 SSOT 舊留言安全瘦身（本人授權，#1435 c7550827860）：`issue1296_comments_archive/`（#1296 未被引用舊留言 1650 則逐字封存，gzip JSONL＋`manifest.tsv`；session 網址遮蔽 1 處；說明見該目錄 `README.md`；NOT CURRENT）。
