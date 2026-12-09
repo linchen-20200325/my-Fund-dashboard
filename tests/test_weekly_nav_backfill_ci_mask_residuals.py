@@ -333,3 +333,73 @@ def test_whitelist_mutants_are_caught(monkeypatch, ci, capfd):
     W.main([])
     out = (lambda c: c.out + c.err)(capfd.readouterr())
     assert NAME in out
+
+
+# ── O F-1：Actions 命令注入（代號含換行／`::` 不得原樣寫進 ::add-mask::）＋ 孤立 \r 行界 ─────────────
+EVIL = "X\n::error::boom"
+
+
+def test_add_mask_only_for_safe_shaped_codes_no_injection(monkeypatch, ci, capfd):
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["ACDD01", EVIL, "bad code", "x" * 40, "A::b"])
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", lambda codes: _ok_result())
+    W.main([])
+    cap = capfd.readouterr()
+    out_lines = cap.out.splitlines()
+    cmds = [ln for ln in out_lines if ln.startswith("::")]
+    assert {c.split("::add-mask::", 1)[1] for c in cmds if c.startswith("::add-mask::")} == {"ACDD01", "acdd01"}
+    assert not any(c.startswith("::error::") for c in cmds)                    # 無注入出來的命令
+    allout = cap.out + cap.err
+    assert "boom" not in allout and "::error::" not in allout                   # 不印不符者原值
+    assert "格式不符" in allout and "未發 ::add-mask::" in allout                # 只計數、有揭露
+
+
+def test_add_mask_injection_mutant_is_caught(monkeypatch, ci, capfd):
+    """突變：拿掉形狀檢查（全放行）→ 注入命令外露，必紅（以等價替換演練）。"""
+    monkeypatch.setattr(W, "_SAFE_CODE", type("All", (), {"match": staticmethod(lambda s: True)}))
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["ACDD01", EVIL])
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", lambda codes: _ok_result())
+    W.main([])
+    assert any(ln.startswith("::error::") for ln in capfd.readouterr().out.splitlines())
+
+
+@pytest.mark.parametrize("sep", ["\r", "\r\n", "\n"])
+def test_bare_cr_does_not_let_following_text_ride_allowed_line(sep):
+    f = W._LineFilter()
+    out = f.feed(f"[weekly_nav_backfill] ok{sep}{NAME} 名稱\n")
+    assert NAME not in out and "[weekly_nav_backfill] ok" in out
+
+
+def test_cr_split_across_fragments_still_dropped():
+    f = W._LineFilter()
+    out = f.feed("[weekly_nav_backfill] ok\r") + f.feed(NAME) + f.feed(" tail\n") + f.feed("[weekly_nav_backfill] z\n")
+    assert NAME not in out and out.endswith("[weekly_nav_backfill] z\n")
+
+
+def test_other_unicode_line_separators_do_not_confuse_state():
+    f = W._LineFilter()
+    out = f.feed(f"junk\x0b{NAME} more\n[weekly_nav_backfill] keep\n")
+    assert out == "[weekly_nav_backfill] keep\n"
+
+
+def test_cr_mutant_old_splitlines_state_leaks():
+    """突變：還原舊實作（splitlines＋終結符非 \\n 時沿用上一行放行狀態）→ 名稱隨放行行漏過。"""
+    class Old:
+        def __init__(self):
+            self.a, self.s = True, True
+
+        def feed(self, text):
+            out = []
+            for seg in text.splitlines(keepends=True):
+                if self.s:
+                    self.a = seg.startswith(W._ALLOW_PREFIX)
+                if self.a:
+                    out.append(seg)
+                self.s = seg.endswith("\n")
+            return "".join(out)
+    assert NAME in Old().feed(f"[weekly_nav_backfill] ok\r{NAME}\n")

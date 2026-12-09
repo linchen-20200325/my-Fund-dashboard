@@ -119,23 +119,32 @@ _ALLOW_PREFIX = "[weekly_nav_backfill]"
 _DROPPED = {"lines": 0}
 
 
+_LINE_TOKEN = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")   # 行＝直到 \r\n／\r／\n 為止（含終結符）
+_SAFE_CODE = re.compile(r"^[A-Za-z0-9._\-]{1,32}$")                # 可安全放進 `::add-mask::` 的代號形狀
+
+
 class _LineFilter:
-    """逐行白名單過濾（有狀態：跨次 feed 的未結行沿用該行的放行／丟棄決定）。"""
+    """逐行白名單過濾（有狀態：跨次 feed 的未結行沿用該行的放行／丟棄決定）。
+
+    行界＝`\n`、`\r\n`、**孤立 `\r`**：孤立 `\r` 之後的文字視為新的一行、須自帶受控前綴才放行
+    （否則 `[weekly_nav_backfill] ok\r<名稱>` 會讓名稱隨放行行漏過）。不用 `str.splitlines()`
+    （它也會在 \x0b／\x0c／\x85／\u2028 等處斷行，且終結符非 `\n` 時狀態判斷會錯）。"""
 
     def __init__(self):
-        self._open_allowed = True      # 目前未結行（尚無換行）是否放行；行首時重新判定
+        self._open_allowed = True      # 目前未結行（尚未遇到終結符）是否放行；行首時重新判定
         self._at_line_start = True
 
     def feed(self, text: str) -> str:
         out = []
-        for seg in text.splitlines(keepends=True):
+        for m in _LINE_TOKEN.finditer(text):
+            seg = m.group(0)
             if self._at_line_start:
                 self._open_allowed = seg.startswith(_ALLOW_PREFIX)
             if self._open_allowed:
                 out.append(seg)
-            elif seg.strip():
-                _DROPPED["lines"] += 1 if self._at_line_start else 0
-            self._at_line_start = seg.endswith("\n")
+            elif seg.strip() and self._at_line_start:
+                _DROPPED["lines"] += 1
+            self._at_line_start = seg.endswith(("\n", "\r"))
         return "".join(out)
 
 
@@ -492,8 +501,14 @@ def _main(argv=None) -> int:
             sys.stderr.write(_txt)
         # 每碼輸出 `::add-mask::`（Actions 之後的 log 自動以 *** 遮蔽）；須在遮蔽層安裝前直接寫出，
         # 否則代號會被我們自己的遮蔽改成序號而失效。大小寫各一（add-mask 區分大小寫）。
+        # 只對 ^[A-Za-z0-9._-]{1,32}$ 的代號發命令（避免含換行／`::` 的值注入其他 workflow 命令）；
+        # 不符者不發、不印原值，只計數（遮蔽層仍照常遮它）。
+        _unsafe = 0
         for _c in sorted({x for c in codes for x in (str(c), str(c).lower()) if x}):
-            _real_out.write(f"::add-mask::{_c}\n")
+            if _SAFE_CODE.match(_c):
+                _real_out.write(f"::add-mask::{_c}\n")
+            else:
+                _unsafe += 1
         _real_out.flush()
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
@@ -504,6 +519,8 @@ def _main(argv=None) -> int:
         _FD_MASK = _FdMask(_MASK, whitelist=True).install()   # fd 層（buffer／os.write／子行程）
         # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
         _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
+        if _unsafe:
+            _log(f"{_unsafe} 個代號格式不符 ^[A-Za-z0-9._-]{{1,32}}$，未發 ::add-mask::（僅由遮蔽層處理）")
     else:
         _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
 
