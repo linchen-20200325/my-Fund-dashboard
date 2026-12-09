@@ -5,8 +5,8 @@ ui_v3 不得 import ui_v2，所以 adapter 裡的設定解析是 ui_v2 的最小
 鎖住「同一個試算表字串，兩邊對『可用／不可用／未設定』與解出的值（含型別）判得一樣」。比對方式：
 - 逐鍵：只放那一個鍵的列（避免別的鍵的問題掩蓋它），比 (解出的值、有沒有問題)；
 - 組合：四個鍵一起（含 `broken_keys`），比「整體有沒有問題」與可用時四個鍵的值。
-值用 `repr` 比（`1` 與 `1.0`、`True` 與 `1` 都要分得出來）。ui_v2 在某些輸入會**拋例外**（整頁崩潰）而不是回問題：
-這些列在 `UI_V2_RAISES`，adapter 的處理是 fail-closed（當成不可用），逐案斷言，不算漏差。
+值用 `repr` 比（`1` 與 `1.0`、`True` 與 `1` 都要分得出來）。ui_v2 對「列／容器型別不對」等輸入仍會**拋例外**（整頁崩潰）而不是回問題，adapter 一律 fail-closed（當成不可用），逐案斷言，不算漏差；
+超大整數案（BL-0570）ui_v2 已改回缺值，兩邊一致（見 `test_ui_v2_huge_int_inputs_are_missing_in_both_not_crash`）。
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from ui_v3.adapters import assets_source as REAL  # noqa: E402
 pytest.importorskip("streamlit")     # ui_v2.alo.live 的上層套件 import 鏈；沒有 streamlit 的直譯器跳過，CI 會跑
 from ui_v2.alo import live as UI2    # noqa: E402
 
-BIG_INT = "1" + "0" * 400            # JSON 合法的超大整數；ui_v2 在 math.isfinite 拋 OverflowError
+BIG_INT = "1" + "0" * 400            # JSON 合法的超大整數；ui_v2 舊版在 math.isfinite 拋 OverflowError（BL-0570 已修為回缺值）
 
 BASIS = ["成本", "市值", "cost", "mv", "", " 成本", "成本 ", "成本市值", "Cost", "市值\n", None, 123, True, [], ["成本"], {"a": 1}, 1.5, b"x"]
 TOLERANCE = ["5", "5.0", "0", "-0", "-5", "+5", "1e3", "1E-3", "1_0", "0x10", "٣", "5%", "5 ", " 5", "\t5", "5\n", "", " ", "abc", "nan", "NaN",
@@ -136,7 +136,7 @@ def test_case_count_meets_the_floor():
 
 
 def single_key_mismatches(M=REAL):
-    """每個 (鍵, 值) 一案；回傳不一致的案子（空 list ＝ 全一致）。ui_v2 崩潰的案子另計（見 `UI_V2_RAISES`）。"""
+    """每個 (鍵, 值) 一案；回傳不一致的案子（空 list ＝ 全一致）。ui_v2 仍崩潰的案子另計。"""
     bad = []
     for key, raw in CASES:
         ui = _ui2_one(key, raw)
