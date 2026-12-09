@@ -58,63 +58,63 @@
       "unit": "fred_macro:BAMLH0A0HYM2",
       "source": "fred(ICE BofA)",
       "class": "third_party_licensed",
-      "basis": "G #1435 c7551814231 §2：ICE 類明確不得（GPT 引述 FRED Notes：再製及向第三方發布需事前書面同意）",
+      "basis": "G 一手 #1435 c7552730138（讀取日 2026-12-09）：FRED 序列頁標「Copyrighted: Pre-Approval Required」、ICE Data Indices「internal use only…不得 publish, distribute…to any third-party without prior written approval」；並適用 FRED 條款 (p)。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:CPIAUCSL",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:DGS10",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:DGS2",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:DGS3MO",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:DTWEXBGS",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:M2SL",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:UNRATE",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {
       "unit": "fred_macro:WALCL",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G（AI2 轉述 2026-12-09）：FRED 條款 (p) 已讀，公開不得；B 未複核原文",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
       "decided": "2026-12-09"
     },
     {

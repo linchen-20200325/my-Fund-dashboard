@@ -272,3 +272,35 @@ def test_mutant_attribution_not_required_is_caught():
     reg = _reg([{"unit": "t:a", "class": "open_attrib", "evidence_url": "u", "reviewed_by": "G",
                  "review_by": "2099-01-01", "attribution_text": "x", "required_in": "UI"}])
     assert not SL.is_public_allowed("t:a", reg)                      # 正常：缺 license_id／dataset_url 不放行
+
+
+def test_real_registry_open_attrib_required_fields_enforced():
+    """真登記簿：open_attrib 必填欄清單須含四欄；對一個完整的合成 open_attrib 條目逐欄移除 → 必回落 unknown。
+
+    mutant：把 `license_id`／`dataset_url` 從真登記簿的必填清單拿掉，或移除條目欄位 → 本測試必紅。
+    （目前真登記簿沒有任何 open_attrib 放行項；本測試仍鎖死「一旦放行就需顯名＋license_id＋dataset_url」。）
+    """
+    import copy
+    real = SL.load_registry()
+    assert set(real["entry_required_for_open_attrib"]) >= {"attribution_text", "required_in", "license_id", "dataset_url"}
+    for e in real["entries"]:                                       # 真條目若已是 open_attrib，四欄須齊
+        if e.get("class") == "open_attrib":
+            for k in real["entry_required_for_open_attrib"]:
+                assert str(e.get(k) or "").strip(), (e["unit"], k)
+    full = {"unit": "fred_macro:UNRATE", "class": "open_attrib", "evidence_url": "u", "reviewed_by": "G",
+            "review_by": "2099-01-01", "attribution_text": "x", "required_in": "UI",
+            "license_id": "OGDL-Taiwan-1.0", "dataset_url": "https://data.gov.tw/dataset/x"}
+    base = copy.deepcopy(real)
+    base["entries"] = [x for x in base["entries"] if x["unit"] != full["unit"]] + [full]
+    assert SL.is_public_allowed(full["unit"], base)                 # 完整 → 放行（對照組）
+    for k in ("attribution_text", "required_in", "license_id", "dataset_url"):
+        reg = copy.deepcopy(base)
+        reg["entries"][-1].pop(k)
+        assert not SL.is_public_allowed(full["unit"], reg), k       # 移除任一欄 → 不放行
+
+
+def test_real_registry_fred_basis_cites_g_primary_comment():
+    reg = SL.load_registry()
+    for sid in FRED9:
+        basis = next(e["basis"] for e in reg["entries"] if e["unit"] == f"fred_macro:{sid}")
+        assert "c7552730138" in basis, sid
