@@ -48,6 +48,14 @@ def check_blocks(text: str, label: str) -> list:
     return errs
 
 
+BLOCK_FLOOR = 338   # 現況區塊數；新增區塊時才調升（須註明理由），不得調降
+
+
+def block_total(files, override=None) -> int:
+    override = override or {}
+    return sum(len(_PAT.findall(override.get(p) if p in override else p.read_text(encoding="utf-8"))) for p in files)
+
+
 def _history_files():
     return sorted(HIST.glob("*.md"))
 
@@ -60,7 +68,8 @@ def test_history_block_hashes_match_inline_text():
         errs += check_blocks(text, f.name)
         total += len(_PAT.findall(text))
     assert not errs, errs[:10]
-    assert total >= 300, f"區塊總數 {total} 低於下限 300（不得被刪減）"      # 現況 338
+    assert total >= BLOCK_FLOOR, f"區塊總數 {total} 低於下限 {BLOCK_FLOOR}（不得被刪減）"
+    assert total == block_total(_history_files())
 
 
 def test_negative_control_one_char_change_in_a_block_is_caught(tmp_path):
@@ -73,6 +82,17 @@ def test_negative_control_one_char_change_in_a_block_is_caught(tmp_path):
     copy = tmp_path / f.name
     copy.write_text(tampered, encoding="utf-8")
     assert check_blocks(copy.read_text(encoding="utf-8"), "copy"), "改一字未被攔截"
+
+
+def test_negative_control_deleting_a_whole_block_is_caught_by_the_floor():
+    f = next(p for p in _history_files() if _PAT.search(p.read_text(encoding="utf-8")))
+    text = f.read_text(encoding="utf-8")
+    m = _PAT.search(text)
+    start = text.rfind("<!-- ", 0, m.start(5))                    # 該區塊 BEGIN 標記行起點
+    end = text.index("-->", m.end(5)) + 3                         # 到 END 標記行尾（整塊含標記）
+    without = text[:start] + text[end:]
+    assert check_blocks(without, "copy") == []                    # 刪整塊後剩餘區塊仍自洽 → 只有下限能攔
+    assert block_total(_history_files(), override={f: without}) < BLOCK_FLOOR
 
 
 def test_negative_control_bytes_label_and_broken_marker_are_caught(tmp_path):
