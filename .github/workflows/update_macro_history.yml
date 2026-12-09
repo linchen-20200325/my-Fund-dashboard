@@ -1,9 +1,10 @@
 name: "全球總經歷史快取（每週）"
 
 on:
+  # 排程暫停（2026-12-09 本人核准；公開發布資料權利未釐清前，只保留手動觸發；恢復＝還原下列 schedule 區塊）
   # 每週日 UTC 00:00（台灣時間 週日 08:00）— 與 fetch_nav_cache 每日 cron 錯開
-  schedule:
-    - cron: "0 0 * * 0"
+  # schedule:
+  #   - cron: "0 0 * * 0"
   workflow_dispatch:
     inputs:
       bootstrap:
