@@ -21,7 +21,7 @@ CODES = ["ACDD01", "JFZN3"]
 
 
 def _leak(text: str) -> bool:
-    low = text.lower()
+    low = "\n".join(ln for ln in text.splitlines() if not ln.startswith("::add-mask::")).lower()
     return any(c.lower() in low for c in CODES)
 
 
@@ -81,7 +81,7 @@ def test_window_prints_are_masked_after_codes_known(monkeypatch, ci, capsys):
     cap = capsys.readouterr()
     out = cap.out + cap.err
     assert not _leak(out), out
-    assert "略過壞損選股池項目" in out                                 # 內容仍保留（只遮代號）
+    assert "略過壞損選股池項目" not in out and "已丟棄" in out          # 非受控前綴行依白名單丟棄（有計數）
 
 
 def test_window_uncaught_exception_only_type_exit1(monkeypatch, ci, capsys):
@@ -111,7 +111,8 @@ def test_window_no_client_releases_buffered_output(monkeypatch, capsys):
                         lambda: (print("loading…", file=sys.stderr), (None, None))[1])
     assert W.main([]) == 2
     cap = capsys.readouterr()
-    assert "loading…" in cap.err and "exit 2" in cap.err              # 暫存輸出有放行、不吞
+    assert "exit 2" in cap.err                                        # Fail Loud 訊息有放行
+    assert "loading…" not in cap.err and "已丟棄" in cap.err           # 窗口內非受控行依白名單丟棄（有計數）
 
 
 def test_state_restored_after_main(monkeypatch, ci, capsys):
@@ -142,7 +143,7 @@ def test_main_wires_fd_mask_osw_inside_backfill_is_masked(monkeypatch, ci, capfd
     cap = capfd.readouterr()
     out = cap.out + cap.err
     assert not _leak(out), out
-    assert "direct fd2" in out and "direct fd1" in out
+    assert "direct fd2" not in out and "direct fd1" not in out        # 白名單：非受控前綴行丟棄（且未外露）
 
 
 # ── F-1（O #1523 d950ba4e）：無換行 >4096 的輸出，代號橫跨切點不得外露 ───────────────────────
@@ -253,3 +254,82 @@ def test_pending_unbounded_mutant_is_caught():
             k -= 1
         return (text[:k], text[k:])                        # k==0（全英數）時 emit 為空 → 永久保留
     assert _max_pending("x" * 1_000_000, 65536, _never_flush_alnum) > 4096 + 65536
+
+
+# ── CI 白名單輸出（AI2 依 G #1523 c7561422838）：下游 print／子行程輸出（可能含名稱）一律丟棄 ─────────
+NAME = "安聯收益成長基金ABC"      # 模擬基金名稱（非代號，遮罩層無從得知）
+
+
+def _wire_backfill(monkeypatch, fake):
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: list(CODES))
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", fake)
+
+
+def _ok_result():
+    return {"n_ok": 2, "n_fail": 0, "n_blocked": 0, "n_ccy_refused": 0, "gs_written": 1,
+            "gate_mode": "enforce", "gs_error": None, "results": []}
+
+
+def test_whitelist_drops_downstream_name_lines_all_channels(monkeypatch, ci, capfd):
+    import subprocess
+
+    def _bf(codes):
+        print(f"[direct_url] ✅ {NAME} NAV=12.3")                                # python stdout
+        print(f"[backfill_to_gs] {NAME} 處理中", file=sys.stderr)                 # python stderr
+        os.write(2, f"fd2 {NAME}\n".encode())                                    # 直寫 fd
+        subprocess.run(["sh", "-c", f"echo child {NAME} >&2; echo out {NAME}"])  # 子行程
+        print(f"[weekly_nav_backfill] 受控行 保留")                               # 受控前綴 → 放行
+        return _ok_result()
+    _wire_backfill(monkeypatch, _bf)
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME not in out and "安聯" not in out                                  # 名稱零外露（四種通道）
+    assert "受控行 保留" in out and "將補抓 2 檔" in out                           # 受控輸出仍在
+    assert "已丟棄" in out                                                        # 丟棄有計數，非靜默
+
+
+def test_whitelist_fail_loud_still_visible_and_exit1(monkeypatch, ci, capfd):
+    def _bf(codes):
+        print(f"[direct_url] ✅ {NAME}")
+        raise RuntimeError(f"Sheet 寫入失敗 {CODES[0]}")
+    _wire_backfill(monkeypatch, _bf)
+    assert W.main([]) == 1
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert "RuntimeError" in out and "Sheet 寫入失敗" in out                      # Fail Loud 沒被吞
+    assert not _leak(out) and NAME not in out
+
+
+def test_add_mask_emitted_per_code_raw_before_masking(monkeypatch, ci, capfd):
+    _wire_backfill(monkeypatch, lambda codes: _ok_result())
+    W.main([])
+    out = capfd.readouterr().out
+    lines = [ln for ln in out.splitlines() if ln.startswith("::add-mask::")]
+    assert {ln.split("::add-mask::", 1)[1] for ln in lines} == {"ACDD01", "acdd01", "JFZN3", "jfzn3"}
+    assert len(lines) == 4                                            # 每碼大小寫各一、未被我們自己的遮蔽改成序號
+
+
+def test_local_mode_unchanged_no_whitelist_no_addmask(monkeypatch, capfd):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    _wire_backfill(monkeypatch, lambda codes: (print(f"[direct_url] ✅ {NAME}"), _ok_result())[1])
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME in out and "::add-mask::" not in out and "已丟棄" not in out      # 本機語意完全不變
+
+
+def test_line_filter_state_across_fragments():
+    f = W._LineFilter()
+    out = f.feed("[weekly_nav_backfill] a") + f.feed(" b\n") + f.feed("junk ") + f.feed("more\n") + f.feed("[weekly_nav_backfill] z\n")
+    assert out == "[weekly_nav_backfill] a b\n[weekly_nav_backfill] z\n"
+
+
+def test_whitelist_mutants_are_caught(monkeypatch, ci, capfd):
+    """突變：白名單全放行 → 名稱外露，必紅（以等價替換演練）。"""
+    monkeypatch.setattr(W, "_LineFilter", type("Pass", (), {"feed": lambda self, t: t}))
+    _wire_backfill(monkeypatch, lambda codes: (print(f"[direct_url] ✅ {NAME} NAV=1"), _ok_result())[1])
+    W.main([])
+    out = (lambda c: c.out + c.err)(capfd.readouterr())
+    assert NAME in out

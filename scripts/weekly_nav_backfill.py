@@ -90,17 +90,58 @@ def _build_mask(codes):
 
 
 class _MaskedStream:
-    """包裝 stderr／stdout：每次 write 先遮蔽（供 CI 模式）。"""
+    """包裝 stderr／stdout：每次 write 先遮蔽，並（whitelist=True）只放行受控前綴行（供 CI 模式）。"""
 
-    def __init__(self, inner, mask):
+    def __init__(self, inner, mask, whitelist: bool = False):
         self._inner = inner
         self._mask = mask
+        self._filter = _LineFilter() if whitelist else None
 
     def write(self, text):
-        return self._inner.write(self._mask(text) if isinstance(text, str) else text)
+        if not isinstance(text, str):
+            return self._inner.write(text)
+        out = self._mask(text)
+        if self._filter is not None:
+            out = self._filter.feed(out)
+        if out:
+            self._inner.write(out)
+        return len(text)       # 對呼叫端而言「已寫入」（被丟棄的行不回報失敗）
 
     def __getattr__(self, name):  # flush／isatty／encoding 等一律轉發
         return getattr(self._inner, name)
+
+
+# ── G-LOG-1 白名單輸出（CI）：只放行本腳本自己的受控輸出行，下游 print 一律丟棄 ─────────────
+# 遮蔽（代號→序號）只涵蓋代號；基金名稱／ISIN／secId／通路碼等無法逐一列舉，改以「白名單」把暴露面縮到最小：
+# CI 下 stdout／stderr 只放行以 `[weekly_nav_backfill]` 開頭的行（`_log()`、遮蔽後的 traceback、結果摘要皆走此前綴）；
+# 其餘（服務層 print、子行程、C 擴充）丟棄，只在結束時印一行丟棄計數。Fail Loud 訊息與退出碼不受影響。
+_ALLOW_PREFIX = "[weekly_nav_backfill]"
+_DROPPED = {"lines": 0}
+
+
+class _LineFilter:
+    """逐行白名單過濾（有狀態：跨次 feed 的未結行沿用該行的放行／丟棄決定）。"""
+
+    def __init__(self):
+        self._open_allowed = True      # 目前未結行（尚無換行）是否放行；行首時重新判定
+        self._at_line_start = True
+
+    def feed(self, text: str) -> str:
+        out = []
+        for seg in text.splitlines(keepends=True):
+            if self._at_line_start:
+                self._open_allowed = seg.startswith(_ALLOW_PREFIX)
+            if self._open_allowed:
+                out.append(seg)
+            elif seg.strip():
+                _DROPPED["lines"] += 1 if self._at_line_start else 0
+            self._at_line_start = seg.endswith("\n")
+        return "".join(out)
+
+
+def _whitelist_text(text: str) -> str:
+    """一次性（無狀態）白名單過濾，供窗口暫存輸出放行時使用。"""
+    return _LineFilter().feed(text)
 
 
 class _FdMask:
@@ -111,8 +152,10 @@ class _FdMask:
     避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號（遮蔽前後界即為非英數，切點因此精確）。僅 CI 模式啟用；結束必須 `restore()`。
     """
 
-    def __init__(self, mask):
+    def __init__(self, mask, whitelist: bool = False):
         self._mask = mask
+        self._whitelist = whitelist
+        self._filters: dict = {}
         self._saved: dict = {}
         self._threads: list = []
         self._write_fds: dict = {}
@@ -152,7 +195,10 @@ class _FdMask:
         return (text[:k], text[k:]) if k > 0 else (text, "")
 
     def _emit_text(self, out_fd, text: str):
-        buf = self._mask(text).encode("utf-8", errors="replace")
+        text = self._mask(text)
+        if self._whitelist:
+            text = self._filters.setdefault(out_fd, _LineFilter()).feed(text)
+        buf = text.encode("utf-8", errors="replace")
         while buf:
             n = os.write(out_fd, buf)
             buf = buf[n:]
@@ -379,6 +425,7 @@ def main(argv=None) -> int:
     """入口：CI 下於蒐集代號後安裝遮蔽，結束時還原（避免洩漏到同進程其他呼叫端）。"""
     global _MASK, _FD_MASK, _WINDOW
     _saved = (sys.stderr, sys.stdout, _MASK)
+    _DROPPED["lines"] = 0
     try:
         return _main(argv)
     except Exception as _exc:  # noqa: BLE001
@@ -386,7 +433,10 @@ def main(argv=None) -> int:
         if _MASK is not None:
             # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
             # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
-            sys.stderr.write(_MASK(traceback.format_exc()))
+            _tb = _MASK(traceback.format_exc())
+            if _ci_mode():                 # 白名單輸出：traceback 每行加受控前綴才放行（Fail Loud 不被吞）
+                _tb = "".join(f"{_ALLOW_PREFIX}[traceback] {ln}\n" for ln in _tb.splitlines())
+            sys.stderr.write(_tb)
             sys.stderr.flush()
             return 1
         if _WINDOW is not None:
@@ -406,6 +456,8 @@ def main(argv=None) -> int:
                 _FD_MASK = None
         _WINDOW = None
         sys.stderr, sys.stdout, _MASK = _saved
+        if _ci_mode() and _DROPPED["lines"]:
+            _log(f"(CI 白名單輸出) 已丟棄 {_DROPPED['lines']} 行下游輸出（服務層 print／子行程；為避免暴露名稱／ISIN 等非代號欄位）")
 
 
 def _main(argv=None) -> int:
@@ -424,7 +476,7 @@ def _main(argv=None) -> int:
     if client is None:
         if _WINDOW is not None:       # 尚無代號可遮：放行暫存輸出（此路徑未讀任何持倉資料）
             sys.stderr, sys.stdout = _real_err, _real_out
-            sys.stderr.write(_WINDOW.text())
+            sys.stderr.write(_whitelist_text(_WINDOW.text()))
             _WINDOW = None
         _log("缺 Service Account → 無法讀持倉/選股池(§1 exit 2)")
         return 2
@@ -435,16 +487,21 @@ def _main(argv=None) -> int:
         sys.stderr, sys.stdout = _real_err, _real_out
         _MASK = _build_mask(codes)
         # 窗口內暫存的輸出：以已蒐集的代號遮蔽後放行（codes 為空時無可遮，原樣放行）
-        _txt = _MASK(_win.text()) if _win is not None else ""
+        _txt = _whitelist_text(_MASK(_win.text())) if _win is not None else ""
         if _txt:
             sys.stderr.write(_txt)
+        # 每碼輸出 `::add-mask::`（Actions 之後的 log 自動以 *** 遮蔽）；須在遮蔽層安裝前直接寫出，
+        # 否則代號會被我們自己的遮蔽改成序號而失效。大小寫各一（add-mask 區分大小寫）。
+        for _c in sorted({x for c in codes for x in (str(c), str(c).lower()) if x}):
+            _real_out.write(f"::add-mask::{_c}\n")
+        _real_out.flush()
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
         return 2
     if _ci_mode():
-        sys.stderr = _MaskedStream(sys.stderr, _MASK)
-        sys.stdout = _MaskedStream(sys.stdout, _MASK)
-        _FD_MASK = _FdMask(_MASK).install()   # fd 層（buffer／os.write／子行程）
+        sys.stderr = _MaskedStream(sys.stderr, _MASK, whitelist=True)
+        sys.stdout = _MaskedStream(sys.stdout, _MASK, whitelist=True)
+        _FD_MASK = _FdMask(_MASK, whitelist=True).install()   # fd 層（buffer／os.write／子行程）
         # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
         _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
     else:
