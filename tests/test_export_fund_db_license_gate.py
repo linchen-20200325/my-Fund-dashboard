@@ -337,7 +337,7 @@ def test_real_registry_fund_universe_split_matches_g_conclusion():
 
 
 def test_third_party_identifier_nv_not_in_isolated_classes_local_unaffected():
-    """本機運算沿用識別碼（GPT 推薦待裁）：NV 類不得被登記進隔離類別。"""
+    """本更正不改本機行為（亦不創設本機權利例外）：NV 類不被登記進隔離類別，維持更正前現況。"""
     reg = SL.load_registry()
     iso = set(reg.get("isolation", {}).get("isolated_classes", []))
     assert "third_party_identifier_nv" not in iso
@@ -357,7 +357,7 @@ def test_fund_universe_public_is_empty_by_license_not_zero_funds(tmp_path):
 
 def test_fund_universe_local_scope_unchanged(tmp_path):
     db, res = _export(tmp_path, "local")
-    assert res["fund_universe"] > 0                                  # 本機運算路徑不改
+    assert res["fund_universe"] > 0                                  # 本機行為不改（不宣稱合法，NV 風險）
     conn = sqlite3.connect(str(db))
     assert conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0] == res["fund_universe"]
     conn.close()
