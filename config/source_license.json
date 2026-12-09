@@ -206,6 +206,6 @@
         "basis": "集保條款未驗證；同上"
       }
     ],
-    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send 與 urllib OpenerDirector.open）。免隔離＝G 已證可用者（TWSE OpenAPI＋顯名、Fed 公有領域、Treasury FiscalData、ECB）；未列於此者（Morningstar、er-api、Frankfurter、stooq、Cboe、SITCA、發行商官網等）狀態 NV 未納入，見 PR 說明殘餘。"
+    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send、urllib OpenerDirector.open、urllib3 連線池）。已證可用（不隔離）：Fed 公有領域、Treasury FiscalData（限 fiscaldata.treasury.gov）、ECB。條件式 NV（不隔離但未驗證）：TWSE OpenAPI——限 data.gov.tw 上架 dataset＋顯名；顯名未實作、openapi terms 頁未讀；本 repo 僅 scripts/probe_twse_eps.py 讀取且排程已暫停，無產品 reader。未列於 blocked_hosts 者（Morningstar、er-api、Frankfurter、stooq、Cboe、SITCA、發行商官網等）狀態 NV 未納入，見 PR 說明殘餘。"
   }
 }
