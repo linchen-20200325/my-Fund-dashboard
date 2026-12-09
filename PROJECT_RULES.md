@@ -84,8 +84,8 @@
 **上位與規格文件（不因本檔改動）**：本檔附錄 A（原 `CLAUDE.md` 資料完整性憲法）、附錄 B（原 `PROCESS.md`）、附錄 C（原 `EXCEPTIONS.md`：`8.2.A` 例外與 `8.3.P` 待判定登記簿）、`CLAUDE.md`（短入口）、`docs/v2/CONSTITUTION.md`（子法 1，逐位元組存檔，守衛 `tests/test_constitution_archive_integrity.py`）、`docs/v2/57_amendment_8_directional_judgment.md`（子法 1 正式修正案 #8，與子法 1 合讀為單一版本；守衛 `tests/test_amendment_8_integrity.py`）、`docs/v2/44_fund_ui_ssot.md`（凍結 SSOT）、`docs/v2/54_phase7_design_backlog.md`（Phase 7 設計方向登記，Non-Production）。
 
 **讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，#1435 `7501494119`；AI2 定案；只定義讀法，不改條文效力）**：
-- **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md`／`docs/DECISIONS.md` 的索引頭（無索引頭者只放一行指標，不新增索引檔）；另含CLAUDE.md檔頭全角色共用必讀及本角色適用條款；附錄A其中必讀條不因WARM分類降級。
-- **WARM**（按需讀）：本檔其餘各節、附錄 A／B／C 非本輪必讀部分、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
+- **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md`／`docs/DECISIONS.md` 的索引頭（無索引頭者只放一行指標，不新增索引檔）；另含CLAUDE.md檔頭全角色共用必讀及本角色適用條款；CLAUDE.md共用必讀底線所列附錄A條款不因WARM分類降級。
+- **WARM**（按需讀）：本檔其餘各節、附錄A／B／C中不屬共用必讀、角色適用或本任務／風險觸發必讀的部分、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
 
 **歷史文件（凍結，只讀不續寫；檔頭指標由同批另組加，本檔不改它們）**：
 
@@ -983,7 +983,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；不削弱第 4 節 Stop／Decision Gate、第 8 節獨立稽核、第 10 節 Branch／PR Lifecycle、第 12 節落盤規則、凍結檔與任何資料權利 Gate；與第 3.2／3.3／16 節並存、牴觸取嚴。
 
 1. 唯一產品目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First；未完整交付不得結案。
-2. 「接續」／「接續＋讀取版本」：先 LIVE 讀 `CURRENT`；讀取版本與 `main`／PR `head_sha` 寫入運作讀序（第 2 節）、PR 或 `docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）；禁憑記憶；基準落後須先對齊。
+2. 接續與執行中的增量核證：AI2及仍執行中的已派角色於開工、批次／合併收尾、依賴或裁示變更、下一批及安全停止前，依第2節運作讀序和既有指紋／游標讀最新有效裁示、CURRENT及未結義務；讀取版本與main／PR head_sha回存原允許位置，禁憑記憶。AI2透過原內部通道交適用差額予既有owner並核實讀取，依第16節重算合法READY，自主接續，不等本人／GPT逐項批准；無合法READY或真全域Stop依原第4/12/16節安全落盤停手、不空轉；不宣稱停止會話會自動讀取或喚醒，不新增排程、游標或外部喚醒。
 3. 總管自主派工、不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。階段驗收成立即自主進入下一階段，不等客戶再次啟動（階段定義見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 4. PR 清理僅限已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；禁止為單純文件或孤立原型另開新 PR；不刪分支；現役功能與凍結保全。歷史 PR／分支／Actions／Cache 等非必要清理屬階段 5（第 16 節第 1 點、`DEC-2026-12-06-03`）；本點不是刪除授權。
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。問題路由見第 16 節第 9 點；不新增角色與台帳。
