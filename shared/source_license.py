@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,12 @@ def load_registry(path: Path | None = None) -> dict[str, Any]:
     reg = json.loads(p.read_text(encoding="utf-8"))
     if not isinstance(reg, dict) or "entries" not in reg:
         raise ValueError(f"來源授權登記簿格式錯誤：{p}")
+    seen: set[str] = set()
+    for e in reg["entries"]:
+        u = e.get("unit")
+        if not u or u in seen:                      # 同 unit 重複登記＝歧義 → Fail Loud，不取其一
+            raise ValueError(f"來源授權登記簿 unit 缺漏或重複：{u!r}")
+        seen.add(u)
     return reg
 
 
@@ -36,24 +43,42 @@ def _find_entry(reg: dict[str, Any], unit: str) -> dict[str, Any] | None:
     return exact or wildcard
 
 
-def classify(unit: str, reg: dict[str, Any] | None = None) -> tuple[str, str]:
-    """回 (有效 class, 理由)。缺證據 → 回落 unknown。"""
+UNKNOWN = "unknown"   # 硬編：未登記／缺證據／過期一律此值，不讀登記簿的任何「預設」欄（防被改成放行）
+
+
+def classify(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> tuple[str, str]:
+    """回 (有效 class, 理由)。未登記、缺證據欄、`review_by` 過期或格式不可解析 → 回落 unknown（fail-closed）。"""
     reg = reg or load_registry()
     e = _find_entry(reg, unit)
     if e is None:
-        return reg.get("default_class", "unknown"), "未登記"
-    cls = str(e.get("class") or reg.get("default_class", "unknown"))
+        return UNKNOWN, "未登記"
+    cls = str(e.get("class") or UNKNOWN)
     if cls in reg.get("public_allowed_classes", []):
         need = list(reg.get("entry_required_for_allowed", []))
         if cls == "open_attrib":
             need += list(reg.get("entry_required_for_open_attrib", []))
         missing = [k for k in need if not str(e.get(k) or "").strip()]
         if missing:
-            return "unknown", f"已登記為 {cls} 但缺證據欄 {missing} → 回落 unknown"
+            return UNKNOWN, f"已登記為 {cls} 但缺證據欄 {missing} → 回落 unknown"
+        try:
+            due = date.fromisoformat(str(e["review_by"]).strip())
+        except (ValueError, KeyError):
+            return UNKNOWN, f"已登記為 {cls} 但 review_by 無法解析為 YYYY-MM-DD → 回落 unknown"
+        if due < (today or date.today()):
+            return UNKNOWN, f"已登記為 {cls} 但 review_by={due} 已過期（須重新複核）→ 回落 unknown"
     return cls, str(e.get("basis") or "")
 
 
-def is_public_allowed(unit: str, reg: dict[str, Any] | None = None) -> bool:
+def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:
     reg = reg or load_registry()
-    cls, _ = classify(unit, reg)
+    cls, _ = classify(unit, reg, today)
     return cls in reg.get("public_allowed_classes", [])
+
+
+def attribution_for(unit: str, reg: dict[str, Any] | None = None) -> dict[str, str] | None:
+    """open_attrib 單位的顯名資訊（供匯出寫入 export_meta）；非 open_attrib 回 None。"""
+    reg = reg or load_registry()
+    e = _find_entry(reg, unit)
+    if not e or e.get("class") != "open_attrib":
+        return None
+    return {k: str(e.get(k) or "") for k in ("unit", "attribution_text", "license_id", "dataset_url", "required_in")}

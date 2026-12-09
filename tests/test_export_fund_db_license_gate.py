@@ -56,7 +56,7 @@ def test_public_export_excludes_restricted_sources(tmp_path):
     assert {f"global_index:{s}" for s in YAHOO} <= units
     assert {f"fred_macro:{s}" for s in FRED9} <= units
     assert sorted(meta["empty_by_license"]) == ["fred_macro", "global_index"]   # 「空」被明示，不是缺 0
-    side = json.loads((tmp_path / "metadata.json").read_text(encoding="utf-8"))
+    side = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
     assert side["excluded_by_license"] == meta["excluded_by_license"]
     assert all(e["rows_excluded"] > 0 for e in side["excluded_by_license"])
 
@@ -82,14 +82,15 @@ def test_unregistered_new_symbol_is_excluded_in_public():
 def test_allowed_class_without_evidence_falls_back_to_unknown():
     reg = {"default_class": "unknown", "public_allowed_classes": ["open_attrib", "own_content"],
            "entry_required_for_allowed": ["evidence_url", "reviewed_by", "review_by"],
-           "entry_required_for_open_attrib": ["attribution_text", "required_in"],
+           "entry_required_for_open_attrib": ["attribution_text", "required_in", "license_id", "dataset_url"],
            "entries": [{"unit": "t:a", "class": "own_content"},
                        {"unit": "t:b", "class": "open_attrib", "evidence_url": "u", "reviewed_by": "G",
-                        "review_by": "2027-01-01"},
+                        "review_by": "2099-01-01"},
                        {"unit": "t:c", "class": "open_attrib", "evidence_url": "u", "reviewed_by": "G",
-                        "review_by": "2027-01-01", "attribution_text": "x", "required_in": "UI"}]}
+                        "review_by": "2099-01-01", "attribution_text": "x", "required_in": "UI"}]}
     assert SL.classify("t:a", reg)[0] == "unknown"                  # 缺證據欄
     assert SL.classify("t:b", reg)[0] == "unknown"                  # open_attrib 缺顯名欄
+    reg["entries"][2].update(license_id="OGDL-1", dataset_url="https://data.gov.tw/dataset/x")
     assert SL.is_public_allowed("t:c", reg)
     assert not SL.is_public_allowed("t:zzz", reg)                   # 未登記
 
@@ -143,3 +144,131 @@ def test_mutant_removing_gate_is_caught(tmp_path, monkeypatch):
     db, _ = _export(tmp_path, "public")
     monkeypatch.undo()                                              # 以真登記簿判定洩漏
     assert _leaks(db) != []
+
+
+# ── O 四缺口＋G 三建議（PR #1511 補修）──────────────────────────────────────────
+def _reg(entries, **kw):
+    base = {"public_allowed_classes": ["open_attrib", "own_content"],
+            "entry_required_for_allowed": ["evidence_url", "reviewed_by", "review_by"],
+            "entry_required_for_open_attrib": ["attribution_text", "required_in", "license_id", "dataset_url"],
+            "entries": entries}
+    base.update(kw)
+    return base
+
+
+_OWN = {"class": "own_content", "evidence_url": "u", "reviewed_by": "G", "review_by": "2099-01-01"}
+
+
+def test_unregistered_is_hardcoded_unknown_even_if_default_class_tampered():
+    """①即使登記簿被塞 default_class=own_content，未登記單位仍 unknown、不放行。"""
+    reg = _reg([], default_class="own_content")
+    assert SL.classify("t:zzz", reg) == ("unknown", "未登記")
+    assert not SL.is_public_allowed("t:zzz", reg)
+
+
+def test_mutant_unregistered_default_from_registry_is_caught(monkeypatch):
+    """①mutant：把「未登記」回落改讀登記簿預設 → 篡改預設即放行 → 守衛必紅。"""
+    def _bad(unit, reg=None, today=None):
+        reg = reg or SL.load_registry()
+        if SL._find_entry(reg, unit) is None:
+            return reg.get("default_class", "unknown"), "未登記"
+        return "unknown", ""
+    monkeypatch.setattr(SL, "classify", _bad)
+    reg = _reg([], default_class="own_content")
+    cls, _ = SL.classify("t:zzz", reg)
+    assert cls == "own_content"          # mutant 下放行 → 證明上一測試對此 mutant 會紅
+
+
+def test_duplicate_unit_registration_raises(tmp_path):
+    """②同 unit 重複登記 → load_registry raise。"""
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps(_reg([{"unit": "t:a", **_OWN}, {"unit": "t:a", "class": "tos_restricted"}])),
+                 encoding="utf-8")
+    with pytest.raises(ValueError, match="重複"):
+        SL.load_registry(p)
+    p.write_text(json.dumps(_reg([{**_OWN}])), encoding="utf-8")        # 缺 unit 亦拒
+    with pytest.raises(ValueError):
+        SL.load_registry(p)
+
+
+def test_real_registry_has_no_duplicate_units():
+    SL.load_registry()                                               # 真登記簿須能通過重複檢查
+
+
+def test_expired_review_by_falls_back_to_unknown():
+    """③review_by 過期（或格式壞）→ 視為 unknown（不 raise：避免整個匯出中斷；理由寫入 excluded_by_license）。"""
+    from datetime import date
+    reg = _reg([{"unit": "t:a", **_OWN, "review_by": "2026-12-08"},
+                {"unit": "t:b", **_OWN, "review_by": "2026-12-09"},
+                {"unit": "t:c", **_OWN, "review_by": "not-a-date"}])
+    today = date(2026, 12, 9)
+    cls, why = SL.classify("t:a", reg, today)
+    assert cls == "unknown" and "過期" in why
+    assert SL.is_public_allowed("t:b", reg, today)                   # 當日仍有效
+    assert SL.classify("t:c", reg, today)[0] == "unknown"
+
+
+def test_mutant_no_expiry_check_is_caught(monkeypatch):
+    """③mutant：拿掉過期檢查 → 過期項被放行；以此行為與正常行為對照，守衛（上一測試）必紅。"""
+    from datetime import date
+    reg = _reg([{"unit": "t:a", **_OWN, "review_by": "2000-01-01"}])
+    assert not SL.is_public_allowed("t:a", reg, date(2026, 12, 9))   # 正常：過期不放行
+    reg["entries"][0]["review_by"] = "2099-01-01"                    # 模擬 mutant＝跳過過期判斷
+    assert SL.is_public_allowed("t:a", reg, date(2026, 12, 9))
+
+
+def test_output_inside_data_cache_does_not_overwrite_metadata_json(tmp_path):
+    """④`--output data_cache/fund.db` 不得覆寫 data_cache/metadata.json。"""
+    cache = tmp_path / "data_cache"
+    cache.mkdir()
+    sentinel = cache / "metadata.json"
+    sentinel.write_text('{"row_count": 13911}\n', encoding="utf-8")
+    E.export_all(cache / "fund.db", live=False, scope="public")
+    assert sentinel.read_text(encoding="utf-8") == '{"row_count": 13911}\n'
+    assert (cache / "fund.db.metadata.json").exists()
+
+
+def test_mutant_metadata_named_metadata_json_is_caught(monkeypatch, tmp_path):
+    """④mutant：側檔又叫 metadata.json → 覆寫既有檔 → 守衛必紅。"""
+    monkeypatch.setattr(E, "_meta_path", lambda db: db.parent / "metadata.json")
+    cache = tmp_path / "data_cache"
+    cache.mkdir()
+    (cache / "metadata.json").write_text("SENTINEL", encoding="utf-8")
+    E.export_all(cache / "fund.db", live=False, scope="public")
+    assert (cache / "metadata.json").read_text(encoding="utf-8") != "SENTINEL"
+
+
+def test_all_fred_series_registered_tos_restricted():
+    """G-A：八條原 unknown 的 FRED 序列改為 tos_restricted（依 G：FRED 條款 (p) 已讀）；BAML 仍 third_party_licensed。"""
+    reg = SL.load_registry()
+    for sid in FRED9 - {"BAMLH0A0HYM2"}:
+        assert SL.classify(f"fred_macro:{sid}", reg)[0] == "tos_restricted", sid
+    assert SL.classify("fred_macro:BAMLH0A0HYM2", reg)[0] == "third_party_licensed"
+
+
+def test_open_attrib_requires_attribution_and_is_emitted_in_meta(tmp_path):
+    """G-B：有 open_attrib 即需顯名＋license_id＋dataset_url；放行後顯名資訊寫進 export_meta／側檔。"""
+    full = {"class": "open_attrib", "evidence_url": "https://data.gov.tw/license", "reviewed_by": "G",
+            "review_by": "2099-01-01", "attribution_text": "資料來源：測試機關", "required_in": "UI;匯出",
+            "license_id": "OGDL-Taiwan-1.0", "dataset_url": "https://data.gov.tw/dataset/x"}
+    for miss in ("attribution_text", "required_in", "license_id", "dataset_url"):
+        bad = {k: v for k, v in full.items() if k != miss}
+        assert SL.classify("fred_macro:UNRATE", _reg([{"unit": "fred_macro:UNRATE", **bad}]))[0] == "unknown", miss
+    reg = _reg([{"unit": "fred_macro:UNRATE", **full}, {"unit": "fund_universe:*", **_OWN}])
+    db = tmp_path / "fund.db"
+    res = E.export_all(db, live=False, scope="public", registry=reg)
+    assert res["fred_macro"] > 0                                     # 僅 UNRATE 放行
+    meta = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
+    att = {a["unit"]: a for a in meta["attribution"]}
+    assert att["fred_macro:UNRATE"]["license_id"] == "OGDL-Taiwan-1.0"
+    assert att["fred_macro:UNRATE"]["dataset_url"].startswith("https://")
+    conn = sqlite3.connect(str(db))
+    assert {r[0] for r in conn.execute("SELECT DISTINCT series_id FROM fred_macro")} == {"UNRATE"}
+    conn.close()
+
+
+def test_mutant_attribution_not_required_is_caught():
+    """G-B mutant：若不要求 license_id／dataset_url，缺這兩欄也會放行 → 上一測試必紅。"""
+    reg = _reg([{"unit": "t:a", "class": "open_attrib", "evidence_url": "u", "reviewed_by": "G",
+                 "review_by": "2099-01-01", "attribution_text": "x", "required_in": "UI"}])
+    assert not SL.is_public_allowed("t:a", reg)                      # 正常：缺 license_id／dataset_url 不放行
