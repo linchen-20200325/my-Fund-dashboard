@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "purpose": "公開產物（data 分支 fund.db 等）的來源授權登記簿＝單一真相（最小版）。只登已判定項；未登記或證據欄缺＝unknown＝不得進公開面（fail-closed）。判定責任：G（非作者）；B 只實作閘門。 未登記／缺證據／review_by 過期＝unknown（程式硬編，不讀預設欄）；同 unit 重複登記即 raise。",
+  "public_allowed_classes": [
+    "open_attrib",
+    "own_content"
+  ],
+  "classes": {
+    "open_attrib": "政府開放授權／public domain 類，須顯名（attribution_text 必填）；目前無任何已核放行項",
+    "own_content": "本 repo 自有設定／自有內容，非第三方資料",
+    "tos_restricted": "條款禁止或未證允許自動取數／重製／再散布；公開面不得",
+    "third_party_licensed": "第三方授權序列（例：ICE BofA）；再製與對外發布須事前書面同意；公開面不得",
+    "unknown": "未判定或證據缺；公開面不得"
+  },
+  "entry_required_for_allowed": [
+    "evidence_url",
+    "reviewed_by",
+    "review_by"
+  ],
+  "entry_required_for_open_attrib": [
+    "attribution_text",
+    "required_in",
+    "license_id",
+    "dataset_url"
+  ],
+  "deferred_to_full_spec": [
+    "逐來源×逐用途權利矩陣（沿用 R2／R3／R4 軸）：本版只有彙總 class",
+    "證據 sha256／頁面擷取日／生效版本日；條款變動監測（每季重讀＋hash 比對）",
+    "衍生資料不可還原測試（窗口／百分位／滾動值）",
+    "公開面全覆蓋守衛：data_cache、cache/、probe 分支、push-assets、Actions artifact／log／summary、截圖 artifact",
+    "AI 使用軸（R4）獨立登記；對映 OneBrain admit()",
+    "下游『2026』專案授權鏈與既存歷史副本處置",
+    "私人持倉面（母集儲存七限制）另欄，不併入本表"
+  ],
+  "entries": [
+    {
+      "unit": "global_index:SPX",
+      "source": "yahoo_chart(^GSPC)",
+      "class": "tos_restricted",
+      "basis": "G #1435 c7551814231 §2：Yahoo 公開不得；端點無官方文件授權",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "global_index:VIX",
+      "source": "yahoo_chart(^VIX)",
+      "class": "tos_restricted",
+      "basis": "G #1435 c7551814231 §2：Yahoo 公開不得",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "global_index:TWII",
+      "source": "yahoo_chart(^TWII)",
+      "class": "tos_restricted",
+      "basis": "G #1435 c7551814231 §2：Yahoo 公開不得（TWII 目前取自 Yahoo，非 TWSE OpenAPI）",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:BAMLH0A0HYM2",
+      "source": "fred(ICE BofA)",
+      "class": "third_party_licensed",
+      "basis": "G 一手 #1435 c7552730138（讀取日 2026-12-09）：FRED 序列頁標「Copyrighted: Pre-Approval Required」、ICE Data Indices「internal use only…不得 publish, distribute…to any third-party without prior written approval」；並適用 FRED 條款 (p)。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:CPIAUCSL",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:DGS10",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:DGS2",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:DGS3MO",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:DTWEXBGS",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:M2SL",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:UNRATE",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:WALCL",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138（fred.stlouisfed.org/legal/terms/，讀取日 2026-12-09）：條款 (p) 禁 store/cache/archive FRED Content、提供第三方、納入任何 database；公開 data 分支與 data_cache 存放為直接對照。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "us_market:*",
+      "source": "yahoo_chart(連動美股)",
+      "class": "tos_restricted",
+      "basis": "同 Yahoo；live 層，目前公開 workflow 為 --no-live",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "moneydj:*",
+      "source": "moneydj(funddj 淨值頁／cache/nav 衍生)",
+      "class": "tos_restricted",
+      "basis": "G #1435 c7551814231 §2：MoneyDJ 公開不得；repo 無同意證據",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fund_universe:*",
+      "source": "config/preset_funds.json",
+      "class": "own_content",
+      "basis": "repo 自有設定檔（code／name），非第三方資料、非私人持倉（G #1435 c7551814231 §1）",
+      "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/blob/main/config/preset_funds.json（自指：本 repo 自有檔，僅 code／name 欄為自有內容）",
+      "columns_allowed": ["code", "name"],
+      "reviewed_by": "G #1435 c7551814231 §1（非作者）",
+      "review_by": "2027-03-09",
+      "decided": "2026-12-09"
+    }
+  ]
+}

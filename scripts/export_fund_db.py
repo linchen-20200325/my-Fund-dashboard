@@ -21,6 +21,14 @@
 
 單位鐵則(對照 CLAUDE.md §4.1):指數=點數、FRED 各異、FX 一律 rate_twd_per_usd(禁倒數)。
 Fail-Loud:離線層任一表讀不到 → raise;live 層抓不到 → 略過該表 + 警告(不寫假值)。
+
+【公開閘（scope=public；2026-12-09 客戶核准 G 的 O-b）】
+fund.db 會 force-push 到公開 `data` 分支。`--scope public`（CI 即 `GITHUB_ACTIONS=true` 時的預設）
+只輸出 `config/source_license.json` 登記為可公開（open_attrib／own_content 且證據欄齊）的單位；
+**未登記＝排除（fail-closed）**。被排除的單位與列數寫入 `export_meta` 表與 `<db>.metadata.json`
+的 `excluded_by_license`（Fail Loud；排除≠0，不補值）。表結構不變：被排除到無列的表仍建立（零列），
+讓下游 `SELECT` 不因缺表而炸，但「空」會被 `empty_by_license` 明示。
+`--scope local`（本機／NAS 預設）維持完整輸出，行為與舊版相同。
 """
 
 from __future__ import annotations
@@ -36,6 +44,8 @@ import pandas as pd
 
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
+
+from shared.source_license import allowed_columns, attribution_for, classify, is_public_allowed, load_registry  # noqa: E402
 _DATA_CACHE = _ROOT / "data_cache"
 
 # 連動美股預設清單（下游 TW 標的所連動的美股;可用 env US_STOCK_IDS 覆蓋）。
@@ -54,25 +64,85 @@ def _read_parquet(name: str, cols: list[str]) -> pd.DataFrame:
     return df[[c for c in cols if c in df.columns]].copy()
 
 
+_SCOPES = ("local", "public")
+_ACTIVE_REG: dict | None = None   # export_all 期間使用的登記簿（測試可注入；None＝讀 config/source_license.json）
+
+
+def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
+          excluded: list[dict] | None) -> pd.DataFrame:
+    """scope=public：逐 key 查登記簿，只留可公開者；被排除者記入 `excluded`（含列數）。
+
+    scope=local：原樣回傳。未登記＝排除（fail-closed）；排除不補 0、不改其餘列。
+    """
+    if scope == "local":
+        return df
+    reg = _ACTIVE_REG or load_registry()
+    keys = [None] if key_col is None else sorted(df[key_col].astype(str).unique())
+    drop: list[str] = []
+    for k in keys:
+        unit = f"{table}:{'*' if k is None else k}"
+        if not is_public_allowed(unit, reg):
+            cls, why = classify(unit, reg)
+            n = len(df) if k is None else int((df[key_col].astype(str) == k).sum())
+            if excluded is not None:
+                excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": n})
+            drop.append("*" if k is None else k)
+    if key_col is None or "*" in drop:
+        out = df.iloc[0:0] if drop else df
+    else:
+        out = df[~df[key_col].astype(str).isin(drop)] if drop else df
+    return _project_columns(out, table, key_col, reg, excluded)
+
+
+def _project_columns(df: pd.DataFrame, table: str, key_col: str | None,
+                     reg: dict, excluded: list[dict] | None) -> pd.DataFrame:
+    """欄級白名單投影（fail-closed）：登記簿 columns_allowed 之外的欄一律剔除並記 excluded_by_license。
+
+    各 key 單位若白名單不一致，取交集（保守）。無列時仍依白名單投影（結構一致）。
+    """
+    keys = [None] if key_col is None else sorted(out_keys(df, key_col))
+    wl: set[str] | None = None
+    for k in keys or [None]:
+        cols = allowed_columns(f"{table}:{'*' if k is None else k}", reg)
+        if cols is not None:
+            wl = set(cols) if wl is None else wl & set(cols)
+    if wl is None:
+        return df
+    dropped = [c for c in df.columns if c not in wl]
+    if dropped and excluded is not None:
+        excluded.append({"unit": f"{table}:*", "class": "column_excluded",
+                         "reason": "欄未列於 columns_allowed（未登記欄＝排除）",
+                         "columns_excluded": dropped})
+    return df[[c for c in df.columns if c in wl]]
+
+
+def out_keys(df: pd.DataFrame, key_col: str) -> list[str]:
+    return list(df[key_col].astype(str).unique()) if key_col in df.columns else []
+
+
 # ── 🟢 離線層 ────────────────────────────────────────────────────────────────
-def write_global_index(conn: sqlite3.Connection) -> int:
+def write_global_index(conn: sqlite3.Connection, scope: str = "local",
+                       excluded: list[dict] | None = None) -> int:
     frames = []
     for symbol, name in (("SPX", "spx_history"), ("VIX", "vix_history"), ("TWII", "twii_history")):
         df = _read_parquet(name, ["date", "close"])
         df["symbol"] = symbol
         frames.append(df[["date", "symbol", "close"]])
-    out = pd.concat(frames, ignore_index=True)
+    out = _gate(pd.concat(frames, ignore_index=True), "global_index", "symbol", scope, excluded)
     out.to_sql("global_index", conn, if_exists="replace", index=False)
     return len(out)
 
 
-def write_fred_macro(conn: sqlite3.Connection) -> int:
+def write_fred_macro(conn: sqlite3.Connection, scope: str = "local",
+                     excluded: list[dict] | None = None) -> int:
     df = _read_parquet("fred_indicators", ["date", "series_id", "value"])
+    df = _gate(df, "fred_macro", "series_id", scope, excluded)
     df.to_sql("fred_macro", conn, if_exists="replace", index=False)
     return len(df)
 
 
-def write_fund_universe(conn: sqlite3.Connection) -> int:
+def write_fund_universe(conn: sqlite3.Connection, scope: str = "local",
+                        excluded: list[dict] | None = None) -> int:
     path = _ROOT / "config" / "preset_funds.json"
     if not path.exists():
         raise RuntimeError(f"基金清單不存在:{path}")
@@ -80,8 +150,9 @@ def write_fund_universe(conn: sqlite3.Connection) -> int:
     rows = [{"code": f["code"], "name": f.get("name", "")} for f in funds if f.get("code")]
     if not rows:
         raise RuntimeError("基金清單為空 → 拒絕寫空表")
-    pd.DataFrame(rows).to_sql("fund_universe", conn, if_exists="replace", index=False)
-    return len(rows)
+    out = _gate(pd.DataFrame(rows), "fund_universe", None, scope, excluded)
+    out.to_sql("fund_universe", conn, if_exists="replace", index=False)
+    return len(out)
 
 
 # ── 🔴 live 層（pure transform 抽出以利單測；抓取失敗 → 略過 + 警告） ─────────────
@@ -157,18 +228,89 @@ _DURABLE = [
     ("fred_macro", write_fred_macro),
     ("fund_universe", write_fund_universe),
 ]
+# live 層單位（public 閘需先於抓取判定：未登記＝不抓、不寫）
+_LIVE_UNITS = {"us_market": "us_market:*", "fx": "fx:*"}
 
 
-def export_all(db_path: Path, *, live: bool = True, us_ids: list[str] | None = None) -> dict[str, int]:
+def _meta_path(db_path: Path) -> Path:
+    """metadata 側檔路徑＝`<db 檔名>.metadata.json`（與 db 同目錄）。
+
+    ⛔ 不得叫 `metadata.json`：`--output data_cache/fund.db` 時會覆寫既有的
+    `data_cache/metadata.json`（update_macro_history 的 row_count／last_error 紀錄；O 實測）。
+    """
+    return db_path.with_name(db_path.name + ".metadata.json")
+
+
+def _attributions(conn: sqlite3.Connection, reg: dict) -> list[dict]:
+    """輸出中實際存在的 open_attrib 單位的顯名資訊（顯名可測試化；目前無放行項則為空）。"""
+    out, seen = [], set()
+    for tbl, col in (("global_index", "symbol"), ("fred_macro", "series_id")):
+        for (k,) in conn.execute(f"SELECT DISTINCT {col} FROM {tbl}"):
+            a = attribution_for(f"{tbl}:{k}", reg) or attribution_for(f"{tbl}:*", reg)
+            if a and a["unit"] not in seen:
+                seen.add(a["unit"]); out.append(a)
+    if conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0]:
+        a = attribution_for("fund_universe:*", reg)
+        if a:
+            out.append(a)
+    return out
+
+
+def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dict[str, int],
+                excluded: list[dict]) -> dict:
+    """public 範圍：把授權排除結果寫進 `export_meta` 表與側檔 `<db>.metadata.json`（Fail Loud）。"""
+    meta = {
+        "scope": scope,
+        "tables": {k: int(v) for k, v in result.items()},
+        "empty_by_license": sorted(k for k, v in result.items() if v == 0
+                                   and any(e["unit"].startswith(f"{k}:") for e in excluded)),
+        "excluded_by_license": excluded,
+        "attribution": _attributions(conn, _ACTIVE_REG or load_registry()),
+        "registry": "config/source_license.json",
+    }
+    pd.DataFrame([{"key": k, "value": json.dumps(v, ensure_ascii=False)}
+                  for k, v in meta.items()]).to_sql("export_meta", conn, if_exists="replace", index=False)
+    _meta_path(db_path).write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return meta
+
+
+def export_all(db_path: Path, *, live: bool = True, us_ids: list[str] | None = None,
+               scope: str = "local", registry: dict | None = None) -> dict[str, int]:
+    global _ACTIVE_REG
+    if scope not in _SCOPES:
+        raise ValueError(f"scope 只接受 {_SCOPES}，收到 {scope!r}")
+    _ACTIVE_REG = registry
+    try:
+        return _export_all(db_path, live=live, us_ids=us_ids, scope=scope)
+    finally:
+        _ACTIVE_REG = None
+
+
+def _export_all(db_path: Path, *, live: bool, us_ids: list[str] | None, scope: str) -> dict[str, int]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     result: dict[str, int] = {}
+    excluded: list[dict] = []
     try:
         for name, fn in _DURABLE:                 # 離線層：任一失敗即 raise（Fail-Loud）
-            result[name] = fn(conn)
+            result[name] = fn(conn, scope, excluded)
         if live:
-            result["us_market"] = write_us_market(conn, us_ids or _DEFAULT_US_IDS)
-            result["fx"] = write_fx(conn)
+            for name, writer in (("us_market", lambda: write_us_market(conn, us_ids or _DEFAULT_US_IDS)),
+                                 ("fx", lambda: write_fx(conn))):
+                unit = _LIVE_UNITS[name]
+                if scope == "public" and not is_public_allowed(unit, _ACTIVE_REG):
+                    cls, why = classify(unit, _ACTIVE_REG)
+                    excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": None})
+                    _log(f"⛔ 略過 {name}：公開閘（{cls}；{why or '未登記'}）— 不抓取、不寫入")
+                    result[name] = -2
+                else:
+                    result[name] = writer()
+        if scope == "public":
+            for e in excluded:
+                _log(f"⛔ excluded_by_license: {e['unit']} class={e['class']} "
+                     f"rows_excluded={e['rows_excluded']}")
+            _write_meta(conn, db_path, scope, result, excluded)
         conn.commit()
     finally:
         conn.close()
@@ -179,15 +321,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="產生 fund.db 供多智能體系統讀取")
     parser.add_argument("--output", help="fund.db 路徑（預設 env FUND_DB 或 ./fund.db）")
     parser.add_argument("--no-live", action="store_true", help="只產離線層（不抓美股 / 匯率）")
+    parser.add_argument("--scope", choices=_SCOPES,
+                        help="public＝只輸出登記簿可公開單位（fail-closed）；local＝完整。"
+                             "預設：GITHUB_ACTIONS=true → public，否則 local")
     args = parser.parse_args(argv)
+    scope = args.scope or ("public" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+                           else "local")
 
     out = Path(args.output or os.environ.get("FUND_DB") or "fund.db")
     ids = [s.strip().upper() for s in os.environ.get("US_STOCK_IDS", "").split(",") if s.strip()]
-    result = export_all(out, live=not args.no_live, us_ids=ids or None)
+    result = export_all(out, live=not args.no_live, us_ids=ids or None, scope=scope)
 
-    print(f"✅ fund.db 已更新 → {out}")
+    print(f"✅ fund.db 已更新 → {out}（scope={scope}）")
     for name, n in result.items():
-        print(f"   {name}: {'略過(抓不到/離線)' if n < 0 else f'{n} 列'}")
+        print(f"   {name}: " + ("略過(授權公開閘)" if n == -2 else
+                                '略過(抓不到/離線)' if n < 0 else f'{n} 列'))
     return 0
 
 
