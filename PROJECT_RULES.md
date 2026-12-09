@@ -264,12 +264,12 @@
 - 固定行處置：見 3.3 CURRENT（唯一本文）；本節「不發訊息」指主動發訊息。
 - 揭露義務不因靜默而消失（`CLAUDE.md` §-2 規則 6；§-1.5.3 B）：未經第二組驗證的全稱句、沒查證的部分、沙箱驗不到的限制，一律寫進正式紀錄 —— PR description、tests／audit evidence、`docs/HANDOFF.md`（第 0 節第 3 點的更新時機照舊），並在完成證據的「audit」一行指向它們。批次格式沒有「未驗證事項」欄，是因為該類揭露的家是正式紀錄，不是聊天。
 - `CLAUDE.md` §-1：相容，同 3.1 第 5 點與「限定」第 1 條（`DEC-2026-12-07-10`）；本節只規範出聲時機，不授權主動找事做。
-- 第 4 節 Stop Gate／第 5 節 5.1：不變。命中時照該節立即回報，不等批次結束；Stop Gate 必須顯式回報，禁止靜默停住（第 6 節 6.1.3）。
+- 第 4 節 Stop Gate／第 5 節 5.1：不變。Stop／Model Gate 的處置及對象依第4節、5.1與6.1.3；客戶出聲僅依3.3 CURRENT。
 - 第 6 節 6.1 Save／Handoff Gate、第 12 節 12.2：不變。靜默期間 HANDOFF／BACKLOG 照常同步，只是不為「正在同步」發訊息。
 
 ### 3.3 長期規則：No Progress Narration Gate（客戶 2026-10-30 硬規則，`DEC-2026-10-30-03`，永久）
 
-> **出處**：客戶 2026-10-30 裁示，逐字存檔 `docs/evidence/decisions/2026-10-30_no_progress_narration_gate.md`（圍欄內文 sha256 見該檔與 `docs/evidence/decisions/README.md`）。決策者：客戶。本節收緊 3.1／3.2，不取代；3.1、3.2 條文保留。字句有出入時以存檔原文為準。
+> **出處**：客戶 2026-10-30 裁示，逐字存檔 `docs/evidence/decisions/2026-10-30_no_progress_narration_gate.md`（圍欄內文 sha256 見該檔與 `docs/evidence/decisions/README.md`）。決策者：客戶。出聲及固定行僅依下方 CURRENT；其他仍有效義務依各原條，歷史裁示只作溯源。
 > **位階與適用對象**：同 3.1；本節未改動 `CLAUDE.md` 一個字。
 
 <!-- CURRENT-SILENT-BEGIN -->
@@ -1413,7 +1413,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 未經第二組驗證的全稱句、以及沙箱驗不到的限制，**一律寫進第 2 段**
 （§-1.5.3 B：禁止的是「請示」，不是「揭露」；`PROCESS.md §7` 交付報告條的補註同向，未受 v3 影響）。
 
-📌 **2026-10-16 指標（客戶治理第 9 項，`DEC-2026-10-16-11`；上表與上一段一字未改）**：聊天中的 milestone 完成回報原則上 ≤5 行；三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，舊三段式長報告不再要求完整貼進聊天。〔2026-12-05 取代：不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
+📌 **2026-10-16 指標（客戶治理第 9 項，`DEC-2026-10-16-11`；上表與上一段一字未改）**：原「聊天 milestone ≤5 行」已取代、非現行；三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，不貼進聊天。〔2026-12-05 取代：不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
 
 #### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**
 
