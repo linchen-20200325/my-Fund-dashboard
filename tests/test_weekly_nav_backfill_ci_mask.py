@@ -57,7 +57,13 @@ def run(monkeypatch, tmp_path, capsys):
     return _run
 
 
+def _strip_cmds(text):
+    """`::add-mask::` 是 Actions 工作流程命令（runner 消化並把該值之後的 log 一律 *** 遮蔽），不是 log 內容。"""
+    return "\n".join(ln for ln in text.splitlines() if not ln.startswith("::add-mask::"))
+
+
 def _leaks(text):
+    text = _strip_cmds(text)
     return [c for c in CODES if c.upper() in text.upper()]
 
 
@@ -92,24 +98,26 @@ def test_mask_boundaries():
     assert m("x AB12 y ab1, AB123") == "x #2/2 y #1/2, AB123"   # 長者優先、前後為英數不誤傷
 
 
-def test_ci_stdout_is_masked(run):
-    """stdout 內的代號也不得外露（服務層 print 預設走 stdout）。"""
+def test_ci_downstream_stdout_is_dropped_by_whitelist(run):
+    """白名單輸出：服務層 print 的 stdout 行（可能含名稱）CI 下整行丟棄，且不外露代號。"""
     out = run(ci=True)
-    assert "[backfill_to_gs/stdout]" in out and _leaks(out) == []
+    assert "[backfill_to_gs/stdout]" not in out and _leaks(out) == []
+    assert "已丟棄" in out                                            # 丟棄有計數、不是靜默
 
 
 def test_mutant_stdout_wrapper_removed_is_caught(monkeypatch, run):
     """拔掉 stdout 包裝（只包 stderr）→ stdout 洩漏 → 守衛必紅。"""
     orig = W._MaskedStream
     monkeypatch.setattr(W, "_MaskedStream",
-                        lambda inner, mask: inner if inner is sys.stdout else orig(inner, mask))
+                        lambda inner, mask, **kw: inner if inner is sys.stdout else orig(inner, mask, **kw))
     assert _leaks(run(ci=True)) != []
 
 
 def test_ci_uncaught_exception_traceback_is_masked(run):
     """CI：例外訊息含代號 → traceback 仍印出（Fail Loud、exit 1）但不含代號。"""
     out = run(ci=True, raise_exc=True)
-    assert "RuntimeError" in out and "Sheet 寫入失敗" in out      # 沒被吞掉
+    assert "RuntimeError" in out and "Sheet 寫入失敗" in out      # 沒被吞掉（traceback 行帶受控前綴才放行）
+    assert "[weekly_nav_backfill][traceback]" in out
     assert _leaks(out) == []
     assert W._MASK is None and not isinstance(sys.stderr, W._MaskedStream)   # finally 仍還原
 
