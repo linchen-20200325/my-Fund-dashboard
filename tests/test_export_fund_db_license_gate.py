@@ -44,7 +44,7 @@ def _leaks(db: Path) -> list[str]:
 def test_public_export_excludes_restricted_sources(tmp_path):
     db, res = _export(tmp_path, "public")
     assert res["global_index"] == 0 and res["fred_macro"] == 0     # 全為受限／未判定 → 零列
-    assert res["fund_universe"] > 0                                 # 自有設定檔可公開
+    assert res["fund_universe"] == 0                                # code／name＝第三方識別碼 NV（G1 c7567873215）→ 公開零列
     assert _leaks(db) == []
     conn = sqlite3.connect(str(db))
     # 表結構相容：零列表仍在、欄位不變（下游 SELECT 不因缺表而炸）
@@ -55,7 +55,8 @@ def test_public_export_excludes_restricted_sources(tmp_path):
     units = {e["unit"] for e in meta["excluded_by_license"]}
     assert {f"global_index:{s}" for s in YAHOO} <= units
     assert {f"fred_macro:{s}" for s in FRED9} <= units
-    assert sorted(meta["empty_by_license"]) == ["fred_macro", "global_index"]   # 「空」被明示，不是缺 0
+    assert sorted(meta["empty_by_license"]) == ["fred_macro", "fund_universe", "global_index"]   # 「空」被明示，不是缺 0
+    assert [d[1] for d in sqlite3.connect(str(db)).execute("PRAGMA table_info(fund_universe)")] == ["code", "name"]
     side = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
     assert side["excluded_by_license"] == meta["excluded_by_license"]
     assert all(e["rows_excluded"] > 0 for e in side["excluded_by_license"])
@@ -314,11 +315,52 @@ def test_own_content_without_columns_allowed_falls_back_unknown():
     assert cls == "unknown" and "columns_allowed" in why
 
 
-def test_real_registry_fund_universe_columns_and_selfref_evidence():
-    assert SL.allowed_columns("fund_universe:*") == ["code", "name"]
+def test_real_registry_fund_universe_split_matches_g_conclusion():
+    """G1 #1435 c7567873215：選編＝自有已證；code／name＝第三方識別碼 NV（非私人≠自有）。"""
     reg = SL.load_registry()
-    e = next(x for x in reg["entries"] if x["unit"] == "fund_universe:*")
-    assert "linchen-20200325/my-Fund-dashboard" in e["evidence_url"]
+    ents = {e["unit"]: e for e in reg["entries"] if e["unit"].startswith("fund_universe")}
+    assert set(ents) == {"fund_universe:selection", "fund_universe:*"}
+    sel, ident = ents["fund_universe:selection"], ents["fund_universe:*"]
+    # 選編／表結構：own_content＋證據指向 G 留言（不自指），且白名單不含任何資料欄
+    assert sel["class"] == "own_content" and "issuecomment-7567873215" in sel["evidence_url"]
+    assert not {"code", "name"} & set(sel["columns_allowed"])
+    assert SL.is_public_allowed("fund_universe:selection", reg)
+    # 識別碼／名稱：NV 類，不在放行類；basis 不得再斷言「非第三方」
+    assert ident["class"] == "third_party_identifier_nv"
+    assert ident["class"] not in reg["public_allowed_classes"]
+    assert "c7567873215" in ident["basis"]
+    assert "evidence_url" not in ident and "columns_allowed" not in ident
+    assert not SL.is_public_allowed("fund_universe:*", reg)
+    assert SL.classify("fund_universe:*", reg)[0] == "third_party_identifier_nv"
+    # 任一 code／name 值（未知 key）皆走 `*`＝NV，不會被 selection 單元放行
+    assert not SL.is_public_allowed("fund_universe:ACCP138", reg)
+
+
+def test_third_party_identifier_nv_not_in_isolated_classes_local_unaffected():
+    """本機運算沿用識別碼（GPT 推薦待裁）：NV 類不得被登記進隔離類別。"""
+    reg = SL.load_registry()
+    iso = set(reg.get("isolation", {}).get("isolated_classes", []))
+    assert "third_party_identifier_nv" not in iso
+
+
+def test_fund_universe_public_is_empty_by_license_not_zero_funds(tmp_path):
+    db, res = _export(tmp_path, "public")
+    assert res["fund_universe"] == 0
+    meta = json.loads((tmp_path / "fund.db.metadata.json").read_text(encoding="utf-8"))
+    assert "fund_universe" in meta["empty_by_license"]
+    ex = [e for e in meta["excluded_by_license"] if e["unit"] == "fund_universe:*"]
+    assert ex and ex[0]["class"] == "third_party_identifier_nv" and ex[0]["rows_excluded"] > 0
+    conn = sqlite3.connect(str(db))
+    assert conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0] == 0
+    conn.close()
+
+
+def test_fund_universe_local_scope_unchanged(tmp_path):
+    db, res = _export(tmp_path, "local")
+    assert res["fund_universe"] > 0                                  # 本機運算路徑不改
+    conn = sqlite3.connect(str(db))
+    assert conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0] == res["fund_universe"]
+    conn.close()
 
 
 def test_public_projection_drops_unlisted_columns_and_records_them():

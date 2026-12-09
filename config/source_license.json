@@ -9,6 +9,7 @@
     "open_attrib": "政府開放授權／public domain 類，須顯名（attribution_text 必填）；目前無任何已核放行項",
     "own_content": "本 repo 自有設定／自有內容，非第三方資料",
     "tos_restricted": "條款禁止或未證允許自動取數／重製／再散布；公開面不得",
+    "third_party_identifier_nv": "第三方指派之識別碼／名稱（基金代碼、基金名稱）：權利歸屬第三方、五權未證＝NV（低風險 de minimis 評註不構成已證）；公開面不得；本機引用不隔離",
     "third_party_licensed": "第三方授權序列（例：ICE BofA）；再製與對外發布須事前書面同意；公開面不得",
     "unknown": "未判定或證據缺；公開面不得"
   },
@@ -132,14 +133,21 @@
       "decided": "2026-12-09"
     },
     {
-      "unit": "fund_universe:*",
-      "source": "config/preset_funds.json",
+      "unit": "fund_universe:selection",
+      "source": "config/preset_funds.json（選編與編排、表結構）",
       "class": "own_content",
-      "basis": "repo 自有設定檔（code／name），非第三方資料、非私人持倉（G #1435 c7551814231 §1）",
-      "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/blob/main/config/preset_funds.json（自指：本 repo 自有檔，僅 code／name 欄為自有內容）",
-      "columns_allowed": ["code", "name"],
-      "reviewed_by": "G #1435 c7551814231 §1（非作者）",
+      "basis": "G1 #1435 c7567873215 §2：8 筆清單的「選擇與編排」為 repo owner 手編＝自有已證；自有範圍僅限選編／表結構，不及於其中任何 code／name 字串（見 fund_universe:*）。本單元不對應任何匯出欄位，columns_allowed 僅為表結構標記。",
+      "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7567873215",
+      "columns_allowed": ["table_structure"],
+      "reviewed_by": "G1 #1435 c7567873215（非作者）",
       "review_by": "2027-03-09",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fund_universe:*",
+      "source": "config/preset_funds.json（code／name 欄）",
+      "class": "third_party_identifier_nv",
+      "basis": "G1 #1435 c7567873215 §2／§3：code＝通路／發行機構指派之識別碼、name＝發行機構命名，權利歸屬第三方，五權（取用／存放／再散布／衍生／顯名）無官方原文佐證＝NV（G 評風險低、de minimis，但不得記為已證／own）。更正前登記「非第三方資料、非私人持倉」不成立（非私人≠自有）。公開出口 fail-closed：零列＋empty_by_license；本機運算路徑不變（引用必要）。",
       "decided": "2026-12-09"
     }
   ]
