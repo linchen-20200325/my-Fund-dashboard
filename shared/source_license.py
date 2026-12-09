@@ -98,8 +98,8 @@ def local_allowed_classes(reg: dict[str, Any] | None = None) -> list[str]:
 def is_local_exportable(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:
     """本機匯出閘：與公開閘同為 fail-closed（未登記／unknown／tos_restricted／third_party_licensed 一律不落地）。
 
-    差別只在可放行的 class 集合（`local_allowed_classes`）：允許登記簿明列的「本機引用必要」類別
-    （例：第三方識別碼 NV）落地本機，但**不得公開**。證據欄／review_by 規則沿用 `classify`。
+    差別只在可放行的 class 集合（`local_allowed_classes`）：登記簿明列的類別維持本機現況落地、**不得公開**；
+    列入不構成任何本機權利授予或合法宣稱（NV 風險照記，GPT c7567881660）。證據欄／review_by 規則沿用 `classify`。
     """
     reg = reg or load_registry()
     cls, _ = classify(unit, reg, today)
