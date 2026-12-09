@@ -5,8 +5,8 @@ ui_v3 不得 import ui_v2，所以 adapter 裡的設定解析是 ui_v2 的最小
 鎖住「同一個試算表字串，兩邊對『可用／不可用／未設定』與解出的值（含型別）判得一樣」。比對方式：
 - 逐鍵：只放那一個鍵的列（避免別的鍵的問題掩蓋它），比 (解出的值、有沒有問題)；
 - 組合：四個鍵一起（含 `broken_keys`），比「整體有沒有問題」與可用時四個鍵的值。
-值用 `repr` 比（`1` 與 `1.0`、`True` 與 `1` 都要分得出來）。曾有超大整數案讓 ui_v2 拋例外（整頁崩潰）；BL-0570 後 ui_v2 對本檔全部案子皆回缺值／問題、不再崩潰，兩邊逐案一致
-（見 `test_ui_v2_huge_int_inputs_are_missing_in_both_not_crash`）。adapter 對不合規輸入一律 fail-closed（當成不可用）。
+值用 `repr` 比（`1` 與 `1.0`、`True` 與 `1` 都要分得出來）。超大整數案兩邊皆回缺值（BL-0570 修後 ui_v2 不再崩潰；見 `test_ui_v2_huge_int_inputs_are_missing_in_both_not_crash`）；
+容器／列型別不對時 ui_v2 仍崩潰、adapter fail-closed（見 `test_garbage_containers_are_unusable_not_unset`）。
 """
 from __future__ import annotations
 
