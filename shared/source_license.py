@@ -87,6 +87,30 @@ def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date 
     return cls in reg.get("public_allowed_classes", [])
 
 
+def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,
+                  within_days: int = 30) -> list[dict[str, Any]]:
+    """目前仍可公開、但 `review_by` 在 `within_days` 天內到期的單位（到期前預警；O #1511 c7552905976 第 12 點(b)）。
+
+    只列「現在仍放行」者（已過期者已被 classify 排除，另由 excluded_by_license 揭露）；
+    `days_left` 為 0 表示今天最後一天。結果依到期日、unit 排序（穩定可測）。
+    """
+    reg = reg or load_registry()
+    t = today or date.today()
+    out: list[dict[str, Any]] = []
+    for e in reg.get("entries", []):
+        unit = str(e.get("unit") or "")
+        if not unit or not is_public_allowed(unit, reg, t):
+            continue
+        try:
+            due = date.fromisoformat(str(e["review_by"]).strip())
+        except (ValueError, KeyError):
+            continue
+        left = (due - t).days
+        if 0 <= left <= within_days:
+            out.append({"unit": unit, "review_by": due.isoformat(), "days_left": left})
+    return sorted(out, key=lambda r: (r["review_by"], r["unit"]))
+
+
 def attribution_for(unit: str, reg: dict[str, Any] | None = None) -> dict[str, str] | None:
     """open_attrib 單位的顯名資訊（供匯出寫入 export_meta）；非 open_attrib 回 None。"""
     reg = reg or load_registry()

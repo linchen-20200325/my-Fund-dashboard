@@ -357,3 +357,45 @@ def test_multi_key_whitelists_use_intersection_not_union(monkeypatch):
     df = pd.DataFrame({"k": ["a", "b"], "x": [1, 2], "y": [3, 4]})
     out = E._gate(df, "t", "k", "public", [])
     assert list(out.columns) == ["k"]
+
+
+# ── review_by 到期前 30 天預警（O #1511 c7552905976 第 12 點(b)）──────────────────
+def _due(days: int) -> str:
+    from datetime import date, timedelta
+    return (date.today() + timedelta(days=days)).isoformat()
+
+
+def test_expiring_soon_lists_only_allowed_entries_within_30_days():
+    reg = _reg([{"unit": "a:*", **_OWN, "review_by": _due(30)},       # 邊界：剛好 30 天 → 列
+                {"unit": "b:*", **_OWN, "review_by": _due(31)},       # 31 天 → 不列
+                {"unit": "c:*", **_OWN, "review_by": _due(0)},        # 今天最後一天 → 列（days_left=0）
+                {"unit": "d:*", **_OWN, "review_by": _due(-1)},       # 已過期 → 不列（另由排除揭露）
+                {"unit": "e:*", "class": "tos_restricted"}])          # 非放行類 → 不列
+    out = SL.expiring_soon(reg)
+    assert [(r["unit"], r["days_left"]) for r in out] == [("c:*", 0), ("a:*", 30)]
+
+
+def test_expiring_soon_surfaces_in_public_meta_and_log(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    reg = _reg([{"unit": "fund_universe:*", **_OWN, "review_by": _due(10)}])
+    db = tmp_path / "fund.db"
+    E.export_all(db, live=False, scope="public", registry=reg)
+    meta = json.loads(E._meta_path(db).read_text(encoding="utf-8"))
+    assert [r["unit"] for r in meta["review_by_expiring_soon"]] == ["fund_universe:*"]
+    cap = capsys.readouterr()
+    assert "::warning::" in cap.out and "fund_universe:*" in cap.out     # Actions 註解可見
+    assert "⚠️" in cap.err or "⚠️" in cap.out
+
+
+def test_expiring_soon_empty_when_far(tmp_path):
+    reg = _reg([{"unit": "fund_universe:*", **_OWN, "review_by": _due(200)}])
+    db = tmp_path / "fund.db"
+    E.export_all(db, live=False, scope="public", registry=reg)
+    assert json.loads(E._meta_path(db).read_text(encoding="utf-8"))["review_by_expiring_soon"] == []
+
+
+def test_expiring_soon_boundary_mutants_are_caught():
+    """突變：<=30 改 <30、拿掉 >=0 下界、不檢查放行狀態 → 上方斷言必紅（此處以等價實作對照）。"""
+    reg = _reg([{"unit": "a:*", **_OWN, "review_by": _due(30)}, {"unit": "d:*", **_OWN, "review_by": _due(-1)}])
+    assert [r["unit"] for r in SL.expiring_soon(reg, within_days=29)] == []     # 30 天者在 29 內不列
+    assert [r["unit"] for r in SL.expiring_soon(reg, within_days=30)] == ["a:*"]
