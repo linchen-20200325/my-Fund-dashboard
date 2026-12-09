@@ -46,6 +46,8 @@ silent data loss;理由與「天天紅」的權衡完整寫在 `main` 末段)。
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -56,6 +58,47 @@ if str(_ROOT) not in sys.path:
 
 def _log(msg: str) -> None:
     print(f"[weekly_nav_backfill] {msg}", file=sys.stderr)
+
+
+# ── G-LOG-1：公開 repo 的 Actions log／Step Summary 不得外露持倉∪選股池代號 ──────────
+# 本 repo 公開 → Actions log 與 Step Summary 任何人可讀；代號清單＝私人持倉外露。
+# 只在 `GITHUB_ACTIONS=true` 遮蔽（本機／NAS 維持原輸出）。遮蔽放在輸出端（stderr／stdout
+# 包裝＋Summary 寫檔前），因此涵蓋本檔與下游 `backfill_to_gs` 等服務層的 print，
+# 也涵蓋夾在 error 字串裡的代號；不改任何取數／寫入邏輯。
+_MASK = None  # type: ignore[var-annotated]  # Callable[[str], str] | None；僅 CI 下於 main() 設定
+
+
+def _ci_mode() -> bool:
+    return os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+
+
+def _build_mask(codes):
+    """代號 → 序號標記（`#i/N`，i 依蒐集順序自 1 起）；回傳 str→str 遮蔽函式。
+
+    比對：不分大小寫、前後不得為英數（避免誤傷較長單字）；長代號優先。
+    """
+    ordered = [str(c).strip().upper() for c in codes if str(c).strip()]
+    n = len(ordered)
+    mapping = {c: f"#{i}/{n}" for i, c in reversed(list(enumerate(ordered, 1)))}  # 重複取最先序號
+    if not mapping:
+        return lambda t: t
+    alts = "|".join(re.escape(c) for c in sorted(mapping, key=len, reverse=True))
+    rx = re.compile(rf"(?<![A-Za-z0-9])(?:{alts})(?![A-Za-z0-9])", re.IGNORECASE)
+    return lambda t: rx.sub(lambda m: mapping[m.group(0).upper()], t)
+
+
+class _MaskedStream:
+    """包裝 stderr／stdout：每次 write 先遮蔽（供 CI 模式）。"""
+
+    def __init__(self, inner, mask):
+        self._inner = inner
+        self._mask = mask
+
+    def write(self, text):
+        return self._inner.write(self._mask(text) if isinstance(text, str) else text)
+
+    def __getattr__(self, name):  # flush／isatty／encoding 等一律轉發
+        return getattr(self._inner, name)
 
 
 def _gather_codes(client, sheet_id) -> list:
@@ -212,13 +255,36 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
                 "這幾檔不處理就會每天重演。",
             ]
     try:
+        _text = "\n".join(_lines) + "\n"
+        if _MASK is not None:  # G-LOG-1：CI 下 Summary 不含代號
+            _text = _MASK(_text)
         with open(_path, "a", encoding="utf-8") as _f:
-            _f.write("\n".join(_lines) + "\n")
+            _f.write(_text)
     except Exception as _e:  # noqa: BLE001 — 寫 summary 失敗不該擋補淨值;§1 記 log 不靜默
         _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_e}")
 
 
 def main(argv=None) -> int:
+    """入口：CI 下於蒐集代號後安裝遮蔽，結束時還原（避免洩漏到同進程其他呼叫端）。"""
+    global _MASK
+    _saved = (sys.stderr, sys.stdout, _MASK)
+    try:
+        return _main(argv)
+    except Exception:  # noqa: BLE001 — 只在遮蔽已啟用（CI＋已蒐集代號）時接手；其餘照舊往外拋
+        if _MASK is None:
+            raise
+        # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
+        # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
+        import traceback
+        sys.stderr.write(_MASK(traceback.format_exc()))
+        sys.stderr.flush()
+        return 1
+    finally:
+        sys.stderr, sys.stdout, _MASK = _saved
+
+
+def _main(argv=None) -> int:
+    global _MASK
     ap = argparse.ArgumentParser(description="每週 NAV 自動補齊(持倉 ∪ 選股池 → 雲端 nav_history)")
     ap.add_argument("--dry-run", action="store_true", help="只列將補的代號,不抓取/不寫入")
     args = ap.parse_args(argv)
@@ -232,7 +298,14 @@ def main(argv=None) -> int:
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
         return 2
-    _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
+    if _ci_mode():
+        _MASK = _build_mask(codes)
+        sys.stderr = _MaskedStream(sys.stderr, _MASK)
+        sys.stdout = _MaskedStream(sys.stdout, _MASK)
+        # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
+        _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
+    else:
+        _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
 
     if args.dry_run:
         _log("--dry-run:不抓取/不寫入,結束。")
