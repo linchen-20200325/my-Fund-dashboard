@@ -1375,6 +1375,11 @@ def _src_cache_files(code: str) -> "pd.Series":
     """
     import json as _json
     from pathlib import Path as _Path
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():
+        # 受限來源隔離：cache/nav 為 MoneyDJ 衍生的持久化存量，不再作為依賴運算輸入（不刪不改檔）。
+        print(f"[cache_files] {isolation_message(f'cache/nav/{code}.json（MoneyDJ 衍生）')}")
+        return pd.Series(dtype=float)
     # v19.319 修路徑 bug:GitHub Actions 寫入 repo 根目錄 cache/nav/(scripts/fetch_nav_cache.py
     # CACHE_DIR = __file__.parent.parent / cache/nav)。本檔 = repositories/fund/sources.py,
     # 原 .parent 指到 repositories/fund/cache/nav(不存在)→ 永遠讀不到。parents[2] = repo 根。

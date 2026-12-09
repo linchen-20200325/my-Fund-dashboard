@@ -21,6 +21,7 @@ from shared.macro_thresholds_v2 import (
     CPI_YOY_THRESHOLDS as _CPI_THR,
     HY_SPREAD_THRESHOLDS as _HY_THR,
 )
+from shared.restricted_sources import is_isolated_fred, isolation_message
 from shared.ttls import TTL_30MIN
 
 _HY_SPREAD_STOPLIGHT = _HY_THR["stoplight"]
@@ -78,6 +79,8 @@ def fred_get_next_release_date(series_id: str, api_key: str) -> Optional[_dt.dat
         下次 release 日；任一步驟失敗回 None（呼叫端應 fallback 到舊閾值）。
     """
     if not series_id or not api_key:
+        return None
+    if is_isolated_fred(series_id):   # 受限來源隔離：不打 API、不讀寫本地 release cache；回 None＝呼叫端既有 fallback
         return None
 
     cached = _fred_release_cache_load(series_id)
@@ -265,6 +268,10 @@ def fetch_fred(series_id: str, api_key: str, n: int = 250) -> pd.DataFrame:
         每次 rerun 都會重打一輪(實測 5 次 rerun:404 由 3 個請求變 15 個)。
         判準與完整理由見 `infra/proxy.py::mark_fetch_failed_if_retryable`。
     """
+    if is_isolated_fred(series_id):
+        # 受限來源隔離（GPT c7553554243）：FRED 條款 (p) 禁存放／快取／提供第三方／入資料庫，
+        # 停止新增擷取。回既有「失敗＝空 DataFrame」形狀＋機器可讀原因；缺≠0、不補值。
+        return _with_fetch_error(pd.DataFrame(), isolation_message(f"FRED:{series_id}"))
     if not api_key:
         # 缺 key 是設定問題不是抓取失敗,且 api_key 本身是 cache key 的一部分
         # (`fetch_fred(sid, "", n)` 與帶 key 的呼叫是**不同的 entry**),

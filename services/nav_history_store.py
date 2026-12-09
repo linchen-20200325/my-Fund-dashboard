@@ -416,6 +416,11 @@ def incremental_update(code: str) -> dict:
         result["errors"].append("基金代號不可空")
         return result
 
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():   # 受限來源隔離：MoneyDJ 衍生增量更新會寫本機 cache → 停止；缺≠0
+        result["errors"].append(isolation_message("MoneyDJ 衍生增量更新（本機 cache）"))
+        return result
+
     # Lazy import 避免循環
     try:
         from repositories.fund import fetch_nav
@@ -650,6 +655,19 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
         if c and c not in _seen:
             _seen.add(c)
             uniq.append(c)
+
+    # 受限來源隔離（GPT c7553554243）：本函式走 MoneyDJ 來源鏈並把序列保存到雲端 Sheet／本機 cache
+    # （= 資料庫建立，MoneyDJ 條款 §6 須書面同意）。預設停止新增擷取／保存：不抓、不寫，逐檔明示原因。
+    # 缺≠0；既有存量不動。回滾＝RESTRICTED_SOURCES_ISOLATION=off。
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():
+        _msg = isolation_message("MoneyDJ 衍生淨值回填（雲端 Sheet／本機 cache）")
+        _res = [{"code": c, "fetched": 0, "date_min": None, "date_max": None, "source": None,
+                 "span_days": None, "error": _msg, "blocked": False, "gate_observed": None,
+                 "ccy_refused": None} for c in uniq]
+        return {"results": _res, "gs_enabled": False, "gs_written": 0, "gs_error": None,
+                "n_ok": 0, "n_fail": len(_res), "n_blocked": 0, "n_ccy_refused": 0,
+                "gate_mode": _gate0_mode()}
 
     # v19.509:SA 齊備**或**注入了使用者 OAuth → 雲端可寫(手機免設 SA)。
     gs_on = nav_history_gs.is_enabled() or oauth_client is not None

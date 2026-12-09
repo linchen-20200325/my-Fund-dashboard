@@ -620,6 +620,12 @@ def _emit_coverage_alert(summary: list) -> dict:
 
 
 def main():
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():
+        # 受限來源隔離（GPT c7553554243）：cache/nav 為 MoneyDJ（＋TDCC 等 NV）衍生的持久化存量；
+        # 停止新增擷取／更新／保存。不抓、不寫、不刪（既有檔照舊）。回滾＝RESTRICTED_SOURCES_ISOLATION=off。
+        print(f"⛔ {isolation_message('cache/nav 每日預存')}；未寫入任何檔案。")
+        return 0
     print(f"\n{'='*60}")
     print(f"NAV Cache Fetcher — {datetime.datetime.now().isoformat()}")
     print(f"{'='*60}\n")

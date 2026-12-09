@@ -45,6 +45,7 @@ import pandas as pd
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
+from shared.restricted_sources import REASON, is_isolated_unit, isolation_on  # noqa: E402
 from shared.source_license import attribution_for, classify, is_public_allowed, load_registry  # noqa: E402
 _DATA_CACHE = _ROOT / "data_cache"
 
@@ -75,7 +76,25 @@ def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
     scope=local：原樣回傳。未登記＝排除（fail-closed）；排除不補 0、不改其餘列。
     """
     if scope == "local":
-        return df
+        # 本機／NAS 預設不是合法豁免（GPT c7553554243）：隔離開啟時，受限來源單位同樣不落地。
+        # 回滾＝RESTRICTED_SOURCES_ISOLATION=off（舊行為）。
+        if not isolation_on():
+            return df
+        keys_l = [None] if key_col is None else sorted(df[key_col].astype(str).unique())
+        drop_l = []
+        for k in keys_l:
+            unit = f"{table}:{'*' if k is None else k}"
+            if is_isolated_unit(unit):
+                n = len(df) if k is None else int((df[key_col].astype(str) == k).sum())
+                if excluded is not None:
+                    excluded.append({"unit": unit, "class": "isolated", "reason": REASON,
+                                     "rows_excluded": n})
+                drop_l.append("*" if k is None else k)
+        if not drop_l:
+            return df
+        if key_col is None or "*" in drop_l:
+            return df.iloc[0:0]
+        return df[~df[key_col].astype(str).isin(drop_l)]
     reg = _ACTIVE_REG or load_registry()
     keys = [None] if key_col is None else sorted(df[key_col].astype(str).unique())
     drop: list[str] = []
@@ -273,7 +292,10 @@ def _export_all(db_path: Path, *, live: bool, us_ids: list[str] | None, scope: s
             for name, writer in (("us_market", lambda: write_us_market(conn, us_ids or _DEFAULT_US_IDS)),
                                  ("fx", lambda: write_fx(conn))):
                 unit = _LIVE_UNITS[name]
-                if scope == "public" and not is_public_allowed(unit, _ACTIVE_REG):
+                if scope == "local" and is_isolated_unit(unit):
+                    _log(f"⛔ 略過 {name}：{REASON}（受限來源隔離）— 不抓取、不寫入")
+                    result[name] = -2
+                elif scope == "public" and not is_public_allowed(unit, _ACTIVE_REG):
                     cls, why = classify(unit, _ACTIVE_REG)
                     excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": None})
                     _log(f"⛔ 略過 {name}：公開閘（{cls}；{why or '未登記'}）— 不抓取、不寫入")

@@ -140,6 +140,35 @@
       "reviewed_by": "G #1435 c7551814231 §1（非作者）",
       "review_by": "2027-03-09",
       "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:PPIACO",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；腳本宣告（FRED_SERIES_IDS）但未落地於公開 fund.db。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
+    },
+    {
+      "unit": "fred_macro:PCOPPUSDM",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；腳本宣告（FRED_SERIES_IDS）但未落地於公開 fund.db。AI2 彙整 c7552741011",
+      "decided": "2026-12-09"
     }
-  ]
+  ],
+  "isolation": {
+    "purpose": "可逆 fail-closed 隔離：登記為下列 class 的來源，其擷取／更新／保存／依賴運算預設停止（缺值明示，缺≠0）。",
+    "isolated_classes": [
+      "tos_restricted",
+      "third_party_licensed"
+    ],
+    "yahoo_symbol_map": {
+      "global_index:SPX": "^GSPC",
+      "global_index:VIX": "^VIX",
+      "global_index:TWII": "^TWII"
+    },
+    "switch_env": "RESTRICTED_SOURCES_ISOLATION",
+    "switch_default": "on",
+    "scope_note": "FRED：登記簿 fred_macro:* 序列；Yahoo：僅上列三 symbol；MoneyDJ：僅『持久化衍生』路徑（cache/nav 讀、fetch_nav_cache 寫、雲端 Sheet 回填、本機增量更新）。MoneyDJ 即時單檔取數與其餘 NV 來源（cnyes／FundClear／TDCC）未納入本切片，見 PR 說明。"
+  }
 }

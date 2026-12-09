@@ -61,6 +61,7 @@ META_PATH = CACHE_DIR / "metadata.json"
 # v19.223 P1-2:URL 收口 — FRED_URL 走 L1 fetcher SSOT,YF_CHART_BASE 同
 from repositories.macro.fred import FRED_BASE as FRED_URL  # noqa: E402
 from repositories.macro.yf import YF_CHART_BASE  # noqa: E402
+from shared.restricted_sources import REASON, isolation_on as _ISOLATION_ON  # noqa: E402
 
 # FRED series：series_id 全部走同一個抓取邏輯
 FRED_SERIES_IDS: tuple = (
@@ -306,6 +307,17 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
     fn, needs_key, dedupe_keys = FETCHERS[name]
     meta = {"name": name, "last_updated": None, "row_count": 0, "last_error": None}
 
+    if _ISOLATION_ON():
+        # 受限來源隔離（GPT c7553554243）：本批 dataset 全為 FRED／Yahoo 受限來源，停止新增擷取／更新／保存。
+        # 不抓、不寫 parquet；既有檔案只讀其末日期／列數作為明示（不刪不改）。缺≠0：last_error 帶原因碼。
+        existing = _load_existing(name)
+        last = _last_date(existing)
+        meta["last_updated"] = last.isoformat() if last else None
+        meta["row_count"] = len(existing) if existing is not None else 0
+        meta["last_error"] = REASON
+        print(f"[{name}] ⛔ {REASON}：停止擷取／更新（既有檔不動）")
+        return meta
+
     if needs_key and not api_key:
         meta["last_error"] = "FRED_API_KEY 未設定"
         print(f"[{name}] ⏭ 跳過：{meta['last_error']}")
@@ -372,6 +384,11 @@ def main():
             continue
         print(f"\n── {name} ──")
         metadata[name] = update_one(name, today, args.bootstrap, args.years, api_key)
+
+    if metadata and all(m.get("last_error") == REASON for m in metadata.values()):
+        # 全數隔離：不改寫 metadata.json（避免以隔離狀態覆蓋既有 row_count／last_error 紀錄），Fail Loud 於 log。
+        print(f"\n⛔ 全部 dataset 因 {REASON} 略過；未寫入任何檔案（不刪不改存量）。")
+        return 0
 
     # 寫 metadata.json
     payload = {
