@@ -107,7 +107,10 @@ def _finite_number(value):
     """回 float；不是有限的數就回 None。`True`／`False` 在 Python 裡是 int，這裡不當數字。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    return float(value) if math.isfinite(value) else None
+    try:  # BL-0570：超大整數 isfinite／float 會拋 OverflowError → 缺口（None）
+        return float(value) if math.isfinite(value) else None
+    except OverflowError:
+        return None
 
 
 def _object_rows(text: str, key: str, value_field: str, coerce) -> list:
