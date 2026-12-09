@@ -2,8 +2,9 @@
 
 B：`sys.stderr.buffer.write`／`os.write(2,…)`／子行程直寫 fd 也必須遮蔽（以真實子行程驗證）。
 C：蒐集代號階段的 print／未捕獲例外不得外露代號（窗口暫存→遮蔽後放行；例外只留型別）。
-限制（如實）：僅遮代號、不含基金名稱等其他欄位；既有 Actions log 不刪；無換行且 >4096B 的巨量輸出
-以尾端 64B 保留法分段，極端跨段切碎理論上仍可能漏遮（代號長度遠小於 64B，實務不成立）。
+限制（如實）：僅遮代號、不含基金名稱等其他欄位；既有 Actions log 不刪。
+無換行且 >4096 字的輸出：切點落在最後一個非英數字元之後（遮蔽前後界即非英數，故精確、不依賴代號長度）；
+`test_pump_no_newline_code_never_split_at_any_offset` 掃描代號起點跨切點的全位移。
 """
 import os
 import subprocess
@@ -142,3 +143,75 @@ def test_main_wires_fd_mask_osw_inside_backfill_is_masked(monkeypatch, ci, capfd
     out = cap.out + cap.err
     assert not _leak(out), out
     assert "direct fd2" in out and "direct fd1" in out
+
+
+# ── F-1（O #1523 d950ba4e）：無換行 >4096 的輸出，代號橫跨切點不得外露 ───────────────────────
+def _pump_through(payload: bytes, chunk: int, mask, split=None) -> str:
+    import threading
+    fm = W._FdMask(mask)
+    if split is not None:
+        fm._split = split
+    r, w = os.pipe()
+    o_r, o_w = os.pipe()
+    t = threading.Thread(target=fm._pump, args=(r, o_w))
+    t.start()
+    for i in range(0, len(payload), chunk):
+        os.write(w, payload[i:i + chunk])
+    os.close(w)
+    t.join(10)
+    os.close(o_w)
+    out = b""
+    while True:
+        d = os.read(o_r, 65536)
+        if not d:
+            break
+        out += d
+    os.close(r)
+    os.close(o_r)
+    return out.decode("utf-8")
+
+
+@pytest.mark.parametrize("code", ["ACDD01", "jfzn3"])
+@pytest.mark.parametrize("sep", [" ", ",", "中", "-"])
+def test_pump_no_newline_code_never_split_at_any_offset(code, sep):
+    mask = W._build_mask(CODES)
+    for start in range(4080, 4110):                       # 代號起點掃過 4096 切點前後（含 −2～+2 與更寬）
+        payload = (("x" + sep) * 3000)[:start].encode() + sep.encode() + code.encode() + sep.encode() + b"tail" * 50
+        out = _pump_through(payload, chunk=1000, mask=mask)
+        assert not _leak(out), (start, out[start - 5:start + 20])
+        assert "tail" in out                              # 後續內容完整送出（只遮代號、不丟資料）
+
+
+def test_pump_utf8_multibyte_not_corrupted_across_chunks():
+    mask = W._build_mask(CODES)
+    text = ("中文字" * 2000) + " ACDD01 " + ("測試" * 100)
+    out = _pump_through(text.encode("utf-8"), chunk=997, mask=mask)   # 997 不被 3 整除 → 必切在字元中間
+    assert "\ufffd" not in out and "中文字" in out and not _leak(out)
+
+
+def test_pump_pure_alnum_run_does_not_hang_and_flushes():
+    mask = W._build_mask(CODES)
+    out = _pump_through(b"x" * 20000, chunk=3000, mask=mask)
+    assert out == "x" * 20000
+
+
+def test_split_pure_function_never_cuts_inside_a_code_for_all_offsets():
+    """純函式層：對所有起點位移，(送出段, 保留段) 各自遮蔽後再串接不得外露（新法）；舊法（保留尾 64 字）必有外露。"""
+    mask = W._build_mask(CODES)
+
+    def _old(text, limit=4096):
+        return (text[:-64], text[-64:]) if len(text) > limit else ("", text)
+
+    def _leaks_with(split):
+        hit = False
+        for start in range(0, 200):
+            # 總長 4100 → 超過 limit；代號起點 = 4100-64-off，掃過舊切點（尾端 64）前後
+            pre = ("x " * 3000)[: 4036 - 3 + start - 100]
+            text = pre + " ACDD01 " + ("y " * 100)
+            text = text[:4100] if len(text) > 4100 else text + ("z " * 4100)[: 4100 - len(text)]
+            emit, keep = split(text)
+            if _leak(mask(emit) + mask(keep)):
+                hit = True
+        return hit
+    assert _leaks_with(W._FdMask._split) is False
+    assert _leaks_with(_old) is True                      # 突變：還原舊切法 → 外露（證明測試能抓到 F-1）

@@ -107,8 +107,8 @@ class _FdMask:
     """fd 層遮蔽（G-LOG-1 殘留 B）：把行程的 fd 1／2 導向 pipe，由背景執行緒逐行遮蔽後寫回原 fd。
 
     涵蓋 `sys.stderr.buffer.write`、`os.write(2, …)`、子行程與 C 擴充直寫 fd（Python 層包裝攔不到的出口）。
-    以「行」為單位遮蔽（代號不會跨行）；無換行的殘段累積到結束才送出，過長（>4096B）則保留尾端 64B 先送，
-    避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號。僅 CI 模式啟用；結束必須 `restore()`。
+    以「行」為單位遮蔽（代號不會跨行）；無換行的殘段累積到結束才送出，過長（>4096 字）則切在最後一個非英數字元之後先送（保留尾端英數連續段），
+    避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號（遮蔽前後界即為非英數，切點因此精確）。僅 CI 模式啟用；結束必須 `restore()`。
     """
 
     def __init__(self, mask):
@@ -135,30 +135,45 @@ class _FdMask:
             self._threads.append((t, r))
         return self
 
-    def _emit(self, out_fd, data: bytes):
-        text = data.decode("utf-8", errors="replace")
+    @staticmethod
+    def _split(text: str, limit: int = 4096) -> "tuple[str, str]":
+        """回 (可送出段, 保留段)。遮蔽規則的前後界是「非 [A-Za-z0-9]」，故代號只可能出現在被非英數字元
+        隔開的片段內：切點一律落在『最後一個非英數字元之後』，保留段只含尾端的英數連續段（它若是代號，
+        後界還沒到、前界已在送出段尾端）。有換行就切在最後一個換行（維持整行輸出）；無換行且未超過 limit 則全數保留。
+        整段都是英數連續段且過長：其中不可能含「前後皆非英數」的代號，可全數送出。"""
+        if "\n" in text:
+            k = text.rindex("\n") + 1
+            return text[:k], text[k:]
+        if len(text) <= limit:
+            return "", text
+        k = len(text)
+        while k > 0 and text[k - 1].isascii() and text[k - 1].isalnum():
+            k -= 1
+        return (text[:k], text[k:]) if k > 0 else (text, "")
+
+    def _emit_text(self, out_fd, text: str):
         buf = self._mask(text).encode("utf-8", errors="replace")
         while buf:
             n = os.write(out_fd, buf)
             buf = buf[n:]
 
     def _pump(self, r, out_fd):
-        pending = b""
+        import codecs
+        dec = codecs.getincrementaldecoder("utf-8")(errors="replace")   # 跨 chunk 的多位元組字元不被切壞
+        pending = ""
         try:
             while True:
                 chunk = os.read(r, 65536)
                 if not chunk:
                     break
-                pending += chunk
-                if b"\n" in pending:
-                    head, _, pending = pending.rpartition(b"\n")
-                    self._emit(out_fd, head + b"\n")
-                if len(pending) > 4096:
-                    self._emit(out_fd, pending[:-64])
-                    pending = pending[-64:]
+                pending += dec.decode(chunk)
+                emit, pending = self._split(pending)
+                if emit:
+                    self._emit_text(out_fd, emit)
         finally:
+            pending += dec.decode(b"", final=True)
             if pending:
-                self._emit(out_fd, pending)
+                self._emit_text(out_fd, pending)
 
     def restore(self):
         for stream in (sys.stdout, sys.stderr):
