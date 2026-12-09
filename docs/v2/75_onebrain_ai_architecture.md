@@ -2,7 +2,7 @@
 
 > **性質**：正式架構方向與邊界紀錄；本輪只做 Architecture / Governance，不構成 runtime 動工授權。
 > **位階**：本檔不得凌駕 `CLAUDE.md`、`PROJECT_RULES.md`、子法 1、`docs/v2/44_fund_ui_ssot.md`、`docs/v2/67_ai_action_vocabulary.md`。AI 行動語意、Decision Digest 與 One AI Brain 既有正式條文仍以 `docs/v2/67_ai_action_vocabulary.md` 為準；本檔只補足 Provider、routing、cache、trace、budget、prompt governance、structured output 與 rollout 邊界，避免建立第二套 AI 憲法。
-> **量測基準**：GitHub main `9e508046277a9e41f07bcba67d91cc8f97c7517a`（2026-10-31 驗證）。同時存在 Draft PR #1111（D-3／OAuth 裁示落盤與阻擋項修正），因此本輪刻意不碰 #1111 正在修改的既有治理／產品檔案。
+> **量測基準**：GitHub main `9e508046277a9e41f07bcba67d91cc8f97c7517a`（2026-10-31 驗證）。**現行性（2026-12-09）**：現行產品目標＝`docs/design/new_ui2_current_target_r06_2026_12_07.md`（c7479211156），產品語意、頁面與狀態詞以其 §2／§3 為準；本檔為架構方向、非 runtime 授權，歷史本文僅供對照。同時存在 Draft PR #1111（D-3／OAuth 裁示落盤與阻擋項修正），因此本輪刻意不碰 #1111 正在修改的既有治理／產品檔案。
 > **核心設計原則**：**Data is evidence. Rules are constraints. OneBrain is reasoning.**
 
 ---
@@ -180,7 +180,7 @@ OneBrain 適合：
 
 - 多來源訊號整合；
 - 基本面變化解讀；
-- 新聞／事件對持股的影響解釋（前提：事件資料已由資料層取得）；
+- 新聞／事件對持股的影響解釋（限資料層已合法取得、可追溯來源與發布／取得時點且適用PIT的證據；曝險、支持／反證及缺口依r06 §3／6／7；不足不判定影響、不自定交易門檻、不以新聞取代確定性規則；事件詳細分類、驗證及正式接線依原Gate）；
 - 產業趨勢推理；
 - Regime / 基本面 / 籌碼 / 事件間關係說明；
 - 矛盾訊號解析；

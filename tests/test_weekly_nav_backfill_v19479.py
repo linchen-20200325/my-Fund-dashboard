@@ -5,7 +5,16 @@
 """
 
 
+import pytest
+
 import scripts.weekly_nav_backfill as W
+
+
+@pytest.fixture(autouse=True)
+def _local_semantics(monkeypatch):
+    """既有測試固定「本機」輸出語意：CI（GITHUB_ACTIONS=true）下 G-LOG-1 會把代號遮蔽成序號，
+    與本檔「log／summary 列出代號」的斷言無關。CI 模式的遮蔽由 test_weekly_nav_backfill_ci_mask.py 以同等強度覆蓋。"""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
 
 
 class _E:

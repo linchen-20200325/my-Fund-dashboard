@@ -235,7 +235,8 @@ def test_timeout_and_commit_step_always(wf):
     job = wf["jobs"]["probe"]
     assert isinstance(job.get("timeout-minutes"), int) and job["timeout-minutes"] > 0
     commit = [s for s in job["steps"] if "$RESULT_BRANCH" in (s.get("run") or "")]
-    assert commit and all(s.get("if") == "always()" for s in commit), "提交報告那一步必須 if: always()"
+    assert commit and all(s.get("if") == "always() && vars.PUBLIC_PUBLISH_ENABLED == 'true'" for s in commit), (
+        "提交報告那一步必須 if: always()＋公開發布閘門（2026-12-09）")
     assert "results/$STAMP" in commit[0]["run"] and "GITHUB_RUN_ID" in commit[0]["run"], (
         "報告路徑須含時間戳與 run id")
 
