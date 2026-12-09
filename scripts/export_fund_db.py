@@ -29,7 +29,7 @@ fund.db 會 force-push 到公開 `data` 分支。`--scope public`（CI 即 `GITH
 的 `excluded_by_license`（Fail Loud；排除≠0，不補值）。表結構不變：被排除到無列的表仍建立（零列），
 讓下游 `SELECT` 不因缺表而炸，但「空」會被 `empty_by_license` 明示。
 `--scope local`（本機／NAS 預設）**同為 fail-closed**（GPT c7553554243：本機預設舊行為不是合法豁免）：
-只落地登記簿 `local_export_allowed_classes` 內的單位（未登記／unknown／tos_restricted／third_party_licensed 不落地、
+只落地登記簿 `local_export_status_quo_classes` 內的單位（未登記／unknown／tos_restricted／third_party_licensed 不落地、
 不抓取）；被排除者同樣寫入 `export_meta`／`<db>.metadata.json`（scope=local）。
 **先閘後讀（S1）**：被排除單位的 parquet 內容（close／value）不進記憶體；`rows_excluded` 只用 parquet footer 列數
 或 `series_id` 欄計數（不讀價值欄）。
@@ -87,7 +87,7 @@ def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
 
     scope=public：只留可公開者，並做欄級白名單投影。
 
-    scope=local：同為 fail-closed，但可放行集合為 `local_export_allowed_classes`，且**不做欄級投影**。
+    scope=local：同為 fail-closed，但可放行集合為 `local_export_status_quo_classes`，且**不做欄級投影**。
     未登記＝排除；排除不補 0、不改其餘列。
     """
     reg = _ACTIVE_REG or load_registry()

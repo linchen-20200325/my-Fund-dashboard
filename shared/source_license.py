@@ -87,23 +87,31 @@ def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date 
     return cls in reg.get("public_allowed_classes", [])
 
 
-def local_allowed_classes(reg: dict[str, Any] | None = None) -> list[str]:
-    """本機匯出可落地的 class。登記簿 `local_export_allowed_classes` 未設 → 回落 `public_allowed_classes`（fail-closed）。"""
+# 永不得進入「本機維持現況」清單的類別（程式硬編，不讀登記簿；防被改成放行受限來源）
+NEVER_STATUS_QUO = frozenset({"tos_restricted", "third_party_licensed", "unknown"})
+
+
+def local_status_quo_classes(reg: dict[str, Any] | None = None) -> list[str]:
+    """本機匯出『維持現況』可落地的 class（**非權利授予**；NV 風險照記）。
+
+    登記簿 `local_export_status_quo_classes` 未設 → 回落 `public_allowed_classes`（fail-closed）。
+    程式硬編濾除 `NEVER_STATUS_QUO`：即使登記簿被誤加受限類，也不會落地（縱深防禦）。
+    """
     reg = reg or load_registry()
-    cls = reg.get("local_export_allowed_classes")
+    cls = reg.get("local_export_status_quo_classes")
     base = cls if isinstance(cls, list) else reg.get("public_allowed_classes", [])
-    return [str(c) for c in base]
+    return [str(c) for c in base if str(c) not in NEVER_STATUS_QUO]
 
 
 def is_local_exportable(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:
     """本機匯出閘：與公開閘同為 fail-closed（未登記／unknown／tos_restricted／third_party_licensed 一律不落地）。
 
-    差別只在可放行的 class 集合（`local_allowed_classes`）：登記簿明列的類別維持本機現況落地、**不得公開**；
+    差別只在可放行的 class 集合（`local_status_quo_classes`）：登記簿明列的類別維持本機現況落地、**不得公開**；
     列入不構成任何本機權利授予或合法宣稱（NV 風險照記，GPT c7567881660）。證據欄／review_by 規則沿用 `classify`。
     """
     reg = reg or load_registry()
     cls, _ = classify(unit, reg, today)
-    return cls in local_allowed_classes(reg)
+    return cls in local_status_quo_classes(reg)
 
 
 def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,

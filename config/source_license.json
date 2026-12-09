@@ -5,7 +5,8 @@
     "open_attrib",
     "own_content"
   ],
-  "local_export_allowed_classes": [
+  "local_export_status_quo_note": "僅維持本機現況，非權利授予、非合法宣稱（NV 風險照記）；受限類（tos_restricted／third_party_licensed／unknown）永不得列入（程式硬編濾除＋守衛測試）。",
+  "local_export_status_quo_classes": [
     "open_attrib",
     "own_content",
     "third_party_identifier_nv"

@@ -471,13 +471,13 @@ def test_s1_mutant_read_before_gate_is_caught(tmp_path, monkeypatch):
 def test_local_allows_registry_listed_local_class_but_not_public(tmp_path):
     reg = _reg([{"unit": "fund_universe:*", "class": "third_party_identifier_nv"},
                 {"unit": "global_index:*", "class": "tos_restricted"}],
-               local_export_allowed_classes=["own_content", "third_party_identifier_nv"])
+               local_export_status_quo_classes=["own_content", "third_party_identifier_nv"])
     assert SL.is_local_exportable("fund_universe:ACCP138", reg)
     assert not SL.is_public_allowed("fund_universe:ACCP138", reg)
     assert not SL.is_local_exportable("global_index:SPX", reg)          # tos_restricted 本機亦不落地
     assert not SL.is_local_exportable("t:unregistered", reg)            # 未登記＝排除
-    # 登記簿缺 local_export_allowed_classes → 回落 public 集合（fail-closed）
-    assert SL.local_allowed_classes(_reg([])) == ["open_attrib", "own_content"]
+    # 登記簿缺 local_export_status_quo_classes → 回落 public 集合（fail-closed）
+    assert SL.local_status_quo_classes(_reg([])) == ["open_attrib", "own_content"]
 
 
 def test_all_core_empty_flag_exit_code_and_summary(tmp_path, capsys):
@@ -525,3 +525,27 @@ def test_live_local_does_not_fetch_when_not_allowed(tmp_path, monkeypatch):
     monkeypatch.setattr(E, "write_fx", lambda *a, **k: called.append("fx") or 5)
     res = E.export_all(tmp_path / "l.db", live=True, scope="local")
     assert called == [] and res["us_market"] == -2 and res["fx"] == -2
+
+
+# ── 「本機維持現況」清單守衛（G #1531：key 不得被讀成授權；受限類永不得列入）──────────
+_RESTRICTED_CLASSES = ("tos_restricted", "third_party_licensed", "unknown")
+
+
+def test_real_registry_status_quo_classes_never_contain_restricted():
+    reg = SL.load_registry()
+    listed = set(reg["local_export_status_quo_classes"])
+    iso = set(reg.get("isolation", {}).get("isolated_classes", []))
+    assert not listed & set(_RESTRICTED_CLASSES)
+    assert not listed & iso
+    assert listed <= {"open_attrib", "own_content", "third_party_identifier_nv"}   # 白名單：新增任何類須改本測並重審
+    assert "非權利授予" in reg["local_export_status_quo_note"]
+    assert "local_export_allowed_classes" not in reg                                # 舊名（易讀成授權）不得殘留
+
+
+@pytest.mark.parametrize("bad", _RESTRICTED_CLASSES)
+def test_mutant_adding_restricted_class_is_neutralised_and_guard_goes_red(bad):
+    """突變：把受限類加進登記簿清單 → ① 程式硬編濾除（仍不落地）② 守衛判準（上測）對該登記簿為紅。"""
+    reg = _reg([{"unit": "t:*", "class": bad}], local_export_status_quo_classes=["own_content", bad])
+    assert bad not in SL.local_status_quo_classes(reg)
+    assert not SL.is_local_exportable("t:x", reg)                                   # 縱深防禦：仍不落地
+    assert set(reg["local_export_status_quo_classes"]) & set(_RESTRICTED_CLASSES)   # 守衛判準會因此為真→上測 assert not … 紅
