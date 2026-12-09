@@ -29,16 +29,19 @@ def _results():
 
 @pytest.fixture
 def run(monkeypatch, tmp_path, capsys):
-    def _run(ci: bool):
+    def _run(ci: bool, raise_exc: bool = False):
         summ = tmp_path / "summary.md"
         monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
         monkeypatch.setattr(W, "_gather_codes", lambda c, s: [x.upper() for x in CODES])
         import services.nav_history_gs as GS
         import services.nav_history_store as ST
 
-        def _fake_backfill(codes):  # 模擬服務層自己 print 代號到 stderr
+        def _fake_backfill(codes):  # 模擬服務層自己 print 代號到 stderr／stdout
             for c in codes:
                 print(f"[backfill_to_gs] {c} 處理中", file=sys.stderr)
+                print(f"[backfill_to_gs/stdout] {c} OK")
+            if raise_exc:
+                raise RuntimeError("Sheet 寫入失敗：ACDD01 與 jfzn3 欄位錯誤")
             return _results()
 
         monkeypatch.setattr(GS, "is_enabled", lambda: True)
@@ -87,3 +90,41 @@ def test_mask_state_restored_after_main(run):
 def test_mask_boundaries():
     m = W._build_mask(["AB1", "ab12"])
     assert m("x AB12 y ab1, AB123") == "x #2/2 y #1/2, AB123"   # 長者優先、前後為英數不誤傷
+
+
+def test_ci_stdout_is_masked(run):
+    """stdout 內的代號也不得外露（服務層 print 預設走 stdout）。"""
+    out = run(ci=True)
+    assert "[backfill_to_gs/stdout]" in out and _leaks(out) == []
+
+
+def test_mutant_stdout_wrapper_removed_is_caught(monkeypatch, run):
+    """拔掉 stdout 包裝（只包 stderr）→ stdout 洩漏 → 守衛必紅。"""
+    orig = W._MaskedStream
+    monkeypatch.setattr(W, "_MaskedStream",
+                        lambda inner, mask: inner if inner is sys.stdout else orig(inner, mask))
+    assert _leaks(run(ci=True)) != []
+
+
+def test_ci_uncaught_exception_traceback_is_masked(run):
+    """CI：例外訊息含代號 → traceback 仍印出（Fail Loud、exit 1）但不含代號。"""
+    out = run(ci=True, raise_exc=True)
+    assert "RuntimeError" in out and "Sheet 寫入失敗" in out      # 沒被吞掉
+    assert _leaks(out) == []
+    assert W._MASK is None and not isinstance(sys.stderr, W._MaskedStream)   # finally 仍還原
+
+
+def test_ci_exception_returns_nonzero_and_local_still_raises(monkeypatch, run):
+    with pytest.raises(RuntimeError):
+        run(ci=False, raise_exc=True)                              # 本機維持原行為（照常往外拋）
+    rc = {}
+    orig_main = W.main
+    monkeypatch.setattr(W, "main", lambda argv=None: rc.setdefault("rc", orig_main(argv)))
+    run(ci=True, raise_exc=True)
+    assert rc["rc"] == 1
+
+
+def test_mutant_traceback_unmasked_is_caught(monkeypatch, run):
+    """traceback 路徑不遮蔽（mask 變 identity）→ 例外訊息洩漏代號 → 必紅。"""
+    monkeypatch.setattr(W, "_build_mask", lambda codes: (lambda t: t))
+    assert _leaks(run(ci=True, raise_exc=True)) != []

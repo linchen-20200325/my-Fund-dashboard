@@ -270,6 +270,15 @@ def main(argv=None) -> int:
     _saved = (sys.stderr, sys.stdout, _MASK)
     try:
         return _main(argv)
+    except Exception:  # noqa: BLE001 — 只在遮蔽已啟用（CI＋已蒐集代號）時接手；其餘照舊往外拋
+        if _MASK is None:
+            raise
+        # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
+        # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
+        import traceback
+        sys.stderr.write(_MASK(traceback.format_exc()))
+        sys.stderr.flush()
+        return 1
     finally:
         sys.stderr, sys.stdout, _MASK = _saved
 
