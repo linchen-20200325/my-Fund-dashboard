@@ -66,10 +66,12 @@ def fmt_pct(v: Any, plus: bool = True, decimals: int = 1, ratio: bool = True) ->
         return "—"
     try:
         x = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # BL-0570：超大整數 → 缺值字樣
         return "—"
     if math.isnan(x) or math.isinf(x):
         return "—"
     pct = x * 100.0 if ratio else x
+    if math.isinf(pct):  # BL-0570：×100 溢位成 inf 不得顯示為 "inf%"
+        return "—"
     sign = "+" if plus else ""
     return f"{pct:{sign}.{decimals}f}%"

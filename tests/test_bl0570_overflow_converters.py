@@ -34,3 +34,16 @@ def test_normal_values_unchanged(fn):
 
 def test_safe_float_default_is_returned_on_overflow():
     assert C.safe_float(10**400, default=-1.0) == -1.0
+
+
+@pytest.mark.parametrize("bad", _BAD, ids=lambda v: repr(v)[:24])
+def test_fmt_pct_extreme_values_return_missing_dash(bad):
+    assert C.fmt_pct(bad) == "—" and C.fmt_pct(bad, ratio=False) == "—"
+
+
+def test_fmt_pct_ratio_overflow_to_inf_is_missing_not_inf_text():
+    assert C.fmt_pct(1e308) == "—"          # 1e308*100 → inf，不得顯示 "inf%"
+
+
+def test_fmt_pct_normal_values_unchanged():
+    assert C.fmt_pct(0.05) == "+5.0%" and C.fmt_pct(0) == "+0.0%" and C.fmt_pct(-0.1, plus=False) == "-10.0%" and C.fmt_pct(None) == "—"
