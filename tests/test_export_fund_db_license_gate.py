@@ -156,7 +156,8 @@ def _reg(entries, **kw):
     return base
 
 
-_OWN = {"class": "own_content", "evidence_url": "u", "reviewed_by": "G", "review_by": "2099-01-01"}
+_OWN = {"class": "own_content", "evidence_url": "u", "reviewed_by": "G", "review_by": "2099-01-01",
+        "columns_allowed": ["code", "name"]}
 
 
 def test_unregistered_is_hardcoded_unknown_even_if_default_class_tampered():
@@ -304,3 +305,45 @@ def test_real_registry_fred_basis_cites_g_primary_comment():
     for sid in FRED9:
         basis = next(e["basis"] for e in reg["entries"] if e["unit"] == f"fred_macro:{sid}")
         assert "c7552730138" in basis, sid
+
+
+# ── 欄級白名單（G #1435 線4①：own_content 只對 code＋name 成立）──────────────
+def test_own_content_without_columns_allowed_falls_back_unknown():
+    reg = _reg([{"unit": "t:*", **{k: v for k, v in _OWN.items() if k != "columns_allowed"}}])
+    cls, why = SL.classify("t:x", reg)
+    assert cls == "unknown" and "columns_allowed" in why
+
+
+def test_real_registry_fund_universe_columns_and_selfref_evidence():
+    assert SL.allowed_columns("fund_universe:*") == ["code", "name"]
+    reg = SL.load_registry()
+    e = next(x for x in reg["entries"] if x["unit"] == "fund_universe:*")
+    assert "linchen-20200325/my-Fund-dashboard" in e["evidence_url"]
+
+
+def test_public_projection_drops_unlisted_columns_and_records_them():
+    reg = _reg([{"unit": "fund_universe:*", **_OWN}])
+    E._ACTIVE_REG = reg
+    try:
+        df = pd.DataFrame({"code": ["a"], "name": ["n"], "nav": [1.0], "holding": [9]})
+        exc: list = []
+        out = E._gate(df, "fund_universe", None, "public", exc)
+    finally:
+        E._ACTIVE_REG = None
+    assert list(out.columns) == ["code", "name"]
+    ce = [x for x in exc if x["class"] == "column_excluded"]
+    assert ce and set(ce[0]["columns_excluded"]) == {"nav", "holding"}
+
+
+def test_local_scope_does_not_project_columns():
+    df = pd.DataFrame({"code": ["a"], "nav": [1.0]})
+    assert list(E._gate(df, "fund_universe", None, "local", None).columns) == ["code", "nav"]
+
+
+def test_mutant_no_projection_is_caught(monkeypatch):
+    """拔投影（_project_columns 變 no-op）→ 非白名單欄外洩，此測必紅＝守衛有效。"""
+    reg = _reg([{"unit": "fund_universe:*", **_OWN}])
+    monkeypatch.setattr(E, "_ACTIVE_REG", reg)
+    monkeypatch.setattr(E, "_project_columns", lambda df, *a, **k: df)
+    out = E._gate(pd.DataFrame({"code": ["a"], "name": ["n"], "nav": [1.0]}), "fund_universe", None, "public", [])
+    assert "nav" in out.columns      # 證明拔掉後洩漏；真實作下 test_public_projection… 斷言其不存在

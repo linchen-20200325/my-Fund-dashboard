@@ -46,6 +46,16 @@ def _find_entry(reg: dict[str, Any], unit: str) -> dict[str, Any] | None:
 UNKNOWN = "unknown"   # 硬編：未登記／缺證據／過期一律此值，不讀登記簿的任何「預設」欄（防被改成放行）
 
 
+def allowed_columns(unit: str, reg: dict[str, Any] | None = None) -> list[str] | None:
+    """登記簿 `columns_allowed`（欄級白名單）；未設回 None（None＝不做欄投影；own_content 另由 classify 強制必填）。"""
+    reg = reg or load_registry()
+    e = _find_entry(reg, unit)
+    cols = (e or {}).get("columns_allowed")
+    if not isinstance(cols, list):
+        return None
+    return [str(c) for c in cols if str(c).strip()]
+
+
 def classify(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> tuple[str, str]:
     """回 (有效 class, 理由)。未登記、缺證據欄、`review_by` 過期或格式不可解析 → 回落 unknown（fail-closed）。"""
     reg = reg or load_registry()
@@ -60,6 +70,8 @@ def classify(unit: str, reg: dict[str, Any] | None = None, today: date | None = 
         missing = [k for k in need if not str(e.get(k) or "").strip()]
         if missing:
             return UNKNOWN, f"已登記為 {cls} 但缺證據欄 {missing} → 回落 unknown"
+        if cls == "own_content" and not allowed_columns(unit, reg):
+            return UNKNOWN, "own_content 缺 columns_allowed（欄級白名單；未登記欄＝排除）→ 回落 unknown"
         try:
             due = date.fromisoformat(str(e["review_by"]).strip())
         except (ValueError, KeyError):
