@@ -11,6 +11,7 @@ ui_v3 不得 import ui_v2，所以 adapter 裡的設定解析是 ui_v2 的最小
 from __future__ import annotations
 
 import pathlib
+import re
 import random
 import sys
 
@@ -216,15 +217,36 @@ def _ui2_raises(key, raw):
     return _ui2_one(key, raw)[0] == "RAISES"
 
 
-def test_ui_v2_crash_inputs_are_unusable_in_the_adapter():
-    """ui_v2 對這些輸入拋例外（整頁崩潰）；adapter 當成「不可用」（fail-closed）。唯一有意差異。"""
-    raising = [(k, raw) for k, raw in CASES if _ui2_raises(k, raw)]
-    assert raising, "預期至少有超大整數那幾案讓 ui_v2 拋 OverflowError"
-    assert {_ui2_one(k, raw)[1] for k, raw in raising} == {"OverflowError"}
-    for key, raw in raising:
+def _is_huge_int_case(raw) -> bool:
+    """超大整數案（舊 ui_v2 會在 float()／isfinite 拋 OverflowError 的輸入）：≥300 連續數字。"""
+    return isinstance(raw, str) and re.search(r"\d{300,}", raw) is not None
+
+
+def test_ui_v2_huge_int_inputs_are_missing_in_both_not_crash():
+    """BL-0570 後：ui_v2 對超大整數不再拋 OverflowError（缺值優於崩潰；ui_v2 maintenance-only 允許正確性修正），
+    與 adapter 一致回「不可用／有問題」，值為 None（缺≠0）。取代舊前提「ui_v2 會崩」，斷言強度等價（雙邊逐案對照）。"""
+    huge = [(k, raw) for k, raw in CASES if _is_huge_int_case(raw)]
+    assert len(huge) >= 3, "預期至少有超大整數那幾案"
+    for key, raw in huge:
+        value_repr, has_problem = _ui2_one(key, raw)
+        assert value_repr != "RAISES", (key, "ui_v2 不得再因超大整數崩潰")
+        assert value_repr == "None" and has_problem is True, (key, value_repr, has_problem)
         parsed = REAL.parse_settings({key: X.setting_row(key, raw)}, [])
         assert dict(parsed.statuses)[key] == REAL.SETTING_INVALID and parsed.values[NAME_OF[key]] is None and not parsed.usable
-    assert len(raising) >= 1
+
+
+def test_negative_control_reverting_the_ui_v2_guard_turns_the_huge_int_test_red(monkeypatch):
+    """變異：把 ui_v2 的數值防護還原成舊行為（遇超大整數拋 OverflowError），超大整數案必回 RAISES → 上一個測試的斷言會紅。"""
+    import math
+
+    def old_finite_number(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return float(value) if math.isfinite(value) else None          # 舊行為：不捕捉 OverflowError
+
+    monkeypatch.setattr(UI2, "_finite_number", old_finite_number)
+    huge = [(k, raw) for k, raw in CASES if _is_huge_int_case(raw)]
+    assert any(_ui2_one(k, raw)[0] == "RAISES" for k, raw in huge), "還原防護後應重現崩潰（負控失效）"
 
 
 def test_garbage_containers_are_unusable_not_unset():
