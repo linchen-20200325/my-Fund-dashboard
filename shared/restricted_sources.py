@@ -72,3 +72,58 @@ def is_isolated_moneydj_persist() -> bool:
 
 def isolation_message(what: str) -> str:
     return f"{REASON}: {what}（RESTRICTED_SOURCES_ISOLATION=on；缺≠0，未取得）"
+
+
+# ── 主機層出口守衛（涵蓋全部 raw requests／urllib 路徑，免逐點改 40+ 取數入口）──────────
+class RestrictedSourceIsolated(OSError):
+    """連線目標屬受限／NV 來源且隔離開啟。繼承 OSError：既有取數路徑多已 `except Exception` → 回缺值（缺≠0）。"""
+
+
+def blocked_hosts() -> dict[str, str]:
+    """登記簿 `isolation.blocked_hosts` → {host_suffix: status}。"""
+    items = load_registry().get("isolation", {}).get("blocked_hosts", [])
+    return {str(i["host_suffix"]).lower(): str(i.get("status", "NV")) for i in items}
+
+
+def blocked_host_status(url: str) -> str | None:
+    """網址主機命中隔離清單 → 回 status（tos_restricted／NV）；否則 None。隔離關閉恆 None。"""
+    if not isolation_on():
+        return None
+    from urllib.parse import urlparse
+    host = (urlparse(str(url)).hostname or "").lower()
+    for suf, st in blocked_hosts().items():
+        if host == suf or host.endswith("." + suf):
+            return st
+    return None
+
+
+def check_url(url: str) -> None:
+    st = blocked_host_status(url)
+    if st:
+        from urllib.parse import urlparse
+        raise RestrictedSourceIsolated(isolation_message(f"{urlparse(str(url)).hostname}［{st}］"))
+
+
+_GUARD_FLAG = "_restricted_egress_guard"
+
+
+def install_egress_guard() -> None:
+    """冪等：包 `requests.Session.send` 與 `urllib.request.OpenerDirector.open`。每次呼叫即時讀開關（可逆）。"""
+    import urllib.request as _ur
+    import requests
+    if not getattr(requests.Session.send, _GUARD_FLAG, False):
+        _orig_send = requests.Session.send
+
+        def _send(self, request, **kw):  # type: ignore[no-untyped-def]
+            check_url(request.url)
+            return _orig_send(self, request, **kw)
+        setattr(_send, _GUARD_FLAG, True)
+        requests.Session.send = _send  # type: ignore[method-assign]
+    if not getattr(_ur.OpenerDirector.open, _GUARD_FLAG, False):
+        _orig_open = _ur.OpenerDirector.open
+
+        def _open(self, fullurl, *a, **kw):  # type: ignore[no-untyped-def]
+            check_url(fullurl.full_url if hasattr(fullurl, "full_url") else fullurl)
+            return _orig_open(self, fullurl, *a, **kw)
+        setattr(_open, _GUARD_FLAG, True)
+        _ur.OpenerDirector.open = _open  # type: ignore[method-assign]

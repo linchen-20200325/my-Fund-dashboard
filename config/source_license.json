@@ -137,7 +137,10 @@
       "class": "own_content",
       "basis": "repo 自有設定檔（code／name），非第三方資料、非私人持倉（G #1435 c7551814231 §1）",
       "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/blob/main/config/preset_funds.json（自指：本 repo 自有檔，僅 code／name 欄為自有內容）",
-      "columns_allowed": ["code", "name"],
+      "columns_allowed": [
+        "code",
+        "name"
+      ],
       "reviewed_by": "G #1435 c7551814231 §1（非作者）",
       "review_by": "2027-03-09",
       "decided": "2026-12-09"
@@ -170,6 +173,39 @@
     },
     "switch_env": "RESTRICTED_SOURCES_ISOLATION",
     "switch_default": "on",
-    "scope_note": "FRED：登記簿 fred_macro:* 序列；Yahoo：僅上列三 symbol；MoneyDJ：僅『持久化衍生』路徑（cache/nav 讀、fetch_nav_cache 寫、雲端 Sheet 回填、本機增量更新）。MoneyDJ 即時單檔取數與其餘 NV 來源（cnyes／FundClear／TDCC）未納入本切片，見 PR 說明。"
+    "scope_note": "FRED：登記簿 fred_macro:* 序列；Yahoo：僅上列三 symbol；MoneyDJ：僅『持久化衍生』路徑（cache/nav 讀、fetch_nav_cache 寫、雲端 Sheet 回填、本機增量更新）。MoneyDJ 即時單檔取數與其餘 NV 來源（cnyes／FundClear／TDCC）未納入本切片，見 PR 說明。",
+    "blocked_hosts": [
+      {
+        "host_suffix": "moneydj.com",
+        "status": "tos_restricted",
+        "basis": "MoneyDJ 服務條款 §5 禁自動下載／§6 禁 AI 使用、快取、建資料庫（G 已讀）"
+      },
+      {
+        "host_suffix": "finance.yahoo.com",
+        "status": "tos_restricted",
+        "basis": "Yahoo 條款禁自動化蒐集、商業再利用（G 已讀）；含 query1/query2"
+      },
+      {
+        "host_suffix": "stlouisfed.org",
+        "status": "tos_restricted",
+        "basis": "FRED 條款 (p) 禁儲存／快取／建資料庫；BAMLH0A0HYM2 為 ICE 內部使用（G 已讀）"
+      },
+      {
+        "host_suffix": "cnyes.com",
+        "status": "NV",
+        "basis": "鉅亨條款未驗證（JS 渲染頁取不到）；GPT 裁示未證權利一律停止"
+      },
+      {
+        "host_suffix": "fundclear.com.tw",
+        "status": "NV",
+        "basis": "基金資訊觀測站條款未驗證；同上"
+      },
+      {
+        "host_suffix": "tdcc.com.tw",
+        "status": "NV",
+        "basis": "集保條款未驗證；同上"
+      }
+    ],
+    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send 與 urllib OpenerDirector.open）。免隔離＝G 已證可用者（TWSE OpenAPI＋顯名、Fed 公有領域、Treasury FiscalData、ECB）；未列於此者（Morningstar、er-api、Frankfurter、stooq、Cboe、SITCA、發行商官網等）狀態 NV 未納入，見 PR 說明殘餘。"
   }
 }
