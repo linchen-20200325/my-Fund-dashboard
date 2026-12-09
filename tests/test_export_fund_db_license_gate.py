@@ -349,6 +349,7 @@ def test_mutant_no_projection_is_caught(monkeypatch):
     assert "nav" in out.columns      # 證明拔掉後洩漏；真實作下 test_public_projection… 斷言其不存在
 
 
+<<<<<<< HEAD
 # ── export 端 metadata（P 核：exported_at／各表最後資料日／schema_version bump）────
 def test_public_meta_has_exported_at_schema_version_and_last_data_dates(tmp_path):
     db, _ = _export(tmp_path, "public")
@@ -374,3 +375,35 @@ def test_last_data_dates_real_max_and_missing_is_none():
     conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")  # 零列
     d = E._last_data_dates(conn)
     assert d["fx"] == "2026-12-08" and d["fred_macro"] is None and d["us_market"] is None
+=======
+def test_multi_key_whitelists_use_intersection_not_union(monkeypatch):
+    """兩個 key 單位白名單不同 → 取交集（保守）；聯集會外洩只被單一單位允許的欄（突變：&→| 必紅）。"""
+    reg = _reg([{"unit": "t:a", **_OWN, "columns_allowed": ["k", "x"]},
+                {"unit": "t:b", **_OWN, "columns_allowed": ["k", "y"]}])
+    monkeypatch.setattr(E, "_ACTIVE_REG", reg)
+    df = pd.DataFrame({"k": ["a", "b"], "x": [1, 2], "y": [3, 4]})
+    out = E._gate(df, "t", "k", "public", [])
+    assert list(out.columns) == ["k"]
+>>>>>>> claude/restricted-sources-isolation
+
+
+@pytest.mark.parametrize("bad", ["NaT", "nat", "1970-01-01", "1970-01-01 00:00:00", "0", "", "abc",
+                                 "2026-13-40", "12/08/2026", None])
+def test_last_data_date_bad_values_are_null(bad):
+    assert E._iso_or_none(bad) is None
+
+
+@pytest.mark.parametrize("ok,exp", [("2026-12-08", "2026-12-08"), ("2026-12-08 00:00:00", "2026-12-08"),
+                                    ("2026-12-08T10:00:00", "2026-12-08")])
+def test_last_data_date_good_values(ok, exp):
+    assert E._iso_or_none(ok) == exp
+
+
+def test_last_data_dates_nat_epoch_rows_become_null():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)", [("NaT", 1.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")
+    conn.execute("INSERT INTO fred_macro VALUES('1970-01-01 00:00:00','x',1)")
+    d = E._last_data_dates(conn)
+    assert d["fx"] is None and d["fred_macro"] is None

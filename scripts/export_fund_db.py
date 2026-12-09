@@ -34,7 +34,8 @@ fund.db 會 force-push 到公開 `data` 分支。`--scope public`（CI 即 `GITH
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+import re
+from datetime import date, datetime, timezone
 import json
 import os
 import sqlite3
@@ -282,6 +283,20 @@ SCHEMA_VERSION = 2
 _DATE_TABLES = ("global_index", "fred_macro", "us_market", "fx")
 
 
+def _iso_or_none(v) -> str | None:
+    """只接受 ISO `YYYY-MM-DD`（可帶時間尾）且年份合理者；NaT／epoch(1970)／非 ISO／空 → None（缺≠假日期）。"""
+    if v is None:
+        return None
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$", str(v).strip())
+    if not m:
+        return None
+    try:
+        d = date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+    return d.isoformat() if d.year > 1970 else None
+
+
 def _last_data_dates(conn: sqlite3.Connection) -> dict[str, str | None]:
     """各含 date 欄之表的最後資料日（YYYY-MM-DD）；表不存在／零列 → None（缺≠0，不補值）。"""
     have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -291,7 +306,7 @@ def _last_data_dates(conn: sqlite3.Connection) -> dict[str, str | None]:
             out[t] = None
             continue
         v = conn.execute(f"SELECT MAX(date) FROM {t}").fetchone()[0]
-        out[t] = str(v)[:10] if v else None
+        out[t] = _iso_or_none(v)
     return out
 
 
