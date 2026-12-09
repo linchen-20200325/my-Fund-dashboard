@@ -116,7 +116,7 @@ def to_float(value) -> Optional[float]:
         return None
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # BL-0570：超大整數 → 缺口
         return None
     return number if math.isfinite(number) else None
 

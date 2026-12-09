@@ -48,7 +48,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
 from shared.restricted_sources import REASON, is_isolated_unit, isolation_on  # noqa: E402
-from shared.source_license import allowed_columns, attribution_for, classify, is_public_allowed, load_registry  # noqa: E402
+from shared.source_license import allowed_columns, attribution_for, classify, expiring_soon, is_public_allowed, load_registry  # noqa: E402
 _DATA_CACHE = _ROOT / "data_cache"
 
 # 連動美股預設清單（下游 TW 標的所連動的美股;可用 env US_STOCK_IDS 覆蓋）。
@@ -315,6 +315,18 @@ def _last_data_dates(conn: sqlite3.Connection, now: datetime | None = None) -> d
     return out
 
 
+def _expiring_soon() -> list[dict]:
+    """review_by 30 天內到期的放行單位；有就大聲：log ⚠️ 並於 Actions 輸出 `::warning::`（不阻擋匯出）。"""
+    items = expiring_soon(_ACTIVE_REG or load_registry())
+    for it in items:
+        msg = (f"review_by 將到期：{it['unit']} 於 {it['review_by']} 到期（剩 {it['days_left']} 天）"
+               "；到期後自動排除出公開 DB，請提前複核更新登記簿")
+        _log(f"⚠️ {msg}")
+        if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true":
+            print(f"::warning::{msg}", flush=True)
+    return items
+
+
 def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dict[str, int],
                 excluded: list[dict]) -> dict:
     """public 範圍：把授權排除結果寫進 `export_meta` 表與側檔 `<db>.metadata.json`（Fail Loud）。"""
@@ -329,6 +341,7 @@ def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dic
         "schema_version": SCHEMA_VERSION,
         "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tables_last_data_date": _last_data_dates(conn),
+        "review_by_expiring_soon": _expiring_soon(),
     }
     pd.DataFrame([{"key": k, "value": json.dumps(v, ensure_ascii=False)}
                   for k, v in meta.items()]).to_sql("export_meta", conn, if_exists="replace", index=False)

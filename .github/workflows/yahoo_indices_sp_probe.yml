@@ -115,7 +115,7 @@ jobs:
       - name: Commit report to probe/yahoo-indices-sp-results
         # 探測失敗時報告照樣寫出（失敗原文也要留下來）→ always()；
         # 但一次性保護失敗（未發任何請求）時不推送任何東西。
-        if: always() && steps.guard.outcome == 'success' && steps.claim.outcome == 'success'
+        if: always() && steps.guard.outcome == 'success' && steps.claim.outcome == 'success' && vars.PUBLIC_PUBLISH_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
