@@ -48,11 +48,16 @@ def _norm_ticker(t: str) -> str:
 
 
 def is_isolated_fred(series_id: str) -> bool:
-    return isolation_on() and str(series_id).strip().upper() in restricted_fred_series()
+    """FRED：主機層（api.stlouisfed.org）被隔離即『任何序列』皆隔離（含未登記序列，如 liquidity_engine 用的）。
+    登記簿序列另列在 `restricted_fred_series()`（匯出閘用）。"""
+    return bool(blocked_host_status("https://api.stlouisfed.org/")) or (
+        isolation_on() and str(series_id).strip().upper() in restricted_fred_series())
 
 
 def is_isolated_yahoo(ticker: str) -> bool:
-    return isolation_on() and _norm_ticker(ticker) in restricted_yahoo_tickers()
+    """Yahoo：主機層（finance.yahoo.com）被隔離即『任何 ticker』皆隔離（含 HG=F、USDTWD=X、個股）。"""
+    return bool(blocked_host_status("https://query1.finance.yahoo.com/")) or (
+        isolation_on() and _norm_ticker(ticker) in restricted_yahoo_tickers())
 
 
 def is_isolated_unit(unit: str) -> bool:
