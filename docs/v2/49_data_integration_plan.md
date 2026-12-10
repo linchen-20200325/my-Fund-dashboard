@@ -765,6 +765,19 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | 資料層架構與取數模式（客戶永久裁示，#1296 c7311812988；仍有效語意） | 來源（逐來源核准）→合法直連優先或經安全核證之既有 NAS→共用 proxy 連線管理與既有 L1 producer→**雙取數模式**（GitHub Actions 合法排程／批次；Streamlit Cloud 合法單次／session 取數）→清理、身份、來源、日期、品質、權利、安全 Gate→依權利分「合法持久快照」或「限單 session 記憶體暫存」。硬邊界：正式產品僅 Streamlit Cloud，NAS 僅可選中繼；未核保存權利的資料不得入 repo／`data_cache`／`data` 分支；Cloud 暫存不跨 session、不持久、不外傳；私人持倉與憑證不經未核准中繼；NAS 連通≠R2／R3／R4 放行；不採 `verify=False`、明文憑證、開放代理。本裁示非施工／放行令，不得據以啟用排程、真取數或部署 | 現況：持久快照路徑有權利登記簿守門（公開落地腳本）；**Cloud 單 session 取數路徑不查登記簿**（與「取數前核權利／目的／端點」不符＝缺口）；NAS／Cloud 真取數＝NV |
 | 官方資料來源優先順序（客戶，#1296 c7353139444；候選排序、**不是來源准入**） | ①原始發布機構／法定權威 ②政府開放資料平台或該機構正式 API／CSV（同源合併為一候選）③其他官方／受託集中揭露或正式授權轉載（核血緣、等義、條款）④明文允許自動化及用途的免費第三方 ⑤其他合法網站（僅明文允許才研究）。無證據＝UNKNOWN／未評估；排名不覆蓋權利、品質或時效；NAS 只是傳輸路徑不是資料來源；FRED API HOLD、H.15／Treasury 熔斷、Yahoo／MoneyDJ 原判斷不變 | 現況：市場頁即時取 Yahoo／FRED（`services/v2_tables/market_view.py:320-338`）而登記簿多為 `tos_restricted`、FRED 另有 HOLD——**與上列判斷是否一致＝列給 AI2／G 裁示，本節不下結論** |
 
+**風險指標口徑：現況 vs GPT 方向（GPT c7581269117；不改現行公式；正式算法／門檻仍本人 Gate；下列契約為 P1 候選短稿，單人、未經第二組驗證，非核准）**：
+
+| 面向 | 現況（EXP-16／HLD-20／21 各自計算） | GPT 方向（候選契約） |
+|---|---|---|
+| 輸入序列 | EXP＝配息還原序列；HLD＝原始淨值 | 同一基金×級別×計價幣別×截止日×頻率的配息調整總報酬序列；原始 NAV 可獨立顯示、風險值標「未還原」，不參與同口徑排名／正式決策 |
+| 報酬型 | EXP＝對數報酬 ln(Pt/Pt−1)；HLD＝簡單報酬（差額二階，量級≈σ²/2） | 對數報酬 |
+| σ 離散度 | EXP＝樣本 ddof=1；HLD＝母體 ddof=0（同序列比值＝√(N/(N−1))，N＝報酬筆數） | 樣本 ddof=1 |
+| 最少筆數（報酬筆＝淨值點數−1） | σ：EXP≥20 報酬筆、HLD≥3 淨值筆；MaxDD：EXP≥125 報酬筆、HLD≥2 淨值筆；Sharpe／Sortino≥250、Calmar≥756 | σ 候選≥20；MaxDD 窗另核（不得把 20 筆套 MaxDD） |
+| 年化 | 兩套皆乘√252、皆無頻率判斷（週頻被高估≈√(252/52)） | ×√252 只限日頻；週／月／不規則換對應基數或標「未年化」；頻率由資料判定或輸入宣告 |
+| 缺值 | HLD 對 NaN／≤0 無守衛（登記見 BL-0546 子項；P1 PR 承接）；EXP 缺配息事件仍以原始淨值給值、無序列基準欄 | NaN／≤0／None→Missing（不略過、不補 0、不前值填補）；缺事件或覆蓋不足→未評；輸出帶序列基準（total_return／raw_nav）與事件覆蓋數 |
+| 不混入 | — | 持有人現金流、再投入、帳務／XIRR、組合配置風險另按原契約，不混成標的總報酬 |
+| 揭露 | 無統一欄 | 每個風險值附（序列基準、有效報酬筆數、窗、頻率、事件覆蓋）；未達下限顯示原因而非數值 |
+
 **列類型欄（最末欄「類型／canonical」；2026-12-10 依 AI2 QA 退修與 C1 映射草稿，B1 審後併入，草稿待核）**：O＝原始需求（有自己的來源／取數）、D＝衍生（由其他列計算，來源與分母引用上游，不另計）、V＝顯示（頁面投影，不另計）、E＝證據引用（OneBrain 或台帳對其他列之引用）。`C-xxx` 為「計一次」的 canonical 候選，其餘列標示併入或引用對象。規則：跨頁同一標的／級別／面向／觀測窗／頻率／必要欄／適用範圍只計一次；級別、幣別、觀測窗、頻率任一不同＝不同 canonical，不誤合；無合法來源者保留必要缺口；不把 193 列或八類當分母、不新增 schema／常數／取數。「NV（未入 C1 映射草稿，類型未核）」共 59 列，不推測。標 O（含 O／D）之列共 86，對應 canonical 約 37 個（O1 點數，未獨立複核）；差額來自跨頁／跨分母併列，canonical 數仍待核，不得當分母。MKT-19、MKT-22～25 多指標混列建議拆列（一指標一序列一需求），拆後列數 N 會變動，現不改列、待核。
 
 ### 9.1 📊 市場（MKT；列數 N=29）
@@ -853,7 +866,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | EXP-13 | 淨值幣別核對與換算前提 | EXP-11 序列＋EXP-04 宣告→`nav.ccy`、`provenance.ccy_source` | 未定義 | 純函式 `resolve_nav_ccy`、`_chain_ccy_gate` | `nav_dividend.py:439,696`；`ui_v2/exp/source.py:51-57` | 同 EXP-04／11 | 無 | `CCY_SAME_ROW_IS_NAV_CCY=False` 未裁示 | D｜EXP-04 與 HLD-12 比對 |
 | EXP-14 | 淨值觀測／發布／取得／評估時間分列 | `nav_date`、`fetched_at`、`provenance.latest_from`、`supplier_fetched_at` | 未定義 | 同 EXP-11 | `nav_dividend.py:553-555,670-672`；`ui_v3/pages/exp_lookup.py:199-209` | 同 EXP-11 | 無 | 發布時間無欄無來源 | D｜C-NAV-LATEST 之欄位（觀測／發布／取得／評估時間） |
 | EXP-15 | 短／中／長視窗報酬 | 由 NAV 計算；wb01 官方績效→區間報酬 | 未定義 | 純函式；`fetch_performance_wb01` 日快取 | `services/v2_domain/nav_metrics.py:20-27`；`services/v2_domain/periods.py:24-25` | wb01 tos_restricted | 無 | 短中長視窗未定義；ETF 規則無 | D｜C-RET（引用 C-NAV-HIST）；wb01 官方績效另為 C-RET-OFFICIAL，不併 |
-| EXP-16 | 最大回撤／波動／Sharpe 等風險指標 | `calc_metrics`→`max_drawdown／std_1y／sharpe／sortino／calmar`；wb07 σ | 未定義 | 純函式 | `services/fund_service.py:445-452、:652-740` | wb07 tos_restricted | 無 | exp 頁無此欄 | D｜各自計一次、不與 HLD-20／21 併：配息還原序列×對數報酬×樣本標準差 ddof=1×≥20 筆（σ）；MaxDD 還原序列×≥125 筆（以上「筆」＝報酬筆）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
+| EXP-16 | 最大回撤／波動／Sharpe 等風險指標 | `calc_metrics`→`max_drawdown／std_1y／sharpe／sortino／calmar`；wb07 σ | 未定義 | 純函式 | `services/fund_service.py:445-452、:652-740` | wb07 tos_restricted | 無 | exp 頁無此欄 | D｜各自計一次、不與 HLD-20／21 併（現況；目標＝共用配息調整總報酬契約，GPT c7581269117）：配息還原序列×對數報酬×樣本標準差 ddof=1×≥20 筆（σ）；MaxDD 還原序列×≥125 筆（以上「筆」＝報酬筆）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
 | EXP-17 | 配息明細（日期／金額／幣別／級別） | 合庫 `_src_tcb_div`、FundClear、鉅亨→`ex_date／div_per_unit_orig_ccy／ccy`；級別無 | 未定義 | L2NAV 同 EXP-11；L1 `fetch_div` 日快取 | `ui_v2/exp/source.py:130`；`services/v2_tables/nav_dividend.py:1298-1327` | tcb／FundClear／cnyes 無 entry；MoneyDJ tos_restricted | 無 | 級別維度無；來源權利未登記 | O｜C-DIV-EVENT（與 HLD-23 合併） |
 | EXP-18 | 配息日期辨識（除息／基準／發放） | 同 EXP-17；`pay_date` 恆 None | 未定義 | 同 EXP-17 | `services/v2_tables/nav_dividend.py:1207`；`services/v2_tables/contract.py:105` | 同 EXP-17 | 無 | 發放日／基準日／入帳日無欄 | E｜C-DIV-PAYDATE（HLD-24）之引用 |
 | EXP-19 | 近 12 個月配息佔淨值比 | EXP-11＋EXP-17 計算→Σ`div_per_unit_orig_ccy`÷最新淨值 | 未定義（逐檔，非母集） | 純函式 | `ui_v2/exp/live.py:611-667`；`ui_v3/viewmodels/exp_browse.py:41-42,98` | 繼承 EXP-11／17 | 無 | P3 無列；欄名 `div_yield_12m`≠`div_ratio_pct` | D｜窗與 HLD-27 不同，各為 D 不併 |
@@ -937,8 +950,8 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | HLD-17 | CHUBB 11欄全集 | 保單分頁(1)(2)(3)(4)；(5)(7)取自HLD-10/13；(10)事件推導 | 同HLD-02 | 同HLD-02 | services/v2_tables/contract.py:66-78；repositories/policy/v2.py:548-559 | 使用者自有 | 無 | 11 欄權威定義＝`services/ledger_service.py:4-15`（圖片原件不在 repo＝NV）；與 `HOLDING_FIELDS`（`services/v2_tables/contract.py:66-78`）、保單 v2 10 欄（`repositories/policy/v2.py:548-559`）是三套不同欄集，不互斥；逐欄見下「HLD-17 逐欄核對」；多處缺值補 0（見該表）| O｜私人原始（CHUBB 11 欄） |
 | HLD-18 | 現金流與XIRR | 衍生 Transaction流＋終值 | 交易筆數；<2筆無解 | calculate_xirr（舊UI，0 caller） | services/ledger_service.py:473-540 | 使用者輸入 | 無 | 新UI無XIRR | D｜引用 HLD-17 CHUBB 欄與 HLD-31 流水帳 |
 | HLD-19 | 區間報酬率（價格，原幣） | 同HLD-10/11→return_pct | 區間≥2筆淨值之檔 | 純函式，每次重算 | services/v2_domain/nav_metrics.py:20-27；ui_v2/hld/logic.py:834-1082 | 同HLD-10 | 無 | 未含配息，非含息報酬 | D｜C-RET（引用 C-NAV-HIST） |
-| HLD-20 | 期間波動（年化252） | 同HLD-10/11→vol_pct | 同HLD-19，≥3筆 | 純函式 | services/v2_domain/nav_metrics.py:44-57 | 同HLD-10 | 無 | 252假設未做頻率驗證 | D｜各自計一次、不與 EXP-16 併：窗內原始淨值×簡單報酬×母體 ddof=0×≥3 筆（淨值筆；年化 252）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
-| HLD-21 | 最大回撤 | 同HLD-10/11→drawdown_pct | 同HLD-19 | 純函式 | services/v2_domain/nav_metrics.py:30-41；ui_v2/hld/logic.py:2548 | 同HLD-10 | 無 | 位階(HWM σ)僅舊UI | D｜各自計一次：與 EXP-16 MaxDD 同式、異輸入（原始淨值、≥2 筆淨值筆、窗內）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
+| HLD-20 | 期間波動（年化252） | 同HLD-10/11→vol_pct | 同HLD-19，≥3筆 | 純函式 | services/v2_domain/nav_metrics.py:44-57 | 同HLD-10 | 無 | 252假設未做頻率驗證 | D｜各自計一次、不與 EXP-16 併（現況；目標＝共用配息調整總報酬契約，GPT c7581269117）：窗內原始淨值×簡單報酬×母體 ddof=0×≥3 筆（淨值筆；年化 252）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
+| HLD-21 | 最大回撤 | 同HLD-10/11→drawdown_pct | 同HLD-19 | 純函式 | services/v2_domain/nav_metrics.py:30-41；ui_v2/hld/logic.py:2548 | 同HLD-10 | 無 | 位階(HWM σ)僅舊UI | D｜各自計一次（現況；目標＝共用配息調整總報酬契約，GPT c7581269117）：與 EXP-16 MaxDD 同式、異輸入（原始淨值、≥2 筆淨值筆、窗內）；HLD 取未還原淨值，配息基金 σ／回撤受除息跳空放大，與 EXP-16 並列必不一致＝方向已答 c7581269117；B1／P1 契約對拍、正式金融本人 Gate |
 | HLD-22 | 摘要四格（總資產／損益／報酬／配息） | 無來源（硬編碼） | 未定義 | 無 | ui_v2/asset/overview.py:27-37；ui_v3/adapters/assets_page.py:381 | 無 | 無 | 首屏四格100%缺，算法皆未核 | V｜摘要四格，無來源 |
 | HLD-23 | 每檔配息事件（除息日／金額） | A鏈TCB／FundClear／鉅亨→ex_date/div_per_unit_orig_ccy | 持有基金；分不出「不配息」整檔不寫 | build_nav_dividend_tables同呼叫 | ui_v2/hld/live.py:951-981；services/v2_tables/nav_dividend.py:1298-1303 | 三解析器無登記 | 無 | 靠逐來源表頭證據 | O｜C-DIV-EVENT（與 EXP-17 合併） |
 | HLD-24 | 發放日／實際入帳日 | 無來源（pay_date恆空） | 未定義 | 無 | services/v2_tables/nav_dividend.py:1207,1294 | 無 | 無 | 新UI無任何來源 | O｜C-DIV-PAYDATE |
@@ -1132,7 +1145,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 4. 範圍句「未包含」三鍵但已有卡片：`ui_v3/viewmodels/preview_wording.py:115`
 5. 私人母集以字面0持有分母，無renderer：`ui_v3/viewmodels/settings_health_private_completeness.py:205`
 6. 新鮮度主判準無發布日曆，三套語意並存：`ui_v3/viewmodels/settings_health_freshness.py:8-10`
-7. 29條登記28條不得公開，runtime仍直取：`repositories/macro/yf.py:44`
+7. 預設隔離（env 預設開，#1516 `fa1ce352`）；FinMind／TWSE／Cboe／Stooq 等未列主機仍直取＝缺口：`repositories/macro/yf.py:44`
 8. 暫行字樣屬待核，非Copy Gate定案：`ui_v3/viewmodels/preview_wording.py:114-165`
 9. 新UI無取數及分析紀錄，舊UI有：`ui_v3/adapters/shell_status.py:7-8,49`
 10. ffill容忍天數稱AI2裁定，無對應DEC可比對（NV）：`shared/ffill_bounds.py:3-5`
