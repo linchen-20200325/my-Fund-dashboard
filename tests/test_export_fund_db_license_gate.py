@@ -733,3 +733,21 @@ def test_mutant_export_meta_keyset_change_is_caught(tmp_path, monkeypatch, mutat
     monkeypatch.setattr(E, "_write_meta", mutated)
     table_keys, side_keys = _meta_keysets(tmp_path, "public")
     assert not (table_keys == _META_KEYS and side_keys == _META_KEYS)    # 突變確使鍵集偏離 → 上測必紅
+
+
+def _meta_for(tmp_path, result, excluded):
+    conn = sqlite3.connect(str(tmp_path / "m.db"))
+    for tbl in ("global_index", "fred_macro", "fund_universe"):
+        conn.execute(f"CREATE TABLE IF NOT EXISTS {tbl} (code TEXT, symbol TEXT, series_id TEXT)")
+    try:
+        return E._write_meta(conn, tmp_path / "m.db", "public", result, excluded)
+    finally:
+        conn.close()
+
+
+def test_empty_by_license_requires_zero_rows_not_just_exclusion_record(tmp_path):
+    """部分排除（列數>0＋有排除紀錄）不進 empty_by_license；0 列＋有紀錄才進；0 列無紀錄不進（原因不明不推定授權）。"""
+    excluded = [{"unit": "global_index:SPX", "class": "tos_restricted"},
+                {"unit": "fred_macro:DGS10", "class": "tos_restricted"}]
+    meta = _meta_for(tmp_path, {"global_index": 5, "fred_macro": 0, "fund_universe": 0}, excluded)
+    assert meta["empty_by_license"] == ["fred_macro"]          # global_index 列>0 不進；fund_universe 無紀錄不進
