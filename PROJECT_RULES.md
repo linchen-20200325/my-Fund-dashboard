@@ -55,7 +55,7 @@
 | 💼 持有（原 💼 我的資產） | **Stage 1 最小切片線框基準已核准**（`DEC-2026-11-14-06`，僅 A00／A10／A20、A50／A60 等明示範圍）；**不是完整視覺或正式頁面驗收** | `docs/v2/82` §11.9 與 `docs/evidence/assets_stage1_gap_supplement_2026_11_14.md`；已掛 Preview 的 unwired 頁（無真資料接線）；renderer 真實接線仍未核准；G-A～G-G 與其他金融語意仍循原 Gate；舊 `73`／`76` 版面僅參考（BL-0542）；S-VM 等實作現況以 `docs/HANDOFF.md` 為準 |
 | 🎯 標的（原 🔍 找基金） | **U／D／L 線框基準已核准**（`DEC-2026-11-14-04`，未決候選不因核准而升格）；**不是正式接線／頁面上線** | `docs/evidence/exp_wireframe_approval_draft_and_slice_request_2026_11_14.md`；S0 只限純函式（`ui_v3/viewmodels/exp_counts.py`）；S2-T0 採 B 暫緩（`DEC-2026-11-14-08`），不接 Google Sheet；現碼僅 F3「尚未載入真資料」空態骨架；舊 `78` 版面僅參考 |
 | 👤 我的（取代原 🤖 AI 投資總結頁） | S0 amendment 第 6 列 M0–M6 草稿位置；r06 目標＝獨立 AI 頁取消，整併至各投資頁頁級分析與「我的」綜合決策區，同案唯一 OneBrain、AI-off 可用（客戶 [`7479211156`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7479211156)；OneBrain 母集僅限已授權證據，見 G [`7455098127`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7455098127) (b)） | 目前＝可見不可進（無 renderer；`registry.py` REASON_WIREFRAME_PENDING）；🤖 頁已自 `IA_PAGES` 移除（#1404）；現行承接＝`docs/v2/67` 第 6.1 節（r06 §2、§6 承接）與第 8.9 節（四區方向套用於 r06 頁底槽與「我的」綜合決策）、第 8.2 節確定性 System Action State 與第 2、5 節規則仍有效，`docs/v2/75` 的 Provider／快取／預算邊界仍適用；歷史入口＝獨立 🤖 頁與方案 C 各頁 local summary 鏡像入口（`DEC-2026-10-29-07`、`DEC-2026-10-27-25`／`-26`、`SH-4`）為歷史規格，已由 r06 取代；輸出「六項」對映待客戶確認（BL-0540）；[A] 未完成 |
-| 🗂 資料與設定（原 ⚙️ 設定） | 目標＝全站四軸資料健康中心（取得完整度／正確性／新鮮度／OneBrain 分析完整度；F5 amendment）；尚無 New UI2 wireframe（BL-0536-G4） | 現碼已掛 Preview：僅市場與利率兩類 Phase 1A（BL-0540，歷史階段授權）；舊 `docs/v2/65`、資料健康度見 `docs/v2/80` 第 16 節；[A] 未完成 |
+| 🗂 資料與設定（原 ⚙️ 設定） | 目標＝全站四軸資料健康中心（取得完整度／正確性／新鮮度／OneBrain 分析完整度；F5 amendment）；尚無 New UI2 wireframe（頁序第 4 順位 G4，原文見 `docs/evidence/history/2026-11-03_backlog_bl0536_row.md`；現行未結見 `docs/BACKLOG.md` BL-0540／BL-0536） | 現碼掛載現況以 `docs/HANDOFF.md` 為準，Phase 1A 授權範圍見 BL-0540；舊 `docs/v2/65` 僅參考，資料健康度見 `docs/v2/80` 第 16 節；[A] 未完成 |
 
 | 規則 | 唯一權威位置 |
 |---|---|
@@ -68,15 +68,15 @@
 | 工作規則（巡航、Effort Gate、Context、Minimum-Cost、Git） | 本檔第 3、5、9、10、11 節（本檔 0.5 為指標表） |
 | 客戶裁示 | `docs/DECISIONS.md`（逐字存檔 `docs/evidence/decisions/`） |
 | 未完成工作／現況 | `docs/BACKLOG.md`／`docs/HANDOFF.md` |
-| 已退役舊內容（NOT CURRENT） | `docs/evidence/history/` |
+| 已退役舊內容（NOT CURRENT） | `docs/evidence/history/`；#1296 已遷移留言之原文讀法＝`docs/evidence/history/` 對應批次 `manifest.tsv`（id→sha→檔） |
 
 **UI 來源與設計適用性（只放指標、不抄條文；各項來源分列於下表；決策者：總管整理，客戶裁示以各 DEC 為準）**：
 
 | 標記 | 內容（只指向來源，條文以來源為準） |
 |---|---|
-| **CURRENT** | (1) **手機（≤768px）頁首五格**：固定橫排、不橫滑、觸控 ≥48px——出自 `DEC-2026-11-06-01`、`DEC-2026-11-07-02`＋`docs/v2/80` §18＋`ui_v3/shell/nav.py`。(2) **桌機（>768px）左側導覽；視覺目標＝明亮預設、可選暗色**（客戶 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)；`DEC-2026-12-07-02`；S0 amendment 第 2 列）。過渡現況＝深色左側導覽＋淺色主內容（`DEC-2026-10-27-09`，只限視覺 theme；`ui_v3/design/tokens.py`）；A 主題實作是否已合併，以 `docs/HANDOFF.md` 為準，不在此宣稱。(3) **無左側抽屜、無底部五頁導覽**：「無左側抽屜」＝程式現況（`nav.py` 手機隱藏側欄）＋使用者 2026-11-20 確認，**非 DEC 逐字**。(4) `ui_v3` 是未來正式 Presentation Layer，入口 `ui_v3/app_preview.py`；`IA_PAGES` 為五頁（#1404），「我的」可見不可進；各頁掛載現況以 `docs/HANDOFF.md` 與 main 實碼為準。`docs/v2/81` 是 📊 市場頁線框，**不是導覽來源**。**設計方向已裁示，不等於已驗收**：`DEC-2026-11-07-02` 的 44 適用性 Gate 與獨立 QA 未驗項不因列為 CURRENT 而升格 |
+| **CURRENT** | (1) **手機（≤768px）頁首五格**：固定橫排、不橫滑、觸控 ≥48px——出自 `DEC-2026-11-06-01`、`DEC-2026-11-07-02`＋`docs/v2/80` §18＋`ui_v3/shell/nav.py`。(2) **桌機（>768px）左側導覽；視覺目標＝明亮預設、可選暗色**（客戶 [`7471411671`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7471411671)；`DEC-2026-12-07-02`；S0 amendment 第 2 列）。過渡現況＝深色左側導覽＋淺色主內容（`DEC-2026-10-27-09`，只限視覺 theme；`ui_v3/design/tokens.py`）；A 主題實作是否已合併，以 `docs/HANDOFF.md` 為準，不在此宣稱。(3) **無左側抽屜、無底部五頁導覽**：「無左側抽屜」＝程式現況（`nav.py` 手機隱藏側欄）＋使用者 2026-11-20 確認，**非 DEC 逐字**。(4) `ui_v3` 是未來正式 Presentation Layer，入口 `ui_v3/app_preview.py`（**入口區分**〔GPT [`7580081764`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7580081764)〕：目前 Cloud 已設定的新版 Preview 入口＝`ui_v3/app_preview.py`，依本人截圖，未證部署 SHA、runtime 健康與可見性；與「已完成正式產品驗收的入口」是兩件事，不得混稱；舊 `app.py`／`ui_v2` 只保留歷史、必要回滾與取數／NAS 技術，見 13.2 第 2 點）；`IA_PAGES` 為五頁（#1404），「我的」可見不可進；各頁掛載現況以 `docs/HANDOFF.md` 與 main 實碼為準。`docs/v2/81` 是 📊 市場頁線框，**不是導覽來源**。**設計方向已裁示，不等於已驗收**：`DEC-2026-11-07-02` 的 44 適用性 Gate 與獨立 QA 未驗項不因列為 CURRENT 而升格 |
 | **SUPERSEDED** | 手機底部五頁導覽；手機左側抽屜作**主導覽**（「左側抽屜」僅指主導覽，不涉及 frozen 44 的帳號抽屜／浮層用語，該處須客戶另定位，見 `docs/evidence/new_ui2_top_tabs_44_amendment_inventory_2026_11_06.md`）；舊 B 線 Cloud 預覽站作為 `ui_v3` 的驗收對象。**本表的「B 線」＝`ui_v2` B 線預覽（入口 `ui_v2/app_preview.py`；maintenance-only／rollback candidate），≠ 本檔第 13.6 節 B 線 UI 的 `app.py` `[新]` 並行預覽頁** |
-| **REFERENCE ONLY** | 台股 HTML 視覺參考（不得移入基金正式契約）；早期基金 HTML 線框（`docs/wireframes/`）；舊 UI 的資料與能力參考 |
+| **REFERENCE ONLY** | 台股 HTML 視覺參考（不得移入基金正式契約）；早期基金 HTML 線框（`docs/wireframes/`）；已停用舊 UI 僅作取數與 NAS 中繼技術之唯讀參考（範圍見第 13 節 13.2「正式 Streamlit 顯示規則與三代 UI 正式邊界」第 2 點） |
 | **NOT VERIFIED** | `ui_v3` 的 Cloud URL；Cloud 部署 SHA；Cloud 390／1280 像素驗收（AI 尚未取得可驗證紀錄，不得猜網址）。此狀態**不是**客戶尚未設定或待客戶提供：沿用客戶既有設定（#1296 [`7447716250`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7447716250)），由 AI2 查證既有證據，未找回＝NV，不向客戶重索 URL／Repository／Branch／Main file／OAuth redirect（`DEC-2026-12-06-01`）。本列 NOT VERIFIED 狀態不因此改變 |
 
 **換對話前確認六問（精簡版；依使用者要求新增，**非 DEC**；第 11、15 節只規範換對話與交接的一般流程，不含這六問本身）**：(1) 專案是基金、不是股票？(2) UI 世代是 Old UI、`ui_v2` 還是 `ui_v3`？(3) 引用的設計屬 CURRENT／SUPERSEDED／REFERENCE ONLY／NOT VERIFIED 哪一類？(4) 引用的 Cloud URL 對應哪個入口、哪個部署 SHA？(5) 該項是已核准、已施工、已驗收，還是僅草稿？(6) 新任務是否中斷既有未完成工作？
@@ -85,7 +85,7 @@
 
 **讀量分層（HOT／WARM／COLD；客戶 2026-12-08 九類資料管理架構，#1435 `7501494119`；AI2 定案；只定義讀法，不改條文效力）**：
 - **HOT（每次開工必讀）**：`CLAUDE.md` 檔頭入口段（受保護原文封存區以下不讀）、本檔第 0～4 節、3.3 CURRENT、第 8、10、16 節、`docs/HANDOFF.md`、`docs/BACKLOG.md`／`docs/DECISIONS.md` 的索引頭（無索引頭者只放一行指標，不新增索引檔）；另含CLAUDE.md檔頭全角色共用必讀及本角色適用條款；CLAUDE.md共用必讀底線所列附錄A條款不因WARM分類降級。
-- **WARM**（按需讀）：本檔其餘各節、附錄A／B／C中不屬共用必讀、角色適用或本任務／風險觸發必讀的部分、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序依第 2 節運作讀序；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
+- **WARM**（按需讀）：本檔其餘各節、附錄A／B／C中不屬共用必讀、角色適用或本任務／風險觸發必讀的部分、`docs/BACKLOG.md`／`docs/DECISIONS.md` 全文、`docs/v2/`、各 spec；**COLD**（歷史回查，非固定注入）：`CLAUDE.md` 受保護原文封存區、`docs/evidence/`、舊交接本，歷史以 Git 為準。讀序見 `CLAUDE.md` 檔頭「開工必讀順序」（唯一原文）；HOT 不是「只讀 HOT」：疑義、安全、權利或新版本時重讀原件，摘要不能代替授權。
 
 **歷史文件（凍結，只讀不續寫；檔頭指標由同批另組加，本檔不改它們）**：
 
@@ -104,7 +104,7 @@
 | 規則 | 現行有效條文 |
 |---|---|
 | GitHub-first Verification Gate | 第 2 節（2026-10-23 重申見第 6 節 6.1 第 6 點，`DEC-2026-10-23-04` G） |
-| Silent Autonomous Cruise | 第 3 節 3.1（`DEC-2026-10-17-04`）；永久重申與嚴格執行：第 3 節 3.2（`DEC-2026-10-27-45`）；No Progress Narration Gate 與五項點名禁止回報、完成回報須已做 GitHub final verification：第 3 節 3.3（`DEC-2026-10-30-03`、`DEC-2026-11-02-04`） |
+| Silent Autonomous Cruise | 第 3 節 3.3 CURRENT（唯一操作入口，`DEC-2026-12-05-04`）；3.1（`DEC-2026-10-17-04`）、3.2（`DEC-2026-10-27-45`）的非衝突義務仍有效；禁止回報項目與完成證據見 3.3（`DEC-2026-10-30-03`、`DEC-2026-11-02-04`） |
 | Stop／Decision Gate | 第 4 節「現行」段（`DEC-2026-10-16-03`） |
 | Model／Minimum Sufficient Effort | 第 5 節 5.1（`DEC-2026-10-17-05`）；現行單一定義＝5.1 CURRENT（`DEC-2026-12-07-01`：能力足夠靜默續行；確須升級或必要手動調整時只停受影響角色／任務，回覆「已切換／可以開始」才續；範本與矩陣見第 10、11 點） |
 | Minimum Sufficient Work | 第 9 節 9.1（`DEC-2026-10-24-04`） |
@@ -123,12 +123,12 @@
 | Public Repository Personal Name Redaction Rule（公開 repo 不得出現外部教材作者／老師真實姓名） | 第 12 節 12.3（`DEC-2026-10-27-20`） |
 | Cross-View Data Consistency Gate（同 canonical instrument＋metric＋as-of＋currency／share class ＝ 各 view 同一值；禁止各頁自選來源或平行計算；衝突不得靜默選一） | 第 13 節 13.3（`DEC-2026-10-28-01`） |
 | Anti-Bloat / Minimum Governance Overhead（最小充分 audit／PR／evidence、BACKLOG 不碎片化、完成後停止、少回報） | 第 13 節 13.4（`DEC-2026-10-28-04`） |
-| New UI2 Legacy Capability Review Gate（每頁先唯讀盤點 Old UI／正式入口 `[新]`／`ui_v2`／共用資料層，再決定重用／抽取／重設；不得照搬版型） | 第 13 節 13.6（`DEC-2026-11-08-06`） |
+| New UI2 Legacy Capability Review Gate（每頁先唯讀盤點正式入口 `[新]`／`ui_v2`／共用資料層，再決定重用／抽取／重設；Old UI 已停用、不再逐頁盤點；不得照搬版型） | 第 13 節 13.6（`DEC-2026-11-08-06`） |
 | Context Efficiency 與 Context Compaction Gate（自動 compact 建議、最小必要讀取、frozen 44 局部讀取、compact 後恢復順序、compaction 六觸發／保留／可丟棄、GitHub = 長期記憶） | 第 11 節 11.1（`DEC-2026-10-28-02`、`DEC-2026-10-29-04`） |
 | Visual Fidelity Gate（功能測試／CI／QA 全綠 ≠ UI Stage 完成；UI PR 要有 production-like Cloud screenshot 正式確認，CI deterministic screenshot 只是自動安全網） | 第 7 節指標；本文 `docs/v2/44_fund_ui_ssot.md` 第七節第三小節之十九其九（`DEC-2026-10-29-05`） |
 | GitHub Durable Memory Contract（Conversation 不是 SSOT；Batch 結案前檢查五類文件同步；HANDOFF 只是索引） | 第 6 節 6.1.1 末尾指標（`DEC-2026-10-29-06`） |
-| 正式 Streamlit 只顯示目前最新正式 UI；保留程式 ≠ 對使用者公開；三代 UI 邊界（Old UI read-only／`ui_v2` maintenance-only／`ui_v3` 唯一正式）；cutover 暴露守衛 | 第 13 節 13.2 末尾「正式 Streamlit 顯示規則」（`DEC-2026-11-02-06`；New UI2 架構 `DEC-2026-11-02-05`） |
-| 總管自主派工＋接續通知＋PR 整併收口（讀取版本須明示、永久靜默接續、接續通知三分、PR 清理僅限已取代 docs／過期 FAKE 原型／無用重複分支；基金專案專用） | 第 17 節（`DEC-2026-11-28-02`；原文 #1296 comment `7236485986`） |
+| 正式 Streamlit 只顯示目前最新正式 UI；保留程式 ≠ 對使用者公開；三代 UI 邊界（Old UI 已停用、僅取數／NAS 技術唯讀參考／`ui_v2` maintenance-only／`ui_v3` 唯一正式）；cutover 暴露守衛 | 第 13 節 13.2 末尾「正式 Streamlit 顯示規則」（`DEC-2026-11-02-06`；New UI2 架構 `DEC-2026-11-02-05`） |
+| 總管自主派工與收口（基金專案專用） | 第 17 節（`DEC-2026-11-28-02`；原文 #1296 comment `7236485986`） |
 
 **Supersession hygiene（客戶 2026-11-03 Latest-Rule-Only 指示；客戶 2026-12-08 真取代指示〔[`7500269492`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7500269492)〕；`DEC-2026-11-03-08`、`DEC-2026-12-07-18`）**：(1) 現行區只留 CURRENT 規則；被取代的舊句直接移除，原位置不留刪除線、不留 `superseded:` 指標，舊文由 Git 歷史與既有 `docs/evidence/` 證據區保存，不另建 history 副本、不重複封存；(2) 既有證據區（含 `docs/evidence/history/`）及其 sha256／基準 commit 完整性檢查（`tests/test_canonical_rule_consistency.py`）照舊保全，不得因改寫現行區而搬移、刪除或更改；本專案合併一律用一般 merge commit、保留 SHA；(3) 現行入口（本表、`docs/HANDOFF.md` 等）只指向最新有效條文；(4) 不允許兩個看似同時有效的版本並存；(5) 不新增第五份治理 SSOT（索引不是 SSOT，見 0.4 現行規則索引）；(6) 不適用本改寫：`docs/DECISIONS.md`（追加式，以 supersedes／superseded-by 欄查）、`docs/evidence/decisions/*`（客戶裁示逐字存檔，不改）、凍結文件（`docs/v2/CONSTITUTION.md`、57、44 等，只能走合法 amendment）、`CLAUDE.md`／附錄 B／附錄 C（位階在本檔之上）、Git 歷史（不改寫）。
 
@@ -193,12 +193,12 @@
 
 **1. 出聲條件**
 
-出聲條件、內部回報與固定行唯一定義見 3.3 CURRENT；Stop 及模型必要調整按第 4 節與第 5 節 5.1；揭露、派工、重試熔斷及內部證據不減。（原「允許主動回報的情形」表格、④ 另列說明、舊六類去處與「完整階段」讀法已逐字搬至 `docs/evidence/history/2026-12-08_rules_s3_notification_lists_history.md` 區塊 S31-P1，NOT CURRENT。）
+出聲條件、內部回報與固定行見 3.3 CURRENT（唯一正文）；揭露、派工、重試熔斷及內部證據不減。舊通知清單、舊六類去處與「完整階段」讀法見 `docs/evidence/history/2026-12-08_rules_s3_notification_lists_history.md` 區塊 S31-P1。
 
 **2. 靜默的射程與 harness 自動回饋（一律靜默的清單見 3.3 CURRENT）**
 
 - harness 或系統的自動回饋，本身不構成回報理由：stop hook 提示未追蹤檔或要求 commit／push、「使用者一段時間沒收到訊息」的提醒、背景任務完成通知、PR 的 CI 或 subscription 事件。照事件做該做的事：各 check-run（CI job 組成與 `continue-on-error` 的讀法見第 10 節 10.2 首條）的 `conclusion` 皆 success、且 `CLAUDE.md` §-2.A 第 6 款 (a)～(d) 都滿足時才 merge；此外不另對客戶出聲。事件內容若命中 3.3 CURRENT 的出聲三類或第 4 節 Stop／第 5 節 5.1 必要調整（例如 CI 紅燈且無法安全自修、附錄 B §5 停機門檻、GitHub 實況重大不一致），照該條立即處置；「事件到達」本身不是回報理由（總管讀法，可被客戶推翻；只把射程寫明白，沒有新增出聲情形；`DEC-2026-10-17-04`）。
-- **回合結束時的固定行處置**：見 3.3 CURRENT（唯一本文；本條不另立規則）。適用全部角色；出聲範圍及平台強制非空的固定行一律依3.3 CURRENT。本人主動詢問時僅答所問，不附中間狀態；人工喚醒／一般指示不構成進度或ACK回報理由。
+- **回合結束時的固定行處置**：見 3.3 CURRENT（唯一本文），適用全部角色。本人主動詢問時僅答所問，不附中間狀態；人工喚醒／一般指示不構成進度或 ACK 回報理由。
 
 **3. 正例（應該處置）**
 
@@ -221,14 +221,13 @@
 - 附錄 B §5 停機門檻：相容，範圍見本節第 3 點；停機求救照舊要回報，由 AI2 具名安排他組驗證。
 - 附錄 B §1（`/compact` 提醒）、§4（合併後驗證）、§7（中斷問客戶的情形、交付報告內容）：相容。`/compact` 提醒不對客戶出聲；§7 的中斷情形依 3.3 CURRENT（需客戶本人決策或平台操作才出聲）；交付報告內容寫進 PR description。
 - 附錄 C：無交集。
-- `DEC-2026-10-16-04`（治理第 2 項，六類）：同位階，由本裁示收斂，舊對照已隨第 1 點去重搬至 history（區塊 S31-P1）。`DEC-2026-10-16-11`（治理第 9 項，≤5 行）：同向；完成回報不再對客戶聊天出聲（3.3 CURRENT，客戶 `c7439170692`）。
+- `DEC-2026-10-16-04`（治理第 2 項，六類）：由 3.3 CURRENT 收斂；舊清單見 history 區塊 S31-P1。`DEC-2026-10-16-11`（治理第 9 項，≤5 行）：同向；完成回報不再對客戶聊天出聲（3.3 CURRENT，客戶 `c7439170692`）。
 - subagent 交回報告：agent 交回給總管的最終報告屬該 agent 的完成證據；不得再另外送進度訊息。
 
 **6. 完全靜默自主巡航（客戶 2026-10-23 裁示，`DEC-2026-10-23-04` B）**
 
 - 對客戶主動出聲的條件以 3.3 CURRENT 為唯一正文；其餘全部靜默，沒有需要客戶採取行動就不傳訊息；整個 Batch 完成不再出聲（3.3 CURRENT）。
-- 明確禁止的訊息（與第 2 點同向）：「CI 還在跑」「Slow tests 還在跑」「等待 check_suite」「agent 還在工作」「waiting」「目前沒有新資訊」「等完成後再合併」。CI、agent、GitHub event、測試等待屬內部狀態，不是客戶回報事件。
-- 回合結束時的固定行處置依 3.3 CURRENT。
+- 明確禁止的訊息清單以 3.3 第 2 點（internal execution telemetry）為唯一正文；CI、agent、GitHub event、測試等待屬內部狀態，不是客戶回報事件。
 
 ### 3.2 長期規則：恢復並嚴格執行 Silent Autonomous Cruise（客戶 2026-10-27 永久工作規則，`DEC-2026-10-27-45`，永久）
 
@@ -237,14 +236,14 @@
 
 **1. 主動回報條件**
 
-出聲條件、內部回報與固定行唯一定義見 3.3 CURRENT；Stop 及模型必要調整按第 4 節與第 5 節 5.1；揭露、派工、重試熔斷及內部證據不減。
+出聲條件、內部回報與固定行見 3.3 CURRENT（唯一正文）；揭露、派工、重試熔斷及內部證據不減。
 
 **2. 一律靜默（下列都不是回報理由）**
 
-靜默清單以 3.3 CURRENT 與 3.1 第 2 點為準（去重）；中間狀態一律不在客戶聊天出聲。
+靜默清單以 3.3 CURRENT 與 3.1 第 2 點為準；中間狀態一律不在客戶聊天出聲。
 
 - 不得用「🟢 不需要你回覆」包裝中途進度；如果真的不需要客戶回覆，就不發訊息（完整 batch 完成也不發，依 3.3 CURRENT）。
-- 過程碎碎唸（例：「實作批次已派出」「同一個 PR 內做三項」「完成後再派獨立稽核」「實作組還在跑」）禁止輸出；中間狀態寫進 PR description、tests／audit evidence 或 `docs/HANDOFF.md`，不寫進聊天。
+- 過程碎碎唸屬 3.3 第 2 點禁止項，不得輸出；中間狀態寫進 PR description、tests／audit evidence 或 `docs/HANDOFF.md`，不寫進聊天。
 
 **3. 完成證據格式（整批結束時寫入 PR／SSOT 一次，不對客戶聊天出聲；依 3.3 CURRENT）**
 
@@ -261,7 +260,7 @@
 **4. 與既有規則的關係（文件組判讀，可被客戶推翻；未經第二組驗證）**
 
 - 與 3.1 同向、本節恢復並收緊執行：出聲條件統一見 3.3 CURRENT；本節沒有新增任何主動出聲情形；差別在客戶明示嚴格執行、永久，並把靜默清單逐項寫明。兩節字句有出入時，Stop Gate、Decision Gate、3.3 CURRENT 的 blocker／高風險異常上報、Model／Effort Change Gate，以及所有揭露義務（`CLAUDE.md` §-2 規則 6）永遠不被本節壓掉；「取較靜默者」只適用於進度／狀態類閒聊。
-- 固定行處置：見 3.3 CURRENT（唯一本文）；本節「不發訊息」指主動發訊息。
+- 本節「不發訊息」指主動發訊息；固定行處置見 3.3 CURRENT。
 - 揭露義務不因靜默而消失（`CLAUDE.md` §-2 規則 6；§-1.5.3 B）：未經第二組驗證的全稱句、沒查證的部分、沙箱驗不到的限制，一律寫進正式紀錄 —— PR description、tests／audit evidence、`docs/HANDOFF.md`（第 0 節第 3 點的更新時機照舊），並在完成證據的「audit」一行指向它們。批次格式沒有「未驗證事項」欄，是因為該類揭露的家是正式紀錄，不是聊天。
 - `CLAUDE.md` §-1：相容，同 3.1 第 5 點與「限定」第 1 條（`DEC-2026-12-07-10`）；本節只規範出聲時機，不授權主動找事做。
 - 第 4 節 Stop Gate／第 5 節 5.1：不變。Stop／Model Gate 的處置及對象依第4節、5.1與6.1.3；客戶出聲僅依3.3 CURRENT。
@@ -280,7 +279,7 @@
 
 **核心句**：Silent Autonomous Cruise ＝ 不只是「不用客戶回覆」，而是**不需要客戶行動時根本不要發訊息**。
 
-**1. 對客戶發訊息的條件**：三類出聲條件、內部回報與固定行以上方 CURRENT 為唯一正文；Stop 及模型必要調整按第 4 節與第 5 節 5.1；揭露、派工、重試熔斷及內部證據不減。
+**1. 對客戶發訊息的條件**：見上方 CURRENT（唯一正文）；揭露、派工、重試熔斷及內部證據不減。
 
 完整 Batch／Phase 完成不再對客戶出聲（首次具備實質產品驗收切片之一次通知條件見上方 CURRENT）：證據寫 PR／SSOT，其中須含 GitHub final verification（依上方 CURRENT）。其餘全部靜默執行；即使工作持續很久，也不得為了讓客戶知道還在做而回報進度。
 
@@ -288,17 +287,17 @@
 
 **2. Internal execution telemetry 一律不對客戶提及**
 
-agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作細節。下列全屬 internal execution telemetry，禁止對客戶輸出：已派出幾組 agent；哪一組正在執行／稽核；正在寫哪個檔案；scratchpad 已寫入；branch 已建立；working tree 有哪些未提交變更；untracked file 為何尚未 commit；等 CI、CI 還在跑／跑多久、等 agent、writer 還在處理、等稽核、等 commit／push；下一步準備派哪組、準備做什麼；任何內部 orchestration／agent routing／scratchpad／worktree 的旁白；沒有新決策價值的中間狀態。也不輸出「正在處理」「已派出」「還在跑」「等結果」「完成後再……」「目前沒有要你回覆」「只是狀態通知」「我繼續等」「結果出來才會繼續」，以及重複通知。例外：該細節造成真 blocker，或產生需要客戶裁示的衝突時才可提及。
+agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作細節。下列全屬 internal execution telemetry，禁止對客戶輸出：已派出幾組 agent；哪一組正在執行／稽核；正在寫哪個檔案；scratchpad 已寫入；branch 已建立；working tree 有哪些未提交變更；untracked file 為何尚未 commit；等 CI、CI 還在跑／跑多久、等 agent、writer 還在處理、等稽核、等 commit／push；下一步準備派哪組、準備做什麼；任何內部 orchestration／agent routing／scratchpad／worktree 的旁白；沒有新決策價值的中間狀態。也不輸出「正在處理」「已派出」「還在跑」「等結果」「完成後再……」「目前沒有要你回覆」「只是狀態通知」「我繼續等」「結果出來才會繼續」，以及重複通知。例外：該細節造成真 blocker，或產生需要客戶裁示的衝突時才可提及。前述字樣例：「Slow tests 還在跑」「等待 check_suite」「agent 還在工作」「waiting」「目前沒有新資訊」「等完成後再合併」「同一個 PR 內做三項」「完成後再派獨立稽核」。
 
 （依據：`DEC-2026-11-02-04`、`DEC-2026-11-03-08`；CI 等待狀態不得回報是上列規則的具體案例，本節為唯一權威位置，他處只引用不複製。）
 
 **3. 完成證據一次講完**
 
-完成證據（寫入 PR／SSOT，不對客戶聊天出聲；依上方 CURRENT）必須一次包含：做了什麼；GitHub 最終狀態（GitHub final verification）；CI／QA 結果；是否有未解決風險；是否需要客戶回覆；下一個唯一接手點。不得把同一 Batch 拆成多則狀態訊息。
+完成證據（寫入 PR／SSOT，不對客戶聊天出聲；依上方 CURRENT）格式沿用 3.2 第 3 點，另須含 GitHub 最終狀態（GitHub final verification）與未解決風險，一次講完；不得把同一 Batch 拆成多則狀態訊息。
 
 **4. 與既有規則的關係（文件組判讀，可被客戶推翻；未經第二組驗證）**
 
-- 收緊 3.1／3.2，不取代：出聲條件統一在上方 CURRENT，3.1／3.2 各自獨立有效的義務保留；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成證據定為一次講完。3.2 第 3 點的格式與固定行處置見上方 CURRENT（唯一本文）。
+- 收緊 3.1／3.2，不取代：出聲條件統一在上方 CURRENT，3.1／3.2 各自獨立有效的義務保留；本節新增的是把「不得出現的內容」逐項點名為 internal execution telemetry，並把完成證據定為一次講完。固定行處置見上方 CURRENT（唯一本文）；完成證據格式見 3.2 第 3 點。
 - 揭露義務不因靜默而消失：同 3.2 第 4 點，未驗證與限制寫進 PR description、tests／audit evidence 與 `docs/HANDOFF.md`，不是省略。
 - `CLAUDE.md` §-1：相容，同 3.1 第 5 點與「限定」第 1 條（`DEC-2026-12-07-10`）。
 - `docs/HANDOFF.md` 只指向本節，不複製整段。
@@ -327,7 +326,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 - 本清單取代舊文件各套說法中的封閉列舉（「唯一允許」「僅限以下 N 種」「只有三類」「其餘一律自決」之類）；被取代的是封閉性，不是逐一作廢其中的請示場景。
 - UI「草稿先行」（`CLAUDE.md` §-1.5.4、v3 `03`-2 ①）仍有效，與本清單並列（總管讀法，可被客戶推翻）。
 - `CLAUDE.md` §8.4 步驟 4 的 scope 提案照舊（總管讀法，可被客戶推翻；依據附錄 A §-1.5.1b 裁決二，不屬治理第 1 項清單內容）。
-- 交接本 2026-10-08 停手九條與〈交接本自主執行模式〉停手 11 條與本清單的逐條對應未逐條裁定；文件組判讀其多數條目落在本清單或 3.3 CURRENT 的 blocker 上報（真正 blocker／無法安全自行修復的錯誤）之內（未經第二組驗證）。六類回報的舊對照已隨 3.1 第 1 點去重搬至 history（區塊 S31-P1；`DEC-2026-10-17-04`／`-05`）。
+- 交接本 2026-10-08 停手九條與〈交接本自主執行模式〉停手 11 條與本清單的逐條對應未逐條裁定；文件組判讀其多數條目落在本清單或 3.3 CURRENT 的 blocker 上報（真正 blocker／無法安全自行修復的錯誤）之內（未經第二組驗證）。
 
 **反向禁令**：已確認是 bug、而且只有一個安全修法時，**不得包裝成裁示題**丟給客戶（客戶治理第 1 項明文保留）。
 
@@ -385,7 +384,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 （4）僅在**確有實質變更、原證據不足且合法替代均不可行、並已到不可替代本人操作之原 Gate**時，才一次提出精確最小差額與原因。
 （5）**不**讀取或保存 Secrets／個資、**不**代本人授權、**不**繞平台拒絕；平台強制通知仍保留。
 （6）已答與已完成的原紀錄**原地更新／索引，不整份複寫**。
-（7）舊的重複索取、重複要求本人操作或重設的寫法依本則取代；上方自主裁決 (5)「先查答覆再問」的現行完整規則以本則為準。
+（7）自主裁決 (5)「先查答覆再問」的現行完整規則以本則為準。
 （8）Cloud URL／Repository／Branch／Main file／OAuth redirect 沿用客戶既有設定（#1296 [`7447716250`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7447716250)）：**以客戶陳述為已做過的依據，但不升格為新 UI 部署 SHA、當前設定值或 Cloud 驗收 PASS**；歸屬 AI2 查證既有證據，未找回＝NV；預覽先行與正式 cutover 原 Decision Gate 不變。
 （9）**不新增授權、不降任何具名 Gate**（非作者 QA、原 CI、main 後驗、Auto-Ship 三邊界、Stop／Decision Gate 一字不動）。本則為治理文件變更，須非作者獨立稽核（O PASS [`7447952470`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7447952470)，標的 `2da9ae3a`，#1377 已合併）。
 
@@ -409,11 +408,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. **何時判斷**：每次準備開始新的 Phase、Batch、重要實作、架構變更、資料邏輯修改、重大稽核或高風險工作前，先判斷目前模型與推理強度是否適合；工作途中複雜度明顯改變時重新判斷。
 2. **適合就不說**：不需要額外回報，直接工作。
-3. **確須升級或其他必要手動調整**：依第 11 點範本通知客戶，只停受影響角色／任務；能力足夠時降低或維持現配置＝靜默續行，可建議降級、不停工（5.1 CURRENT；`DEC-2026-12-07-01`）。
+3. **確須升級或其他必要手動調整**：依第 11 點範本通知客戶，只停受影響角色／任務；其餘以 5.1 CURRENT 為準（`DEC-2026-12-07-01`）。
 4. **等待期間**：送出 Gate 回報後，受影響的角色／任務在客戶回覆前不做任何工作（第 11 點）；無依賴的合法角色照行；必要時先在安全停點存 checkpoint（第 6 節）。
 5. **特別需要重新評估的情況**：跨模組／架構修改；資料契約、公式、投資決策邏輯；Constitution／SSOT／治理衝突；大型重構；複雜 root-cause investigation；高風險 merge／migration；獨立深度稽核。
 6. **反例**：一般文件整理、小型 UI 修改、等待 CI、例行測試、單純 merge 等，不得無理由要求 High。
-7. **主動提醒降低**：本點全文（含客戶 2026-10-17 範例原文）已逐字搬至 `docs/evidence/history/2026-12-06_rules_s3_s5_s14_history.md` 區塊 S5-P7（NOT CURRENT）；其功能已由第 10 點與第 11 點取代（O 核證 [`7459969186`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459969186)）。他處寫「5.1 第 7 點範本下方的 2026-11-02 指標」者，指該區塊。
+7. （已由第 10、11 點取代；原文逐字存 `docs/evidence/history/2026-12-06_rules_s3_s5_s14_history.md` 區塊 S5-P7〔NOT CURRENT〕，O 核證 [`7459969186`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459969186)；他處所稱「5.1 第 7 點範本下方指標」即該區塊。）
 8. **Effort Gate（客戶 2026-10-18 增補，客戶要點經總管轉述、條文化措辭可被客戶推翻）**：第 1 點的「準備開始新的……前」，以下列五種 Gate 判定；**前一批做完、接著做下一批，不得當成同一條工作鏈的延續而略過判斷**。
    - **何謂 Gate**（任一即是）：(1) 一個 PR／Batch 完成，準備開始下一個命名的 PR／Batch；(2) Phase 切換；(3) 從文件、研究或裁示階段切到實作階段；(4) 從 UI/UX 實作切到資料層、投資語意、公式、門檻或跨模組工作；(5) 工作性質或風險明顯改變。
    - **Gate 上的處理**：先判斷下一完整工作階段所需的最低足夠 Model／Effort。能力足夠（含降低或維持）→ 靜默繼續，不回報、不停工；確須升級或其他必要手動調整 → 開始下一階段前，只停受影響角色／任務，依第 11 點範本回報，收到「已切換／可以開始」後才開始（`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。
@@ -421,7 +420,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
    - **不觸發 Gate、也不回報**：CI running／waiting；audit running／waiting；commit／push；PR 開啟或等待 merge；agent／worktree 狀態；同一 Batch 內的修正與複驗。
    - **不得要求切換的時機**：目前能力足夠時，未提交的實作中、PR 修復途中、CI 執行途中、audit 執行途中；須等到安全停點（第 6 節），再判斷下一完整工作階段。途中發現目前能力已不足或命中 Stop 不在此限，依上方「與第 1、3、4 點併讀」所載界線處理。
    - **與 3.1 的關係**：Effort Gate 是靜默自主巡航的合法例外（出聲條件依 3.3 CURRENT），只有真的需要改 Effort 時才出聲。
-   - **來歷**：客戶指出把前一批之後的下一批當成同一條工作鏈延續，漏掉重新評估與切換提醒；本點只補執行缺口，未新增出聲情形（出聲條件仍依 3.3 CURRENT）。三級分級原未逐字寫在本節，客戶稱「維持原規則」，由文件組寫明於此（可被客戶推翻；未經第二組驗證）。存檔見 `docs/evidence/decisions/2026-10-17_effort_management_rule.md` 末尾追記（非逐字）。
+   - **來歷**：客戶指出把前一批之後的下一批當成同一條工作鏈延續，漏掉重新評估與切換提醒；本點只補執行缺口，未新增出聲情形（出聲條件仍依 3.3 CURRENT）；三級分級原未逐字寫在本節，客戶稱「維持原規則」，由文件組寫明於此（可被客戶推翻；未經第二組驗證）。存檔見 `docs/evidence/decisions/2026-10-17_effort_management_rule.md` 末尾追記（非逐字）。
 9. **Model／Effort Self-Assessment Gate（客戶 2026-10-23 裁示，`DEC-2026-10-23-04` C／D／E）**
    - **開始前自評**：每個完整 Batch／工作階段開始前自行判斷 (1) 所需模型能力等級、(2) Minimum Sufficient Effort（Low／Medium／High）、(3) 目前是否足夠、(4) 能否降低以省額度。不得因為是投資專案就預設 High。
    - **分級（唯一版本）**：**Low** ＝ GitHub 狀態確認、HANDOFF／BACKLOG／DECISIONS 同步、純文件、機械式修正、小型低風險、規格完全明確；**Medium** ＝ 一般 UI/UX 實作、單模組 bug fix、一般測試、低風險 wiring、有推理需求但不改核心投資語意；**High（僅必要時）** ＝ 核心投資計算／投資語意、跨模組高風險修改、L3 data layer（客戶用語；本 repo 分層（`CLAUDE.md` §8.2）資料層為 L1 Repository，讀作 L1；UI（L3）不因此升 High。總管讀法，可被客戶推翻）、Risk Cap、Point-in-Time／look-ahead correctness（以上兩項沿用第 8 點原列）、新資料來源、新金融公式、不可逆變更、大規模刪除／遷移、高風險 SSOT 收斂。
@@ -458,7 +457,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
     1. **從最低足夠配置往上判斷**，不得從最高配置往下降；Model 與 Effort 分開判斷，Effort 一律取最低足夠值。
     2. **不因「OAuth／Google Sheet／跨模組」關鍵字自動升 Opus**；Opus 只在資安決策、資料契約、重大架構、投資核心，或 Sonnet 明顯不足時使用。
     3. **Haiku 處理機械／低風險；Sonnet 是一般開發主力；Fable 不是日常預設。**
-    4. **只有工作「性質改變」才重判**；CI／push／PR 狀態、等待、merge 不算（同上方「不觸發 Gate」）。配置有變：能力足夠靜默續行（降級可建議）；確須升級或其他必要手動調整才停手（第 11 點）。
+    4. **只有工作「性質改變」才重判**；CI／push／PR 狀態、等待、merge 不算（同上方「不觸發 Gate」）；配置有變依 5.1 CURRENT。
     5. **正確性優先於省 token**：最低配置無法可靠避免錯誤投資語意、錯誤資料契約、資安風險、Missing 被當成 0／False／safe、未驗證當已確認、自動 fallback 到錯誤資料源、不可逆操作缺 Stop Gate 時，必須升級（升級仍依 Change Gate 停手）。
     6. **成本順序**：Haiku+Low → Haiku+Medium → Sonnet+Medium → Opus+Medium → Opus+High → Fable。
 
@@ -484,11 +483,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
     - **稽核檢查項**：本批結尾若建議切換 Model／模式／Effort，Gate 訊息必須是受影響角色／任務本批最後一則、其後該角色無任何工具動作或下一階段工作（無依賴的合法角色不受此限，`DEC-2026-12-07-01`）；聊天中無進度敘述（CI 等待、writer 狀態、untracked 解釋、下一步預告）。
     - **Gate 後靜默（客戶 2026-11-02 明示，`DEC-2026-11-03-02`）**：第一則 Gate 回報必須顯式、寫清楚等什麼；送出後保持靜默，不再重複回報「沒有東西要 push／我已停手／等你回覆」。6.1.3 第 4 點「只說等待回覆不說等什麼」的禁令只約束第一則回報，與本條不衝突（執行組讀法，可被客戶推翻）。
 
-**衝突檢查結果**
+**與上位規則的關係**
 
 - **本節原規則（2026-10-16〈模型／模式／Effort 由總管判斷〉，`H7-1016-MODEL`，要點轉述）**：同為客戶指示；「由總管自主判斷、不問客戶」「產品、資料、投資語意的裁示不得包裝成模式切換」相容並保留；原三處不一致由本條款取代。交接本第 7 節該段原文不動（交接本凍結為歷史）。
-- **`CLAUDE.md` §-1.5 Stop Gate／本檔第 4 節**：相容。推理強度通知不是裁示題，不得用它夾帶產品、資料、投資語意的決定；那些照舊走第 4 節。
-- **`CLAUDE.md` §-2、§-1、附錄 B §5／§7、附錄 C**：未發現牴觸（未經第二組驗證）。附錄 B §5 停機門檻是 blocker（3.3 CURRENT），不是強度調整。
+- **與 `CLAUDE.md` §-1.5 Stop Gate／第 4 節**：推理強度通知不是裁示題，不得用它夾帶產品、資料、投資語意的決定，那些照舊走第 4 節。
+- **與附錄 A §-2、§-1、附錄 B §5／§7、附錄 C**：附錄 B §5 停機門檻是 blocker（3.3 CURRENT），不是強度調整。
 
 📌 **機械性 UI 實作預設配置（`DEC-2026-10-29-07`）**：BL-0525 Batch A 起，機械性 UI 實作（presentation helpers、tests migration、screenshot tooling、共用 card／chips／expander、Missing presentation、routing／layout 等明確實作）預設 Sonnet 5.5／Medium；升回 Opus＋High 的條件與先通知再升級的流程見 `docs/DECISIONS.md` `DEC-2026-10-29-07` 第 (3) 點，與第 10 點同向。
 
@@ -505,7 +504,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **位階與適用對象**：同第 3 節 3.1（受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；適用 Claude、ChatGPT 與所有 agent 的未來對話）。與本節 Safe Checkpoint、第 11 節、第 12 節併讀，不取代它們。出處為客戶指示經總管轉達，repo 內無逐字存檔，以 `docs/DECISIONS.md` 該筆為準。
 
 1. **觸發時機**（任一即是）：準備換新對話；context 偏高；額度快滿；客戶要求結束；階段到達安全停點；完成重要 Batch；需跨 session。
-2. **停止前先存檔**：把跨對話必要狀態存進 GitHub 上的正式治理文件，依既有分工 —— 永久規則 → 本檔；客戶裁示 → `docs/DECISIONS.md`；未完成工作 → `docs/BACKLOG.md`；現況、阻擋、下一個安全點 → `docs/HANDOFF.md`。
+2. **停止前先存檔**：把跨對話必要狀態存進 GitHub 上的正式治理文件（本檔、`docs/DECISIONS.md`、`docs/BACKLOG.md`、`docs/HANDOFF.md` 四份），落盤位置依第 12 節表。
 3. **完成前重新核對 GitHub 實況**：main SHA、Open／Draft PR、CI（逐條看 `conclusion`）與相關治理文件；與文件不一致時以 GitHub 實況為準，先改文件再停。
 4. **不得寫入任何 secret**：token、私鑰、OAuth 憑證、試算表 ID 等實際值一律不寫，只寫「已設定／未設定」。
 5. **不得另建第二套**：不得建立第二套 backlog、handoff 或 memory 文件（例：PROJECT_STATE 類新檔）；一律寫進第 2 點四份。
@@ -519,7 +518,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 1. **GitHub 是 Project Memory／SSOT**；聊天與模型記憶不是正式專案記憶。換 AI、換對話、聊天紀錄不完整或完全不可用，只要 repository 與正式紀錄仍在，新 AI 必須能重建現況並安全接手。
 2. **交接完成條件**：工作階段結束時，下一個 AI 只讀 GitHub（不看本次聊天）必須能判斷以下 7 項；任一無法判斷 → 該工作階段**不得視為完成交接**：(1) main／PR／CI 狀態；(2) 已完成什麼；(3) 未完成什麼；(4) 客戶正式裁示；(5) 現行 SSOT／資料口徑／架構；(6) blocker／Decision Gate；(7) 下一個唯一 handoff point。
 3. **併讀**：寫入位置依 6.1 第 2 點（四份既有文件，不另建新檔）；新裁示同批落盤依第 12 節 12.1；7 項的實況核對依第 2 節 GitHub-first verification（不一致時以實況為準）。
-4. **Durable Memory Contract**（客戶，`DEC-2026-10-29-06`；逐字存檔 `docs/evidence/decisions/2026-10-29_presentation_contract_migration.md` 第三段圍欄第十二～十四節）：「Conversation 不是 SSOT、GitHub 是 durable memory」「新 session 只靠 GitHub 能完整恢復」已由本小節第 1、2 點與 12.1、12.2 涵蓋，不另立規則；補一句：完成任何 Batch 前，逐一檢查本批產生的新正式知識是否要同步到五類文件 —— `docs/DECISIONS.md`（裁示、supersede、amendment）、本檔（跨 Batch 永久治理）、正式 design／architecture spec（Presentation Contract、Visual Fidelity、Decision Digest、One AI Brain、IA／blueprint）、`docs/BACKLOG.md`（未完成、Gate、後續批）、`docs/HANDOFF.md`（main、已完成、未完成、唯一下一接手點）；先落 GitHub 再結案。HANDOFF 只是接手索引：Decision Digest schema、One AI Brain contract、UI hierarchy、Missing contract、Visual Fidelity rule 不得只寫在 HANDOFF，HANDOFF 只指向正式 SSOT（與 13.4 第 7 條同向）。
+4. **Durable Memory Contract**（客戶，`DEC-2026-10-29-06`；逐字存檔 `docs/evidence/decisions/2026-10-29_presentation_contract_migration.md` 第三段圍欄第十二～十四節）：「Conversation 不是 SSOT、GitHub 是 durable memory」「新 session 只靠 GitHub 能完整恢復」已由本小節第 1、2 點與 12.1、12.2 涵蓋，不另立規則；補一句：完成任何 Batch 前，先把本批新產生的正式知識同步到第 12 節表所列權威位置再結案（Decision Digest schema、One AI Brain contract、UI hierarchy、Missing contract、Visual Fidelity rule 只寫正式 SSOT，HANDOFF 僅指向；與 13.4 第 7 條同向）。
 
 #### 6.1.2 長期規則：Quota-safe Resume Checkpoint／中斷續接（客戶 2026-10-26 永久治理要求，`DEC-2026-10-26-02`）
 
@@ -541,7 +540,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > 出處為客戶要點轉述經總管派工單轉達，repo 內無逐字存檔，以 `docs/DECISIONS.md` 該筆為準。
 
 1. **停止必報**：因任何原因停止工作時，需客戶本人決策或平台操作者，才對客戶回覆「🔴 需要客戶回覆：是」＋停止原因（一句話，觸發哪個 Stop Gate）／目前停在哪裡（PR／branch／task／batch／commit）／需要客戶決定什麼（只列真正需裁示者）／建議選項（A／B 附推薦）／收到什麼回覆後可繼續；其餘 blocker 先向 AI2（總管2）上報、由其自主閉環解阻（3.3 CURRENT），不對客戶聊天出聲。
-2. **等待不是停止**：只等 CI／外部 job／review／GitHub 狀態更新且不需客戶操作 → 不得標「需要客戶回覆」，維持 Silent Autonomous Cruise（第 3 節 3.1），自行等待／重查。
+2. **等待不是停止**：只等 CI／外部 job／review／GitHub 狀態更新且不需客戶操作 → 不得標「需要客戶回覆」，維持 Silent Autonomous Cruise（第 3 節 3.1），依第 16 節第 1 點立即重算、補位及接續；無合法候選才依原事件接續規則等待，不密集輪詢。
 3. **Model／Effort Change Gate**：回「🟡 需要客戶操作：是」＋建議切換到 <Model>／建議 Effort <Low／Medium／High>／原因一句話／切換完成後請回覆「已切換／可以開始」，送出後只停受影響角色／任務（5.1 第 11 點；`DEC-2026-11-02-04`、`DEC-2026-12-07-01`）。
 4. **禁止**：突然停止無訊息；只說「等待回覆」不說等什麼；把 CI 等待誤當客戶 Stop Gate；已有既定規則可自行判斷卻丟回客戶；一般問題未先依 GitHub SSOT／本檔／`docs/DECISIONS.md`／ChatGPT 協作助手處理（現行經 AI2 路由，見 3.3 CURRENT）就停下。核心：能自行繼續就繼續；真的要停就一定明講。自主裁決見第 4 節自主裁決入口（GOV-NOTE-1；唯一權威）。
 
@@ -577,7 +576,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ## 第 9 節｜Minimum Necessary Change／Scope Control
 
-**規則**：reproduce → root cause → minimum fix → regression proof。本輪範圍外的新發現登記 `docs/BACKLOG.md`，不夾帶。每批原則上最多 3 項（批內項數，與並行線數無關，見第 16 節第 10 點）。
+**規則**：reproduce → root cause → minimum fix → regression proof。本輪範圍外的新發現登記 `docs/BACKLOG.md`，不夾帶。每批原則上最多 3 項（定義見第 16 節第 10 點）。
 
 **既有錨點**：附錄 A v2 內部自決原則「最小改動」（§-1.5.1a 對照表第 9 列）、附錄 A §8.4 步驟 4「禁止自作主張大重構」；交接本（歷史）2026-10-08〈四、防程式碼膨脹〉六條 Gate、〈客戶 2026-10-15 指示〉第 7 點；附錄 B §6「一次一單元」。
 
@@ -589,10 +588,10 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. 每批只處理已指定範圍；旁支問題只登記 `docs/BACKLOG.md`，不順手擴做。
 2. Low／Medium 小批次優先 affected／targeted tests；只有公式、投資語意、資料契約、跨模組 SSOT、L3 data layer 等高風險改動才做完整 regression／full QA。
-3. 純文件／機械性／小型低風險工作不強制完整獨立稽核；Medium 做必要的 delta audit；完整獨立稽核的組數與適用範圍依第 8 節，不另以 Effort 等級設門檻。「delta audit」不降低第 8 節分級：第 8 節第 2 點所列高風險類別仍至少 1 組真正獨立稽核（可以是只看本批 delta 的獨立稽核），資安／重大合規仍 2 組（文件組讀法，未經第二組驗證）。
+3. 純文件／機械性／小型低風險工作不強制完整獨立稽核；Medium 做必要的 delta audit；完整獨立稽核的組數與適用範圍依第 8 節，不另以 Effort 等級設門檻。「delta audit」（可只看本批 delta 的獨立稽核）不降低第 8 節第 2 點分級，組數依該點（文件組讀法，未經第二組驗證）。
 4. 已經驗證且未改動的區域，不重複全文讀取、重跑或重驗；但不豁免 `CLAUDE.md` §-2 規則 3（本批 subagent 回報的關鍵宣稱仍須複驗）與規則 6（全稱句要嘛獨立驗、要嘛標未驗）。
 5. GitHub Verification Gate（第 2 節）維持，但只查本批必要證據，不每次重掃所有歷史。
-6. 不回報「還在等 CI／agent 還在跑／沒有新資訊」；重複狀態不再回報。
+6. 禁止回報字樣依 3.3 第 2 點（唯一權威）；重複狀態不再回報。
 7. 若 Medium Batch 開始擴成跨模組、多個新問題或需要完整 QA，停止擴張，把新增工作登記 `docs/BACKLOG.md`，另開下一批。
 8. Effort 每批重新評估，不因上一批用 High 就延續 High；回到文件／機械性階段可建議降級（不強制；能力足夠即續行，依 5.1 CURRENT）。
 9. Batch 完成證據（寫 PR／SSOT，不對客戶聊天出聲；依 3.3 CURRENT）只保留：結果、證據、剩餘、下一步。
@@ -637,7 +636,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 - 不因名稱舊就刪；remote cleanup 與 feature 工作分開成批。
 - **歷史／WIP remote branch（現行，`DEC-2026-10-17-06`）**：停止考古與封存；只要不被現行 workflow、data、output 依賴即可刪除，刪前只查是否被 open PR、workflow 或 production 使用。**不得刪**：`main`、`data`、`push-assets`；現行 workflow 依賴的 trigger／results branch（含探測 workflow 分支 `probe/*`，依實況保護）；open PR 使用中的 branch；其他經查證屬 production／runtime 必要者。無刪除權限時列清單交客戶手動刪。上列六項確認與 `DEC-2026-10-16-10` 的四類請示條件對歷史／WIP branch 的讀法依該條 supersedes 欄（文件組讀法，可被客戶推翻）。
-- **#791、#836、#837、#839** 四支舊 draft PR 原「客戶指示不動」已由 `DEC-2026-10-18-03` 取代，收尾依該條。
+- **#791、#836、#837、#839** 四支舊 draft PR 的收尾依 `DEC-2026-10-18-03`。
 - **PR 自身 head 分支在合併時自動刪除**：屬常設授權（`DEC-2026-10-16-10`，不需每次另問客戶）；repo 設定 `delete_branch_on_merge` 使 PR 合併時自動刪除其 head 分支。要保留的 head 分支須在合併前處置。
 
 ### 10.2 PR 與 merge
@@ -661,7 +660,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **規則**：milestone checkpoint 時換新對話（由 AI2 具名安排合法換窗，不對客戶聊天出聲；依 3.3 CURRENT）。換對話前：更新 `docs/BACKLOG.md`、`docs/DECISIONS.md`、`docs/HANDOFF.md`，GitHub 達到 clean checkpoint，產生完整的 takeover prompt。新對話不得要求客戶重講已落盤的資訊。
 
-**既有錨點**：附錄 B §1「冷熱資料分離，嚴禁要求使用者重複解釋」、「主動壓縮」；交接本 §0.6〈交接讀取 · 省額度〉（其所稱「HANDOFF 第一節」讀作 `docs/HANDOFF.md`，客戶治理第 5、10 項，`DEC-2026-10-16-07`、`-12`）。開工必讀順序見 `docs/HANDOFF.md` §0 第 4 點（`DEC-2026-10-16-13`）。
+**既有錨點**：附錄 B §1「冷熱資料分離，嚴禁要求使用者重複解釋」、「主動壓縮」；交接本 §0.6〈交接讀取 · 省額度〉（其所稱「HANDOFF 第一節」讀作 `docs/HANDOFF.md`，客戶治理第 5、10 項，`DEC-2026-10-16-07`、`-12`）。開工必讀順序見 `CLAUDE.md` 檔頭「開工必讀順序」（唯一原文；`DEC-2026-10-16-13`）。
 
 ### 11.1 長期規則：Context Efficiency（客戶 2026-10-28 永久規則，`DEC-2026-10-28-02`）
 
@@ -714,7 +713,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. **射程**：任何會影響未來工作的客戶新內容 —— 永久治理原則、正式裁示、Decision Gate 結論、設計邏輯／執行順序、資料口徑／資料語意、SSOT ownership、Stop Gate／授權範圍變更、已核准或正式否決的產品方向 —— 不得只存在聊天記憶。
 2. **流程**：新裁示／新原則 → 同一工作批次 GitHub 正式落盤 → 才進下一個 Batch。不必等 Save／Handoff Gate（第 6 節 6.1）或換對話。
-3. **寫入既有 SSOT**：分工同第 6 節 6.1 第 2 點與本節上表（治理 → 本檔；產品／設計／資料 → 對應既有 SSOT 文件，走該 SSOT 的修正程序）。
+3. **寫入既有 SSOT**：分工依本節上表（治理 → 本檔；產品／設計／資料 → 對應既有 SSOT 文件，走該 SSOT 的修正程序）。
 4. **不得另建第二套** rules／memory／PROJECT_STATE／backlog／handoff（同第 6 節 6.1 第 5 點）。
 5. **尚未形成正式裁示的聊天討論，不得假裝成 Decision**（傾向依 `DEC-2026-10-24-01` 例標「未核准」）。
 
@@ -725,7 +724,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **出處**：逐字存檔 `docs/evidence/decisions/2026-10-27_vnext_gate_rulings.md` 第十三節；決策者：客戶。位階同 3.1。
 
 1. **觸發**：ChatGPT 協作助手與客戶一輪討論形成新的 UI 結論、產品方向、公式、AI 語意、架構、資料規則、治理規則或 supersede，就不能只留在聊天記憶。
-2. **時機**：在下一個相關實作批次之前，同步到適當的 GitHub SSOT：`docs/DECISIONS.md`、`docs/BACKLOG.md`、`docs/HANDOFF.md`、對應 design／spec；本檔只收永久治理規則。
+2. **時機**：在下一個相關實作批次之前，依第 12 節表同步到適當的 GitHub SSOT（本檔只收永久治理規則）。
 3. **保存什麼**：不需要逐字複製整段對話；只保存最終裁示、邊界、supersede、未決事項、下一步、Model／Effort Gate（若相關）。
 4. **GitHub 為跨對話 SSOT；聊天記憶只能作輔助**（客戶原話）。
 5. **與既有規則的關係**：與 12.1、6.1.1（Stateless AI Handoff／GitHub = Project Memory，`DEC-2026-10-24-07`）同向；本節把射程明確擴及協作助手與客戶的討論。不另建第二套 memory（12.1 第 4 點）；尚未形成正式裁示的討論不得假裝成 Decision（12.1 第 5 點）。不構成動工授權（`CLAUDE.md` §-1）。
@@ -761,7 +760,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 | 8 | 不得 fake precision | repo 內無以此為名的既有條文；最接近者：附錄 A §1 禁止自行估一個合理值、附錄 A §3.3 反捏造；54 §00 標記慣例（具體數字一律標 `Candidate / Unvalidated / Non-production`） |
 | 9 | 不得 silent source substitution | 交接本第 7 節 2026-10-14 重申「不靜默換來源」；交接本第 5 節 2026-10-14 第 56 點「不自動換來源」；54 §1「自行替換來源」；附錄 A §1「MoneyDJ 子網域 403 走 fallback chain，失敗時須保留來源旗標」 |
 | 10 | 新／替換 production source 必須經客戶裁示 | 交接本第 7 節 2026-10-10 資料 Gate「任何新 production API／MCP／資料來源……無客戶明確授權不得接入」；第 4 節停下清單 |
-| 11 | 未來唯一正式 UI 主線是 New UI2／`ui_v3`；`ui_v2` 為 maintenance-only／rollback candidate；Old UI 不修改、不新增功能（客戶，`DEC-2026-11-02-05`、`-06`；見 13.2） | 交接本第 7 節 2026-10-14 重申與 2026-10-15 指示第 2、3 點；〈客戶 2026-09-28 重申〉「不碰 `ui/tab*.py`」 |
+| 11 | 未來唯一正式 UI 主線是 New UI2／`ui_v3`；`ui_v2` 為 maintenance-only／rollback candidate；Old UI 已停用、僅取數／NAS 技術唯讀參考，不修改、不新增功能（客戶，`DEC-2026-11-02-05`、`-06`、`DEC-2026-12-10-03`；見 13.2） | 交接本第 7 節 2026-10-14 重申與 2026-10-15 指示第 2、3 點；〈客戶 2026-09-28 重申〉「不碰 `ui/tab*.py`」 |
 | 12 | LINE、AI、B UI 是資料層的不同 consumers；不能因 UI 退役誤刪非 UI consumer | 交接本第 5 節 2026-10-13 第 45 點刪除閘門（客戶原文逐字，含「LINE 等非 UI 消費端完成解耦」一道）；54 §14「LINE 是 notification consumer，不是分析 engine」 |
 | 13 | 方向性投資建議不得再套用舊的「永久禁止」規則；是否啟用、證據門檻與正式行為依目前正式 spec／Phase 7 後續規格處理；資料不足必須維持無法判定，不得猜測 | 44 第七節第三小節之四（標題 `7.3.4`）；交接本第 7 節〈客戶 2026-10-15 裁示：Phase 1.5（A+ 修正版）〉；客戶治理第 6 項取消「永久禁止」規則、現階段不啟用（`DEC-2026-10-16-08`）；子法 1 正式修正案 #8（`docs/v2/57_amendment_8_directional_judgment.md`，`DEC-2026-10-16-14`） |
 | 14 | Phase 7 Research Hypotheses 仍是 Non-Production；不得因寫進 Backlog 就自動變成 production rule | 54 檔頭警語、§00「純文件、Non-Production……不構成動工授權」、§17 Backlog 更新規則「不施工」、§18「是否已核准一律為否」 |
@@ -795,26 +794,27 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 5. **UI 不承載核心投資邏輯**：投資分類、風險判定、3-3-3、核心／衛星、配息／吃本金、趨勢判讀、配置規則、Missing 語意、Risk Cap 等必須在可測試的 domain／service／rule layer（明確輸入／輸出 contract），UI 只讀結果並呈現。
 6. **資料流**：Raw → Validate → Normalize → Domain／Rule → AI interpretation → UI。Raw 不直接當投資結論。
 7. **AI 非資料真相來源**（第 13 節第 1 條、13.1）：AI 只讀已存在且可追溯的資料、解釋與整合 evidence；不補缺值、不猜數字、不改寫 deterministic rule 結果、不取代驗證或正式 investment semantics、不得因生成結果方便而修改資料層；換模型不改資料與 domain contract。
-8. **⚙️ 設定長期責任與 Active Sheet 原則**：帳號／OAuth、Active Sheet、連線狀態、sync／freshness、diagnostics 由 ⚙️ 管，其他頁不自管 Sheet／credential／connection。Active Sheet ＝ 持倉／保單 workbook；Pending ≠ Active；驗證成功才切換、失敗保留舊 Active；其他頁只消費結果，不猜、不 fallback 到別本（`DEC-2026-10-25-04` J-4）。
-   - 畫面入口位置（`DEC-2026-10-29-06`；正式條文 44 第七節第三小節之二十其三）：Google 帳號控制桌機固定左側、Sheet 選擇放在使用該 Sheet 的頁面、設定頁只留低頻全域功能；本點狀態語意（Pending ≠ Active、驗證成功才切換、失敗保留舊 Active、不猜、不 fallback）與單一狀態機、OAuth scope／callback／credential／token 均不改。
-   - 資料健康度（`DEC-2026-11-03-08`）：完整資料健康度診斷集中於 ⚙️ 設定→資料健康度，其他頁只留與判讀直接相關的 freshness／source 摘要；契約見 `docs/v2/80` 第 16 節；與 frozen 44 的承接待客戶確認（BL-0540）。
+8. **帳號身分管理與 Active Sheet 原則**（產品歸屬依 GPT [`7579910103`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7579910103)：帳號身分管理歸「我的」M6〔r06 §2、S0〕；「資料與設定」只有四軸、明細、取數分析紀錄、通知／外觀與進階診斷，資料健康度指向 F5〔`docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md`〕）：Active Sheet 的身分／管理入口按「我的」方向，使用該 Sheet 的功能頁可保留必要的唯讀上下文與狀態；Active Sheet ＝ 持倉／保單 workbook；Pending ≠ Active；驗證成功才切換、失敗保留舊 Active；非「我的」M6 的頁面不自管 Sheet、credential 或連線，只消費結果，不猜、不 fallback 到別本（`DEC-2026-10-25-04` J-4）；OAuth scope／callback／credential／token、權限與真讀寫 Gate 不改。
+   - 具名實際控制項位置、動線、線框與 Auth 仍走原 Gate；舊規則「Google 帳號控制桌機固定左側、Sheet 選擇放在使用該 Sheet 的頁面、設定頁只留低頻全域功能」（`DEC-2026-10-29-06`；凍結 44 第七節第三小節之二十其三，原文不改）不再作新版 IA 施工依據；跨頁切換狀態機與上述狀態語意不因此移除。
+   - 資料健康度完整診斷的歸屬與契約依 F5 與 `docs/v2/80` 第 16 節現行有效部分；與 frozen 44 的承接待客戶確認（BL-0540）。
+9. **凍結檔被 r06 取代範圍（唯一對照；`docs/v2/69` 等其他入口只引用此點，不宣稱解凍或放行原契約）**：現行五頁以 r06 §2 為唯一產品目標（市場／標的／持有／我的／資料與設定；無獨立 AI 頁、四投資頁頁底單一 OneBrain 槽、資料與設定無投資 AI；正式頁集合以 r06 §2、逐字導覽以 S0 §3，實作現況不是權威產品規格）。以下精確錨點依 `docs/v2/44`／`79`／`80` 目前固定版本核對（凍結檔原文一字不動、行號穩定，可由 `git show origin/main:<path>` 重現，sha256 見 `tests/governance_obligations.json` `protected_files`）：`docs/v2/44` L261（§3.0 五頁總表）、L5375（全站唯一 AI 區屬導覽與全站殼層）、L5570（基金 IA 頁數頁名與帳號／Sheet 位置）、L5614（AI 投資總結入口形式）；`docs/v2/79` L37、L527（🤖 頁列與導覽狀態）、L99（OneBrain 文字位置在 🤖 或各頁）、L427、L437（§9.4 🤖 AI 投資總結頁與 Phase 7 掛導覽）；`docs/v2/80` L34（五頁含 🤖／⚙️）、L72、L193（🤖 頁不掛導覽、Phase 7 前禁入）、L228（§7 五頁文字線框）。上列各處中與 r06 §2 不一致的頁面歸屬、🤖 獨立頁與導覽及帳號位置，以 r06／S0 為準，不再作新版施工依據；其餘內容（Gate、資料契約、金融語意、安全）不因本點改變。
 
 **新需求分類 Gate**：先答屬於 A. Data／B. Domain／Rule／C. AI interpretation／D. UI／Interaction／E. Infrastructure／Auth 哪一層，先放對層再實作；不得因「最快」把邏輯塞進 UI。
 
 **大規模資訊架構改版只在四種情況允許**：使用者核心任務明顯改變；五頁已無法合理容納主要任務；有經驗證的 usability 問題；現行架構造成明確的資訊衝突。換 API／AI、新增單一功能、某頁難寫、資料暫時不足，都不是理由。
 
-**舊 UI 退役原則**：舊 UI 只能參考已驗證邏輯與資料流程，不是新 UI 視覺或資訊架構來源；只提供已驗證公式、deterministic logic、已證實資料 mapping、已通過測試的行為；不自動提供新 UI 版型、導覽、文案、interaction pattern、寫入權限。新 UI 覆蓋必要邏輯後才切正式入口、移除舊頁、清 legacy wiring 與死碼，並保留必要 regression tests／domain rules。退役與刪除仍受既有閘門約束（第 13 節第 11、12 條、第 4 節停下清單、附錄 A §-1.5.1c 判定 3）；本小節不授權任何刪除（最保守讀法，可被客戶推翻）。「切正式入口」讀作 New UI2 Preview 驗收通過後把正式 Streamlit entrypoint 切到 `ui_v3`，已獲授權（`DEC-2026-11-02-06`）；「移除舊頁、清 legacy wiring 與死碼」讀作 Old UI 與 `ui_v2` 不先刪除，刪除另走 Gate、仍未授權。
+**舊 UI 退役原則**：舊 UI 已停用；其參考範圍只依下方「正式 Streamlit 顯示規則與三代 UI 正式邊界」第 2 點（唯一權威），不是新 UI 視覺或資訊架構來源，不提供版型、導覽、文案、interaction pattern、寫入權限。新 UI 覆蓋必要邏輯後才切正式入口、移除舊頁、清 legacy wiring 與死碼，並保留必要 regression tests／domain rules。退役與刪除仍受既有閘門約束（第 13 節第 11、12 條、第 4 節停下清單、附錄 A §-1.5.1c 判定 3）；本小節不授權任何刪除（最保守讀法，可被客戶推翻）。「切正式入口」＝Preview 驗收通過後切到 `ui_v3`（已獲授權，`DEC-2026-11-02-06`）；其餘依下方「正式 Streamlit 顯示規則」，Old UI 與 `ui_v2` 不先刪除，刪除另走 Gate、仍未授權。
 
-**New UI2 唯一未來正式產品線**（客戶 2026-11-02，`DEC-2026-11-02-02`、`-03`、`-05`）：New UI2（greenfield presentation layer，目錄 `ui_v3/`，NG-1）是唯一未來正式產品線；`ui_v2` 為 maintenance-only（NG-2：只修安全／正確性；共用計算可搬 shared／domain 層但 `ui_v2` 行為不變，搬遷批需獨立稽核），不再作主要演進目標、不先刪；Old UI 永久只作 read-only reference，不修改、不當 migration target。允許參考：業務邏輯、資料處理方式、已驗證公式、deterministic rule、欄位、流程、edge case、fallback、interaction experience、capability；禁止移植：layout、visual design、navigation、page structure、information architecture、component hierarchy、Old UI presentation pattern。architecture、Reuse Matrix、migration boundary 凍結（`docs/v2/80`）。
+**New UI2 唯一未來正式產品線**（客戶 2026-11-02，`DEC-2026-11-02-02`、`-03`、`-05`）：三代 UI 邊界依下方「正式 Streamlit 顯示規則與三代 UI 正式邊界」第 2 點；`ui_v2` 的 NG-2：只修安全／正確性，共用計算可搬 shared／domain 層但 `ui_v2` 行為不變，搬遷批需獨立稽核；Old UI 只作唯讀參考、不修改、不當 migration target，參考範圍依下方第 2 點（唯一權威）。禁止移植：layout、visual design、navigation、page structure、information architecture、component hierarchy、Old UI presentation pattern。architecture、Reuse Matrix、migration boundary 凍結（`docs/v2/80`）。
 
 **正式 Streamlit 顯示規則與三代 UI 正式邊界**（客戶 2026-11-02 永久裁示，`DEC-2026-11-02-06`；逐字存檔 `docs/evidence/decisions/2026-11-02_new_ui2_ng_and_final_ui_contract_ruling.md`）：
 
 1. **正式 Streamlit 對使用者只顯示目前最新正式 UI。保留程式 ≠ 對使用者公開。** New UI2 驗收通過並正式切換後，正式 Streamlit 只顯示 `ui_v3`；Old UI 與 `ui_v2` 不出現在正式導覽／entrypoint；不提供一般使用者舊 UI 切換入口，也不提供首頁「舊版／新版」切換器。
-2. **三代 UI 邊界**：Old UI＝不修改、不新增功能、不公開到正式 Streamlit、只作 logic／capability reference，repo 保留 read-only；`ui_v2`＝maintenance-only、不新增新版面、不公開到正式 Streamlit、只保留 rollback／reuse 能力；`ui_v3`＝New UI2、未來唯一正式 Presentation Layer、正式 cutover 後唯一出現在 Streamlit 對使用者的 UI。Old UI 與 `ui_v2` 不先刪除。
+2. **三代 UI 邊界**：Old UI＝已停用（本人 2026-12-10 [`7579960793`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7579960793)；本點為其參考範圍的唯一權威正文），僅作取數與 NAS 中繼技術之唯讀參考：可按需追實際資料 caller、合法 API／參數、代理／NAS 路由、錯誤處理、限流／快取及資料傳遞技術，但必須重新核現行資料契約、來源權利、安全、PIT 與實際驗收，不能把舊 UI 可取數當現今權利或使用授權，不重試拒絕、不換路規避限制；舊 UI 的業務／投資規則、公式、門檻、評分、SPEC、頁面、功能／操作流程、版面、文案、互動、資訊架構及舊測試所鎖的產品語意，不再是新版設計或施工參考，不再逐頁舊新功能覆蓋、不搬移舊規則、不以舊規格提新裁示；不新增功能、不公開到正式 Streamlit，repo 保留 read-only 與歷史原件；不因停用推定獨立 cron／LINE／MCP／共享服務等其他路徑亦停，也不是刪除檔案、關 PR、停排程、改權限或部署的授權。`docs/v2/80` §3 Reuse Matrix、§8 舊 UI logic reference 及其他以舊 UI 為對象的規格（例如 `docs/v2/62` 舊 UI 差距矩陣）不再作新版施工依據；凍結 `docs/v2/44`／`79`／`80` 原文不改、不重抄；r06、S0、F5 及仍有效的新 UI 契約不屬舊 UI 規格，照舊。共用層（`services/`、`repositories/`、`shared/`）如有現行 consumer，依現行權威與驗收核證，不按舊 UI 行為當權威；本點不解除 `ui_v2` 既有維護與 rollback 安全義務。 `ui_v2`＝maintenance-only、不新增新版面、不公開到正式 Streamlit、只保留 rollback／reuse 能力；`ui_v3`＝New UI2、未來唯一正式 Presentation Layer、正式 cutover 後唯一出現在 Streamlit 對使用者的 UI。Old UI 與 `ui_v2` 均不先刪除。
 3. **Preview／Cutover**：切換前以獨立 Preview App 平行驗收，正式 App 維持目前版本、Preview 不影響正式使用者；驗收後才把正式 entrypoint 切到 `ui_v3`，repo 保留 rollback 能力，rollback 僅維運用途、不做一般使用者切換功能。若可在不破壞部署與 OAuth／redirect contract 下維持原正式 URL，優先維持；不得為 New UI2 任意改正式 URL。若維持 URL／OAuth 需要修改 Old UI `app.py`，屆時停下走第 4 節 Stop／Decision Gate（執行組讀法，可被客戶推翻）。
 4. **稽核檢查項**：
    - (a) **cutover PR**（切正式預設的那一批）必須附 BL-0535 守衛測試綠燈（正式 entrypoint 只註冊 `ui_v3` 頁、不 import／不連結 Old UI 樹或 `ui_v2` 頁、無新舊切換 widget）＋ Streamlit Cloud main file 設定與 URL／OAuth redirect 未變的可驗證紀錄；缺任一項不得切換、不得 merge。（執行組讀法，可被客戶推翻：客戶原文要求「測試或可驗證證據」，URL 只是「優先維持、不任意改」；本條把兩者都列為必備是從嚴；若 URL／OAuth 必須改變，依 BL-0535 停下走第 4 節 Stop／Decision Gate，不得自行改。）
-   - (b) **cutover 前任何 PR** 不得在正式 entrypoint 新增舊版／新版切換器，也不得把 `ui_v2` 新增暴露到正式入口；正式切換前正式 App 仍維持目前版本（現況推定為 Old UI，Streamlit Cloud 設定，repo 內無法查證），照現況維持為正式 App 直到 cutover。Preview App 入口不算正式入口；「Preview App 不得被設成正式 App 的 main file」為執行組推論（可被客戶推翻）。
+   - (b) 目前 Cloud 已設定新版 Preview 入口，證據範圍及未驗項見 §0.4 CURRENT (4)。不得新增新舊 UI 切換器、不得公開已停用 Old UI 或新增暴露 ui_v2。正式產品驗收及 cutover 仍依本節第3、4(a)點與原 Gate；設定入口不等於驗收完成，不因此改動正式 URL、OAuth 或回滾能力。
    - (c) 守衛現況（`DEC-2026-11-03-02` G5）：cutover 前的部分守衛已存在——`tests/ui_v3/test_ui_v3_preview_not_formal_guard.py`（正式入口候選不得引用 `ui_v3`）與頁序登錄守衛（`tests/ui_v3/test_ui_v3_page_registry_guard.py`）；真正的 cutover 後守衛（正式 entrypoint 只註冊 `ui_v3` 頁、無切換器）在 cutover 之前無法存在，不得宣稱已有。
 
 ### 13.3 長期規則：Cross-View Data Consistency Gate（客戶 2026-10-28 新增正式高優先需求，`DEC-2026-10-28-01`，永久）
@@ -838,14 +838,14 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 **不得降低必要的正確性、安全性或 Stop Gate；不削弱第 4 節 Stop／Decision Gate、3.1／3.2 揭露義務，也不削弱高風險項依第 8 節要求的獨立 audit。**
 
 1. **最小充分 audit**：稽核組數與分級的唯一定義見第 8 節（`DEC-2026-10-16-05`），本點不重述數字、不改分級，只補 Anti-Bloat 約束：文件、小修、純 UI、metadata、低風險 deterministic change，以及一般跨模組但不涉及核心投資語意者，不得因「多驗比較安心」固定加派多組 audit；只有下列高風險項才考慮加強獨立 audit（組數依第 8 節）：Risk Cap、投資核心判定、source precedence、canonical data contract、canonical identity migration、valuation methodology、FX cutoff、公式／門檻、credential／security、不可逆資料遷移、frozen SSOT amendment。audit 發現問題：原實作組修正後，原 audit 或 1 組獨立複驗即可；除非出現新的高風險範圍，不得無限追加。
-2. **PR 最小化**：implementation、tests、BACKLOG、HANDOFF、DECISION reference 能安全同批完成的，放同一 PR；不形成「功能 PR → HANDOFF PR → BACKLOG PR → evidence PR」。例外：功能 PR 已合併且當時客觀上無法同步、文件修改需獨立 Decision Gate、frozen／protected file 必須獨立流程。
+2. **PR 最小化（本基金專案 PR 管理的唯一權威正文；客戶 2026-12-10 裁示 [`7577028014`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7577028014)、[`7579048834`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7579048834)，`DEC-2026-12-10-02`）**：研究與純計畫不預開 PR；同功能、同根因集中施工，implementation、tests、BACKLOG、HANDOFF、DECISION reference 能安全同批完成的放同一 PR，不形成「功能 PR → HANDOFF PR → BACKLOG PR → evidence PR」；原 PR 未合併時，退修、補測試及同根因後續修正在原 PR 內完成；派工前先查在途 PR／分支有無相同或相近工作；同根因、同功能、同責任範圍可安全共同驗收者整併；具獨立必要性（不同風險、權限、依賴、回滾需求或獨立 Gate）才拆分，由 AI2 核實理由並寫於 PR 本文；同切片零件 PR 優先整併，禁止為單純文件或孤立原型另開新 PR；不設 PR 數量配額，成果以有效成果、實際驗收及產品交付衡量，不以 PR 數、提交次數或測試數衡量。例外：功能 PR 已合併且當時客觀上無法同步、文件修改需獨立 Decision Gate、frozen／protected file 必須獨立流程。
 3. **BACKLOG 不碎片化**：audit should-fix、小註解、wording、minor cleanup、evidence 補充、順手可修的小缺口不各拆成新 BL。只有符合其一才新增：可獨立排程、有不同 acceptance criteria、有獨立 Decision Gate、有不同風險等級、無法在目前 batch 安全完成、需要新資料源／credential／人工操作、明確屬另一個產品需求。其餘放在目前 BL 的 subtask／follow-up。
 4. **最小充分 evidence**：只留足以重現、稽核、驗收、追溯 Decision 的最小證據；同一事實不重複建立內容高度重疊的 audit report、checkpoint、evidence note、summary、handoff copy；已有正式 SSOT 時引用、不複製全文。逐字存證只限客戶正式裁示與法規／授權／高風險治理需要。
-5. **Batch 大小**：預設每 batch 最多 3 個實際工作項目（1 個功能＋tests＋docs，或 2～3 個高度相關小項）；此上限是批內項數，與並行線數無關（唯一定義見第 16 節第 10 點）。不把 8～10 個互不相干的 backlog 塞一批，也不把很小的工作拆成 5 個 PR。原則：最小但完整的可驗收批次。
+5. **Batch 大小**：預設每批最多 3 項（唯一定義見第 16 節第 10 點）；原則：最小但完整的可驗收批次。
 6. **Decision Gate 不氾濫**：只有真正改變產品語意、投資邏輯、資料契約、source precedence、公式／門檻、UX 核心行為、安全／不可逆操作才升 Gate。已確認 bug 且只有一個明確安全修法，自行修，不得包裝成客戶裁示；純實作選擇由 AI 總管依既有規格決定。
 7. **文件不重複 SSOT**：`PROJECT_RULES` 只放永久治理；`DECISIONS` 只放正式裁示與 supersede 關係；`BACKLOG` 只放尚未完成工作；`HANDOFF` 只放目前狀態與下一接手點；Spec 只放該領域正式設計；Evidence 只放驗證證據。同一內容不在多份文件各放一份完整版本。不另建新的治理 SSOT。
 8. **完成後停止**：acceptance criteria、targeted tests、必要 audit、CI、GitHub SSOT 同步都通過就結束；不因「還可以再整理」擴大 cleanup、refactor、naming、extra tests、extra docs、neighboring backlog。非必要改善進既有 backlog 或忽略。
-9. **少回報**：不主動回報 audit 派了幾組、reviewer 在跑、CI 還在等、文件正在同步、又新增哪些小 BL；只有 3.3 CURRENT 允許的回報類別才對客戶出聲。
+9. **少回報**：出聲只依 3.3 CURRENT；禁止回報字樣以 3.3 第 2 點為唯一權威；另不主動回報又新增哪些小 BL。
 10. **開工前內部自問（不回報客戶）**：真的需要獨立 BL？另一個 PR？額外 audit？已有 SSOT 可引用？能否在目前 batch 安全完成？是否正在把治理本身變成主要工作？答案顯示流程膨脹時，優先縮減流程。
 
 **邊界**：本規則只落盤，不回頭重整既有 BACKLOG、歷史 evidence 或舊 PR。與 `DEC-2026-10-16-05` 的風險分級同向；高風險項的獨立 audit 要求以第 8 節與本節的較嚴者為準；適用前先核有效取代鏈及適用範圍，仍同時有效的安全／權利／Gate才適用原從嚴規定（原句只在附錄 B §3 末句，不複寫；文件組讀法，可被客戶推翻）。
@@ -863,11 +863,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 > **適用**：`ui_v3` 現在的 💼 持有，以及此後每一個 New UI2 頁面在已有任務時的規劃、接線、改良與驗收；已完成 Preview 的 📊 市場於下次相關改良時也必須對照。此為**施工前檢查 Gate**（只在已有任務時啟動；不授權主動盤點全 UI，不構成動工授權，附錄 A §-1），不是舊版程式或版型的移植授權。本節不變更任何已核准的頁序、線框、金融公式、資料來源、風險門檻或 Phase 7 Gate。
 
-1. **先查舊能力，才談新設計。** 完成 GitHub Verification Gate 後，按任務相關性唯讀檢查三條 UI 線：A＝Old UI 原有正式頁；B＝目前掛在正式入口的 `[新]` 並行預覽頁（`app.py` `st.tabs` 第 6～9 格；即使引用舊程式亦不等於完整搬遷）；C＝`ui_v2`／`ui_v3` 新介面；另查 `services/`、`repositories/`、`shared/` 等共用資料／Domain 層。盤點現成取數／讀取、代碼映射、驗證、金融計算、Missing／錯誤隔離、來源／日期／幣別／freshness、使用者設定、互動能力與回歸測試；依任務只查必要範圍，避免重做全庫稽核。
-2. **逐項判斷，不直接照搬。** 對照已核准的 New UI2 wireframe／SSOT，為相關能力記錄「舊實作與路徑、輸入／輸出與資料契約、已驗證證據、缺口、目標處理」（記錄寫在既有 PR 描述或 BL，不另生大型稽核報告，13.4）；💼 Stage 1 有限線框基準已依 `DEC-2026-11-14-06` 核准；不得再把此階段當「尚無線框」重提草稿，但 G-A～G-G、完整視覺驗收、renderer／registry、正式資料接線及金融語意仍須分別過 Gate（BL-0536-G2／BL-0542）。目標處理限依證據選：① **直接重用**共用服務／正式 Domain（金融公式／門檻類仍受第 5 點限制；舊站既有算法適用範圍不自動擴及 New UI2）；② **抽取或最小改良**已驗證邏輯到單一 shared／domain SSOT（保持既有 consumer 行為，依 Gate 授權；不得為抽取而修改 Old UI 檔案（`DEC-2026-11-02-02`）；抽取須有獨立稽核（`DEC-2026-11-02-05` NG-2 範圍））；③ **重新設計呈現或不沿用**不符合現代 UI、尚未驗證或金融語意不符的能力。未驗證的舊程式只能作候選，不宣稱已核准。
+1. **先查舊能力，才談新設計。** 完成 GitHub Verification Gate 後，按任務相關性唯讀檢查兩條 UI 線：B＝目前掛在正式入口的 `[新]` 並行預覽頁（`app.py` `st.tabs` 第 6～9 格；即使引用舊程式亦不等於完整搬遷）；C＝`ui_v2`／`ui_v3` 新介面（Old UI 已停用、不逐頁盤點，見 13.2 第 2 點）；另查 `services/`、`repositories/`、`shared/` 等共用資料／Domain 層。盤點現成取數／讀取、代碼映射、驗證、金融計算、Missing／錯誤隔離、來源／日期／幣別／freshness、使用者設定、互動能力與回歸測試；依任務只查必要範圍，避免重做全庫稽核。
+2. **逐項判斷，不直接照搬。** 對照已核准的 New UI2 wireframe／SSOT，為相關能力記錄「既有實作與路徑、輸入／輸出與資料契約、已驗證證據、缺口、目標處理」（記錄寫在既有 PR 描述或 BL，不另生大型稽核報告，13.4）；💼 Stage 1 有限線框基準已依 `DEC-2026-11-14-06` 核准；不得再把此階段當「尚無線框」重提草稿，但 G-A～G-G、完整視覺驗收、renderer／registry、正式資料接線及金融語意仍須分別過 Gate（BL-0536-G2／BL-0542）。目標處理限依證據選：① **直接重用**共用服務／正式 Domain（金融公式／門檻類仍受第 5 點限制；共用服務依現行 consumer 與權威核證，不按舊 UI 行為當權威）；② **抽取或最小改良**已驗證邏輯到單一 shared／domain SSOT（保持既有 consumer 行為，依 Gate 授權；不得為抽取而修改 Old UI 檔案（`DEC-2026-11-02-02`）；抽取須有獨立稽核（`DEC-2026-11-02-05` NG-2 範圍））；③ **重新設計呈現或不沿用**不符合現代 UI、尚未驗證或金融語意不符的能力。未驗證的既有程式只能作候選，不宣稱已核准。
 3. **以新版使用情境最佳化。** 手機第一屏、桌面操作、可理解的資訊階層、觸控與無障礙、漸進揭露、資料健康／來源可追溯性須符合新版正式裁示；不移植 Old UI layout、navigation、component hierarchy、文案或權限。現行核准設計優先，不以舊 UI 存在為由重新設計已裁示部分。
 4. **先比較三條可行路徑。** 依 9.2 辦理，預設內部比較、不外呈；由產品／治理層至少比較「直接重用／抽取改良／重設或維持缺值」，依正確性、風險、速度、Token／維護成本推薦 minimum-cost correct path；沒有必要時不新增第二套取數器、平行公式或重複元件。
-5. **資料與 AI 分離、保留 Stop Gate。** UI 不自行抓取或重算正式金融值；只呈現已核准、可追溯的資料與 deterministic 結果。缺 NAV、FX、日期、身份證據、占比分母或授權時標示缺漏與原因，不能補 0、偷換來源、畫成完整 100% 或自行產生投資行動。舊站既有算法的**適用範圍不可自動擴及 New UI2**；依第 4 節與既有 DEC，下列仍須停手請客戶核准：新資料來源、正式 schema／契約、金融公式／門檻、OAuth、寫入、重大 UI 變更、OneBrain／Digest／Phase 7。
+5. **資料與 AI 分離、保留 Stop Gate。** UI 不自行抓取或重算正式金融值；只呈現已核准、可追溯的資料與 deterministic 結果。缺 NAV、FX、日期、身份證據、占比分母或授權時標示缺漏與原因，不能補 0、偷換來源、畫成完整 100% 或自行產生投資行動。舊 UI 頁面內的既有算法**不自動適用 New UI2**，須依現行權威與驗收核證（共用 services 的重用依 13.6 第 2 點①）；依第 4 節與既有 DEC，下列仍須停手請客戶核准：新資料來源、正式 schema／契約、金融公式／門檻、OAuth、寫入、重大 UI 變更、OneBrain／Digest／Phase 7。
 6. **最小證據與分工。** 利用已有盤點（例如 #1177／#1178 的 D2 草案及 `docs/v2/80` reuse matrix）作索引，只補實際缺口，不再產出重複的大型稽核報告。ChatGPT 或專案 AI 依當次分工；施工、非作者 QA、CI、合併與正式文件同步由 Claude Code 在另行授權後執行（現行分工見 `DEC-2026-11-07-04`、第 15 節）。功能已實作 ≠ Preview 已驗 ≠ 正式 Cloud／真機已驗；逐層如實標記。
 
 各頁職責以 13.2 第 1 點為唯一權威。
@@ -895,16 +895,16 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ### 之 5｜熱資料檔
 
-- `docs/HANDOFF.md` 是唯一現行熱交接文件；`STATE.md` 保留歷史、不再作現行熱資料來源、不要求持續更新、不刪除；舊大型交接本永久作歷史紀錄、不再續寫。（`DEC-2026-10-16-07`）
+- 現行熱交接見第 0.4 節文件地圖與附錄 B §1「冷熱資料分離」（`docs/HANDOFF.md` 唯一；`STATE.md` 與舊大型交接本轉歷史）。（`DEC-2026-10-16-07`）
 
 ### 之 6｜方向性判斷
 
 - 取消「永久禁止方向性投資建議」規則，但現階段不啟用：B 線 v1 不輸出正式 production 方向性判斷；Phase 7 准入（正式准入規格、evidence requirements、freshness／provenance、data completeness、validation／backtest、safety／invalidation conditions、正式審查／客戶裁示）完成後才能 production 啟用；資料不足時顯示「⬜ 無法判定（資料未備／證據不足）」，不得猜測；方向詞守衛全部保留。（`DEC-2026-10-16-08`）
-- 子法 1 修正程序已完成：客戶核准提案單 #8 全部四項，正式修正案 `docs/v2/57_amendment_8_directional_judgment.md` 自併入 main 起生效；合讀規則（子法 1 存檔原文加 57 第 3 節，並與第 2、5 節合讀）見第 0.1 節，存檔本身不改。（`DEC-2026-10-16-14`；逐字見 `docs/evidence/decisions/2026-10-16_proposal8_approval.md`）
+- 子法 1 修正案 #8（`docs/v2/57_amendment_8_directional_judgment.md`）已生效；合讀規則見第 0.1 節與第 13 節加註。（`DEC-2026-10-16-14`；逐字見 `docs/evidence/decisions/2026-10-16_proposal8_approval.md`）
 
 ### 之 7｜commit 署名
 
-- commit message 不加入 AI 共同作者署名、session URL 或其他 AI 身分署名；已解決，不再請示。（`DEC-2026-10-16-09`）
+- commit 署名禁令見第 10 節 10.3；已解決，不再請示。（`DEC-2026-10-16-09`）
 
 ### 之 8｜刪除 remote branch
 
@@ -926,11 +926,11 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 ## 第 15 節｜對話風險預警與主動換對話交接（2026-11-06 客戶指示；要點轉述）
 
-> 來源：2026-11-06 客戶對話（要點轉述）。本節是既有 durable-memory／Save-Handoff 的執行補強，不建立第二套 SSOT，不凌駕上位治理；現行原則見第 6 節 6.1／6.1.1、11.1 Context Compaction Gate、12.1 GitHub Discussion Persistence Gate。不能聲稱有可量測的硬性 context／token 剩餘比例，或能監控已關閉的對話。
+> 來源：2026-11-06 客戶對話（要點轉述）。本節是既有 durable-memory／Save-Handoff 的執行補強，不建立第二套 SSOT，不凌駕上位治理；現行原則見第 6 節 6.1／6.1.1、11.1 Context Compaction Gate、12.2 GitHub Discussion Persistence Gate。不能聲稱有可量測的硬性 context／token 剩餘比例，或能監控已關閉的對話。
 
 1. **提前判斷的觸發訊號（擇一即檢查）**：對話長到需要大量回溯／反覆檢索才能還原決策；已發生 context compaction 或答覆出現遺忘、狀態漂移／前後矛盾；跨越多個已完成 Batch／PR／重大裁示；對話 UI／工具開始不穩定；使用者詢問「是否該換對話」或要求交接。不發明固定 Token 百分比／訊息數上限；僅在本次回合有機會工作時檢查，無法在使用者離線或應用程式突然中斷後自行背景救援。
 2. **主動執行 Save Gate，不等使用者提醒**：在安全停點先重查當下 GitHub `main SHA`、Open／Draft PR、head SHA、相關 diff、CI／QA、branches（必要時）、正在施工／衝突文件及未合併工作；GitHub 實況優先於聊天記憶與舊 HANDOFF。所需資料不可得時，保存可驗證部分並明標 `UNVERIFIED`，不可猜測完成狀態。
-3. **只更新既有權威文件**：分工同第 6 節 6.1 第 2 點與第 12 節表（穩定治理 → 本 `PROJECT_RULES.md`；正式設計／資料契約 → 對應既有 SSOT，遵守 frozen／amendment Gate）。新增的必要查核證據只放 `docs/evidence/`，並在既有權威入口留索引；不另立 PROJECT_CONTEXT、MEMORY、第二份 HANDOFF 或影子決策帳本；不覆寫 Claude Code 或清理 Work 的在製文件。
+3. **只更新既有權威文件**：分工依第 12 節表（穩定治理 → 本 `PROJECT_RULES.md`；正式設計／資料契約 → 對應既有 SSOT，遵守 frozen／amendment Gate）。新增的必要查核證據只放 `docs/evidence/`，並在既有權威入口留索引；不另立 PROJECT_CONTEXT、MEMORY、第二份 HANDOFF 或影子決策帳本；不覆寫 Claude Code 或清理 Work 的在製文件。
 4. **交接內容需能零聊天恢復**，包括：（a）正確 repo／分支／main 時點；（b）當前正式規則、已裁示與候選／尚待裁示的差別；（c）已完成 vs PR 未合併 vs 未驗收；（d）最新 UI／金融語意／資料契約／OneBrain 邊界；（e）未解阻塞／QA／CI 與衝突的在製工作；（f）單一可安全接續動作；（g）重要出處、檔案路徑、PR／commit／測試證據及限制；（h）不可碰的凍結檔、資料／公式／Risk Cap Gate。舊記憶先標記 superseded／historical 並保留 provenance，不刪除 Git 歷史，也不能聲稱已刪除 ChatGPT 帳戶 Memory。
 5. **先落盤再宣告可換對話**：只在獨立 branch／PR 寫入，不直接推 main；檢查 remote file 回讀、PR diff、head SHA、CI、必要獨立 QA。CI 或 QA 未完成、PR 尚未合併時，明確告知新對話仍須閱讀該 PR head 版本，不得假稱已進 main；與既有工作衝突則退讓／停在安全 checkpoint。
 6. **主動提供可直接複製的新對話提示語**：完成可恢復的遠端保存後，由 AI 主動告知「🟡 建議換新對話」或適當狀態燈，附一份完整提示語，至少含 repo、GitHub Verification Gate、必讀治理文件、未合併 PR head、正式 vs 候選需求、禁止事項、下一個唯一安全動作、Model／Mode／Minimum Sufficient Effort。不能只給短摘要或只說「看上一個對話」；保存失敗則先說明阻塞，提供尚可驗證的手動救援提示語，不宣稱安全落盤。
@@ -939,7 +939,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 9. **基金專案接力與定期靜默 GitHub 巡檢（2026-11-07 客戶重申，要點轉述）**：
    - 定期巡檢必須實際查 GitHub：最新 main SHA、Open／Draft PR head／diff／CI／QA、規格與程式實況、未完成 BACKLOG 和唯一 HANDOFF 接手點；不得靠對話或上次巡檢複製狀態。
    - 分工（`DEC-2026-11-07-04`）：專案 AI（Claude Code）負責施工、測試、組織並執行非作者獨立 QA、PR 修復、最新 head CI 查核、符合既有 Auto-Ship Gate 後的 merge、post-merge 驗證與 SSOT／HANDOFF 更新；作者不可自任獨立稽核者。ChatGPT 負責產品與架構、UI／UX、金融語意、資料契約、需求規劃、提示語與必要唯讀 GitHub 交叉核查與合併後固定 SHA 獨立核證（第 16 節第 8–9 點），不代工程 QA 或 merge，除非客戶重新指派。這是責任調整，不降低任何 QA／review／branch protection／change gate／Auto-Ship／frozen／Stop Gate，也不新增無條件合併授權。
-   - 通知節流：無確切 Claude Code 施工提示語可交付、無客戶必要裁示／真 Stop Gate、無迫切對話交接風險時保持靜默；巡檢中發現可合法進行的文書／治理事項先在既有授權內執行，階段成果與未完事項保存到 GitHub 的既有 DECISIONS／BACKLOG／HANDOFF／PR evidence，不為等 CI 或單純進度發訊息。
+   - 通知節流：出聲條件依 3.3 CURRENT；巡檢中發現可合法進行的文書／治理事項先在既有授權內執行，階段成果與未完事項保存到 GitHub 的既有 DECISIONS／BACKLOG／HANDOFF／PR evidence。
    - 本點是第 3 節靜默、第 6／12 節保存及本節交接的執行補強，不擴大施工或合併權限；自動巡檢無法保證一般對話在離線時持續施工，正式進度以 GitHub 為準。
 
 ## 第 16 節｜平行作業與工作閉環（現行＝PARALLEL-5）
@@ -947,33 +947,27 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **出處**：`docs/DECISIONS.md` `DEC-2026-11-17-05`（2026-11-17 永久協作規則，要點轉述；經對話提示語轉達，repo 無逐字存檔，QA 無法核對，NOT VERIFIED；是否客戶本人〔待核〕）；五線上限依客戶 [`7439336251`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439336251)（PARALLEL-5-20261205，`DEC-2026-12-05-04` (e)）；「非固定 A／B／C 分線」為 GPT 差額核對 [`7453235222`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453235222) 之讀法，可被客戶推翻。標註「客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)」者為該核准方案的執行口徑，非客戶逐字原文，可被客戶推翻。
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；不取代正在執行的工作，不改變任何既有 Stop／Decision Gate，與第 3.3／5.1 節及 `CLAUDE.md` §-2 並存；牴觸時先核第0.1節位階、有效取代鏈與適用範圍；僅仍同時有效的規範依原位階、從嚴及例外程序處置。治理文件變更需獨立稽核。
 
-1. **並行線、階段與 READY、動態池（本點為唯一定義）**
+1. **並行線、優先序與 READY、動態池（本點為唯一定義）**
    - **並行實作線**：最多五條獨立產品實作線；READY 有容量即補位，非固定 A／B／C 分線、非強制填滿；唯讀／QA／CI／監看不占線；寫入納入容量並維持單一 writer（序列化只適用同一寫入範圍、共享副作用、需獨立歸屬的工作，不限制無衝突五線平行；依據客戶已核 [`7486534197`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7486534197) 第 3 項，存檔 [`7499110887`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7499110887) 第一部分第 3 點）；完成或收口的任務立即釋放該線容量（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；A／B／C／P／O／D／G 具名責任及既有授權不因此消失；每批三項的批次限制保留（第 10 點）。具名分配僅為指標，依第2節運作讀序查原AI2最新有效線表，不構成本條效力。
-   - **五階段**（順序為 GPT 擬稿、經客戶轉交，存檔 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)，非客戶親筆原話；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；AI2 分配 [`7459831636`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459831636)（舊分配 [`7450937198`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7450937198) 已由 [`7453289639`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7453289639) 五線重算取代，僅作出處索引））：
-     - **階段 1**＝治理／適用契約整理，以及 O／G／D 適用驗收、AI2 親核、GPT 內容核對成立（r05 核准引原錨 [`7454800534`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7454800534)）。
-     - **階段 2**＝合法產品切片；切片完成且適用工程證據成立後進階段 3。
-     - **階段 3**＝產品整體驗收：原真資料／真 UI／OneBrain／金融／安全／Cloud 等適用驗收及正式授權成立後進階段 4。
-     - **階段 4**＝交付上線驗收。
-     - **階段 5**＝非必要歷史清理，正式交付完成後才進入（延後依客戶原話 [`7459078780`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459078780)；仍須原刪除 Gate，不是刪除授權；歷史 PR／分支／Actions／Cache 清理見 `DEC-2026-12-06-03`）。
-     - 階段不取消在途安全收口、必要維護或獨立研究，也不禁止各切片同步完成適用 QA；不得跳過具名 Gate、全域 Stop 或 Change Hard-Stop；無須重複啟動令，不等無關 HOLD。當前階段屬動態事實，只在 `docs/HANDOFF.md` 寫一行並附證據。
-   - **READY**＝具原授權、實際承重依賴已核、適用具名Gate及可用容量均成立；階段門檻只管整體驗收；合法獨立切片依各自授權與具名Gate推進，階段標籤不作其前置。合法產品切片、備料與解阻亦同，不撤永久自主原則。AI2 於原 BACKLOG／PR 先列具名功能計畫：驗收目標、舊引擎與合法免費來源重用、依賴、唯一 writer、切片及五線、四軸／金融／權利／安全負控、測試回滾、READY／局部 BLOCKED／恢復點；新或變更產品語意由 GPT 依第 8 點核，已核計畫依原授權自主執行；變更先修受影響計畫。計畫不是逐 PR 核准或全案前置，原內部設計 QA 與全部具名 Gate 保留。
+   - **五級優先序**（本人 2026-12-10 正式治理裁示 [`7572748226`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7572748226) 第 8 點；不新增授權、不降 Gate）：依實際阻塞和產品依賴動態調整，優先順序為：第一＝立即處理安全、權利、金融正確性及重大資料風險；第二＝會造成產品返工的承重規格、資料契約及治理問題；第三＝立即推進已具合法條件的產品功能施工；第四＝持續資料層整合、合法來源解阻及必要儲存優化；第五＝使用剩餘容量處理非必要歷史整理及深度瘦身（歷史 PR／分支／Actions／Cache 清理見 `DEC-2026-12-06-03` 的清理延後原文；本人 [`7580265664`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7580265664) 起，該延後不再阻擋**唯讀盤點、必要證據保全、已具原合法關閉／清理條件的收口與具名候選批次的準備**，非必要歷史清理仍只用第五級剩餘容量、不阻高優先產品；不可逆刪除前置、逐批具名授權、平台拒絕、正式 cutover／rollback 及安全保全 Gate 全部保留，§10.1、`DEC-2026-10-17-06` 與第 17 節第 4 點的不刪 branch 限制仍依原文，不得寫成全面放行，也不是全部刪除或 retention 設定變更授權）。承重資料問題屬產品交付，不得一律降為非必要瘦身或第五級；不等待全部治理或資料層整理完成才開始產品施工；局部阻塞只停受影響範圍，其他合法 READY 照常；不以假任務填滿五線。整體驗收範圍（本節唯一清單）＝原真資料／真 UI／OneBrain／金融／安全／Cloud 等適用驗收及正式授權，再到交付上線驗收；其門檻不是合法獨立切片的前置。不取消在途安全收口、必要維護或獨立研究，也不禁止各切片同步完成適用 QA；不得跳過具名 Gate、全域 Stop 或 Change Hard-Stop；無須重複啟動令，不等無關 HOLD。當前進度屬動態事實，只在 `docs/HANDOFF.md` 寫一行並附證據。
+   - **資源比例參考** 70／20／10（直接產品／解阻與備料／必要治理管理）：不作調度限制，依五級優先序執行；必要 QA 與安全不省，整體驗收不因此取消（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)；本人 [`7579048834`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7579048834)）。
+   - **READY**＝具原授權、實際承重依賴已核、適用具名Gate及可用容量均成立；整體驗收門檻只管整體驗收（範圍見上方五級優先序條）；合法獨立切片依各自授權與具名Gate推進，不以整體驗收為其前置。合法產品切片、備料與解阻亦同，不撤永久自主原則。AI2 於原 BACKLOG／PR 先列具名功能計畫：驗收目標、舊引擎與合法免費來源重用、依賴、唯一 writer、切片及五線、四軸／金融／權利／安全負控、測試回滾、READY／局部 BLOCKED／恢復點；新或變更產品語意由 GPT 依第 8 點核，已核計畫依原授權自主執行；變更先修受影響計畫。計畫不是逐 PR 核准或全案前置，原內部設計 QA 與全部具名 Gate 保留。
    - **無法安排合法工作時**（含「暫不接續／暫不補位」）須同列實際原因、責任人、恢復條件，寫入運作讀序（第 2 節）／PR／`docs/HANDOFF.md`，不得只宣告等待（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）。
-   - **動態支援池**（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：沿既有 BACKLOG／HANDOFF／SSOT、角色及授權，不建新池檔、不增角色；AI2 於每次完成／退回／阻塞／CI 終態／裁示收件時重算全部角色及可承接的原未結工作，優先產品，其次合法解阻／下一批備料及必要獨立驗收。**WAIT 只阻依賴線**；HOLD 先查有效授權、既有解法與替代方案，不重試平台拒絕、不重派、不造工作；無合法候選才列實際排除原因、owner 與恢復點。
-   - **階段 2 資源參考** 70%／20%／10%（直接產品／解阻與備料／必要治理管理；非強制配額，必要 QA 安全不省，非必要歷史清理仍屬階段 5；取代 `DEC-2026-12-05-03` 於階段 2 的資源比例參考，原 DEC 不改）。階段 2 已具原授權的獨立切片不等其他切片或整體審查，切片 QA 先行；階段 3 整體驗收不取消；不由此提前解禁未核具名 Gate。
+   - **動態支援池**（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：沿既有 BACKLOG／HANDOFF／SSOT、角色及授權，不建新池檔、不增角色；AI2 於任務進入 CI／QA／合併等 WAIT 時（含提交 PR 當下，不等終態），以及每次完成／退回／阻塞／CI 終態／裁示收件時，立即重算全部角色及可承接的原未結工作，依本點五級優先序補位（必要獨立驗收屬交付，不降級）；WAIT 期間優先既有 PR 的退修、驗收、整併及解阻（PR 管理見第 13 節 13.4 第 2 點），不因此停止其他合法獨立工作；五線以獨立施工線計，不以 PR 數計，不得以多張同類 PR 冒充多條獨立施工線。**WAIT 只阻依賴線**：有無依賴的合法 READY 且容量可用，即補位並實際施工；無合法候選才依本點列具名排除原因、owner、恢復點並安全落盤，不空轉；HOLD 先查有效授權、既有解法與替代方案，不重試平台拒絕、不重派、不造工作。
    - 本點不新增授權、不降任何 Gate。
 2. 每條線獨立施工、獨立 QA、獨立驗收；共用檔案與分支須先做衝突檢查。「獨立 QA」的稽核組數依第 8 節／`DEC-2026-10-16-05` 風險分級，不因「獨立」一詞改變。
 3. 收到 ChatGPT 新提示語時，不得取消或重啟正在進行的工作，採增量整合；Gate 觸發時仍依第 4 節停下。
 4. 每個提出的問題均須建立工作閉環：問題、答覆、授權、施工、驗收、最終結案。
-5. 已回答≠已施工；已施工≠已驗收；已合併≠正式功能完成。
-6. 尚未完成的問題必須持續追蹤，落在既有 `docs/BACKLOG.md`／`docs/HANDOFF.md`，不另立帳本，不得因新任務遺失。
-7. 某一線遇 Decision Gate／WAIT 或 Change Gate Hard-Stop（5.1）時，只停受影響角色／任務，無依賴的合法線照常；第 4 節真正全域 Stop 與平台強制全域限制照舊使全線停下。阻塞或 HOLD 解除後，恢復原任務於原恢復點，不重派、不另立新任務（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；解除一律依原 Gate／原裁示者判定，本點不解除任何 Gate、不降任何 Gate。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
+5. 已回答、已施工、已驗收、已合併與正式功能完成的區分，依本節第 6 點（唯一權威處），本點不另定義。
+6. **舊任務不遺失與累加義務逐項驗收（本點為唯一權威處；本人 [`7580357246`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7580357246)；第 16.7、17.2 僅引用、不新增狀態集）**：尚未完成的問題必須持續追蹤，落在既有 `docs/BACKLOG.md`／`docs/HANDOFF.md`，不另立帳本，不得因新任務遺失。每輪接續、收件、補位、換窗及安全停止時，按原ID或明確映射逐項核對（不得以件數平衡替代集合比對；缺失補回原ID）：前輪仍有效未結＋新核准義務＝本輪仍未結＋本輪驗收結案＋有證據的正式取代或撤銷。每項義務只有一個權威追蹤位置，並具名 owner、狀態、驗收條件與恢復點。已派、研究、草稿、施工、開 PR、CI 綠、局部 PASS、已答、關 PR、合併，都不得單獨視為完成；只有原驗收條件全部成立、證據可追溯才結案，部分完成保留剩餘子義務。正式取代或不再適用須核裁示、現行 caller 與依賴及剩餘有效義務，並保存原出處與原因，與完成區分。同根因合併須逐項映射、驗收覆蓋不流失；必要拆分保留原 ID 與子項映射，不得以件數掩蓋義務。NV、HOLD、待本人、平台拒絕不得移出未結。同優先級先收原在途、較久未結者；高優先插隊時須保存被暫緩項的 owner、checkpoint 與恢復點，依賴解除或有容量即恢復；低優先級在有可用容量時逐批推進，長期沒有推進須寫明實際原因與下一個合法解阻。本點不要求完成所有舊項才准接新項，不是全域 Gate。
+7. 某一線遇 Decision Gate／WAIT 或 Change Gate Hard-Stop（5.1）時，只停受影響角色／任務，無依賴的合法線照常；第 4 節真正全域 Stop 與平台強制全域限制照舊使全線停下。阻塞或 HOLD 解除後，恢復原任務於原恢復點，不重派、不另立新任務（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）；解除一律依原 Gate／原裁示者判定，本點不解除任何 Gate、不降任何 Gate；未結義務對帳與追蹤見本節第 6 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 8. **UI／UX 與資料契約核准**：GPT 負責產品／UI 方向、新或變更產品語意與相應計畫及承重規格核證，唯一管理執行方法依 [`c7506187123`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7506187123) 第 1–5 點；AI2／A 在已核藍圖內自主細化草稿，已核計畫及授權範圍不變直接自主施工，不逐 PR 等待 GPT，但必要拍板前的審查仍由 GPT 負責；**正式資料契約、資安與上位規則變更由客戶本人核准**（GPT 草擬／審查）；原具名本人視覺／Copy／契約 amendment 仍按原 Gate 保留，本人核准範圍不下放。與 `CLAUDE.md` §-1.5.4（UI 線框須客戶拍板）並存取嚴，不自行廢除。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 9. **事實來源、驗證與問題路由**
    - GitHub 為唯一事實來源；每批完成後核對 QA、exact-head CI、合併及 main CI，交接未完成事項（PR CI、main 後驗、正式部署後驗收三者分開，見第 7 節）。GPT 依 [`c7506187123`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7506187123) 第 4 點獨立核合併後固定 SHA 正文與產品證據，區分已核目標、文件落地、施工／測試、產品驗收及 NV；CI／merge／ACK 不代內容或產品 PASS；兩輪可比行為驗證僅治理履行，不是工程開工條件。
    - AI2 親核與非作者 QA 先依原核准原件核完整適用正文、同類殘留及跨文件依賴，再核實際 diff／負控、exact-head CI、merge 及 main 後驗，可靠全文證據未失效才按差額複驗；AI2 於每次提交後親自複查該 exact head 對 base 的實際 diff 與 CI；PASS 只對該 head 有效，新 head 依原差額重驗、不繼承舊 head 的 PASS。**AI2 親核不等於獨立驗收**；自驗只限第 8 節風險分級的普通低風險文字／說明／交接同步，其餘稽核組數依第 8 節（跨級取最高），不低於 `DEC-2026-10-16-05`、不取代原具名 QA／CI；原 Gate 不放寬。
    - **問題路由**：AI2為工程與執行管理首責，先依原核准基準完整核證適用九類正文及依賴，親核差額、主動決策及派工、管理角色履行、非作者QA與CI/main後驗收口；原授權內問題自行修正，不以GPT初查或逐PR批准為前置；問題升級、普通退修、NV及較早熔斷依唯一管理公版 [`c7506187123`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7506187123) 第2、4點；原本人Gate與權利不變；GPT負責原裁決及最後獨立內容與產品驗收，不代替AI2或原非作者QA。G 只做權利證據核證，不自行放行；具名本人 Gate 或不可替代操作由 AI2→GPT 集中最小差額交本人；blocker 先向 AI2 上報，客戶聊天只限本人決策／平台操作；已答事項查原文直接承接，不得再問。GPT 只在原保留範圍裁決，不成為逐 PR 必等的批准。不降任何 Gate。
    - 依據：客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈三〉、GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；問題路由為客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945) 的執行口徑。
-10. **每批最多三項**：維持每批最多三項工作（批內項數，與並行線數〔PARALLEL-5〕無關）及禁止碎碎念（第 3.1、13.4 第 5 點〔每批最多 3 項〕及第 3.3 節〔禁止碎碎念〕）；本批治理修正可與合法產品施工並行，不因而退回階段 1 或停止無依賴工作。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
+10. **每批最多三項（本點為唯一定義）**：預設每批最多 3 個實際工作項目（1 個功能＋tests＋docs，或 2～3 個高度相關小項）；上限是批內項數，與並行線數（PARALLEL-5）無關；不把 8～10 個互不相干的 backlog 塞一批，也不把很小的工作拆成 5 個 PR。禁止碎碎念依第 3.1、3.3 節；本批治理修正可與合法產品施工並行，不停止無依賴工作。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 11. **永久持續施工與 Token 節流暨防空轉（防空轉執行口徑；2026-12-03 客戶逐字原件未核，不構成新授權；有效派工依 `c7469103945`／第 16 節及 [`c7506187123`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7506187123)；不得憑股票專案原件補基金缺失的本人原件；出處待核：#1296／#1435 內未找到客戶原文留言 id，HANDOFF 曾引述；只登錄工作方式，不新增授權、不降 Gate、不改 HOLD；授權依第 2 節運作讀序核現行總管裁示為準；控制器正式切換前沿用原 SSOT 與既有授權，不得雙重寫入）**：最高目標＝New UI2 五頁＋全站唯一 OneBrain＋Real Data First＋Streamlit Cloud 正式交付。每次啟動依第 2 節運作讀序 LIVE 讀最新裁示並重核 GitHub；自主取得合法未完成任務；UI／Data／OneBrain 在權限與依賴允許下平行施工；完成一項即接續下一項，等待 CI／原合格非作者 QA／局部 HOLD 時轉做其他合法施工，不無故停工；Work 僅依本人另行具名指定專項或原不可替代 Gate，不是一般前置；同根因連續兩輪無實質改善即熔斷（保存證據、回存 GitHub、切換任務；跨 Agent／跨對話視窗皆不重新計次），無新證據／新解法／依賴變更不得重啟；子 Agent 以最低必要數量、範圍明確且不重疊；只讀必要規格、現役任務與最新差額；優先用確定性腳本與自動化測試、先跑最小差額，正式 Gate 所需全量測試仍須完成；等待時不密集輪詢、不無意義重驗，同一事件去重、重試有限次；簡單任務用較低成本模型；只有全部合法任務皆阻塞、需要必要授權、受環境或額度限制，或產品已正式交付時才結束，結束前保存 checkpoint，不製造任務；成果、證據、阻塞與恢復資訊一律回存 GitHub；禁止重工、假資料、降 Gate、越權、管理工具無限開發，不另建平行管理系統。
 
 
@@ -983,9 +977,9 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > **位階**：同第 0.1 節，受 `CLAUDE.md` `§-2`＋`§-1.5`＋`§-1` 管轄；不削弱第 4 節 Stop／Decision Gate、第 8 節獨立稽核、第 10 節 Branch／PR Lifecycle、第 12 節落盤規則、凍結檔與任何資料權利 Gate；與第 3.2／3.3／16 節並存；牴觸時先核第0.1節位階、有效取代鏈與適用範圍；僅仍同時有效的規範依原位階、從嚴及例外程序處置。
 
 1. 唯一產品目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First；未完整交付不得結案。
-2. 接續與執行中的增量核證：AI2及仍執行中的已派角色於開工、批次／合併收尾、依賴或裁示變更、下一批及安全停止前，依第2節運作讀序和既有指紋／游標讀最新有效裁示、CURRENT及未結義務；讀取版本與main／PR head_sha回存原允許位置，禁憑記憶。AI2透過原內部通道交適用差額予既有owner並核實讀取，依第16節重算合法READY，自主接續，不等本人／GPT逐項批准；無合法READY或真全域Stop依原第4/12/16節安全落盤停手、不空轉；不假設停止會話必然自動接續；有限自主喚醒僅依管理公版 c7506187123 第6點本人核准的唯一例外，其餘不得新增排程、游標或外部喚醒。
-3. AI2首責與GPT裁決／最終驗收分工依第16節第9點問題路由及管理公版第1–5點。不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。階段驗收成立即自主進入下一階段，不等客戶再次啟動（階段定義見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
-4. PR 清理僅限已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；禁止為單純文件或孤立原型另開新 PR；不刪分支；現役功能與凍結保全。歷史 PR／分支／Actions／Cache 等非必要清理屬階段 5（第 16 節第 1 點、`DEC-2026-12-06-03`）；本點不是刪除授權。
+2. 接續與執行中的增量核證：AI2及仍執行中的已派角色於開工、批次／合併收尾、依賴或裁示變更、下一批及安全停止前，依第2節運作讀序和既有指紋／游標讀最新有效裁示、CURRENT及未結義務；讀取版本與main／PR head_sha回存原允許位置，禁憑記憶。AI2透過原內部通道交適用差額予既有owner並核實讀取，依第16節重算合法READY，自主接續，不等本人／GPT逐項批准；無合法READY或真全域Stop依原第4/12/16節安全落盤停手、不空轉；不假設停止會話必然自動接續；有限自主喚醒僅依管理公版 c7506187123 第6點本人核准的唯一例外，其餘不得新增排程、游標或外部喚醒。（未結義務對帳見第 16 節第 6 點。）
+3. AI2首責與GPT裁決／最終驗收分工依第16節第9點問題路由及管理公版第1–5點。不重複派工（派工前查相近 PR 見第 13 節 13.4 第 2 點）；不得以等待、維持 HOLD 或重複計畫取代產品推進。整體驗收成立即自主進入下一步，不等客戶再次啟動（優先序見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
+4. PR 清理僅限已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支（PR 整併、拆分與另開限制見第 13 節 13.4 第 2 點）；不刪分支；現役功能與凍結保全。歷史 PR／分支／Actions／Cache 等非必要清理屬第五級優先（第 16 節第 1 點、`DEC-2026-12-06-03`）；唯讀盤點、證據保全、已具合法關閉條件的收口與具名候選準備之適用範圍見第 16 節第 1 點（`7580265664`），本點不刪 branch 的限制不變，亦不是刪除授權。
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。問題路由見第 16 節第 9 點；不新增角色與台帳。
 6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配與接續通知寫入運作讀序（第 2 節）／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）。無法安排合法工作時須寫原因、責任人、恢復條件（第 16 節第 1 點）；等待須區分 AI2／GPT／本人／QA·CI·依賴／平台·證據，每筆保留原 ID、真正責任人、精確問題或證據、可獨立續行範圍與恢復點；切片驗收見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 7. 硬底線不變：`missing ≠ 0`、`unknown ≠ safe`、`STALE ≠ fresh`、`FAKE ≠ 真實功能`、`CI PASS ≠ 產品交付`。
@@ -1060,7 +1054,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
    **為什麼派工單是最危險的那一種產出**：它是**唯一不經任何檢查就直接驅動 production 工作的東西**。subagent 的 diff 上游有規格、下游有 CI、獨立稽核與總管複驗；**派工單的上游沒有任何人**，錯誤會放大到每一個收到它的組，**只會在下游浮出來**（2026-08-31 盤點 13 項中 6 項〔#1／#8／#9／#10／#11／#12〕長在派工單，全是事後由下游抓到，無一項送出前發現）。
 
    ⚠️ **本項要擋的自我豁免句**：「**這是我要交給別人做的規格，不是我自己動手寫實作，所以不算產出。**」規則 2 已明寫「規格」就是總管的產出，規則 6 已明寫總管自己產出的全稱句要嘛獨立驗、要嘛標未驗；缺的從來不是條文，是**真的照著做**。**八款執行條款見 §-2.A。**
-   **成因與更正史（已刪段落的回查錨點）**：2026-08-25 姊妹 repo 三次「總管自己動手寫」被稽核抓到實質錯誤（235 燈缺資料偵測死碼、教學卡門檻方向寫反、兩個 `MISS_*` 常數選錯）；2026-08-31 本 repo 盤點 **13 項**總管自身產出錯誤，皆零獨立驗，其中六項（#1／#8／#9／#10／#11／#12）長在派工單、全由下游抓到。全文 `8666d2df:CLAUDE.md:174–193`（為什麼要有這條）、`8666d2df:CLAUDE.md:194–304`（§-2.A 實證）、`8666d2df:CLAUDE.md:74–170`（規則 7 就地更正史）。
+   **成因與更正史（回查錨點）**：13 項盤點見本節起首「本節由來」；姊妹 repo 事例見規則 6 實證；全文 `8666d2df:CLAUDE.md:174–193`（為什麼要有這條）、`8666d2df:CLAUDE.md:194–304`（§-2.A 實證）、`8666d2df:CLAUDE.md:74–170`（規則 7 就地更正史）。
 
 ### §-2.A 總管自身產出的執行條款（2026-08-31 本 repo 實證）
 > **客戶原話（逐字，G-2 保留；原位 `8666d2df:CLAUDE.md:206`）**：「總管 這些錯誤是不是沒有跟其他 ai 討論 你就自己決定了？請紀錄錯誤原因，並提出改善方式」（2026-08-31）
@@ -1157,19 +1151,10 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > 【UI 變更「草稿先行」原則】）。原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**；
 > 本節其餘小節是**與既有條文的接合說明**，不取代原文。
 >
-> ⚠️ **2026-08-27 同日 user 再頒精煉版**【AI 總管（CEO）專案操作說明書】，
-> 逐字收錄於 **§-1.5.1a**；v2 為第二版，現行版本為 §-1.5.1c（v3）；與 §-1.5.1（v1）牴觸處**以 §-1.5.1a（v2）為準**。
-> **v1 整段封存不動**，**v1 有而 v2 未重複者仍然有效**（v2 是精煉，不是刪除清單）。
-> ⚠️ **v2 把第一、二條對調改名** —— 讀本檔任何「§-1.5 第 N 條」的交叉引用前，
-> **先看 §-1.5.1a 的「條號位移」表**（該表含一次講清楚的全域對照宣告）。
->
-> ⚠️ **2026-08-27 同日 user 三頒**【AI 總管（CEO）專案運行手冊與資料庫動態管理憲法】，
-> 逐字收錄於 **§-1.5.1c**，**該版為現行版本**；與 v1／v2 牴觸處**以 §-1.5.1c（v3）為準**。
+> ⚠️ **2026-08-27 同日 user 再頒精煉版（v2）、三頒運行手冊與資料庫動態管理憲法（v3）**，分別逐字收錄於 **§-1.5.1a**、**§-1.5.1c**；**v3 為現行版本**，三版牴觸處**以 v3 為準**（v2 優於 v1）。
 > **v1／v2 整段封存不動**（保留頒布紀錄），**v1／v2 有而 v3 未重複者一律仍然有效**
 > （v3 是**增補**，不是刪除清單 —— 沿用 §-1.5.1b 裁決一及其三條邊界）。
-> ⚠️ **v3 換成 `00`~`04` 編號，與 v1／v2 的「第一條～第四條」是完全不同的體系** ——
-> 讀本檔任何「§-1.5 第 N 條」的交叉引用前，**必看 §-1.5.1c 的「三版編號體系對照」表**
-> （條號位移已由該表一次接管，涵蓋 v1↔v2↔v3 三向）。
+> ⚠️ 三版編號體系互不相同（v2 把第一、二條對調改名；v3 換成 `00`~`04`）—— 讀本檔任何「§-1.5 第 N 條」的交叉引用前，**必看 §-1.5.1c「三版編號體系對照」表**（涵蓋 v1↔v2↔v3 三向）。
 >
 > ⛔ **2026-10-16 請示邊界改依 v1.0 Stop／Decision Gate**（決策者：**客戶**，治理第 1 項，`DEC-2026-10-16-03`）：
 > 自 2026-10-16 起，請示邊界以 v1.0 Stop／Decision Gate（`PROJECT_RULES.md` 第 4 節「必須停下問客戶」十項，清單以該節為唯一權威）為準。
@@ -1207,7 +1192,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 > 📌 **本小節降為 v1 封存**：user 同日再頒精煉版（見 **§-1.5.1a**）；內容一字不動（頒布紀錄），**牴觸處以 §-1.5.1a 為準**。
 > 被 v2 收斂的舊表述不在本小節內改動（以免竄改逐字封存），一律以 §-1.5.1a 的對照為準。
-> ⚠️ **本小節的「第一條 / 第二條」與 v2 的條號指向不同**，見 §-1.5.1a「條號位移」表。
+> ⚠️ **本小節的「第一條 / 第二條」與 v2 的條號指向不同**，見 §-1.5.1c「三版編號體系對照」表。
 
 > 〔GOV-SINGLE-1：客戶逐字頒布原文 v1 **不搬，留 `CLAUDE.md`「受保護原文封存區」`§-1.5.1`，逐位元組不變**；本節其餘解讀不動。〕
 
@@ -1216,7 +1201,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **本 repo Streamlit 版本**：以 `requirements.txt` 現場讀取為準，憲法不釘版本號（QA 做相容性測試時現場讀；見 §-1.5.1c 判定 5）。
 
-### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒，~~**現行版本**~~ → **第二版，已由 §-1.5.1c（v3）接手為現行版本**）
+### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒；**第二版，現行版本為 §-1.5.1c（v3）**）
 #### 精煉版原文（逐字保留，不得刪改或「優化」）
 
 > 〔GOV-SINGLE-1：客戶逐字頒布原文 v2 **不搬，留 `CLAUDE.md`「受保護原文封存區」`§-1.5.1a`，逐位元組不變**；本節其餘對照與裁決不動。〕
@@ -1308,8 +1293,8 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 
 #### 裁決一｜「v1 有、v2 未重複者，一律仍然有效」——**確認採用為正式條文**
 
-**條文**：§-1.5.1a 開頭處置原則第 3 點（「**v2 是精煉，不是刪除清單**；『v2 沒提到』**不等於**
-『v2 廢除它』」）**確認為正式條文**，不再是暫行假設。§-1.5.1a 逐項對照表（已刪，回查 `8666d2df:CLAUDE.md:932–954`）中所有標
+**條文**：「**v2 是精煉，不是刪除清單**；『v2 沒提到』**不等於**
+『v2 廢除它』」**確認為正式條文**，不再是暫行假設。§-1.5.1a 逐項對照表（已刪，回查 `8666d2df:CLAUDE.md:932–954`）中所有標
 **「不變（v1 獨有／v1 括號細項仍有效）」** 的列（第 10、12、13、14、15、16、18 列）
 **判定成立、全部有效**。
 
@@ -1326,7 +1311,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 ⚠️ **本條有邊界，否則它會退化成「憲法只增不減」—— 三條邊界一併釘死**：
 - **(a) 只適用於「v2 沒有提到」的舊條文。** v2 提過的，就不歸本條管。
 - **(b) v2 明確改寫過的，一律以 v2 為準。**
-  已知兩例：請示場景由 3 類收斂為 2 類（§-1.5.1a 重點 1；現行請示邊界見第 4 節；回查 `8666d2df:CLAUDE.md:955–986`）；內部自決原則字串以「最小改動」為準，取代「最小破壞」（回查 `8666d2df:CLAUDE.md:932–954`）。
+  已知兩例：請示場景由 3 類收斂為 2 類（現行請示邊界見第 4 節；回查 `8666d2df:CLAUDE.md:955–986`）；內部自決原則字串以「最小改動」為準，取代「最小破壞」（回查 `8666d2df:CLAUDE.md:932–954`）。
   **不得**引用本裁決把這類被改寫的舊表述留住。
 - **(c) 若日後 user 明示「某條作廢」，本裁決不得被引用來留住它。**
   本條處理的是 **v2 的沉默**（沒說要廢），**不是** user 的明示（說了要廢）。**兩者不可混為一談。**
@@ -1392,8 +1377,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 | 代碼產出後的自我審核呈現 | **第三條** | **第三條** | **未重述 → 依裁決一仍然有效**（v3 全文無對應段落） |
 | 客戶交付報告格式 | **第四條** | **第四條** | **`04`**（三段式，段名與內容均改寫，見下方「v3 `04` 交付報告」） |
 
-**全域宣告（一次講清楚，不逐處改字）** —— 本宣告**取代並涵蓋** §-1.5.1a 的「條號位移」表，
-該表**原文保留不刪**（它仍是 v1↔v2 的正確對照），但**三向對照以本表為準**：
+**全域宣告（一次講清楚，不逐處改字）** —— **三向對照以上表為準**（§-1.5.1a 原「條號位移」表已不在本檔，不再引用）：
 
 - 本檔他處（§7 收尾註、§8.1 註、§8.4 步驟 4 註、§8.5 註、§-1.5.2／§-1.5.3／§-1.5.4 內文、
   以及 `PROCESS.md` 各處）凡寫 **「§-1.5 第二條」「第二條唯一允許區」** 者，
@@ -1413,7 +1397,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 未經第二組驗證的全稱句、以及沙箱驗不到的限制，**一律寫進第 2 段**
 （§-1.5.3 B：禁止的是「請示」，不是「揭露」；`PROCESS.md §7` 交付報告條的補註同向，未受 v3 影響）。
 
-📌 **2026-10-16 指標（客戶治理第 9 項，`DEC-2026-10-16-11`；上表與上一段一字未改）**：原「聊天 milestone ≤5 行」已取代、非現行；三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，不貼進聊天。〔2026-12-05 取代：不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
+📌 **現行口徑（客戶治理第 9 項，`DEC-2026-10-16-11`）**：三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，不貼進聊天〔不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
 
 #### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**
 
@@ -1485,14 +1469,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   |---|---|---|
   | B1 | `ui/components/mk_dashboard.py::_get_benchmark_series` | **① 回應沒有丟棄**：`yf.Ticker(ticker).history(period="9mo")` → `hist["Close"]` → 同檔 `tag_benchmark_lag()` → `build_mk_dataframe(bench_series=...)` 產出 **`Benchmark_Lag` 欄**（衛星「連續兩季落後基準」黃燈），並由同檔 `_render_benchmark_chart()` 畫成**歸一化對比折線**。**兩者都是顯示給 user 的業務指標。**<br>**② 它在 UI 層自建快取**：`st.session_state["mk_bench_cache"]`。<br>**③ 生產路徑可達（實測）**：`app.py` import `render_portfolio_tab` → `ui/tab3_portfolio.py` `render_mk_war_room(st.session_state.portfolio_funds)` → `mk_dashboard.render_mk_war_room()` → `_get_benchmark_series(bench_ticker)`。 |
 
-  ⛔ **B1 同時命中 v3 `01` 三層圖 UI 框那句的兩個動詞** ——「**嚴禁在 UI 層私自存放或抓取原始資料**」：
-  `yfinance` 直抓 ＝ **抓取**，`st.session_state` 快取 ＝ **存放**。
-  它**不受 EX-PASSTHRU-1 保護**（那條豁免的是「UI 呼叫住在 L1 的 public fetcher」，
-  而 B1 的取數實作**就長在 UI 檔裡**，正是 v3 要「抽出並搬遷」的東西），
-  也**不受 EX-UICACHE-1 保護**（見 §8.2.A.1 該列條件 ②）。
-  **B1 不受保護**（它是 `yfinance` 直抓，完全不在 EX-CRUD-1 射程內；EX-UICACHE-1 適用以 §8.2.A.1 該列條件 ② 為準）。
-
-  ✅ **B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層快取移除，登記 EX-PASSTHRU-1 第 9 組）。詳見 §8.3.P `P-UIHTTP-1` 該列。
+  ✅ **B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層 `st.session_state` 快取移除，登記 EX-PASSTHRU-1 第 9 組；詳見 §8.3.P `P-UIHTTP-1` 該列）。成因判定留存：UI 層 `yfinance` 直抓＝抓取、`st.session_state` 快取＝存放，同時命中 v3 `01` 三層圖 UI 框「**嚴禁在 UI 層私自存放或抓取原始資料**」，不受 EX-PASSTHRU-1／EX-UICACHE-1 保護。
   ⚠️ **本列不得被引用為動工授權**，也**不得**被引用來發動一輪「全 UI 掃私有取數」的巡邏（§-1）。
   📌 **C 類待答問題已登記為 §8.3.P 的 `P-UIGSPREAD-1`（gspread）與 `P-UISUBPROC-1`（sidebar `subprocess` 版本比對）**，各附「由誰查」與「觸發點」。
 
@@ -1559,8 +1536,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   ⚠️ **「已自稱 Archive」不是免驗證的通行證**：v3 說的是「已自稱 Archive 的**過期檔案**」——
   **「自稱」只是候選條件，實際過期與否要靠 caller 實測**（§-2 規則 5：
   「這個檔**還有** caller 嗎」是取決於「有沒有漏看」的問題 → **一律派工，且不可自己查自己**）。
-  **本 repo 前例可引為佐證**：v19.212 P0-3-#4 整檔拔除 allocation_simulator（866 LOC），
-  **前提是先實測 production 0 caller**（連 2 個測試孤兒一起清），不是看到它像死碼就砍。
+  **本 repo 前例**：附錄 C EX-POLICY-1 列（allocation_simulator 整檔拔除）—— 前提是先實測 production 0 caller（連測試孤兒一起清），不是看到像死碼就砍。
 
 #### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**
 
@@ -1669,7 +1645,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   **依 §-1 列為 WONTFIX 或待 user 點名，寫進交付報告當資訊，不得夾帶進本次改動。**
   （夾帶還會同時打破第一條第 2 點的「檔案修改範圍隔離 File Boundary」。）
 
-### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）
+### §-1.5.4 UI「草稿先行」的分界線（**v2 第一條 2. ① 的獨立請示場景**）
 > 〔出處：編修組判定，**客戶未逐條確認、可由客戶推翻**；原揭露見 `8666d2df:CLAUDE.md:1885–1984`（§-1.5.5 盲點 3）。〕
 
 > **現行規則（v2 §-1.5.1a；決策者 user）**：
@@ -2040,11 +2016,11 @@ assert (fx_df["rate_twd_per_usd"] < 50).all(), "USDTWD 不應 >50"
 
 ### 4.3 重算對帳(Reconciliation)
 
-**現況雙源備援**已在 §2.1 衝突裁決列明(NAV: FundClear/TDCC/MoneyDJ 三源;VIX 現況只有 Yahoo 一源、無 FRED 備援,見 §2.1 VIX 條,`DEC-2026-10-19-02` 第 4 項)。**雙演算法**待落地:
+**現況雙源備援**已在 §2.1 衝突裁決列明(NAV: FundClear/TDCC/MoneyDJ 三源;VIX 現況只有 Yahoo 一源、無 FRED 備援,見 §2.1 VIX 條,`DEC-2026-10-19-02` 第 4 項)。**雙演算法對帳**(狀態唯一來源:附錄 A §8.3 F-RECON-1;基金三項已落地,macro health score 未補):
 - **基金 1Y 報酬**:`(nav[-1]/nav[-252])-1` vs MoneyDJ wb01 顯示值 對帳(evidence:`services/reconcile.py::reconcile_fund_annual_return` ＋ `services/fund_service.py` 的 `ret_1y_reconcile` 注入)
 - **Sharpe**:自算(`mean/std * sqrt(252)`)vs MoneyDJ wb07 對帳
 - **配息殖利率**:`sum(12M div)/current_nav` vs MoneyDJ 顯示值
-- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),對照演算法尚未實作(待辦與「等 user 點」見附錄 A §8.3 F-RECON-1「未補」;義務不變)
+- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),對照演算法未實作(義務見 F-RECON-1「未補」)
 
 **浮點比較**:**禁止 `==`**,一律:
 ```python
@@ -2234,14 +2210,8 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 - ✅ **F-GRAY-2 v19.81 audit 結案 → P0-4 完成搬遷**:原 `hot_money.py`(344 LOC,5 callers)/ `tw_macro.py`(334 LOC,2 callers)F-GRAY-2 結論為「self-contained L1 fetcher,根目錄 vs `repositories/` 為純 cosmetic 不視為違憲」。**後續第二階段 P0-4-A/B v19.x 已完成搬遷**:`repositories/hot_money_repository.py`(P0-4-A 拆 2 檔 + UI 上層)。TW 總經 L1 模組（舊 `tw_macro_repository`）已因 **production 0 caller** 實體刪除(v3 §01-2);**F-GRAY-2「根目錄 vs `repositories/` 屬純 cosmetic」結案理由不變**,`repositories/hot_money_repository.py` 未動。
 - ✅ **F-GRAY-3 v19.81 audit 結案**:`app.py`(568 LOC)— 已是 orchestrator,主要功能為 `_now_tw`/`_load_keys`/`_check_secrets`/`_calc_data_health`(thin session-aware wrapper)/`render_macro_compass`(UI)。無顯著業務邏輯需下沉。同步刪除 1 處 dead code `_unused_old_calculate_composite_score`(deprecated placeholder, 0 callers)。
 - ⚠️ **F-GRAY-4 v19.80 audit 部份結案,VIX 子題 C2 v19.160 完全收斂**:
-  - **VIX(已收)**:user 2026-06-26 撤銷 v19.147 multi-cutoff,接受 trade-off。
-    C2 series(v19.157 risk_radar / v19.158 macro_beginner_view / v19.159 macro_validation
-    + calibration JSON bounds / v19.160 macro_service alert + SPEC §16.1 結案)全站 yellow
-    統一 SSOT 22 / panic 30。`tests/test_cross_site_cutoffs.py` 守 3 site 全員 22 + universal 30。
-    ⚠️ **已知例外(v19.383→384 回退)**:`services/macro/us_indicators.py:_VIX_SNAPSHOT_CALM=18.0`
-    —— 快照卡「平靜」綠界 user 2026-07-23 拍板**刻意保持 18**(嚴於全站 22),屬 snapshot 層獨立
-    校準,**非漏網**,已具名常數化並註解「稽核勿逕改」。紅界/其餘全站消費者(含 :1084 VIX>22 alert)
-    仍走 SSOT `_MB_VIX_RED`(30)/ `_MB_VIX_YELLOW`(22)。
+  - **VIX(已收)**:user 2026-06-26 撤銷 v19.147 multi-cutoff;全站 yellow 統一 SSOT 22 / panic 30（數值唯一定義見本附錄「VIX 現行門檻」句），`tests/test_cross_site_cutoffs.py` 守 3 site 全員 22 + universal 30。
+    ⚠️ **已知例外**:`services/macro/us_indicators.py:_VIX_SNAPSHOT_CALM=18.0`（僅快照卡「平靜」綠界；user 2026-07-23 拍板，稽核勿逕改）。
   - **HY_SPREAD(已收 90%)**:`shared/macro_thresholds_v2.py:HY_SPREAD_THRESHOLDS` schema 落地,
     5 個 multi-purpose section(stoplight / score_function / portfolio_advisor / beginner_panic /
     inflection_detection)各自 SSOT;`ui/helpers/macro/beginner_view.py` 用 `_HY_THR` import;
@@ -2269,7 +2239,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
   - ✅ **Architecture proposal v19.168 已落地**:`shared/macro_thresholds_v2.py` schema 已生效
     (HY/CPI/PMI 三 dict 註冊);SPEC §16.2 設計案 + per-indicator migration phases 已寫入。
 
-- ✅ **F-RECON-1 雙演算法對帳全 phase 落地**(v19.87 → v19.91):
+- ✅ **F-RECON-1 雙演算法對帳**(v19.87 → v19.91;基金三項已落地,macro health score 未補,見下「未補」):
   - **服務層**:`services/reconcile.py` 5 fn 全實裝(`reconcile_pair` 通用 + `reconcile_us10y_yield` /
     `reconcile_fund_annual_return` / `reconcile_sharpe` / `reconcile_dividend_yield`)
   - **L2 wiring**:`services/fund_service.py:_reconcile_sharpe_pair` + `finalize_fund_metrics` 3 處
