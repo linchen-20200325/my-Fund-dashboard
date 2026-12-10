@@ -103,3 +103,28 @@ def test_covered_verdict_threshold_boundary_13_vs_14_of_27():
     low = ev.composite_covered_verdict(mk(_first(13), 0.0), 0.0)
     high = ev.composite_covered_verdict(mk(_first(14), 0.0), 0.0)
     assert low["undetermined"] and not high["undetermined"] and high["level"] == "中性"
+
+
+# ── D c7573896366 ②：證據支撐以「有效 score」判定，不以 key 存在 ───────────────
+def test_support_is_not_sufficient_when_all_28_keys_exist_but_none_has_a_score():
+    from shared.evidence_support import is_sufficient
+    ind = {k: {"weight": W[k]} for k in W}                       # 28 key 全在、全無 score
+    prov: dict = {}
+    total = cs.calculate_composite_score(ind, provenance_out=prov)
+    assert total == 0.0 and prov["n_indicators"] == 0 and len(prov["skipped"]) == 28
+    assert not is_sufficient(prov["support"]) and prov["support"].obtained == ()
+
+
+def test_support_obtained_counts_only_keys_with_valid_scores():
+    ind = {k: {"weight": W[k]} for k in W}
+    for k in list(W)[:2]:
+        ind[k]["score"] = 1.0                                     # 28 key、26 缺 score
+    prov: dict = {}
+    cs.calculate_composite_score(ind, provenance_out=prov)
+    assert sorted(prov["support"].obtained) == sorted(list(W)[:2]) and len(prov["support"].missing) == 26
+    assert ev.indicator_keys(ind) == tuple(list(W)[:2])
+
+
+def test_indicator_keys_single_judgement_matches_valid_score_and_composite_coverage():
+    ind = {"PMI": {"score": 0.0}, "VIX": {"score": None}, "DXY": {"score": float("nan")}, "LEI": {}, "_meta": {"score": 1}, "X": 3}
+    assert ev.indicator_keys(ind) == ("PMI",)                       # 真 0 算有值；缺／NaN／meta／非 dict 不算

@@ -75,7 +75,9 @@ def compute_realtime_dashboard(
 
     ind_after = apply_weight_overrides(indicators)
 
-    score = float(calculate_composite_score(ind_after) or 0.0)
+    # calculate_composite_score 恆回 float(無有效指標時為 0.0)；「沒有任何可計分指標」由下方 composite_covered_verdict 的 n==0 分支處理，
+    # 不再以 `or 0.0` 在此默默補值(P1 PR-4a 退修)。
+    score = float(calculate_composite_score(ind_after))
 
     # P1 PR-4a(2026-12-10):缺值不代 0——沒有任何可計分指標時不得用 score=0.0 造出「🟡 中性」；
     # 覆蓋不足(< ⌈M/2⌉)且結論非警報 → ⬜ 無法判定；悲觀側警報照出（沿用 evidence 既有不對稱政策）。一律揭露「僅含 N／M 項」。
