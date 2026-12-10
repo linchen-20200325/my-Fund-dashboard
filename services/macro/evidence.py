@@ -549,7 +549,11 @@ def composite_coverage(indicators) -> tuple[int, int]:
 
 
 def has_proven_negative_observation(indicators) -> bool:
-    """是否存在至少一個「有效 score < 0」的已證觀測（缺／NaN／inf／bool／非數字不算；真 0 不算負）。"""
+    """是否存在至少一個「有效 score < 0」的已證觀測（缺／NaN／inf／bool／非數字不算；真 0 不算負）。
+
+    · meta key（`_meta` 等，`is_meta_key`）不是指標，其負分不算見證。
+    · 前提：**生產權重皆為正**（`MACRO_INDICATOR_SCORING_WEIGHTS` 全 > 0），故「有負 score」⇔「total 有負貢獻」；
+      若未來出現負權重，負 score × 負權重 = 正貢獻，本函式的語意須重審（D1 6000 組隨機差分僅負權重有差）。"""
     if not isinstance(indicators, dict):
         return False
     for k, v in indicators.items():
