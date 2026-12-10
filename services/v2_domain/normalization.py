@@ -8,7 +8,8 @@ H1b（2026-11-03 A2／B2／C2，`DEC-2026-11-03-04`，逐字檔
 
 1. 輸入：兩條日頻收盤序列（各自 `[{"obs_date", "value_num"}, ...]`）＋ 期間（`periods.PERIODS`）。
    無效值（None／NaN／±inf／bool／非數字）一律當缺口（None），不補 0、不 ffill、不內插、不重抽樣
-   （沿用 `periods.clean_points`；`CLAUDE.md` §1、§4.5）。
+   （沿用 `periods.clean_points`；`CLAUDE.md` §1、§4.5）。**原值 ≤ 0（0／負值）亦視為無效點＝缺口**
+   （收盤價不可能 ≤ 0；不使基準日 ≤ 0 崩潰整頁、不把中段 0 畫成假崩跌；只有該序列降級，另一條照畫）。
 2. 各序列的視窗起點＝該序列自己的 `periods.slice_period` 起點（以該序列最後一筆有值觀測日往回推
    `PERIOD_MONTHS` 個日曆月；本檔不另寫月份算術）。
 3. 比較視窗起點 W＝兩條起點中**較晚者**（Q2-a A）。
@@ -60,6 +61,7 @@ from services.v2_domain.periods import (
     STATUS_INSUFFICIENT,
     STATUS_OK,
     clean_points,
+    is_number,
     slice_period,
 )
 
@@ -185,8 +187,19 @@ def _validated(key: str, points) -> list:
         if day in seen:
             raise NormalizationInputError(f"series {key!r}: duplicate obs_date {day}")
         seen.add(day)
-        out.append({"obs_date": day, "value_num": point.get("value_num")})
+        out.append({"obs_date": day, "value_num": _positive_or_none(point.get("value_num"))})
     return out
+
+
+def _positive_or_none(value):
+    """指數收盤價 ≤ 0（0／負值）＝無效點，轉成缺口 None（不補值、不當 0 連線、不使整頁失敗）。
+
+    歸一化 `value / base * 100` 以原值為除數：0 或負值不是合法收盤價，若放行會讓基準日 ≤ 0 崩潰整頁、
+    或把中段 0 畫成 −100% 的假崩跌線。此處只做防禦；資料有效性的唯一權威來源是資料層（B1），不在此另訂規則。
+    """
+    if is_number(value) and value <= 0:
+        return None
+    return value
 
 
 # ─────────────────────────────── 計算 ───────────────────────────────
