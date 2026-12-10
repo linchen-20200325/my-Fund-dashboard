@@ -587,6 +587,12 @@ def _fetch_foreign_flow_series_uncached(
             f"上游類別詞彙可能已變更；實際類別={sorted(set(df[name_col].astype(str)))[:6]}）")
 
     fdf["net"] = pd.to_numeric(fdf["buy"], errors="coerce") - pd.to_numeric(fdf["sell"], errors="coerce")
+    # 2026-12-10（P1 盤點 D5；Missing≠0）：groupby.sum() 預設 skipna——同日任一筆 buy/sell 缺值會被當 0 貢獻，
+    # 產出「部分加總」的淨買賣超。改為：該日只要有任一筆 net 缺值 → 整日剔除（不偽造部分加總），計數放 attrs 揭露。
+    _day_incomplete = fdf.groupby("date")["net"].apply(lambda x: bool(x.isna().any()))
+    _incomplete_days = set(_day_incomplete[_day_incomplete].index)
+    if _incomplete_days:
+        fdf = fdf[~fdf["date"].isin(_incomplete_days)]
     out = (fdf.groupby("date", as_index=False)["net"].sum()
               .assign(foreign_net_yi=lambda d: d["net"] / 1e8)
               .loc[:, ["date", "foreign_net_yi"]])
@@ -595,6 +601,7 @@ def _fetch_foreign_flow_series_uncached(
     # v19.151 F-PROV-1 phase 2:DataFrame.attrs 承載血緣(對齊 fetch_yf_close v19.83)
     out.attrs["source"] = "FinMind:TaiwanStockTotalInstitutionalInvestors"
     out.attrs["fetched_at"] = pd.Timestamp.now('UTC').isoformat()
+    out.attrs["n_incomplete_days_dropped"] = int(len(_incomplete_days))   # D5：因 buy/sell 缺值整日剔除的天數（0＝無）
     # v19.186 Pandera Phase B:出口 schema 驗證(date 升序唯一 / net 無 NaN / 單位合理)
     # 契約違反 = 上游資料異常,§1 Fail Loud 直接拋(不靜默回髒資料)
     try:
