@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import math
 
+from .. import page_health
 from . import chart, live, logic, theme
 
 # ───────────────────────── 固定文案（逐字；總管擬，待覆核）─────────────────────────
@@ -30,11 +31,11 @@ from . import chart, live, logic, theme
 SECTION_LABEL = "市場趨勢"
 TEXT_NO_CONCLUSION = "暫無完整市場綜合判定（缺正式 aggregation rule）"
 TEXT_EPS_PE_MISSING = "⬜ EPS 預估資料未取得，無法計算正式指數情境"
-TEXT_IMPLIED_UNDETERMINABLE = "⬜ 無法判定"
+TEXT_IMPLIED_UNDETERMINABLE = page_health.UNDETERMINED_TEXT
 TEXT_INTL_MISSING = "⬜ Missing／Data Gap：目前沒有正式資料來源"
 TEXT_DATA_GAP = "⬜ Data Gap：目前沒有已核准的資料來源"
 TEXT_FRESHNESS_THRESHOLD = "新鮮度門檻 ⬜ 門檻待裁示：本圖只顯示資料日期與經過天數，不判新舊"
-TEXT_PERIOD_RETURN_UNDETERMINABLE = "⬜ 無法判定"
+TEXT_PERIOD_RETURN_UNDETERMINABLE = page_health.UNDETERMINED_TEXT
 TEXT_GAP_NOTE = "圓點為實際觀測日；相鄰觀測之間的連線不代表中間日有資料；缺值日不補值"
 TEXT_FRED_OBS_NOTE = "資料日期為 FRED 觀測日（不是公布日）；單位為百分比（%），不是價格"
 # ~~「…；只取現行版次；…」~~：2026-10-28 改走 `fetch_fred_with_error`（不讀 vintage），該句不再為真（總管擬，待覆核；有意識的更正，不是漏刪）。

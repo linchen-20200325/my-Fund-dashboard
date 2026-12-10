@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import datetime as _dt_mod
 import requests
+from infra import guarded_http as _guarded_http   # BL-0298：直呼來源也走主機冷卻
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -429,7 +430,7 @@ def _fetch_nav_cnyes(code: str) -> "pd.Series | None":
     ]
     for url in api_urls:
         try:
-            r = requests.get(url, headers=_hdr_json, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr_json, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_cnyes] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -449,7 +450,7 @@ def _fetch_nav_cnyes(code: str) -> "pd.Series | None":
     try:
         html_url = f"https://fund.cnyes.com/detail/{code}/Nav"
         _hdr_html = {**HDR, "Referer": "https://fund.cnyes.com/"}
-        r = requests.get(html_url, headers=_hdr_html, timeout=20,
+        r = _guarded_http.guarded_get(html_url, headers=_hdr_html, timeout=20,
                          proxies=_proxies(), verify=_ssl_verify())
         print(f"[_fetch_nav_cnyes] HTML {html_url[:80]} → {r.status_code}")
         if r.status_code != 200:
@@ -497,7 +498,7 @@ def _fetch_nav_moneydj_history(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_moneydj_history] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -530,7 +531,7 @@ def _fetch_nav_fundrich(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_fundrich] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -563,7 +564,7 @@ def _fetch_nav_fundclear(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_fundclear] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -725,6 +726,12 @@ def fetch_nav_history_long(code: str, min_years: int = 10) -> pd.Series:
         s.attrs.setdefault("fetched_at", pd.Timestamp.now('UTC').isoformat())
     return s
 
+class _FetchedDivList(list):
+    """`fetch_div` 的回傳（list 子類，形狀不變）；`.skipped`＝被略過列的計數
+    （`date_unparsed`／`mmdd_rejected`／`no_amount`），讓呼叫端分得出「頁面沒配息」與「有列被略過」（BL-0071）。"""
+    skipped: dict = {}
+
+
 @register_cache
 @_daily_cache  # v19.337 review F:配息為歷史型資料(月/季更),日內不變;空 list 不入 cache
 def fetch_div(full_key: str, portal: str = "") -> list:
@@ -732,6 +739,7 @@ def fetch_div(full_key: str, portal: str = "") -> list:
     _div_failures: list[str] = []        # E-5 旁路:各網址的失敗原文
     _div_page_ok = False                 # E-5 旁路:至少一個頁面有取回來
     divs = []
+    _skipped = {"date_unparsed": 0, "mmdd_rejected": 0, "no_amount": 0}   # BL-0071
     urls = []
     if portal in PORTAL_CFG:
         base = PORTAL_CFG[portal]["base_url"]
@@ -762,16 +770,43 @@ def fetch_div(full_key: str, portal: str = "") -> list:
                 for row in tbl.find_all("tr")[1:]:
                     cols = [td.get_text(strip=True) for td in row.find_all("td")]
                     if len(cols) >= 2:
+                        # BL-0071：不再靜默略過——日期解析失敗／MM/DD 拒收／缺金額各自計數，結尾 log＋掛在回傳 list 的 `.skipped`
+                        #（`_FetchedDivList`，list 子類，形狀不變）；不猜日期（含民國年：解析不出就是不收並計數）。
+                        _c0 = cols[0].strip()
+                        d = None
                         try:
-                            d = pd.to_datetime(cols[0])
-                            amt = 0.0
+                            if re.match(r"^\d{2}/\d{2}$", _c0):
+                                # BL-0061：配息列若只有 MM/DD，pandas 會以「系統今年」補年份（UTC、跨年錯置、可能是未來日）；
+                                # 與淨值同一規則（`_mmdd_nearest_candidate`＋台灣今天）；未來／無合法年份 → 該筆不收
+                                _today_dv = _tw_today()
+                                _cand = _mmdd_nearest_candidate(int(_c0[:2]), int(_c0[3:]), _today_dv)
+                                if _cand is None or _cand > _today_dv:
+                                    _skipped["mmdd_rejected"] += 1
+                                    print(f"[div] MM/DD {_c0} 晚於台灣今天或無合法年份 → 此筆不收")
+                                    continue
+                                d = pd.Timestamp(_cand)
+                            elif re.match(r"^\d{3}/\d{1,2}/\d{1,2}$", _c0):
+                                # 民國年（3 位數年份，如 113/12/10）：不猜、不轉換，且不依賴 pandas 版本對它是否拋例外
+                                _skipped["date_unparsed"] += 1
+                                continue
+                            else:
+                                d = pd.to_datetime(cols[0])
+                        except (ValueError, TypeError, AttributeError, IndexError, KeyError):
+                            _skipped["date_unparsed"] += 1
+                            continue
+                        amt = 0.0
+                        try:
                             for c in cols[1:]:
                                 nums = re.findall(r"[\d.]+",c.replace(",",""))
                                 if nums:
                                     v = float(nums[0])
                                     if 0.0001 < v < 100: amt=v; break
-                            if amt > 0: divs.append({"date":str(d)[:10],"amount":amt})
-                        except (ValueError, TypeError, AttributeError, IndexError, KeyError): pass  # smoke-allow-pass — parse best-effort,row invalid skip
+                        except (ValueError, TypeError):
+                            amt = 0.0
+                        if amt > 0:
+                            divs.append({"date":str(d)[:10],"amount":amt})
+                        else:
+                            _skipped["no_amount"] += 1
             # E-5:頁面取回**且整頁解析跑完沒有拋例外**才算「頁面有取回」;
             # 解析途中拋例外 → 落到下方 except 記原文,不能被當成「不配息」。
             _div_page_ok = True
@@ -799,6 +834,12 @@ def fetch_div(full_key: str, portal: str = "") -> list:
         # 沒有任何頁面「取回且解析跑完」→ 是「抓失敗」,不是「這檔沒有配息」(E-5)
         _FETCH_DIV_TLS.error = (f"fetch_div({full_key!r}) 所有配息網址取數或解析失敗:\n"
                                 + "\n".join(_div_failures))
+    # BL-0071：被略過的列不再沉默——有任何一種就 log 並掛在回傳 list 的 `.skipped`（list 子類，形狀不變）
+    out = _FetchedDivList(out)
+    out.skipped = dict(_skipped)
+    if any(_skipped.values()):
+        print(f"[div] {full_key} 略過配息列：日期無法解析 {_skipped['date_unparsed']}、MM/DD 拒收 "
+              f"{_skipped['mmdd_rejected']}、無金額 {_skipped['no_amount']}（配息可能不完整，不等於「沒有配息」）")
     return out
 
 

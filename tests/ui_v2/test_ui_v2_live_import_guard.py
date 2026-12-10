@@ -15,6 +15,10 @@
 - (6) `ui_v2` 內任何檔都不得 import `ui_v2.app_*`（進入點不是模組，被 import 就會執行整頁）；
 - (7) 動態 import 一律不准：`importlib`、`__import__(...)`、`sys.modules` —— 這三種寫法能繞過
       上面每一條靜態規則（2026-09-26 稽核建議）。
+- (9) BL-0016：`ui_v2/` 底下**任何檔**（page／live／logic／根層共用模組…）都不得 import fixtures
+      （`ui_v2_fixtures` 套件、任何名為 `fixtures` 的模組、`tests` 樹）。示範資料已搬到 `tests/fixtures/ui_v2_fixtures`，
+      `ui_v2/` 內不再有 `fixtures.py`；原第 (3) 條只管 `app_<頁>_live.py`、`source.py`、預覽入口，
+      `page.py` 頂層 import 或 `live.py` 讀 fixtures 擋不下（突變 X1、X2 重現），示範資料可能混進正式路徑。
 - 兩個新檔（`source.py`、`app_<頁>_live.py`）另走 fail-closed 逐檔白名單：不在白名單就紅。
 - (8) 2026-10-12 客戶核准的 B 線預覽入口 `ui_v2/app_preview.py`（`_PREVIEW`）：
       **只有這一個檔名**、**只限 `_PREVIEW_LIVE_PAGES` 四頁**的 `source` 可以被它 import
@@ -276,6 +280,9 @@ def violations_for(rel: str, imported: list[str]) -> list[str]:
         if (is_live_app or is_source or is_preview) and len(parts) >= 3 and parts[0] == "ui_v2" \
                 and parts[2] == "fixtures":
             bad.append(f"正式路徑不得 import {module}")
+        if root in ("ui_v2_fixtures", "tests") or "fixtures" in parts:
+            # BL-0016：不分檔案角色，ui_v2 內任何檔都不得碰示範資料（含 `ui_v2_fixtures`、`*.fixtures`、`tests` 樹）。
+            bad.append(f"ui_v2 內不得 import fixtures／測試樹：{module}")
         if len(parts) >= 2 and parts[0] == "ui_v2" and parts[1].startswith("app_"):
             bad.append(f"不得 import 進入點 {module}")
         if root in ("importlib", "runpy", "pkgutil"):
@@ -429,6 +436,18 @@ def _check(rel: str, code: str) -> list[str]:
     ("ui_v2/app_preview.py", "from ui_v2.mkt import fixtures"),         # 正式路徑不得碰 fixtures
     ("ui_v2/app_preview.py", "from ui_v2.exp import fixtures"),         # 示意資料也只能經 page 進來
     ("ui_v2/app_preview.py", "import ui_v2.hld.fixtures"),
+    # BL-0016（X1／X2 重現）：page 頂層、live.py、logic.py、根層共用模組都不得碰示範資料
+    ("ui_v2/hld/page.py", "from ui_v2_fixtures import hld"),            # X1
+    ("ui_v2/hld/page.py", "import ui_v2_fixtures.hld as f"),
+    ("ui_v2/hld/page.py", "from ui_v2.hld import fixtures"),
+    ("ui_v2/mkt/page.py", "from . import fixtures, logic, theme"),      # 原負控：示範入口退役後改為違規
+    ("ui_v2/hld/live.py", "from ui_v2_fixtures import hld"),            # X2
+    ("ui_v2/hld/live.py", "from . import fixtures"),
+    ("ui_v2/alo/logic.py", "import ui_v2_fixtures"),
+    ("ui_v2/plain.py", "from ui_v2_fixtures import set"),
+    ("ui_v2/hld/live.py", "from tests.fixtures.ui_v2_fixtures import hld"),
+    ("ui_v2/exp/live.py", "import fixtures"),
+    ("ui_v2/exp/live.py", "from tests import helpers"),                # 測試樹本身也不得（不含 fixtures 字樣的路徑）
     ("ui_v2/app_preview.py", "from ui_v2 import app_mkt_live"),         # 不得 import 進入點
     ("ui_v2/app_preview.py", "from services.v2_tables import masking"),  # 只有 source.py 可以碰 L2
     ("ui_v2/app_preview.py", "import json"),                            # 逐檔白名單外
@@ -443,7 +462,6 @@ def test_正控_每一種違規都被抓到(rel, code):
 @pytest.mark.parametrize("rel, code", [
     ("ui_v2/app_mkt_live.py", "from ui_v2.mkt import page, source"),
     ("ui_v2/mkt/source.py", "from services.v2_tables import market_indicator"),
-    ("ui_v2/mkt/page.py", "from . import fixtures, logic, theme"),
     ("ui_v2/app_mkt.py", "from ui_v2.mkt import page"),
     ("ui_v2/app_mkt.py", "import sys\nsys.path.insert(0, 'x')"),     # sys 本身可用，只擋 modules
     ("ui_v2/app_mkt.py", "import sys as s\ns.path.insert(0, 'x')"),     # 別名的 path 同樣可用
@@ -451,6 +469,8 @@ def test_正控_每一種違規都被抓到(rel, code):
     ("ui_v2/mkt/page.py", "modules = {}\nx = modules.get('a')"),        # 叫 modules 的一般變數不擋
     ("ui_v2/mkt/page.py", "class A:\n    modules = 1\nA.modules"),     # 非 sys 的 .modules 不擋
     ("ui_v2/mkt/source.py", "import os\nimport streamlit as st\nfrom services.v2_tables import masking"),
+    ("ui_v2/hld/live.py", "from ui_v2.hld import logic, theme"),        # BL-0016 負控：一般模組不誤報
+    ("ui_v2/hld/page.py", "from ui_v2 import page_health, plain"),
     ("ui_v2/app_preview.py", "from ui_v2.mkt import page as mkt_page, source as mkt_source"),
     ("ui_v2/app_preview.py", "from ui_v2.exp import page as exp_page"),
     ("ui_v2/app_preview.py", "from ui_v2.exp import source as exp_source"),

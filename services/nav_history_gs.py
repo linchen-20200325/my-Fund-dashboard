@@ -849,6 +849,7 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
                 raise
             rows = ws.get_all_values()[1:]
     except Exception as e:
+        from infra.gspread_retry import mask_text
         if _actor:
             from infra.gspread_retry import record_gspread_failure
             from infra.gspread_retry import mask_key
@@ -856,7 +857,7 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
             if _k:
                 import sys as _sys
                 print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
-                      f"{type(e).__name__}: {str(e)[:120]}", file=_sys.stderr)
+                      f"{type(e).__name__}: {mask_text(e, (_sid,))[:120]}", file=_sys.stderr)
         raise NavHistoryError(f"nav_history load 失敗:{e}") from e
     if _actor:
         from infra.gspread_retry import record_gspread_success
