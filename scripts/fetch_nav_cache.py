@@ -536,17 +536,29 @@ def load_cache(code: str) -> dict:
     return {}
 
 
+from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+
+
 def _license_ok(source: str) -> tuple[bool, str]:
     """權利閘（G1 #1435 c7573777551 §3／§4；fail-closed）：cache/nav/ 為 repo 可公開路徑，落地前讀
     config/source_license.json。未登記／tos_restricted／third_party_licensed／NV／證據欄缺／過期 → 不寫。"""
-    from shared import license_units as _LC
     u = _LC.nav_unit(source)
     ok, why = _LC.check_units([u])[u]
     return ok, f"{u}（{why}）"
 
 
-def save_cache(code: str, history: list, source: str, fund_name: str = "") -> bool:
-    ok, why = _license_ok(source)
+def _sources_ok(sources) -> tuple[bool, str]:
+    """多來源判定：全部來源皆須放行（任一來源被擋／未列名 → 整檔不寫，防洗標）。"""
+    bad = []
+    for _s in sources:
+        _ok, _why = _license_ok(_s)
+        if not _ok:
+            bad.append(_why)
+    return (not bad), "；".join(bad)
+
+
+def save_cache(code: str, history: list, source: str, fund_name: str = "", sources=None) -> bool:
+    ok, why = _sources_ok(list(sources) if sources else [source])
     if not ok:
         # 只記代號與單位／理由，不含內容；既有檔不動、不刪
         print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
@@ -640,7 +652,6 @@ def main():
     print(f"{'='*60}\n")
 
     # 權利閘（取數前）：所有 NAV 來源皆不得寫入公開路徑 → 不取數、不寫檔，直接結束（fail-closed）
-    from shared import license_units as _LC
     _verdict = _LC.check_units(sorted(set(_LC.NAV_SOURCE_UNITS.values())))
     if not any(ok for ok, _w in _verdict.values()):
         print("⛔ 權利閘 fail-closed：所有 NAV 來源單位皆未登記／受限，不得寫入 cache/nav/；不取數、不寫檔。")
@@ -648,9 +659,14 @@ def main():
             print(f"   - {_u}: {_w}")
         return 0
 
+    # 逐來源判定：被擋的來源不呼叫 fetcher（G1 §3；O1 F-1）。bank_platform 內部走 MoneyDJ → 兩者皆須放行。
+    _ALLOWED = {_src: _license_ok(_src)[0] for _src in _LC.NAV_SOURCE_UNITS}
+    _ALLOWED["bank_platform"] = _ALLOWED.get("bank_platform", False) and _ALLOWED.get("moneydj", False)
+    print("來源權利判定：" + "、".join(f"{k}={'放行' if v else '擋'}" for k, v in sorted(_ALLOWED.items())))
+
     # 一次性取得 TDCC 全量資料（含最新淨值 + 基本資料）
-    tdcc_nav  = fetch_tdcc_all()
-    tdcc_meta = fetch_tdcc_basic()
+    tdcc_nav  = fetch_tdcc_all() if _ALLOWED.get("tdcc") else {}
+    tdcc_meta = fetch_tdcc_basic() if _ALLOWED.get("tdcc") else {}
     time.sleep(1)
 
     # v18.178 (#2)：累計每檔結果供結尾診斷表（定位卡 fallback / 歷史太短的 fund）
@@ -674,19 +690,23 @@ def main():
 
         new_rows = []
         source_used = "cache_only"
+        _used_sources: list = []     # 本檔實際用到的來源（寫入前須全數放行）
         _is_domestic = is_domestic_code(code)
+        # 既有快取若標示來源被擋／未列名 → 其歷史列視為含受限來源，整檔不再寫（防洗標；標籤僅記最後來源，保守判定）
+        _existing_tainted = bool(existing_history) and not _license_ok(existing_cache.get("source", "cache_only"))[0]
 
         if _is_domestic:
             # ── 境內基金（ACTI/ACCP/ACDD）：走 AllianzGI 安聯官網（app 主力，直接用內部碼）──
             # v19.351:SITCA IN2213 確認是「公司/月份下拉月報表頁」、抓不到單檔(見 fetch_sitca_history),
             # 改走安聯官網 JSON API + MoneyDJ yp004002(境內 yp010000)。
             print("  [境內基金] 走 AllianzGI（安聯官網）路徑")
-            if len(existing_history) + len(new_rows) < 30:
+            if len(existing_history) + len(new_rows) < 30 and _ALLOWED.get("allianzgi"):
                 hist = fetch_allianzgi_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "allianzgi"
-                else:
+                    _used_sources.append("allianzgi")
+                elif _ALLOWED.get("sitca"):
                     fetch_sitca_history(code)  # 記錄 SITCA 已停用結論(§5),不影響結果
                 time.sleep(0.5)
         else:
@@ -710,66 +730,77 @@ def main():
                     if d and n > 0:
                         new_rows.append({"date": d, "nav": n})
                         source_used = "tdcc"
+                        _used_sources.append("tdcc")
                         print(f"  TDCC: {d} → {n}")
                 except (ValueError, AttributeError):
                     pass
 
             # 1b. CnYES 境外歷史（app 標定的境外主要來源，直接用內部碼）— v19.352
-            if len(existing_history) + len(new_rows) < 30:
+            if len(existing_history) + len(new_rows) < 30 and _ALLOWED.get("cnyes"):
                 hist = fetch_cnyes_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "cnyes"
+                    _used_sources.append("cnyes")
                 time.sleep(0.5)
 
             # 1c. 安聯境外（TLZF9/ANZ89）：走原廠 AllianzGI GetFundNav（最權威）— v19.352
-            if len(existing_history) + len(new_rows) < 30 and code in _ALLIANZ_OFFSHORE_CODES:
+            if len(existing_history) + len(new_rows) < 30 and code in _ALLIANZ_OFFSHORE_CODES and _ALLOWED.get("allianzgi"):
                 hist = fetch_allianzgi_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "allianzgi"
+                    _used_sources.append("allianzgi")
                 time.sleep(0.5)
 
             # 2. Yahoo Finance（Morningstar secId.F，GitHub Actions 可存取）
-            if len(existing_history) + len(new_rows) < 30 and code in MORNINGSTAR_SECID_MAP:
+            if len(existing_history) + len(new_rows) < 30 and code in MORNINGSTAR_SECID_MAP and _ALLOWED.get("yahoo_finance"):
                 hist = fetch_yahoo_finance_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "yahoo_finance"
+                    _used_sources.append("yahoo_finance")
                 time.sleep(0.5)
 
             # 3. MoneyDJ 歷史（直接用基金代碼）
-            if len(existing_history) + len(new_rows) < 30:
+            if len(existing_history) + len(new_rows) < 30 and _ALLOWED.get("moneydj"):
                 hist = fetch_moneydj_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "moneydj"
+                    _used_sources.append("moneydj")
                 time.sleep(0.8)
 
             # 4. 銀行平台代碼 fallback
-            if len(existing_history) + len(new_rows) < 10 and code in BANK_PLATFORM_CODES:
+            if len(existing_history) + len(new_rows) < 10 and code in BANK_PLATFORM_CODES and _ALLOWED.get("bank_platform"):
                 hist = fetch_bank_platform_history(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "bank_platform"
+                    _used_sources.append("bank_platform")
                 time.sleep(0.8)
 
             # 5. MoneyDJ 30 日 fallback
-            if len(existing_history) + len(new_rows) < 10:
+            if len(existing_history) + len(new_rows) < 10 and _ALLOWED.get("moneydj_30d"):
                 hist = fetch_moneydj_30day(code)
                 if hist:
                     new_rows = merge_history(new_rows, hist)
                     source_used = "moneydj_30d"
+                    _used_sources.append("moneydj_30d")
                 time.sleep(0.5)
 
         # 合併並儲存
         final_history = merge_history(existing_history, new_rows)
         if final_history:
-            save_cache(code, final_history, source_used, fund_name)
+            if _existing_tainted:
+                # 防洗標：既有歷史來自被擋／未列名來源，合併後不得以放行來源的名義寫出
+                print(f"  ⛔ {code}: 既有快取來源 {existing_cache.get('source')!r} 未放行，合併歷史含受限來源列 → 整檔不寫")
+            else:
+                save_cache(code, final_history, source_used, fund_name, sources=_used_sources or [source_used])
             _final_count, _final_src = len(final_history), source_used
         else:
             print(f"  ⚠️  {code}: 本次無任何資料（保留既有快取 {len(existing_history)} 筆）")
-            if existing_history:
+            if existing_history and not _existing_tainted:
                 save_cache(code, existing_history, existing_cache.get("source", "cache_only"), fund_name)
             _final_count = len(existing_history)
             _final_src = existing_cache.get("source", "cache_only")

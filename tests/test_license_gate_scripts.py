@@ -137,3 +137,94 @@ def test_mutant_gate_removed_would_write(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(F, "_license_ok", lambda s: (True, "mutant"))
     assert F.save_cache("X1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj") is True
+
+
+# ── #1551 退修 O1 F-1：逐來源判定、被擋來源不呼叫 fetcher、合併含受限列整檔不寫 ─────────────
+def _nav_main_env(monkeypatch, tmp_path, reg, calls, existing=None):
+    import fetch_nav_cache as F
+    from shared import license_units as _LC
+    monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
+    monkeypatch.setattr(F.time, "sleep", lambda *_a, **_k: None)
+    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["X1"])
+    monkeypatch.setattr(F, "is_domestic_code", lambda c: False)
+    monkeypatch.setattr(F, "_emit_coverage_alert", lambda s: None)
+    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"X1": "secid"})
+    rows = [{"date": f"2026-01-{d:02d}", "nav": 10.0 + d} for d in range(1, 6)]
+
+    def _mk(name, ret):
+        def f(*a, **k):
+            calls.append(name)
+            return ret
+        return f
+    monkeypatch.setattr(F, "fetch_tdcc_all", _mk("tdcc_all", {}))
+    monkeypatch.setattr(F, "fetch_tdcc_basic", _mk("tdcc_basic", {}))
+    monkeypatch.setattr(F, "fetch_cnyes_history", _mk("cnyes", rows))
+    monkeypatch.setattr(F, "fetch_moneydj_history", _mk("moneydj", rows))
+    monkeypatch.setattr(F, "fetch_moneydj_30day", _mk("moneydj_30d", rows))
+    monkeypatch.setattr(F, "fetch_yahoo_finance_history", _mk("yahoo_finance", rows))
+    monkeypatch.setattr(F, "fetch_allianzgi_history", _mk("allianzgi", rows))
+    monkeypatch.setattr(F, "fetch_bank_platform_history", _mk("bank_platform", rows))
+    if existing is not None:
+        (tmp_path / "X1.json").write_text(existing, encoding="utf-8")
+    return F
+
+
+def test_nav_blocked_sources_never_fetched_allowed_source_written(monkeypatch, tmp_path):
+    reg = _reg([dict(_OPEN, unit="cnyes:nav")])          # 只放行 cnyes
+    calls: list = []
+    F = _nav_main_env(monkeypatch, tmp_path, reg, calls)
+    F.main()
+    assert calls == ["cnyes"]                            # tdcc／moneydj／yahoo… 全未被呼叫
+    import json
+    d = json.loads((tmp_path / "X1.json").read_text(encoding="utf-8"))
+    assert d["source"] == "cnyes" and d["count"] == 5
+
+
+def test_nav_existing_cache_from_blocked_source_not_relabelled(monkeypatch, tmp_path):
+    """既有快取標示來源 moneydj（被擋）→ 合併 cnyes 新列後也不得以 cnyes 名義整檔寫出（防洗標）。"""
+    import json
+    reg = _reg([dict(_OPEN, unit="cnyes:nav")])
+    old = json.dumps({"code": "X1", "source": "moneydj", "history": [{"date": "2025-12-01", "nav": 9.0}]}) + "\n"
+    calls: list = []
+    F = _nav_main_env(monkeypatch, tmp_path, reg, calls, existing=old)
+    F.main()
+    assert (tmp_path / "X1.json").read_text(encoding="utf-8") == old     # 整檔不動
+
+
+def test_nav_save_cache_multi_source_any_blocked_refuses(monkeypatch, tmp_path):
+    import fetch_nav_cache as F
+    from shared import license_units as _LC
+    reg = _reg([dict(_OPEN, unit="cnyes:nav")])
+    monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
+    h = [{"date": "2026-01-01", "nav": 1.0}]
+    assert F.save_cache("X1", h, "cnyes", sources=["cnyes", "moneydj"]) is False
+    assert F.save_cache("X1", h, "cnyes", sources=["cnyes"]) is True
+
+
+# ── O1 F-2：全擋時不把 row_count:0／last_updated:None 寫進 metadata.json ───────────────────
+def test_macro_all_blocked_metadata_preserves_previous(monkeypatch, tmp_path):
+    import json
+    import scripts.update_macro_history as umh
+    umh.CACHE_DIR = tmp_path
+    umh.META_PATH = tmp_path / "metadata.json"
+    umh.META_PATH.write_text(json.dumps({"datasets": {"vix_history": {
+        "name": "vix_history", "last_updated": "2026-12-01", "row_count": 999, "last_error": None}}}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["x", "--only", "vix_history"])
+    umh.main()
+    m = json.loads(umh.META_PATH.read_text(encoding="utf-8"))["datasets"]["vix_history"]
+    assert m["last_updated"] == "2026-12-01" and m["row_count"] == 999
+    assert m["metadata_source"] == "preserved_from_previous" and "global_index:VIX" in m["skipped_by_license"]
+
+
+def test_macro_all_blocked_no_previous_marks_unknown_not_zero(monkeypatch, tmp_path):
+    import json
+    import scripts.update_macro_history as umh
+    umh.CACHE_DIR = tmp_path
+    umh.META_PATH = tmp_path / "metadata.json"
+    monkeypatch.setattr(sys, "argv", ["x", "--only", "vix_history"])
+    umh.main()
+    m = json.loads(umh.META_PATH.read_text(encoding="utf-8"))["datasets"]["vix_history"]
+    assert m["last_updated"] == "unknown" and m["row_count"] == "unknown"
+    assert m["row_count"] != 0 and m["last_updated"] is not None

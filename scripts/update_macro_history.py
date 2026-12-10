@@ -363,6 +363,30 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
     return meta
 
 
+def _keep_prev_meta_if_license_skipped(meta: dict, name: str) -> dict:
+    """權利閘全擋的 dataset：不把 last_updated=None／row_count=0 寫進 metadata.json（那會讓下游把「未更新」讀成「0 列」）。
+
+    保留原 metadata 的 last_updated／row_count／last_error；原本就沒有 → 明確標 "unknown"（缺值，非 0）。
+    """
+    if not meta.get("skipped_by_license") or meta.get("last_updated"):
+        return meta
+    prev = {}
+    try:
+        prev = ((json.loads(META_PATH.read_text(encoding="utf-8")) or {}).get("datasets") or {}).get(name) or {}
+    except (OSError, ValueError):
+        prev = {}
+    if prev.get("last_updated"):
+        meta["last_updated"] = prev.get("last_updated")
+        meta["row_count"] = prev.get("row_count")
+        meta["last_error"] = prev.get("last_error")
+        meta["metadata_source"] = "preserved_from_previous"
+    else:
+        meta["last_updated"] = "unknown"
+        meta["row_count"] = "unknown"
+        meta["metadata_source"] = "unknown_no_previous"
+    return meta
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--bootstrap", action="store_true",
@@ -388,7 +412,8 @@ def main():
             print(f"[main] 未知 dataset: {name}")
             continue
         print(f"\n── {name} ──")
-        metadata[name] = update_one(name, today, args.bootstrap, args.years, api_key)
+        metadata[name] = _keep_prev_meta_if_license_skipped(
+            update_one(name, today, args.bootstrap, args.years, api_key), name)
 
     # 寫 metadata.json
     payload = {
