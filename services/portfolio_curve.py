@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import math
 from typing import Any, Mapping
 
 import pandas as pd
@@ -22,12 +23,17 @@ def build_common_day_curve(
 
     series_by_code：{code: NAV Series（DatetimeIndex）}；amount_by_code：{code: 投入 TWD（>0 才納入）}。
     NAV ≤0 或 NaN 的點視為缺值（先剔除）；任一基金有效點 <2 → 該檔不納入。不 ffill、不 bfill、不 fillna。
-    n_dropped_days＝聯集交易日 − 共同交易日（因缺任一檔觀測而剔除的日數，供揭露／log）。
+    投入金額 NaN／inf／≤0 的基金不納入。n_dropped_days＝聯集交易日 − 共同交易日（因缺任一檔觀測而剔除的日數，供揭露／log）。
     """
     cleaned: dict[str, pd.Series] = {}
     for code, s in series_by_code.items():
         amt = amount_by_code.get(code) or 0
-        if s is None or not amt or float(amt) <= 0:
+        try:
+            amt_f = float(amt)
+        except (TypeError, ValueError):
+            continue
+        # 投入金額 NaN／inf／≤0 → 該檔不納入（NaN 乘進去會讓該檔貢獻靜默變 0，屬缺值當零）
+        if s is None or not math.isfinite(amt_f) or amt_f <= 0:
             continue
         ss = pd.to_numeric(s, errors="coerce").dropna()
         ss = ss[ss > 0]

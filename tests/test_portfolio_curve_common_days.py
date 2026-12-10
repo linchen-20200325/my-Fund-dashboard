@@ -60,3 +60,32 @@ def test_ui_uses_builder_and_has_no_ffill_for_curve():
     assert "build_common_day_curve(_curve_series, _curve_amt)" in s
     assert "_curve_df.sort_index().ffill()" not in s
     assert "第一個共同交易日" in s                           # 揭露併入既有「這條線怎麼算的」說明文字
+
+
+def test_nan_or_inf_principal_fund_is_excluded_not_counted_as_zero():
+    r = build_common_day_curve({"A": A, "B": B_LATE}, {"A": 1000.0, "B": float("nan")})
+    assert r["n_funds"] == 1 and r["start"] == pd.Timestamp("2025-01-01")      # B 被排除，不是以 0 貢獻
+    assert not r["total"].isna().any() and abs(r["total"].iloc[0] - 1000.0) < 1e-9
+    assert build_common_day_curve({"A": A}, {"A": float("inf")}) is None
+    assert build_common_day_curve({"A": A}, {"A": float("nan")}) is None
+
+
+def test_ui_shows_explicit_missing_text_when_curve_not_computable():
+    s = (Path(__file__).resolve().parents[1] / "ui" / "tab3_portfolio.py").read_text(encoding="utf-8")
+    assert "⬜ 無法計算：所選基金無共同交易日" in s
+    i = s.index("build_common_day_curve(_curve_series, _curve_amt)")
+    j = s.index("⬜ 無法計算：所選基金無共同交易日")
+    assert j > i and "elif _curve_series:" in s[i:j]       # 只在「有納入基金卻算不出」時顯示
+
+
+def test_none_result_for_disjoint_funds_is_what_ui_branch_handles():
+    far = _s(["2026-01-01", "2026-01-02"], [1, 2])
+    assert build_common_day_curve({"A": A, "F": far}, {"A": 1.0, "F": 1.0}) is None
+
+
+def test_terminal_value_changes_because_principal_moves_to_common_start():
+    """D 反例：終值會變。舊：各檔以自己首日為基準（A 1000×13/10＋B 500×22/20＝1850）；
+    新：投入本金放在共同起點（A 以 01-03 的 12 為基準：1000×13/12＋500×22/20＝1633.33），起點前的漲跌不再計入。"""
+    r = build_common_day_curve({"A": A, "B": B_LATE}, {"A": 1000.0, "B": 500.0})
+    assert abs(r["total"].loc["2025-01-06"] - (1000 * 13 / 12 + 500 * 22 / 20)) < 1e-9
+    assert abs(r["total"].loc["2025-01-06"] - 1633.3333333) < 1e-5
