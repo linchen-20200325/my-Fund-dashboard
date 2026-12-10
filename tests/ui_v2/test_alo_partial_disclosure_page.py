@@ -16,7 +16,7 @@ sys.path.insert(0, str(_ROOT / "tests" / "fixtures"))
 pytest.importorskip("streamlit", reason="本環境匯入不到 streamlit")
 
 
-def _script(scenario: str):
+def _script(scenario: str, quiet_view: bool = False):
     import pathlib as _p
     import sys as _s
 
@@ -28,19 +28,28 @@ def _script(scenario: str):
 
     model = logic.build_page_model(fixtures.scenario_with(scenario))
     card = logic.find_block(model, "ALO-2")
-    page._render_alo2(card, scenario)
+    quiet = {"mark": "（暫時收起）", "lines": [], "unconfigured": [], "missing": False, "fetch": False} if quiet_view else None
+    page._render_alo2(card, scenario, quiet=quiet)
 
 
-def _rendered(scenario: str) -> str:
+def _rendered(scenario: str, quiet_view: bool = False) -> str:
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_function(_script, kwargs={"scenario": scenario}, default_timeout=60).run()
+    at = AppTest.from_function(_script, kwargs={"scenario": scenario, "quiet_view": quiet_view}, default_timeout=60).run()
     assert not at.exception, at.exception
     return " ".join(m.value for m in at.markdown)
 
 
 def test_nofx部分缺值_畫面出現已證1比3類揭露():
     shown = _rendered("nofx")
+    assert "合計未涵蓋" in shown
+    assert "僅含已證 1／3 類，占比非全體；未涵蓋金額無法計算（不是 0）" in shown
+
+
+def test_nofx收起路徑_畫面也出現已證1比3類揭露():
+    """quiet（收起）分支是獨立程式路徑：把它改回 block["tail_lines"] 此測必紅（突變已驗）。"""
+    shown = _rendered("nofx", quiet_view=True)
+    assert "暫時收起" in shown
     assert "合計未涵蓋" in shown
     assert "僅含已證 1／3 類，占比非全體；未涵蓋金額無法計算（不是 0）" in shown
 
