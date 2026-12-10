@@ -3128,8 +3128,8 @@ def _src_nav_30day(code: str, page_type: str = "") -> pd.Series:
                 # 這條路徑漏掉 —— 而 user 8 檔持倉現在**全部**走這條。
                 # 年份推斷收 SSOT 純函式 `_infer_year_for_mmdd`(v19.333 抽出,
                 # 由 tests/test_review_fixes_v19_333.py 守)。
-                _today = _dtt.datetime.now(
-                    _dtt.timezone(_dtt.timedelta(hours=8))).date()
+                from shared.tw_time import taipei_today as _taipei_today
+                _today = _taipei_today()
                 _tmp = {}
                 for tbl in soup.find_all("table"):
                     for row in tbl.find_all("tr"):

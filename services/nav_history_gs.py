@@ -224,7 +224,8 @@ def _norm_date(v: Any) -> str:
     if not (1 <= _m <= 12 and 1 <= _dd <= 31):     # 月/日範圍(擋日月顛倒等亂 parse)
         return ""
     try:
-        _today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date()
+        from shared.tw_time import taipei_today
+        _today = taipei_today()
         if _dt.date(_y, _m, _dd) > _today:         # 未來日期 → 丟(§1 不存不可能的資料)
             return ""
     except ValueError:                              # 非法日期(如 2-30)→ 丟
