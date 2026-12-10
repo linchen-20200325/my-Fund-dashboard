@@ -84,3 +84,12 @@ def test_validation_exposes_mismatch_in_result_attrs():
     mm = df.attrs["freq_mismatch"]
     assert set(mm) == {"VIX", "HY_SPREAD"}
     assert all(v["kind"] == "spec_stricter_than_observed" for v in mm.values())
+
+
+def test_stricter_spec_is_not_tightened_and_still_reports():
+    """負控（Level-2 ②）：spec 比觀測嚴 → 不收緊容忍（否則整條月頻序列超界變 NaN），但必須回報不一致。"""
+    s = _series("monthly")
+    idx = pd.DatetimeIndex([s.index[-1] + pd.Timedelta(days=30)])
+    out = bounded_asof(s, idx, spec_freq="daily", label="t")
+    assert out.notna().all()                                                  # 以觀測節奏 45 天承接，不是 5 天
+    assert out.attrs["freq_mismatch"]["kind"] == "spec_stricter_than_observed"

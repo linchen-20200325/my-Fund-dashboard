@@ -228,12 +228,16 @@ ENV_NAMES = ("POLICY_SHEET_ID", "macro_weights_sheet_id", "NAV_SHEET_ID", "POOL_
 
 @pytest.mark.parametrize("name", ENV_NAMES)
 def test_o1_bare_id_from_configured_env_is_masked(monkeypatch, name):
+    # 第三批起：形狀符合 Google ID 的裸字串由啟發式遮蔽；此處用「啟發式認不得」的全小寫 ID，
+    # 專測「環境設定值精確替換」這條獨立防線。
+    sid = "2" + "abcdefghij" * 4
+    dig = sb._sheet_digest(sid)
     for n in ENV_NAMES:
         monkeypatch.delenv(n, raising=False)
-    assert sb.mask_text(f"not found: {SID}") == f"not found: {SID}"          # 負控：沒設定的裸 ID 無法辨識（殘餘，PR 說明列出）
-    monkeypatch.setenv(name, SID)
-    out = sb.mask_text(f"not found: {SID} / again {SID}")
-    assert SID not in out and out.count(DIG) == 2
+    assert sb.mask_text(f"not found: {sid}") == f"not found: {sid}"          # 負控：沒設定且形狀不明的裸 ID 無法辨識（殘餘，PR 說明列出）
+    monkeypatch.setenv(name, sid)
+    out = sb.mask_text(f"not found: {sid} / again {sid}")
+    assert sid not in out and out.count(dig) == 2
 
 
 def test_o1_env_short_or_blank_ids_ignored(monkeypatch):
