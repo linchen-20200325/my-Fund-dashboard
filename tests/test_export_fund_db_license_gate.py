@@ -755,7 +755,8 @@ def test_real_registry_main_exits_3_all_core_empty_both_scopes(tmp_path, scope, 
 
 # ── export_meta 鍵集 pin（docs/v2/10_db_inventory.md §2.18.1）──────────────────────
 _META_KEYS = {"scope", "tables", "all_core_tables_empty", "empty_by_license", "excluded_by_license",
-              "attribution", "registry", "review_by_expiring_soon"}
+              "attribution", "registry", "review_by_expiring_soon",
+              "schema_version", "exported_at", "tables_last_data_date"}      # #1517：schema v2 新增三鍵（合併後鍵集釘同步）
 
 
 def _meta_keysets(tmp_path, scope):
@@ -812,3 +813,14 @@ def test_empty_by_license_requires_zero_rows_not_just_exclusion_record(tmp_path)
                 {"unit": "fred_macro:DGS10", "class": "tos_restricted"}]
     meta = _meta_for(tmp_path, {"global_index": 5, "fred_macro": 0, "fund_universe": 0}, excluded)
     assert meta["empty_by_license"] == ["fred_macro"]          # global_index 列>0 不進；fund_universe 無紀錄不進
+
+
+def test_last_data_dates_table_without_date_column_is_none_not_crash():
+    """合併 #1517 後守衛：表存在但無 date 欄（空表／他種 schema）→ None（缺≠0），不拋 OperationalError；有效日仍取最大。"""
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE global_index (symbol TEXT, close REAL)")           # 無 date 欄
+    conn.execute("CREATE TABLE fred_macro (date TEXT, series_id TEXT, value REAL)")
+    conn.executemany("INSERT INTO fred_macro VALUES (?,?,?)", [("2026-01-02", "X", 1.0), ("NaT", "X", 2.0)])
+    out = E._last_data_dates(conn)
+    assert out["global_index"] is None and out["fred_macro"] == "2026-01-02" and out["us_market"] is None
