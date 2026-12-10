@@ -750,7 +750,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 ## 9. 獨立需求母集與來源台帳（r06 §3；2026-12-10 B1 普查，基準 origin/main 990a1bba）
 
 > **定位**：本節是 r06（#1296 c7479211156）§2 五頁＋OneBrain 的**資料需求母集（分母）唯一定義處**；§1／§2 的既有章節號與內容不動。OneBrain 證據母集 ①～③層分母以本節為準，67 §8.12 只定第 ④ 層並引用本節（P1 #1616）。來源矩陣（供應方／授權研究證據）仍在 `docs/research/source_matrix_r06_section10_gaps_2026_12_07.md`，本節以其 id 引用、不雙寫其內容；各列 file:line 為壓縮後保留之最關鍵者。
-> **邊界**：本節只列事實與缺口，不核准任何新來源、不開任何閘門、不改 `44`（凍結 SSOT）；與 `44` 衝突處見 §9.9，待解凍。`NV`＝未驗證（repo 內無證據、不以一般知識補）；「無」＝經 grep 確認 repo 內沒有。
+> **邊界**：本節只列事實與缺口，不核准任何新來源、不開任何閘門、不改 `44`（凍結 SSOT）；與 `44` 衝突處見 §9.8，待解凍。`NV`＝未驗證（repo 內無證據、不以一般知識補）；「無」＝經 grep 確認 repo 內沒有。
 > **分母規則（r06 §3）**：每列「分母」欄＝市場／指標／期數／標的數；寫「未定義」者＝尚無核定母集，**不得以現有列數、已取得數或 5 項顯示範圍充當分母**，缺漏不縮分母。
 
 ### 9.0 跨頁契約（step 2：正確性／新鮮度／權利／降級，各只有一處權威條文）
@@ -767,60 +767,60 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 | ID | 資料需求 | 來源→欄位 | 分母 | 取數方式／頻率 | 現行實作 | 權利 | L0–L4 | 缺口 |
 |---|---|---|---|---|---|---|---|---|
-| MKT-01 | TAIEX 日收盤序列，期間 3M／6M／1Y／3Y | Yahoo `^TWII`：timestamp／close→`points[{obs_date,value_num}]`、source、fetched_at | 未定義 | `fetch_yf_close_with_error("^TWII","5y")` | `market_view.py:322` | R2 UNKNOWN；LIC `global_index:TWII`＝tos_restricted | 無 | 即時取數無權利閘控 |
-| MKT-02 | S&P 500 日收盤序列，期間 3M／6M／1Y／3Y | Yahoo `^GSPC`，欄位同 MKT-01 | 未定義 | `fetch_yf_close_with_error("^GSPC","5y")`；同 MKT-01 | `market_view.py:323` | LIC `global_index:SPX`＝tos_restricted | 無 | 同 MKT-01；Secondary 國際卡已移除 |
-| MKT-03 | VIX 日收盤，兩條獨立取數路徑各自明示 | Yahoo `^VIX`；路徑 A→`domains[vix]`；路徑 B→`vol_index` 列 | 未定義 | A：`("^VIX","5y")`；B：預設 2y；兩個快取鍵 | `market_view.py:321`；`market_indicator.py:844` | LIC `global_index:VIX`＝tos_restricted | 無 | 路徑 B 依據卡不顯示來源與取得時間 |
-| MKT-04 | TAIEX vs S&P 共同基準日＝100 歸一化比較（派生） | 由 MKT-01／02 `points`→`NormalizedComparison` | 固定 2 條序列；指標母集未定義 | 純函式 `normalize_pair`，無取數 | `normalization.py:225` | 無新來源 | 無 | 資產類別趨勢不在範圍 |
+| MKT-01 | TAIEX 日收盤序列，期間 3M／6M／1Y／3Y | Yahoo `^TWII`：timestamp／close→`points[{obs_date,value_num}]`、source、fetched_at | 未定義 | `fetch_yf_close_with_error("^TWII","5y")` | `services/v2_tables/market_view.py:322` | R2 UNKNOWN；LIC `global_index:TWII`＝tos_restricted | 無 | 即時取數無權利閘控 |
+| MKT-02 | S&P 500 日收盤序列，期間 3M／6M／1Y／3Y | Yahoo `^GSPC`，欄位同 MKT-01 | 未定義 | `fetch_yf_close_with_error("^GSPC","5y")`；同 MKT-01 | `services/v2_tables/market_view.py:323` | LIC `global_index:SPX`＝tos_restricted | 無 | 同 MKT-01；Secondary 國際卡已移除 |
+| MKT-03 | VIX 日收盤，兩條獨立取數路徑各自明示 | Yahoo `^VIX`；路徑 A→`domains[vix]`；路徑 B→`vol_index` 列 | 未定義 | A：`("^VIX","5y")`；B：預設 2y；兩個快取鍵 | `services/v2_tables/market_view.py:321`；`services/v2_tables/market_indicator.py:844` | LIC `global_index:VIX`＝tos_restricted | 無 | 路徑 B 依據卡不顯示來源與取得時間 |
+| MKT-04 | TAIEX vs S&P 共同基準日＝100 歸一化比較（派生） | 由 MKT-01／02 `points`→`NormalizedComparison` | 固定 2 條序列；指標母集未定義 | 純函式 `normalize_pair`，無取數 | `services/v2_domain/normalization.py:225` | 無新來源 | 無 | 資產類別趨勢不在範圍 |
 | MKT-05 | 資產類別趨勢（欄位／來源／承接皆 NV） | NV | 未定義 | 無 | 無 | 無 | 無 | 需求身份、來源、權利全 NV |
-| MKT-06 | 台股成交量／市場成交與統計 | 無來源（`taiex_volume`、`market_stats`） | 未定義 | 不取數 | `market_view.py:157-160` | 無 | 無 | 無合法來源 |
-| MKT-07 | NASDAQ 指數序列 | 無來源 | 未定義 | 不取數 | `market_view.py:136` | 無 | 無 | 無合法來源 |
-| MKT-08 | MSCI World 指數序列 | 無來源 | 未定義 | 不取數 | `market_view.py:137` | 無 | 無 | 無合法來源 |
-| MKT-09 | MSCI EM 指數序列 | 無來源 | 未定義 | 不取數 | `market_view.py:138` | 無 | 無 | 無合法來源 |
-| MKT-10 | EPS×PE 情境所需 EPS 預估 | 無來源 | 未定義 | 不取數 | `market_view.py:139-140` | 無 | 無 | 來源待 Gate（BL-0501） |
-| MKT-11 | implied trailing 指數盈餘（研究指標） | 無來源 | 未定義 | 不取數 | `market_view.py:141-142` | 無 | 無 | 無市場 trailing PE 官方來源 |
-| MKT-12 | 美國公債 10Y 殖利率（日頻） | FRED `DGS10`：date／value→`obs_date`／`value_num` | 未定義 | `fetch_fred_with_error(…,1500)` | `market_view.py:328-336` | LIC `DGS10`＝tos_restricted；FRED HOLD | 無 | 真實回應未驗；1500 筆約 5.8 年；無公布日 |
-| MKT-13 | 美國公債 2Y 殖利率（日頻） | FRED `DGS2`，欄位同 MKT-12 | 未定義 | 同 MKT-12 | `market_view.py:328-336` | LIC `DGS2`＝tos_restricted | 無 | 同 MKT-12 |
-| MKT-14 | 期限利差 10Y－2Y（`term_spread_pct`） | FRED `T10Y2Y` vintage：date、value、realtime_start→`value_num`、`release_date` | 未定義 | `fetch_fred_vintages_with_error`；回看 730 日；TTL 1800s | `market_indicator.py:178-183` | 無登記（unknown） | 無 | vintage 未以真實回應實測；僅 2 年 |
-| MKT-15 | 高收益信用利差 HY OAS（`credit_spread_pct`） | FRED `BAMLH0A0HYM2`，欄位同 MKT-14 | 未定義 | 同 MKT-14 | `market_indicator.py:172-177` | LIC＝third_party_licensed | 無 | 權利最嚴與即時取數並存 |
-| MKT-16 | 政策利率 FEDFUNDS（月頻） | FRED `FEDFUNDS`，欄位同 MKT-14 | 未定義 | 同 MKT-14 | `market_indicator.py:184-191` | 無登記（unknown） | 無 | 權利 unknown；真實 FRED 行為 NV |
+| MKT-06 | 台股成交量／市場成交與統計 | 無來源（`taiex_volume`、`market_stats`） | 未定義 | 不取數 | `services/v2_tables/market_view.py:157-160` | 無 | 無 | 無合法來源 |
+| MKT-07 | NASDAQ 指數序列 | 無來源 | 未定義 | 不取數 | `services/v2_tables/market_view.py:136` | 無 | 無 | 無合法來源 |
+| MKT-08 | MSCI World 指數序列 | 無來源 | 未定義 | 不取數 | `services/v2_tables/market_view.py:137` | 無 | 無 | 無合法來源 |
+| MKT-09 | MSCI EM 指數序列 | 無來源 | 未定義 | 不取數 | `services/v2_tables/market_view.py:138` | 無 | 無 | 無合法來源 |
+| MKT-10 | EPS×PE 情境所需 EPS 預估 | 無來源 | 未定義 | 不取數 | `services/v2_tables/market_view.py:139-140` | 無 | 無 | 來源待 Gate（BL-0501） |
+| MKT-11 | implied trailing 指數盈餘（研究指標） | 無來源 | 未定義 | 不取數 | `services/v2_tables/market_view.py:141-142` | 無 | 無 | 無市場 trailing PE 官方來源 |
+| MKT-12 | 美國公債 10Y 殖利率（日頻） | FRED `DGS10`：date／value→`obs_date`／`value_num` | 未定義 | `fetch_fred_with_error(…,1500)` | `services/v2_tables/market_view.py:328-336` | LIC `DGS10`＝tos_restricted；FRED HOLD | 無 | 真實回應未驗；1500 筆約 5.8 年；無公布日 |
+| MKT-13 | 美國公債 2Y 殖利率（日頻） | FRED `DGS2`，欄位同 MKT-12 | 未定義 | 同 MKT-12 | `services/v2_tables/market_view.py:328-336` | LIC `DGS2`＝tos_restricted | 無 | 同 MKT-12 |
+| MKT-14 | 期限利差 10Y－2Y（`term_spread_pct`） | FRED `T10Y2Y` vintage：date、value、realtime_start→`value_num`、`release_date` | 未定義 | `fetch_fred_vintages_with_error`；回看 730 日；TTL 1800s | `services/v2_tables/market_indicator.py:178-183` | 無登記（unknown） | 無 | vintage 未以真實回應實測；僅 2 年 |
+| MKT-15 | 高收益信用利差 HY OAS（`credit_spread_pct`） | FRED `BAMLH0A0HYM2`，欄位同 MKT-14 | 未定義 | 同 MKT-14 | `services/v2_tables/market_indicator.py:172-177` | LIC＝third_party_licensed | 無 | 權利最嚴與即時取數並存 |
+| MKT-16 | 政策利率 FEDFUNDS（月頻） | FRED `FEDFUNDS`，欄位同 MKT-14 | 未定義 | 同 MKT-14 | `services/v2_tables/market_indicator.py:184-191` | 無登記（unknown） | 無 | 權利 unknown；真實 FRED 行為 NV |
 | MKT-17 | USD/TWD 匯率（`fx_twd_per_usd`） | Yahoo `USDTWD=X`；閘門關 | 未定義 | 閘門關→不取數，只記 pending | `market_indicator.py:107,165-171` | LIC `fx_rate:yahoo_chart`＝tos_restricted | 無 | FX 閘門未驗證 |
-| MKT-18 | 非美元匯率（`fx_twd_per_<iso>`） | Yahoo `<ISO>TWD=X`；同一閘門 | 未定義 | `build_fx_indicator_table`：閘門關→不取數 | `market_indicator.py:278-322` | 同 MKT-17 | 無 | 頁面未接線；閘門未驗證 |
+| MKT-18 | 非美元匯率（`fx_twd_per_<iso>`） | Yahoo `<ISO>TWD=X`；同一閘門 | 未定義 | `build_fx_indicator_table`：閘門關→不取數 | `services/v2_tables/market_indicator.py:278-322` | 同 MKT-17 | 無 | 頁面未接線；閘門未驗證 |
 | MKT-19 | 美元指數與備援匯率（DTWEXBGS、DEX*） | FRED；NV | 未定義 | 本頁未取 | 無 | LIC 全 tos_restricted | 無 | 83 僅 proposal；逐 series 未核 |
-| MKT-20 | 景氣領先指標 `leading_index`（NDC） | FinMind `TaiwanBusinessIndicator.leading`；本頁不取 | 未定義 | `phase1=pending`，不取數 | `market_indicator.py:192-199` | 無登記（unknown） | 無 | 來源不給公布日；授權 NV |
-| MKT-21 | 景氣同時指標 `coincident_index` | 同 MKT-20 | 未定義 | 同 MKT-20 | `market_indicator.py:200-205` | 同 MKT-20 | 無 | 同 MKT-20 |
+| MKT-20 | 景氣領先指標 `leading_index`（NDC） | FinMind `TaiwanBusinessIndicator.leading`；本頁不取 | 未定義 | `phase1=pending`，不取數 | `services/v2_tables/market_indicator.py:192-199` | 無登記（unknown） | 無 | 來源不給公布日；授權 NV |
+| MKT-21 | 景氣同時指標 `coincident_index` | 同 MKT-20 | 未定義 | 同 MKT-20 | `services/v2_tables/market_indicator.py:200-205` | 同 MKT-20 | 無 | 同 MKT-20 |
 | MKT-22 | 通膨（CPIAUCSL、PPIACO） | FRED；本頁 NV | 未定義 | 本頁不取 | 無（Old UI） | CPIAUCSL＝tos_restricted；PPIACO 無登記 | 無 | 新 UI 市場頁無資料面 |
 | MKT-23 | 成長／景氣循環（UNRATE、PAYEMS、CFNAI、ICSA） | FRED；本頁 NV | 未定義 | 本頁不取 | 無 | UNRATE＝tos_restricted；PAYEMS／CFNAI 無登記 | 無 | 新 UI 無資料面；Old UI 缺值當 0 |
 | MKT-24 | 資金／流動性（M2SL、WALCL、RRPONTSYD、WTREGEN） | FRED；本頁 NV | 未定義 | 本頁不取 | 無（Old UI） | M2SL、WALCL＝tos_restricted；其餘無登記 | 無 | 「資金週期」新 UI 完全無資料面 |
 | MKT-25 | 台灣本地總經（NDC 對策信號、PMI、出口年增率、外資買賣超日數） | FinMind／data.gov.tw 等；L1 寬表 | 未定義 | L1 TTL 900s；FinMind timeout 15 | 無（本頁） | 無登記（unknown） | 無 | 新 UI 市場頁未接；授權 NV |
-| MKT-26 | 首屏「市場狀態」「是否需注意」兩枚 chip | 無資料來源（無 aggregation rule） | 無 | 無取數 | `mkt.py:303-312` | 無 | 無 | 無綜合判定規則與「需注意」規則 |
-| MKT-27 | 首屏資料新鮮度 chip 與逐序列新鮮度規則 | 無（門檻未裁示） | 無 | 無取數 | `mkt.py:327` | 無 | 無 | 無發布日曆與門檻 |
-| MKT-28 | 資料健康覆蓋計數與「尚未取得」群組 | 由 MKT-01～03、12～13 狀態列衍生（`DomainStatus`） | 五條序列（`_STATUS_ROWS`） | 無取數；`shell_status.from_market_model` | `shell_status.py:41-49`；`market_page.py:93-96` | 無 | 無 | 分母是顯示範圍，非獨立需求母集 |
-| MKT-29 | OneBrain 前瞻／白話分析證據 ledger | 無 | 無 | 無取數 | `mkt.py:468` | 無 | 無 | 無證據 ledger／producer／caller |
+| MKT-26 | 首屏「市場狀態」「是否需注意」兩枚 chip | 無資料來源（無 aggregation rule） | 無 | 無取數 | `ui_v3/pages/mkt.py:303-312` | 無 | 無 | 無綜合判定規則與「需注意」規則 |
+| MKT-27 | 首屏資料新鮮度 chip 與逐序列新鮮度規則 | 無（門檻未裁示） | 無 | 無取數 | `ui_v3/pages/mkt.py:327` | 無 | 無 | 無發布日曆與門檻 |
+| MKT-28 | 資料健康覆蓋計數與「尚未取得」群組 | 由 MKT-01～03、12～13 狀態列衍生（`DomainStatus`） | 五條序列（`_STATUS_ROWS`） | 無取數；`shell_status.from_market_model` | `ui_v3/adapters/shell_status.py:41-49`；`ui_v3/adapters/market_page.py:93-96` | 無 | 無 | 分母是顯示範圍，非獨立需求母集 |
+| MKT-29 | OneBrain 前瞻／白話分析證據 ledger | 無 | 無 | 無取數 | `ui_v3/pages/mkt.py:468` | 無 | 無 | 無證據 ledger／producer／caller |
 
 #### SSOT 重複（9 項）
-1. VIX 多處取數（本頁兩路徑＋5 處以上）：`market_view.py:321`、`market_indicator.py:844`、`risk_radar.py:129`
-2. S&P 500 多處取數：`market_view.py:323`、`risk_radar.py:393`
-3. TAIEX 多套 Yahoo 實作：`market_view.py:322`、`yf.py:186-199`
-4. 美債 10Y／2Y n 值各異：`market_view.py:328-336`、`risk_radar.py:333`
-5. 信用／期限利差、政策利率兩種讀法：`market_indicator.py:852-854`、`risk_radar.py:308`
-6. USDTWD 多條取得路徑：`market_indicator.py:165-171`、`hot_money_repository.py:678`
-7. NDC 景氣指標（缺口，非重複取數）：`market_indicator.py` pending、`macro_tw_local_repository.py:121-151`
-8. 兩入口各自編排呼叫：`app_preview.py:46`、`ui_v2/mkt/source.py:62`
+1. VIX 多處取數（本頁兩路徑＋5 處以上）：`services/v2_tables/market_view.py:321`、`services/v2_tables/market_indicator.py:844`、`services/risk_radar.py:129`
+2. S&P 500 多處取數：`services/v2_tables/market_view.py:323`、`services/risk_radar.py:393`
+3. TAIEX 多套 Yahoo 實作：`services/v2_tables/market_view.py:322`、`repositories/macro/yf.py:186-199`
+4. 美債 10Y／2Y n 值各異：`services/v2_tables/market_view.py:328-336`、`services/risk_radar.py:333`
+5. 信用／期限利差、政策利率兩種讀法：`services/v2_tables/market_indicator.py:852-854`、`services/risk_radar.py:308`
+6. USDTWD 多條取得路徑：`services/v2_tables/market_indicator.py:165-171`、`repositories/hot_money_repository.py:678`
+7. NDC 景氣指標（缺口，非重複取數）：`services/v2_tables/market_indicator.py` pending、`repositories/macro_tw_local_repository.py:121-151`
+8. 兩入口各自編排呼叫：`ui_v3/app_preview.py:46`、`ui_v2/mkt/source.py:62`
 9. 離線快取平行路徑：`update_macro_history.yml:3-8`
 
 #### 不一致
 1. 資產類別趨勢：需求有、文件無、程式無（`r06.md:24`）
 2. 資金或資產週期：新 UI 僅 TAIEX／S&P／VIX／美債，無 M2 等（`liquidity_engine.py:249,309`）
-3. 權利登記、Data View 核准、FRED HOLD 範圍不同（`market_view.py:327-336`）
-4. FRED 行程內快取 vs 登記簿禁快取條文（`fred.py:234`）
-5. 「n／5」是顯示範圍計數，非 r06 完整度（`market_page.py:93-96`）
-6. 新鮮度只有距今值，門檻＝無（`mkt.py:327`）
+3. 權利登記、Data View 核准、FRED HOLD 範圍不同（`services/v2_tables/market_view.py:327-336`）
+4. FRED 行程內快取 vs 登記簿禁快取條文（`repositories/macro/fred.py:234`）
+5. 「n／5」是顯示範圍計數，非 r06 完整度（`ui_v3/adapters/market_page.py:93-96`）
+6. 新鮮度只有距今值，門檻＝無（`ui_v3/pages/mkt.py:327`）
 7. VIX 路徑 B 依據卡無 source／fetched_at（`ui_v3/viewmodels/market_page.py:130-138`）
-8. 歷史深度：Yahoo 5y、FRED 約 5.8 年、B 線 730 日（`market_view.py:99-102`）
-9. ui_v3 無 MKT-4～7，44 凍結 SSOT 仍定義四塊（`market_page.py:290-303`）
-10. 83 首屏看資料狀態，ui_v3 首屏無總經／匯率（`mkt.py:303-328`）
-11. ui_v3 為 Preview，正式市場頁是 Old UI（`app_preview.py:6-12`）
-12. 台股 K 線／OHLC 僅取 close（`yf.py:101`）
+8. 歷史深度：Yahoo 5y、FRED 約 5.8 年、B 線 730 日（`services/v2_tables/market_view.py:99-102`）
+9. ui_v3 無 MKT-4～7，44 凍結 SSOT 仍定義四塊（`ui_v3/adapters/market_page.py:290-303`）
+10. 83 首屏看資料狀態，ui_v3 首屏無總經／匯率（`ui_v3/pages/mkt.py:303-328`）
+11. ui_v3 為 Preview，正式市場頁是 Old UI（`ui_v3/app_preview.py:6-12`）
+12. 台股 K 線／OHLC 僅取 close（`repositories/macro/yf.py:101`）
 
 #### 頁級 Top5 缺口
 1. 無核定的獨立需求母集（D0）；分母一律未定義，現有「n／5」僅為顯示範圍
@@ -835,36 +835,36 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | ID | 資料需求 | 來源→欄位 | 分母 | 取數方式／頻率 | 現行實作 | 權利 | L0–L4 | 缺口 |
 |---|---|---|---|---|---|---|---|---|
 | EXP-01 | 基金查詢輸入與標的識別（代碼主、ISIN 輔） | 使用者輸入＋L1 `load_fund_code_mapping`→`query_text`→`full_key` | 未定義 | `screen_input` 純函式；`resolve_full_keys` 無 TTL | `ui_v3/adapters/fund_lookup.py:243-253`；`ui_v2/exp/source.py:112` | 無外部來源；`fund_universe:*`＝third_party_identifier_nv | 無 | P3 放行後仍不取數；ISIN 標籤仍寫可輸入 |
-| EXP-02 | 基金唯一識別與級別屬性 | `services/fund_identity.py::resolve_fund_identity`（僅 shadow）→無 production 欄位 | 未定義 | 無 production caller | `shared/fund_identity.py:19`；`fund_keys.py:280-284` | 無來源 | 無 | 級別無已接線來源 |
-| EXP-03 | 基金名稱（身分綁定證據） | MoneyDJ 基本資料「基金名稱」→`fund_name` | 未定義（池內代碼數） | `fetch_moneydj_basic_fields` 成功 TTL_1HOUR／失敗記憶 300 秒 | `ui_v2/exp/source.py:127`；`declared_profile.py:445-446` | moneydj＝tos_restricted；執行期未查登記簿 | 無 | P3 無資料流；單一來源 |
-| EXP-04 | 計價幣別（自報，供幣別閘比對） | MoneyDJ＋TDCC openapi＋FundClear 三源→`ccy`、`declared_ccy_source` | 未定義 | 同 EXP-03；各源 1h／300 秒；`PARTIAL_FAILURE_POLICY="accept"` | `ui_v2/exp/source.py:127,129`；`exp_profile.py:100` | MoneyDJ tos_restricted；TDCC／FundClear 登記簿無 entry | 無 | P3 不顯示幣別；兩源無權利登記 |
-| EXP-05 | 成立日 | MoneyDJ「成立日期」→`inception_on` | 未定義 | 同 EXP-03 | `exp_profile.py:275-297`；`fund_lookup.py:100` | tos_restricted | 無 | 單一來源 |
-| EXP-06 | 配息方式（配息型／累積型） | MoneyDJ「配息頻率」→對照表→`dividend_policy` | 未定義 | 同 EXP-03 | `exp_profile.py:78-87`；`exp_lookup.py:52,291-292` | tos_restricted | 無 | 對照表寫法 NV（自述未實測） |
-| EXP-07 | 基金類型／資產類型／投資區域 | L1 已解析、exp L2 不讀：`category／fund_type／fund_region…` | 未定義 | L1 隨 chain，15 分鐘快取 | `fund_orchestration.py:1630-1640`；`exp_profile.py:65-67` | tos_restricted；欄位定義與權利未核 | 無 | L1 有值但 exp 無欄位契約 |
-| EXP-08 | 風險等級與風險指標欄 | `risk_level`；wb07 σ／Sharpe／Beta→`risk_table／peer_compare／yearly_stats` | 未定義 | `fetch_risk_metrics`＋`@_daily_cache`；retries=2 timeout=25 | `fund_orchestration.py:1628`；`nav_metrics.py:1033-1035,1053` | tos_restricted | 無 | exp 無欄位；風險與條件欄全缺 |
-| EXP-09 | 費用（經理／保管／總費用率／申贖費） | `mgmt_fee_rate_pct` 恆 None；L1 有 `mgmt_fee／custody_fee／total_expense_ratio`；申贖費無來源 | 未定義 | 無 | `exp_profile.py:573`；`ui_v2/exp/logic.py:322`；`fund_lookup.py:206-207` | MoneyDJ tos_restricted；申贖費無來源 | 無 | 費用面無有效來源 |
-| EXP-10 | 基金基準指數 | 無來源 | 未定義 | 無 | 僅註解 `fund_orchestration.py:2025` | 無 | 無 | 無欄位、無來源 |
+| EXP-02 | 基金唯一識別與級別屬性 | `services/fund_identity.py::resolve_fund_identity`（僅 shadow）→無 production 欄位 | 未定義 | 無 production caller | `shared/fund_identity.py:19`（NV：僅確認 shadow 旗標，級別來源未逐行核）；`services/v2_tables/fund_keys.py:280-284` | 無來源 | 無 | 級別無已接線來源 |
+| EXP-03 | 基金名稱（身分綁定證據） | MoneyDJ 基本資料「基金名稱」→`fund_name` | 未定義（池內代碼數） | `fetch_moneydj_basic_fields` 成功 TTL_1HOUR／失敗記憶 300 秒 | `ui_v2/exp/source.py:127`；`repositories/fund/declared_profile.py:445-446` | moneydj＝tos_restricted；執行期未查登記簿 | 無 | P3 無資料流；單一來源 |
+| EXP-04 | 計價幣別（自報，供幣別閘比對） | MoneyDJ＋TDCC openapi＋FundClear 三源→`ccy`、`declared_ccy_source` | 未定義 | 同 EXP-03；各源 1h／300 秒；`PARTIAL_FAILURE_POLICY="accept"` | `ui_v2/exp/source.py:127,129`；`services/v2_tables/exp_profile.py:100` | MoneyDJ tos_restricted；TDCC／FundClear 登記簿無 entry | 無 | P3 不顯示幣別；兩源無權利登記 |
+| EXP-05 | 成立日 | MoneyDJ「成立日期」→`inception_on` | 未定義 | 同 EXP-03 | `services/v2_tables/exp_profile.py:275-297`；`ui_v3/adapters/fund_lookup.py:100` | tos_restricted | 無 | 單一來源 |
+| EXP-06 | 配息方式（配息型／累積型） | MoneyDJ「配息頻率」→對照表→`dividend_policy` | 未定義 | 同 EXP-03 | `services/v2_tables/exp_profile.py:78-87`；`exp_lookup.py:52,291-292` | tos_restricted | 無 | 對照表寫法 NV（自述未實測） |
+| EXP-07 | 基金類型／資產類型／投資區域 | L1 已解析、exp L2 不讀：`category／fund_type／fund_region…` | 未定義 | L1 隨 chain，15 分鐘快取 | `repositories/fund/fund_orchestration.py:1630-1640`；`services/v2_tables/exp_profile.py:65-67` | tos_restricted；欄位定義與權利未核 | 無 | L1 有值但 exp 無欄位契約 |
+| EXP-08 | 風險等級與風險指標欄 | `risk_level`；wb07 σ／Sharpe／Beta→`risk_table／peer_compare／yearly_stats` | 未定義 | `fetch_risk_metrics`＋`@_daily_cache`；retries=2 timeout=25 | `repositories/fund/fund_orchestration.py:1628`；`nav_metrics.py:1033-1035,1053` | tos_restricted | 無 | exp 無欄位；風險與條件欄全缺 |
+| EXP-09 | 費用（經理／保管／總費用率／申贖費） | `mgmt_fee_rate_pct` 恆 None；L1 有 `mgmt_fee／custody_fee／total_expense_ratio`；申贖費無來源 | 未定義 | 無 | `services/v2_tables/exp_profile.py:573`；`ui_v2/exp/logic.py:322`；`ui_v3/adapters/fund_lookup.py:206-207` | MoneyDJ tos_restricted；申贖費無來源 | 無 | 費用面無有效來源 |
+| EXP-10 | 基金基準指數 | 無來源 | 未定義 | 無 | 僅註解 `repositories/fund/fund_orchestration.py:2025` | 無 | 無 | 無欄位、無來源 |
 | EXP-11 | 最新淨值與淨值日 | chain 瀑布（allianzgi／fundclear／cnyes／tcb／sitca／moneydj／bank_platform／morningstar／yahoo 等）；退回 `cache/nav/{code}.json`→`nav_date／nav_orig_ccy／ccy／fetched_at` | 未定義（池內且 EXP-2 會列出的代碼） | L2NAV 成功 900／失敗 300 秒；L1 日快取；chain 15 分；最壞約 30 分 | `ui_v2/exp/source.py:130`；`services/v2_tables/exp_nav.py:65-66`；`ui_v3/adapters/exp_nav.py:59-73`（無 producer） | moneydj／yahoo_finance:nav tos_restricted；morningstar:nav unknown；TDCC／FundClear／cnyes／sitca／allianz／bank_platform 無 entry | 無 | P3 無資料；發布節奏 NV；執行期不查權利 |
-| EXP-12 | 歷史 NAV 序列（5 年／成立至今） | chain 短窗；Sheet `nav_history`；`fetch_nav_history_long`；`cache/nav_history`→`nav_date／nav_orig_ccy` | 未定義 | 同 EXP-11；每日 20:00 backfill | `nav_dividend.py:97-104`（`NAV_HISTORY_PROVENANCE_VERIFIED=False`）；`nav_metrics.py:646-733`（無 caller） | 同 EXP-11；Sheet 累積表出處不可考 | 無 | 5 年路徑未核；PIT NV；長歷史為死碼 |
+| EXP-12 | 歷史 NAV 序列（5 年／成立至今） | chain 短窗；Sheet `nav_history`；`fetch_nav_history_long`；`cache/nav_history`→`nav_date／nav_orig_ccy` | 未定義 | 同 EXP-11；每日 20:00 backfill | `services/v2_tables/nav_dividend.py:97-104`（`NAV_HISTORY_PROVENANCE_VERIFIED=False`）；`repositories/fund/nav_metrics.py:646-733`（無 caller） | 同 EXP-11；Sheet 累積表出處不可考 | 無 | 5 年路徑未核；PIT NV；長歷史為死碼 |
 | EXP-13 | 淨值幣別核對與換算前提 | EXP-11 序列＋EXP-04 宣告→`nav.ccy`、`provenance.ccy_source` | 未定義 | 純函式 `resolve_nav_ccy`、`_chain_ccy_gate` | `nav_dividend.py:439,696`；`ui_v2/exp/source.py:51-57` | 同 EXP-04／11 | 無 | `CCY_SAME_ROW_IS_NAV_CCY=False` 未裁示 |
 | EXP-14 | 淨值觀測／發布／取得／評估時間分列 | `nav_date`、`fetched_at`、`provenance.latest_from`、`supplier_fetched_at` | 未定義 | 同 EXP-11 | `nav_dividend.py:553-555,670-672`；`ui_v3/pages/exp_lookup.py:199-209` | 同 EXP-11 | 無 | 發布時間無欄無來源 |
 | EXP-15 | 短／中／長視窗報酬 | 由 NAV 計算；wb01 官方績效→區間報酬 | 未定義 | 純函式；`fetch_performance_wb01` 日快取 | `services/v2_domain/nav_metrics.py:20-27`；`services/v2_domain/periods.py:24-25` | wb01 tos_restricted | 無 | 短中長視窗未定義；ETF 規則無 |
 | EXP-16 | 最大回撤／波動／Sharpe 等風險指標 | `calc_metrics`→`max_drawdown／std_1y／sharpe／sortino／calmar`；wb07 σ | 未定義 | 純函式 | `services/fund_service.py:369,87-91` | wb07 tos_restricted | 無 | exp 頁無此欄 |
-| EXP-17 | 配息明細（日期／金額／幣別／級別） | 合庫 `_src_tcb_div`、FundClear、鉅亨→`ex_date／div_per_unit_orig_ccy／ccy`；級別無 | 未定義 | L2NAV 同 EXP-11；L1 `fetch_div` 日快取 | `ui_v2/exp/source.py:130`；`nav_dividend.py:1298-1327` | tcb／FundClear／cnyes 無 entry；MoneyDJ tos_restricted | 無 | 級別維度無；來源權利未登記 |
-| EXP-18 | 配息日期辨識（除息／基準／發放） | 同 EXP-17；`pay_date` 恆 None | 未定義 | 同 EXP-17 | `nav_dividend.py:1207`；`contract.py:105` | 同 EXP-17 | 無 | 發放日／基準日／入帳日無欄 |
+| EXP-17 | 配息明細（日期／金額／幣別／級別） | 合庫 `_src_tcb_div`、FundClear、鉅亨→`ex_date／div_per_unit_orig_ccy／ccy`；級別無 | 未定義 | L2NAV 同 EXP-11；L1 `fetch_div` 日快取 | `ui_v2/exp/source.py:130`；`services/v2_tables/nav_dividend.py:1298-1327` | tcb／FundClear／cnyes 無 entry；MoneyDJ tos_restricted | 無 | 級別維度無；來源權利未登記 |
+| EXP-18 | 配息日期辨識（除息／基準／發放） | 同 EXP-17；`pay_date` 恆 None | 未定義 | 同 EXP-17 | `services/v2_tables/nav_dividend.py:1207`；`services/v2_tables/contract.py:105` | 同 EXP-17 | 無 | 發放日／基準日／入帳日無欄 |
 | EXP-19 | 近 12 個月配息佔淨值比 | EXP-11＋EXP-17 計算→Σ`div_per_unit_orig_ccy`÷最新淨值 | 未定義（逐檔，非母集） | 純函式 | `ui_v2/exp/live.py:611-667`；`ui_v3/viewmodels/exp_browse.py:41-42,98` | 繼承 EXP-11／17 | 無 | P3 無列；欄名 `div_yield_12m`≠`div_ratio_pct` |
-| EXP-20 | 確證無配息／未取得之區分 | `DIVIDENDS_OUTCOME_KEY`→`settled`、`withheld` | 未定義 | 同 EXP-17 | `ui_v2/exp/live.py:631-653`；`nav_dividend.py:1329-1346` | 繼承 EXP-17 | 無 | P3 無 producer；來源保留期不明 |
-| EXP-21 | 底層持倉（前 N 大） | MoneyDJ yp013000／wq06；鉅亨；晨星→`top_holdings[{name,sector,pct}]` | 未定義 | `@_daily_cache`；orchestrator TTL_1HOUR | `nav_metrics.py:1186-1230`；`fund_orchestration.py:1200-1217` | moneydj tos_restricted；cnyes／morningstar 持股無登記 | 無 | exp 路徑不讀；無持倉欄 |
-| EXP-22 | 區域／產業／資產類別配置 | 同 EXP-21→`sector_alloc[{name,pct,amount}]`；`fund_region` | 未定義 | 同 EXP-21 | `nav_metrics.py:1295-1297`；`fund_orchestration.py:1636` | 同 EXP-21 | 無 | 區域與產業共用同欄、語意混用 |
-| EXP-23 | 基金穿透曝險（含未知曝險不當零） | 無標的頁來源；持有頁 `allocation_evidence.py` 候選設計 | 未定義 | 無 | `services/v2_domain/allocation_evidence.py:1-22` | 無 | 無 | 標的頁無穿透實作（V1.1） |
+| EXP-20 | 確證無配息／未取得之區分 | `DIVIDENDS_OUTCOME_KEY`→`settled`、`withheld` | 未定義 | 同 EXP-17 | `ui_v2/exp/live.py:631-653`；`services/v2_tables/nav_dividend.py:1329-1346` | 繼承 EXP-17 | 無 | P3 無 producer；來源保留期不明 |
+| EXP-21 | 底層持倉（前 N 大） | MoneyDJ yp013000／wq06；鉅亨；晨星→`top_holdings[{name,sector,pct}]` | 未定義 | `@_daily_cache`；orchestrator TTL_1HOUR | `repositories/fund/nav_metrics.py:1186-1230`；`repositories/fund/fund_orchestration.py:1200-1217` | moneydj tos_restricted；cnyes／morningstar 持股無登記 | 無 | exp 路徑不讀；無持倉欄 |
+| EXP-22 | 區域／產業／資產類別配置 | 同 EXP-21→`sector_alloc[{name,pct,amount}]`；`fund_region` | 未定義 | 同 EXP-21 | `repositories/fund/nav_metrics.py:1295-1297`；`repositories/fund/fund_orchestration.py:1636` | 同 EXP-21 | 無 | 區域與產業共用同欄、語意混用 |
+| EXP-23 | 基金穿透曝險（含未知曝險不當零） | 無標的頁來源；持有頁 `services/v2_domain/allocation_evidence.py` 候選設計 | 未定義 | 無 | `services/v2_domain/allocation_evidence.py:1-22` | 無 | 無 | 標的頁無穿透實作（V1.1） |
 | EXP-24 | 匯率（原幣→TWD 現匯） | Yahoo→FRED DEX*→open.er-api→Frankfurter→`(rate, as_of, source)` | 未定義 | positive-only 快取 300 秒；失敗不快取 | `repositories/fund/fx_and_main.py:224-290`；`ui_v2/exp/live.py:623,649`（exp 不取匯率） | yahoo／FRED tos_restricted；er-api／frankfurter unknown | 無 | 標的頁無 FX 欄位；`FX_OBS_DATE_RULE_VERIFIED=False` |
 | EXP-25 | 歷史匯率（逐日） | `fetch_yf_close("{ccy}TWD=X","5y")`→日期→匯率 dict | 未定義 | L1 快取；ffill limit=5 | `services/fund_service.py:1655-1690` | yahoo tos_restricted | 無 | 同 EXP-24；exp 無呼叫 |
-| EXP-26 | 候選池母集（代碼清單） | Google Sheet 選股池→`codes` | 池內代碼數（非 r06 母集） | 成功 TTL_1HOUR；冷卻 2.0 秒 | `exp_universe.py:171`；`ui_v3/adapters/exp_pool.py:190-206`（未接線） | `fund_universe:*`＝third_party_identifier_nv；池為私人資料 | 無 | P3 無 loader；持久化與排序未核 |
+| EXP-26 | 候選池母集（代碼清單） | Google Sheet 選股池→`codes` | 池內代碼數（非 r06 母集） | 成功 TTL_1HOUR；冷卻 2.0 秒 | `services/v2_tables/exp_universe.py:171`；`ui_v3/adapters/exp_pool.py:52-96`（未接線） | `fund_universe:*`＝third_party_identifier_nv；池為私人資料 | 無 | P3 無 loader；持久化與排序未核 |
 | EXP-27 | 候選池篩選條件欄位 | EXP-03／04／11／19→`FIELD_KEYS` 五欄；`user_setting` | 未定義 | P3 僅 session 暫存 | `ui_v3/viewmodels/exp_browse.py:41,98`；`ui_v2/exp/source.py:152-154` | 繼承來源欄 | 無 | P3 無資料列；欄位缺資產類型等 |
 | EXP-28 | 同類基金比較口徑 | 無專用來源；P2 `COMPARE_ROWS` 四列 | 未定義 | 純函式 | `ui_v2/exp/logic.py:319-324`；`COMPARE_LIMIT=3` `:192` | 繼承 EXP-09／11／19 | 無 | 無同觀測窗與不可比明示規則 |
-| EXP-29 | 買賣條件所需資料欄 | `calc_metrics` 買點；申贖費與時差無來源 | 未定義 | 純函式 | `fund_service.py:369`；`shared/data_quality.py:34-37` | 申贖費無來源 | 無 | 標的頁無接線；申贖時差無來源 |
+| EXP-29 | 買賣條件所需資料欄 | `calc_metrics` 買點；申贖費與時差無來源 | 未定義 | 純函式 | `services/fund_service.py:369`；`shared/data_quality.py:34-37` | 申贖費無來源 | 無 | 標的頁無接線；申贖時差無來源 |
 | EXP-30 | 輔助判定（3-3-3、吃本金）輸入 | 1Y 含息報酬、配息率、成立年數→`judgement{…}` | 未定義 | 純函式 | `ui_v3/pages/exp_lookup.py:217-238`；`scripts/tdcc_11641_exp_nav_projection.py:28,35-37` | 繼承 EXP-11／17 | 無 | 無真 producer；掛載頁不傳 nav |
-| EXP-31 | 發布節奏／下一應有發布 | 無日曆來源；僅註解 T+1 與 backfill 排程 | 未定義 | 無 | `nav_metrics.py:160`；`.github/workflows/weekly_nav_backfill.yml:9-13` | 無 | 無 | 發布節奏 NV；恆以 10 日硬門檻 |
+| EXP-31 | 發布節奏／下一應有發布 | 無日曆來源；僅註解 T+1 與 backfill 排程 | 未定義 | 無 | `repositories/fund/nav_metrics.py:160`；`.github/workflows/weekly_nav_backfill.yml:9-13` | 無 | 無 | 發布節奏 NV；恆以 10 日硬門檻 |
 | EXP-32 | 標的頁逐源權利狀態 | `config/source_license.json`＋`shared/source_license.py` | 未定義 | 載入一次；取數路徑不呼叫 | 無（P2／P3 無 `is_public_allowed` 呼叫） | 見 §0；多源 tos_restricted／unknown／無 entry | 無 | 取數與登記簿脫鉤；條款原文 NV |
 | EXP-33 | OneBrain 標的頁證據欄 | 現為靜態「未啟用」槽；`real_ai_view` 無標的頁證據 | 未定義 | 無 | `ui_v3/pages/exp_lookup.py:267-269,444-445`；`ui_v3/adapters/onebrain_bundle.py:111` | 無 | 無 | 無手動觸發與證據 ledger |
 | EXP-34 | 本人持有影響欄 | 私人 Sheet 保單分頁（本普查不讀）；欄位 NV | 未定義 | NV | `services/v2_tables/alo_holdings.py:1-40` | 私人資料；NV | 無 | 標的頁無本人持有通道 |
@@ -873,35 +873,35 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 #### SSOT 重複（11 項）
 
 1. 淨值＋配息 chain 四處各自呼叫：`ui_v2/exp/source.py:130`、`ui_v2/hld/source.py:81`、`ui_v2/alo/source.py:238`、`services/v2_tables/settings_store.py:676`
-2. 代碼→full_key 解析四處：exp／hld／alo／set（`source.py:112`、`hld/source.py:77`、`alo/source.py:222`、`settings_store.py:668`）
+2. 代碼→full_key 解析四處：exp／hld／alo／set（`ui_v2/exp/source.py:112`、`hld/source.py:77`、`alo/source.py:222`、`services/v2_tables/settings_store.py:668`）
 3. 最新淨值第二套：`repositories/fund/fx_and_main.py:598-600`
-4. MoneyDJ 基本資料三套解析：`declared_profile.py:274-336`、`sources.py:3318-3345`、`fund_orchestration.py:1612-1650`
-5. 匯率三路：`fx_and_main.py:224`、`market_indicator.py:30,70`、`fund_service.py:1655-1690`
-6. 歷史 NAV 四套儲存：`scripts/fetch_nav_cache.py`、`nav_history_store.py:34`、`nav_history_gs.py:99-100`、`fund_service.py:1235`
-7. 配息兩套：`nav_metrics.py:735`、`nav_dividend.py:1401`
-8. 持股多處共用：`nav_metrics.py:1186`、`ui/helpers/holdings.py:351`、`ui/views/page_03_research.py`
-9. 報酬口徑三份：`fund_total_return.py:254`、`v2_domain/nav_metrics.py:20-27`、`nav_metrics.py:945`
-10. OneBrain 槽／`UNLOADED_TEXT` 各兩份：`ui_v3/pages/onebrain_slot.py`、`exp_lookup.py:267`、`ui_v3/viewmodels/unloaded.py:13`
-11. 選股池清單各自決定：`exp_universe.py:171`、`scripts/fetch_nav_cache.py:36`、`weekly_nav_backfill.yml:3-6`
+4. MoneyDJ 基本資料三套解析：`repositories/fund/declared_profile.py:274-336`、`repositories/fund/sources.py:3318-3345`、`repositories/fund/fund_orchestration.py:1612-1650`
+5. 匯率三路：`repositories/fund/fx_and_main.py:224`、`market_indicator.py:30,70`、`services/fund_service.py:1655-1690`
+6. 歷史 NAV 四套儲存：`scripts/fetch_nav_cache.py`、`services/nav_history_store.py:34`、`services/nav_history_gs.py:99-100`、`services/fund_service.py:1235`
+7. 配息兩套：`repositories/fund/nav_metrics.py:735`、`services/v2_tables/nav_dividend.py:1401`
+8. 持股多處共用：`repositories/fund/nav_metrics.py:1186`、`ui/helpers/holdings.py:351`、`ui/views/page_03_research.py`
+9. 報酬口徑三份：`services/fund_total_return.py:254`、`v2_domain/nav_metrics.py:20-27`、`repositories/fund/nav_metrics.py:945`
+10. OneBrain 槽／`UNLOADED_TEXT` 各兩份：`ui_v3/pages/onebrain_slot.py`、`ui_v3/pages/exp_lookup.py:267`、`ui_v3/viewmodels/unloaded.py:13`
+11. 選股池清單各自決定：`services/v2_tables/exp_universe.py:171`、`scripts/fetch_nav_cache.py:36`、`weekly_nav_backfill.yml:3-6`
 
 #### 不一致
 
 1. 標的主圖／8:4 版面缺：P3 無圖表、單欄 720px（`ui_v3/pages/exp_lookup.py:70`）
-2. OneBrain 無手動觸發，掛載頁不渲染（`app_preview.py:153`）
+2. OneBrain 無手動觸發，掛載頁不渲染（`ui_v3/app_preview.py:153`）
 3. 文件稱有真資料／無 source.py，與實況不符（`docs/v2/53_nav_source_plan.md:37`）
 4. 頁面註解稱未掛載，實已掛載（`ui_v3/shell/registry.py:62`）
 5. 「查無」措辭兩處語意相反（`docs/v2/44_fund_ui_ssot.md:1185-1194`）
-6. fund 欄位僅七欄、經理費恆缺卻列比較（`exp_profile.py:65-67`）
+6. fund 欄位僅七欄、經理費恆缺卻列比較（`services/v2_tables/exp_profile.py:65-67`）
 7. 短中長視窗未實作，僅固定 3M／6M／1Y／3Y（`services/v2_domain/periods.py:24-25`）
-8. 歷史 NAV 5 年目標 vs 累積閘門關閉（`nav_dividend.py:100`）
+8. 歷史 NAV 5 年目標 vs 累積閘門關閉（`services/v2_tables/nav_dividend.py:100`）
 9. 比較表無相同觀測窗對齊（`ui_v2/exp/logic.py:319-321`）
 10. 取數主來源 MoneyDJ tos_restricted 且執行期不查登記簿（`config/source_license.json:134-140`）
 11. ISIN 標籤可輸入但一律攔截（`ui_v3/viewmodels/exp_lookup_wording.py:32`）
 12. 近 12 月配息比內部鍵兩名（`ui_v3/viewmodels/exp_browse.py:41`）
 13. `forget_all_filters` 無任何呼叫者（`ui_v3/pages/exp_lookup.py:508`）
 14. 新鮮度恆以 10 日硬門檻判舊（`ui_v2/thresholds.py:24`）
-15. 全 repo 無 L0～L4 功能級降級實作（`nav_dividend.py:122-129` 僅資料狀態碼）
-16. Preview renderer 有 NAV／判定區塊，掛載頁不傳 nav（`app_preview.py:134-153`）
+15. 全 repo 無 L0～L4 功能級降級實作（`services/v2_tables/nav_dividend.py:122-129` 僅資料狀態碼）
+16. Preview renderer 有 NAV／判定區塊，掛載頁不傳 nav（`ui_v3/app_preview.py:134-153`）
 
 #### 頁級 Top5 缺口
 
@@ -1091,7 +1091,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | SET-25 | 使用者設定值（新鮮度上限、規則參數） | 舊UI Sheet `user_setting`；`set_max_age_days` | 不適用 | `load_user_settings`、`save_setting_for_page`；唯讀開關短路 | `services/v2_tables/settings_store.py:106,241`；`ui_v2/set/logic.py:402` | 不適用（本檔未讀Sheet內容） | 無 | ui_v3不讀不寫設定；持久化與儲存未核 |
 | SET-26 | 進階診斷（脫敏、預設收合；NAS診斷、原始紀錄、來源冷卻） | 呼叫端注入；`NasDiagObservation`→六態；`infra/source_backoff.get_backoff_state` | 不適用 | 無取數；`classify()` | `ui_v3/pages/nas_diag.py` 僅被 `poc/nas_diag_preview/app_nas_diag_preview.py:23` 引用；`ui_v2/set/page.py:763` | 不適用 | 無 | NAS診斷未掛設定頁；L1原始錯誤遮蔽無ui_v3實作（NV） |
 | SET-27 | 功能級降級 L0～L4 | 不適用 | 不適用 | 不適用 | 無（grep無降級常數；`ui_v3/viewmodels/shell.py:12-15` 非L0–L4） | 不適用 | 無 | 完全未實作；fail-closed散在各處未收成降級 |
-| SET-28 | 空狀態區分（未設定／讀取失敗／確證空／部分缺漏） | 不適用；health／private／assets 三套VM各自一套 | 不適用 | 不適用 | `ui_v3/pages/settings_health.py:213-214`；`ui_v3/viewmodels/unloaded.py:15` | 不適用 | 無 | 四分三套無跨頁共用定義；確證空僅私人VM有 |
+| SET-28 | 空狀態區分（未設定／讀取失敗／確證空／部分缺漏） | 不適用；health／private／assets 三套VM各自一套 | 不適用 | 不適用 | `ui_v3/pages/settings_health.py:213-214`；`ui_v3/viewmodels/unloaded.py:15`（僅標準句；「四分三套」為 NV） | 不適用 | 無 | 四分三套無跨頁共用定義；確證空僅私人VM有 |
 
 #### SSOT 重複（6項）
 1. 市場利率5序列狀態雙模型：`ui_v3/viewmodels/settings_health.py`、`ui_v2/page_health.py`
@@ -1174,7 +1174,26 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 3. 權利真值來源不存在：R4 登記簿無實體，`admit()` 非 attestation（OB-05）
 4. 六域分包、R／O／E 母集、分批續接、差額記錄、跨域核對皆未實作（OB-02、04、10、12、13）
 5. 舊 AI 路徑並行且不經權利閘，寫入 `data_cache/`（OB-25）；預算與手動觸發亦無（OB-14、16）
-### 9.7 文件間不一致（本普查發現，未解凍前只登記）
+### 9.7 F5 八類→需求 ID 對照與正確性／新鮮度補述（GPT #1296 c7581269117 F4／F5／F6）
+
+> **八類是分類不是分母**：`HEALTH_CATEGORY_KEYS`（market／rates／fund／nav／holdings／dividend／fx／macro_cycle；F5 amendment §1 第 4 點）只作歸類；**分母只來自本節各列需求 ID**，逐列已寫明標的／觀測窗／頻率／必要欄。Phase 1A 現況僅覆蓋 market／rates，其餘六類逐類以獨立需求 ID 列示；多來源者在同一 ID 內去重（來源併列於「來源→欄位」欄）；無合法來源者列為缺口、**不縮分母、不觸發未核取數**。F5 amendment 只引用本表，不另列 ID。
+
+| 類別 | 對應需求 ID（權威＝本節各頁表） | 備註 |
+|---|---|---|
+| market | MKT-01～11、MKT-26～29 | Phase 1A 覆蓋範圍僅其中已接線者；MKT-05～11 無來源＝缺口 |
+| rates | MKT-12～16 | Phase 1A 覆蓋 |
+| fx | MKT-17～19、EXP-13／24／25、HLD-12／13／30 | FX 閘門 `FX_OBS_DATE_RULE_VERIFIED=False`，不取數 |
+| macro_cycle | MKT-20～25 | MKT-20／21 pending；MKT-22～25 無接線 |
+| fund | EXP-01～10、EXP-26～30、HLD-02～09 | 級別／類型／風險／基準／費用無已接線來源（見各列） |
+| nav | EXP-11／12／14～16、HLD-10／11／19～21 | 歷史 NAV 累積閘門關閉 |
+| dividend | EXP-17～20、HLD-23～29 | 發放日／基準日／類型無欄位（見各列） |
+| holdings | HLD-01、14、33～37、EXP-21～23 | NV：`holdings` 類是否含「基金底層持股」（EXP-21～23）或僅「本人持有」，F5 文字未定，待 C1／GPT 釐清；本表兩者並列 |
+
+- **F5 正確性檢查（每項獨立、缺證不 PASS、與權利獨立）**：身分、日期、schema、單位、幣別、合理性、對帳。現況：只有 NAV 幣別閘（`shared/data_quality.py::nav_currency_verdict`）與部分 schema／日期守衛有程式；身分、單位、合理性、對帳無統一實作（合理範圍屬待 GPT 核，見 BL-0546）。未取得證據者一律「無法判定」，不得顯示通過。
+- **新鮮度對照（候選，無核准門檻者維持「無法判定」）**：需對每來源補齊「發布周期／資料日／發布日／取得日／效期」。repo 內可佐證者僅：基金淨值 T+1～T+3 公布（`shared/signal_thresholds.py:117-121` 註解，MJ_FRESH 2／7 日）、FRED 日頻／月頻序列（頻率 spec 見 `services/macro/explain.py::INDICATOR_FREQ_MAP`；填補容許天數見 `shared/ffill_bounds.py::FREQ_TOLERANCE_DAYS`）、NDC 景氣指標無公布日欄（MKT-20／21 pending）；其餘發布周期、休市日曆＝NV。
+- **OneBrain 准入（F6，與 P1 #1616 對齊）**：`approved`／`refused` 僅表示證據**准入**狀態，**不是應讀母集**；應讀母集＝本節需求 ID。
+
+### 9.8 文件間不一致（本普查發現，未解凍前只登記）
 
 - `docs/v2/49` §1 仍寫選股池有寫死預設 Sheet ID，程式已移除（`repositories/pool_repository.py:19-25`）。
 - `docs/v2/53_nav_source_plan.md:37` 稱 exp 只有假資料入口，但 `ui_v2/exp/source.py` 存在。
@@ -1182,7 +1201,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 - r06 將 LINE 定為 V1.1，舊站已有現役 LINE 週報／月報／追蹤清單推播且無去重或冷卻（MY）。
 - 與凍結 SSOT `44` 的衝突（如 ui_v3 無 MKT-4～7、44 仍定義四塊；使用者設定在 UI 內唯讀 vs 44「存檔」條文）：**不改 44，待解凍**；登記 ID 由 C1 補。
 
-### 9.8 本節的方法與未驗證範圍
+### 9.9 本節的方法與未驗證範圍
 
 - 方法：六組唯讀普查（各頁一組）→ 壓縮成上列表格；file:line 以 origin/main 990a1bba 快照用 grep／sed 核過，少數以 `~` 或區間標示者未逐行確認。
 - 壓縮說明：持有頁（HLD）壓縮時部分 NV 附註被刪減（如 HLD-04 CHUBB(4) 同口徑、HLD-07 的 12:00 推定值），其判讀一律以「NV」處理；未壓縮原始盤點未入庫，如需追溯由後續普查重做。
