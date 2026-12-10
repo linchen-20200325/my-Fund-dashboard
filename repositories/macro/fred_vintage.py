@@ -58,6 +58,7 @@ import pandas as pd
 
 from infra.cache import FETCH_FAILED_ATTR, _ttl_cache, register_cache
 from infra.proxy import fetch_url, mark_fetch_failed_if_retryable
+from shared.restricted_sources import is_isolated_fred, isolation_message
 from repositories.macro.fred import FRED_BASE, _FETCH_ERROR_ATTR, _with_fetch_error
 from shared.ttls import TTL_30MIN
 
@@ -73,6 +74,8 @@ _MISSING = "."
 @_ttl_cache(ttl_sec=TTL_30MIN, maxsize=16)
 def fetch_fred_vintages(series_id: str, api_key: str, observation_start: str) -> pd.DataFrame:
     """抓 `series_id` 自 `observation_start`（`YYYY-MM-DD`）起每一筆觀測的全部版次。見模組說明。"""
+    if is_isolated_fred(series_id):   # 受限來源隔離：不打 API；空 DataFrame＋原因，缺≠0
+        return _with_fetch_error(pd.DataFrame(), isolation_message(f"FRED:{series_id} (vintages)"))
     if not api_key:
         return _with_fetch_error(pd.DataFrame(),
                                  f"FRED:{series_id} api_key 為空(未設定 FRED 金鑰)")

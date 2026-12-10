@@ -68,6 +68,15 @@ TAIPEI = ZoneInfo("Asia/Taipei")
 
 # `ui_v3` adapters 不得 import `shared`（只開 `shared.ui_semantics`）→ 另存、測試鎖（對 `rules.REASON_NOT_CONFIGURED`／`market_indicator`）。
 REASON_NOT_CONFIGURED = "not_configured"
+# 受限來源隔離（＝ `shared.restricted_sources.REASON`；測試鎖）：被隔離＝「未取得」→ 灰 missing＋原因碼，不是真故障（紅 failed）。
+REASON_RESTRICTED_ISOLATED = "restricted_source_isolated"
+
+
+def _is_isolated_text(text) -> bool:
+    """L2 回的錯誤／原因原文是否為隔離訊息（`isolation_message` 以原因碼開頭）。非字串一律 False。"""
+    return isinstance(text, str) and text.startswith(REASON_RESTRICTED_ISOLATED)
+
+
 MISSING_FRED_API_KEY_TEXT = "未設定 FRED_API_KEY"   # ＝ `market_indicator.MISSING_FRED_API_KEY`（測試鎖）
 
 # `market_view` 四態字面（＝ `market_view.STATE_*`；測試鎖）。
@@ -129,6 +138,8 @@ def domain_state(domain: dict) -> tuple:
     if status == _STATE_MISSING:
         return STATUS_MISSING, domain.get("reason_code") or STATUS_MISSING
     if status == _STATE_ERROR:
+        if _is_isolated_text(domain.get("reason")):   # 隔離＝未取得（灰），不與真故障（紅）混同
+            return STATUS_MISSING, REASON_RESTRICTED_ISOLATED
         if domain.get("reason") == MISSING_FRED_API_KEY_TEXT:
             return STATUS_FAILED, REASON_NOT_CONFIGURED
         return STATUS_FAILED, REASON_FETCH_FAILED
@@ -264,6 +275,9 @@ def _indicator_series(table: dict, key: str) -> dict:
         return {"status": STATUS_OK, "reason": None, "points": points, "unit": rows[-1].get("value_unit"),
                 "fetched_at": fetched}
     errors = table.get("errors") or {}
+    if key in errors and _is_isolated_text(errors[key]):
+        return {"status": STATUS_MISSING, "reason": REASON_RESTRICTED_ISOLATED, "points": [], "unit": None,
+                "fetched_at": None}
     if key in errors:
         reason = REASON_NOT_CONFIGURED if errors[key] == MISSING_FRED_API_KEY_TEXT else REASON_FETCH_FAILED
         return {"status": STATUS_FAILED, "reason": reason, "points": [], "unit": None, "fetched_at": None}

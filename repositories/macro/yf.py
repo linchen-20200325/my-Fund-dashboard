@@ -14,6 +14,7 @@ import pandas as pd
 from infra.cache import FETCH_FAILED_ATTR
 from infra.proxy import fetch_url, mark_fetch_failed_if_retryable
 from fund_fetcher import _ttl_cache, register_cache
+from shared.restricted_sources import is_isolated_yahoo, isolation_message
 from shared.ttls import TTL_5MIN, TTL_10MIN
 
 YF_CHART_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
@@ -72,6 +73,9 @@ def fetch_yf_close(ticker: str, range_: str = "2y", interval: str = "1d") -> pd.
         每次 rerun 都會重打一輪(實測 5 次 rerun:404 由 3 個請求變 15 個)。
         判準與完整理由見 `infra/proxy.py::mark_fetch_failed_if_retryable`。
     """
+    if is_isolated_yahoo(ticker):
+        # 受限來源隔離（Yahoo 條款禁無許可自動取數／重製／散布）：回既有「失敗＝空 Series」形狀＋原因；缺≠0。
+        return _with_fetch_error(pd.Series(dtype=float), isolation_message(f"Yahoo:{ticker}"))
     url = f"{YF_CHART_BASE}/{ticker}"
     r = fetch_url(
         url,
