@@ -176,9 +176,9 @@ def test_pr4a_sparse_pessimistic_alarm_is_not_greyed_out():
     """沿用 evidence 既有政策：悲觀側警報不因覆蓋不足灰掉（半套證據可以升警）；照出並揭露「僅含 N／M 項」。"""
     from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
     keys = list(W)[:2]
-    d = compute_realtime_dashboard(_ind(keys, -8.0))                 # total=-16 → 極度悲觀
-    assert d["verdict_level"] == "極度悲觀" and d["coverage"]["text"] == "僅含 2／27 項"
-    assert d["fund_actions"] == [] or d["verdict_level"] != "無法判定"
+    d = compute_realtime_dashboard(_ind(keys, -8.0), funds=[{"code": "C1", "is_core": True}])   # total=-16 → 極度悲觀
+    assert d["verdict_level"] == "極度悲觀" and d["verdict_icon"] == "🔴" and d["coverage"]["text"] == "僅含 2／27 項"
+    assert len(d["fund_actions"]) == 1 and d["fund_actions"][0]["code"] == "C1"      # 警報照出，且照常產生處置（未被 ⬜ 清空）
 
 
 def test_pr4a_enough_coverage_keeps_the_original_verdict():

@@ -203,11 +203,16 @@ INFLATION_AXIS_KEYS: tuple[str, ...] = ("CPI", "PPI", "FED_RATE")
 # 5. 共用小工具
 # ══════════════════════════════════════════════════════════════════════
 def indicator_keys(indicators) -> tuple[str, ...]:
-    """`indicators` 裡真正算得上「一個指標」的 key(排除 `_` 前綴 meta 與非 dict)。"""
+    """`indicators` 裡真正算得上「一個**有計分**的指標」的 key(排除 `_` 前綴 meta、非 dict、**score 缺／NaN／非數字者**)。
+
+    2026-12-10 P1 PR-4a 退修(D c7573896366)：舊式只看「key 存在且是 dict」，於是 28 個 key 全在但全無 score 時
+    `obtained`／`sufficient` 仍成立(分母為零的預設分數被當有證據)。現與 `calculate_composite_score`／`calc_macro_phase`
+    的「缺 score 不參與」**同一個判定**(`composite_score.valid_score`)——證據會計與計分永不分岔。
+    """
     if not isinstance(indicators, dict):
         return ()
     return tuple(k for k, v in indicators.items()
-                 if not is_meta_key(k) and isinstance(v, dict))
+                 if not is_meta_key(k) and isinstance(v, dict) and valid_score(v.get("score")) is not None)
 
 
 def scoring_weight(indicators) -> float:
