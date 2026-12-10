@@ -179,6 +179,7 @@
 - 容器出站：`fred.stlouisfed.org`、`www.cboe.com`、`www.twse.com.tw`、`openapi.twse.com.tw`、`api.finmindtrade.com`、`stooq.com`、`www.tpex.org.tw`、`alfred.stlouisfed.org`、`query1.finance.yahoo.com` 皆回 `connect_rejected`／HTTP 403（`data.gov.tw` 回 200，**僅為可達性，未讀其授權頁**）。
 - 其後一次對更多公開機關／機構主機的可達性掃描被平台自動分類器拒絕（`[Unauthorized Access]`）；**B 未重試、未以其他工具或路徑改道**。
 - 2026-12-10 增補：以唯讀網頁研究工具讀官方頁時，`index.ndc.gov.tw` 回 DNS 解析失敗（ENOTFOUND，工具稱需於工作階段網路設定允許該主機）；**未重試、未改道**，NDC 頁事實維持 NV；`www.tpex.org.tw` 同樣 DNS 失敗（TPEX 事實維持 NV）。
+- 2026-12-10 台幣匯率與台灣總體統計的官方說明／條款頁：`www.cbc.gov.tw`（中央銀行）、`www.dgbas.gov.tw`（主計總處）、`rate.bot.com.tw`（臺灣銀行牌告匯率）三主機皆 DNS 解析失敗（ENOTFOUND；工具稱不在本工作階段允許網域），**零頁面取得**，未重試、未改道、不擴白名單；日頻 TWD 匯率與總經（CPI、失業率、GDP）的「官方免費合法替代」說明／授權事實維持 NV（環境變更屬本人，不為研究提出）。持有人數：SITCA 首頁與已讀頁面未見，來源 NV。
 - 因此除 §1.4（repo 報告）與 §1.5（已讀 5 頁）外，供應方事實仍為 NV；恢復條件＝人工提供條款原文／客戶授權受控讀取。
 
 問題：r06 §10 缺口（歷史可得性、PIT、VIX 備援）的官方／免費替代來源研究矩陣。
