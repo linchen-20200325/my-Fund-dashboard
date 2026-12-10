@@ -291,3 +291,21 @@ def test_macro_composite_real_scores_still_numeric(monkeypatch):
     from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
     _patch_macro(monkeypatch, {k: {"score": 1, "weight": 1.0} for k in W})
     assert isinstance(M._macro_composite(), float)
+
+
+def _one_scored(extra: dict) -> dict:
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    d = {k: {"score": 1, "weight": 1.0} for k in W}
+    d.update(extra)
+    return d
+
+
+def test_macro_composite_inf_weight_with_zero_score_returns_none(monkeypatch):
+    """score=0 × weight=inf → 0*inf=NaN；覆蓋判定仍算有效，總分卻非有限 → 必須 None（否則 advisor 走「總經未看衰」）。"""
+    _patch_macro(monkeypatch, _one_scored({"VIX": {"score": 0, "weight": float("inf")}}))
+    assert M._macro_composite() is None
+
+
+def test_macro_composite_overflow_returns_none(monkeypatch):
+    _patch_macro(monkeypatch, _one_scored({"VIX": {"score": 1e308, "weight": 1e308}}))   # 乘積溢位 → inf
+    assert M._macro_composite() is None

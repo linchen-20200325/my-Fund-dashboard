@@ -45,6 +45,7 @@ L1/L2 primitive;**不 import** `ui/helpers/.../switch_advisor_section.py`(那層
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -293,7 +294,9 @@ def _macro_composite() -> "float | None":
             return None
         _res = calculate_composite_score(_ind)
         _v = _res.get("score") if isinstance(_res, dict) else _res
-        return float(_v) if isinstance(_v, (int, float)) else None
+        # weight=±inf／score 溢位時總分可為 NaN／±inf，但覆蓋判定仍視為有效 → 非有限值一律 None（缺≠數值）
+        return float(_v) if (isinstance(_v, (int, float)) and not isinstance(_v, bool)
+                             and math.isfinite(_v)) else None
     except Exception as _e:  # noqa: BLE001
         _log(f"macro composite 計算失敗 → None:{type(_e).__name__}: {_e}")
         return None
