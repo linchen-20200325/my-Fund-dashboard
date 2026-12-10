@@ -482,7 +482,7 @@ class LensBrief:
     ai_is_fake: bool = False
 
 
-FINGERPRINT_VERSION = "ob-fp-1"  # 指紋演算法版本；欄位集合改變時必須升版（舊指紋不與新指紋相等）
+FINGERPRINT_VERSION = "ob-fp-2"  # 指紋演算法版本；欄位集合或正規化語意改變時必須升版（ob-fp-2：卡內清單改多重集合，項目順序不影響指紋）（舊指紋不與新指紋相等）
 
 
 def bundle_canonical_form(bundle: EvidenceBundle) -> str:

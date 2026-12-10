@@ -1867,3 +1867,22 @@ def test_P1_突變缺口負控_較單字與than(text):
 def test_P1_單一正號與一般連字號不被疊號規則誤殺():
     for t in ("數值 +3.2", "數值 3.2 與 4.8", "日期 2026-12-01 與 3-5"):
         assert ei._clean_ai_text(t, _signed_view(3.2, 4.8, 2026, 12, 1, 3, 5)) == t, t
+
+
+# ───────────── 極值／比較位置詞：逐詞參數化守衛（每個詞單獨拿掉都必須轉紅）＋指紋版本 ─────────────
+_POSITION_AND_EXTREME_WORDS = ("零下", "以下", "以上", "未滿", "未達", "不足", "不到", "至少", "至多", "最多", "最少",
+                               "最高", "最低", "最大", "最小")
+
+
+@pytest.mark.parametrize("word", _POSITION_AND_EXTREME_WORDS)
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_極值與位置詞_逐詞單獨即拒(word, ev):
+    # 載體刻意不含其他禁詞：移除該詞於 `_AI_TEXT_FORBIDDEN` 的登錄即轉紅（逐詞負控）。
+    assert word in ei._AI_TEXT_FORBIDDEN
+    assert ei._clean_ai_text(f"本期數值 {word} 3.2", _signed_view(*ev)) == ""
+    assert ei._clean_ai_text(f"本期數值{word}", _signed_view(*ev)) == ""
+
+
+def test_指紋版本已升為_ob_fp_2_且指紋以版本為前綴():
+    assert ei.FINGERPRINT_VERSION == "ob-fp-2"        # 卡內清單改多重集合（順序不影響指紋）＝語意變更 → 升版
+    assert ei.bundle_canonical_form(_d_admit(_d_card())).startswith("ob-fp-2")
