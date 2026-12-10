@@ -33,8 +33,13 @@ _log = logging.getLogger(__name__)
 _MAX_PROBE_WIDTH = 2000
 
 
+_NEWLINE_RUN = re.compile(r"[ \t]*[\r\n\f\v][ \t\r\n\f\v]*")
+
+
 def _esc(value) -> str:
-    return html.escape(str(value), quote=True)
+    # BL-0231：上游原文可帶空行；Markdown 遇到空行會結束 HTML 區塊，後半就被當 Markdown 解析（標題、表格、截斷版面）。
+    # 只把「含換行的空白段」折成一個空格（HTML 本來就會把換行當空白顯示，可見字不變）；其餘字元照舊只做 HTML escape。
+    return html.escape(_NEWLINE_RUN.sub(" ", str(value)), quote=True)
 
 
 def _tone(value) -> str:
@@ -372,7 +377,7 @@ def _render_alo2(block: dict, scenario: str, ctx=None, *, plain_mode: bool = Fal
     if quiet is not None:
         # 收起：不畫佔位（被原因行取代）與「這張卡回答什麼」那句；卡尾與說明句只拿掉重複句與同源衍生的 ⬜。
         _quiet_head(block, quiet)
-        _lines([line for line in block["tail_lines"] if sections.quiet_keep(quiet, line)], "alo-line")
+        _lines([line for line in logic.alo2_tail_lines(block) if sections.quiet_keep(quiet, line)], "alo-line")
         _lines([line for line in block["detail_lines"] if sections.quiet_keep(quiet, line)])
         return
     _card_head(block, plain_mode)
@@ -387,7 +392,7 @@ def _render_alo2(block: dict, scenario: str, ctx=None, *, plain_mode: bool = Fal
                 ],
             )
         )
-    _lines(block["tail_lines"], "alo-line")
+    _lines(logic.alo2_tail_lines(block), "alo-line")
     _lines([block["answers"]] + block["detail_lines"])
 
 

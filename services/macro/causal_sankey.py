@@ -6,7 +6,8 @@ from __future__ import annotations
 
 
 
-from shared.colors import CAUTION_YELLOW, GRAY_66, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED, TRAFFIC_NEUTRAL
+from shared.colors import CAUTION_YELLOW, GRAY_66, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED
+from shared.ffill_bounds import bounded_asof, month_end_targets
 
 from services.macro._helpers import (  # noqa: F401
     _trend, _safe_last, recession_probability,
@@ -18,7 +19,6 @@ from services.macro.turning_points import _SUB_CYCLE_SPEC  # noqa: F401
 # v19.405:weight 轉型契約 SSOT(weight=0 合法,不可 falsy 回退)。
 # composite_score.py 只 import shared.colors,無循環風險。
 from services.macro.composite_score import coerce_weight as _coerce_weight
-from services.macro.composite_score import valid_score as _valid_score
 
 
 def _calc_zscore_safe(series, current_value=None):
@@ -296,7 +296,7 @@ def _to_monthly(s):
     處理：
       - 無 DatetimeIndex → 原樣回傳（已是純數列無法 resample）
       - 有 DatetimeIndex → resample("ME").last() 取每月最後一筆值
-      - ffill() 把季頻（如 SLOOS）的中間月補上前期值，避免 dropna 後變 sparse
+      - 有界 as-of：季頻（如 SLOOS）的中間月承接前期值（容忍 ≤120 天），超界為缺值（取代無界 ffill）
       - 最後 dropna 刪只剩 leading NaN（首期之前）
     """
     import pandas as pd
@@ -306,7 +306,10 @@ def _to_monthly(s):
         ss = s if isinstance(s, pd.Series) else pd.Series(s)
         ss = ss.dropna().sort_index()
         if isinstance(ss.index, pd.DatetimeIndex):
-            ss = ss.resample("ME").last().ffill().dropna()
+            # 2026-12-10（附錄 A L1989）：月底值改有界 as-of（依發布頻率容忍天數），超界為缺值後 dropna；
+            # 取代無界 ffill。目標月底＝首筆觀測之後的各月底。
+            _me = month_end_targets(ss)
+            ss = bounded_asof(ss, _me, label="sankey/_to_monthly").dropna()
         return ss
     except Exception:
         return pd.Series(dtype=float)
@@ -622,11 +625,9 @@ def compute_cluster_signals(indicators: dict) -> list[dict]:
                 # 還原成 1 → 「💧 流動性」cluster 仍雙算同一經濟因子。
                 # 契約 SSOT:services/macro/composite_score.coerce_weight
                 w = _coerce_weight(ind.get("weight", 1))
+                s = float(ind.get("score", 0) or 0)
             except (TypeError, ValueError):
                 continue
-            s = _valid_score(ind.get("score"))
-            if s is None:
-                continue          # P1 PR-4b：score 缺／NaN／非數字不當 0 分（不進 members／sum_w）
             s = max(-w, min(w, s))  # clamp 到 [-w, w]
             sum_w += w
             sum_ws += s
@@ -637,13 +638,9 @@ def compute_cluster_signals(indicators: dict) -> list[dict]:
                 "score": s,
                 "weight": w,
             })
-        # P1 PR-4b：沒有任何有效成員（或有效權重合計為 0）→ 不是「🟡 警戒」而是「⬜ 資料不足」（norm 為 None，缺≠0）
-        no_data = sum_w <= 0
-        norm = None if no_data else (sum_ws / sum_w)
+        norm = (sum_ws / sum_w) if sum_w > 0 else 0.0
 
-        if no_data:
-            signal, color = "⬜ 資料不足", TRAFFIC_NEUTRAL
-        elif norm >= 0.3:
+        if norm >= 0.3:
             signal, color = "🟢 安全", MATERIAL_GREEN
         elif norm <= -0.3:
             signal, color = "🔴 危險", MATERIAL_RED
@@ -660,7 +657,7 @@ def compute_cluster_signals(indicators: dict) -> list[dict]:
         out.append({
             "name": cluster["name"],
             "icon": cluster["icon"],
-            "score_norm": None if norm is None else round(norm, 2),
+            "score_norm": round(norm, 2),
             "signal": signal,
             "color": color,
             "top_contributor": top,
@@ -674,15 +671,9 @@ def summarize_cluster_consensus(clusters: list[dict]) -> dict:
     n_g = sum(1 for c in clusters if "🟢" in c.get("signal", ""))
     n_y = sum(1 for c in clusters if "🟡" in c.get("signal", ""))
     n_r = sum(1 for c in clusters if "🔴" in c.get("signal", ""))
-    n_u = sum(1 for c in clusters if "⬜" in c.get("signal", ""))      # P1 PR-4b：資料不足的群不算任何一種燈
     total = max(1, n_g + n_y + n_r)
-    n_known, m_all = n_g + n_y + n_r, n_g + n_y + n_r + n_u
 
-    from services.macro.evidence import coverage_sufficient
-    if n_u and n_r < 2 and not coverage_sufficient(n_known, m_all):
-        # 覆蓋不足（有值群 < ⌈群數/2⌉）且紅燈未達警示 → 不出「整體中性／多數綠燈」；警示（紅 ≥ 2）照出（不對稱政策）
-        verdict = f"⬜ 資料不足 — 僅含 {n_known}／{m_all} 群，不判整體燈號"
-    elif n_r >= 4:
+    if n_r >= 4:
         verdict = "🔴 多數紅燈 — 高度警戒，建議降低風險暴露"
     elif n_r >= 2:
         verdict = "🟡 多紅警示 — 注意風險，建議減碼至中性"
@@ -695,7 +686,6 @@ def summarize_cluster_consensus(clusters: list[dict]) -> dict:
 
     return {
         "n_green": n_g, "n_yellow": n_y, "n_red": n_r,
-        "n_unknown": n_u,
         "total": total, "verdict": verdict,
     }
 

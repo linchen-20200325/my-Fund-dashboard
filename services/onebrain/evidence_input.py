@@ -182,6 +182,20 @@ class RefusedEvidence:
     lens: tuple = ()  # 路由用主題（建構時已驗證的卡屬性，非證據內容）；供短解釋保留各主題的固定拒收缺口
 
 
+def has_usable_support(item) -> bool:
+    """D5：該卡是否有「可用的支持證據」（才可讓狀態／結論判 `partial`）。
+
+    條件：`card_status` 不是 `insufficient`，且至少一筆支持證據同時帶有效 `source` 與 `as_of`（ISO 日期）。
+    缺 source／as_of＝如實不可用（不補、不猜）；證據項本身仍原樣保留在 `support_refs`，只是不讓它撐起 `partial`。
+    """
+    if item.card_status == "insufficient":
+        return False
+    return any(
+        isinstance(ref, Mapping) and _valid_source(ref.get("source")) and _PROVENANCE_CHECKS["as_of"](ref.get("as_of"))
+        for ref in item.support_refs
+    )
+
+
 @dataclass(frozen=True)
 class EvidenceBundle:
     approved: tuple
@@ -199,7 +213,7 @@ class EvidenceBundle:
     @property
     def status(self) -> str:
         """只有 `partial`／`insufficient`；**沒有任何『正常』『無異常』狀態**。"""
-        return "partial" if any(a.support_refs for a in self.approved) else "insufficient"
+        return "partial" if any(has_usable_support(a) for a in self.approved) else "insufficient"
 
     def by_lens(self, lens: str) -> tuple:
         """同一份獲准集合的主題視圖（回傳同一批物件，不複製、不改寫）。"""
@@ -232,6 +246,13 @@ def _inconsistent(card: AdmittedCard) -> bool:
                 return True
             if isinstance(metric, str) and metric in rejected_names:
                 return True
+        # D4：contradiction_search 與反證項必須自洽——found 必有反證項；not_found_in_window 不得帶反證項。
+        # （not_evaluable／not_searched 的語意仍待裁，不在此判定。）
+        n_counter = len(card.contradicting_evidence_refs)
+        if card.contradiction_search == "found" and n_counter == 0:
+            return True
+        if card.contradiction_search == "not_found_in_window" and n_counter > 0:
+            return True
         return False
     except Exception:  # noqa: BLE001 — 無法確認即視為矛盾
         return True
@@ -377,7 +398,7 @@ def explain(
     view = bundle.by_lens(lens)
     if not enabled or provider is None:
         return ExplanationResult(lens=lens, status=ExplainStatus.DISABLED, evidence=view)
-    if not any(a.support_refs for a in view):
+    if not any(has_usable_support(a) for a in view):
         return ExplanationResult(lens=lens, status=ExplainStatus.NO_EVIDENCE, evidence=view)
     try:
         request = ProviderRequest(
@@ -443,6 +464,33 @@ class LensBrief:
     ai_is_fake: bool = False
 
 
+FINGERPRINT_VERSION = "ob-fp-1"  # 指紋演算法版本；欄位集合改變時必須升版（舊指紋不與新指紋相等）
+
+
+def bundle_canonical_form(bundle: EvidenceBundle) -> str:
+    """證據包「指紋輸入」的**唯一來源**（D7；取代原本兩處各自一套）。純函式、決定性。
+
+    本套件的 AST 白名單不含 hashlib，所以這裡只產生規範化字串；雜湊由唯一 composition root 的
+    `evidence_key` 做（內容鍵與畫面指紋兩處都經它）。
+
+    納入：版本、每張獲准卡（card_id／lens／card_status／支持／反證／contradiction_search／被拒指標／缺口／可信邊界）、
+    每張拒收卡（card_id／原因碼／權利明細／缺口／lens）、全域缺口。新增或改動任一項（含只多一張拒收卡、只改 lens 或
+    card_status）字串必變。不含 UI 狀態。
+    """
+
+    def _bound(a) -> tuple:
+        b = a.credibility_boundary if isinstance(a.credibility_boundary, Mapping) else {}
+        return tuple(sorted(((str(k), v) for k, v in b.items()), key=lambda kv: kv[0]))
+
+    parts = [FINGERPRINT_VERSION]
+    parts += [repr(("A", a.card_id, tuple(a.lens), a.card_status, a.support_refs, a.contradicting_evidence_refs,
+                    a.contradiction_search, a.rejected_metrics, a.data_gaps, _bound(a))) for a in bundle.approved]
+    parts += [repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.rights_detail), tuple(r.data_gaps), tuple(r.lens)))
+              for r in bundle.refused]
+    parts.append(repr(("G", tuple(bundle.data_gaps))))
+    return "|".join(parts)
+
+
 def _boundary_summary(view: tuple) -> dict:
     """可信邊界彙總：只彙總不改寫；`not_forecast` 恆為 True，不可被輸入覆寫。"""
     windows = []
@@ -479,7 +527,7 @@ def brief_for_lens(bundle: EvidenceBundle, lens: str, provider: Optional[Analysi
     status = "text_rejected" if (exp.status is ExplainStatus.OK and exp.text and not text) else exp.status.value
     return LensBrief(
         lens=lens,
-        conclusion=CONCLUSION_PARTIAL if support else CONCLUSION_INSUFFICIENT,
+        conclusion=CONCLUSION_PARTIAL if any(has_usable_support(a) for a in view) else CONCLUSION_INSUFFICIENT,
         evidence=support,
         counter_evidence=counter,
         contradiction_states=states,

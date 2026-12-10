@@ -576,3 +576,84 @@ def test_跨頁守衛_alo存檔的value_kind須與L2一致():
     for key, kind in alo_live.VALUE_KINDS.items():
         S.check_setting_value(samples[key], kind, setting_key=key)
         S.check_setting_value(None, kind, setting_key=key)          # 清除那一鍵也放行
+
+
+# ── BL-0012：跨頁守衛改以「實際 import settings_store」為準（不靠檔名）────────────────────────
+# 上面三組守衛以檔名（`app_<頁>*live*.py`、`<頁>/source.py`、`<頁>/live.py`）當觸發條件：入口或 source 換成不在清單內的名字
+# 就繞得過。這一組改看 AST —— `ui_v2/` 內任何檔 `import settings_store`（`from services.v2_tables import settings_store`、
+# `import services.v2_tables.settings_store`、別名皆算），該頁就必須列在 `PAGES_READING_SETTINGS`；不管檔名叫什麼。
+# 頁名由路徑推：`ui_v2/<頁>/任何.py` → `<頁>`；`ui_v2/app_<頁>…py` → `<頁>`（`app_preview` 是多頁預覽入口，不是頁，略過）。
+
+
+def _page_of_ui_v2_path(rel: pathlib.PurePosixPath):
+    parts = rel.parts
+    if len(parts) >= 3 and parts[0] == "ui_v2":
+        return parts[1]
+    if len(parts) == 2 and parts[0] == "ui_v2" and parts[1].startswith("app_"):
+        name = parts[1][len("app_"):].split("_", 1)[0].removesuffix(".py")
+        return None if name == "preview" else name
+    return None
+
+
+def _imports_settings_store(tree) -> bool:
+    import ast
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            if (node.module or "").split(".")[-1] == "settings_store" or any(a.name == "settings_store" for a in node.names):
+                return True
+        elif isinstance(node, ast.Import):
+            if any(a.name.split(".")[-1] == "settings_store" for a in node.names):
+                return True
+    return False
+
+
+def _pages_actually_reading_settings(root) -> dict:
+    """`{頁: [讀設定的檔…]}`：`ui_v2/` 底下每個 `.py`，AST 看到 import settings_store 就記下。"""
+    import ast
+    found: dict = {}
+    ui_v2 = root / "ui_v2"
+    for path in sorted(ui_v2.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        rel = pathlib.PurePosixPath(path.relative_to(root).as_posix())
+        page = _page_of_ui_v2_path(rel)
+        if page and _imports_settings_store(ast.parse(path.read_text(encoding="utf-8"))):
+            found.setdefault(page, []).append(str(rel))
+    return found
+
+
+def _assert_all_reading_pages_listed(root, pages_reading) -> None:
+    missing = {p: files for p, files in _pages_actually_reading_settings(root).items() if p not in pages_reading}
+    assert not missing, ("這些頁實際 import settings_store，PAGES_READING_SETTINGS 卻沒有列", missing, pages_reading)
+
+
+def test_跨頁守衛_實際import_settings_store的頁必須列入PAGES_READING_SETTINGS():
+    root = pathlib.Path(__file__).resolve().parents[1]
+    found = _pages_actually_reading_settings(root)
+    assert found, "掃描母體不該是空的（至少 set 頁讀設定）"
+    _assert_all_reading_pages_listed(root, S.PAGES_READING_SETTINGS)
+
+
+def test_跨頁守衛_AST版_正控與負控_換檔名也繞不過(tmp_path):
+    (tmp_path / "ui_v2" / "alo").mkdir(parents=True)
+    # 負控：沒有任何檔 import settings_store → 不紅；只在字串／註解提到 → 不紅。
+    (tmp_path / "ui_v2" / "alo" / "page.py").write_text("# settings_store\nx = 'settings_store'\n", encoding="utf-8")
+    _assert_all_reading_pages_listed(tmp_path, ("set",))
+    # 正控：入口／source 換成任何檔名、任何 import 寫法都要紅。
+    for rel, code in (
+        ("ui_v2/alo/gateway.py", "from services.v2_tables import settings_store"),
+        ("ui_v2/alo/gateway.py", "from services.v2_tables import settings_store as ss"),
+        ("ui_v2/alo/gateway.py", "import services.v2_tables.settings_store as ss"),
+        ("ui_v2/alo/gateway.py", "from services.v2_tables.settings_store import load_user_settings"),
+        ("ui_v2/app_alo_main.py", "from services.v2_tables import settings_store"),   # 不含 live 字樣的入口名
+        ("ui_v2/app_alo.py", "from services.v2_tables import masking, settings_store"),
+    ):
+        target = tmp_path / rel
+        target.write_text(code + "\n", encoding="utf-8")
+        with pytest.raises(AssertionError):
+            _assert_all_reading_pages_listed(tmp_path, ("set",))
+        _assert_all_reading_pages_listed(tmp_path, ("set", "alo"))      # 列入後就綠
+        target.unlink()
+    # 多頁預覽入口不是頁：不要求列入。
+    (tmp_path / "ui_v2" / "app_preview.py").write_text("from services.v2_tables import settings_store\n", encoding="utf-8")
+    _assert_all_reading_pages_listed(tmp_path, ("set",))

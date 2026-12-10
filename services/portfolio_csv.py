@@ -13,6 +13,8 @@ import csv as _csv
 import io as _io
 from typing import Any
 
+from shared.policy_tier import normalize_tier
+
 # 表頭關鍵字 → 欄位(容忍順序 / 別名)
 _COLKEYS = {
     "policy": ("保單",),
@@ -109,9 +111,10 @@ def summarize_by_policy(holdings: list) -> list:
                                "satellite_twd": 0.0, "cum_div_twd": 0.0, "codes": []})
         inv = h.get("invest_twd") or 0.0
         d["invest_twd"] += inv
-        if "核心" in (h.get("tier") or "") or "core" in (h.get("tier") or "").lower():
+        _tier = _norm_tier(h.get("tier"))                 # BL-0325：與 to_v2_rows 同一正規化，不再各算各的
+        if _tier == "core":
             d["core_twd"] += inv
-        elif "衛星" in (h.get("tier") or "") or "satellite" in (h.get("tier") or "").lower():
+        elif _tier == "satellite":
             d["satellite_twd"] += inv
         d["cum_div_twd"] += h.get("cum_div_twd") or 0.0
         d["codes"].append(h["code"])
@@ -217,12 +220,12 @@ def _norm_ccy(c) -> str:
 
 
 def _norm_tier(t) -> str:
-    _s = str(t or "")
-    if "核心" in _s or "core" in _s.lower():
-        return "core"
-    if "衛星" in _s or "satellite" in _s.lower():
-        return "satellite"
-    return ""
+    """級別正規化：**單一來源 `shared.policy_tier.normalize_tier`**（BL-0325；不再保留第二套子字串比對）。
+
+    原本用 `"核心" in s`／`"core" in s.lower()` 子字串判斷：「非核心」「non-core」「core-ish」都含「核心」／「core」→ 被誤歸 core
+    （把衛星／未設定的投資額算進核心占比）。現改精確比對（大小寫、前後空白不計；中文只收「核心」「衛星」）；
+    **不認得 → ""（未設定）**，不歸 core、不歸 satellite（缺≠任一類）。"""
+    return normalize_tier(t) or ""
 
 
 # 真正的 v2 分頁欄位(對齊 repositories.policy.v2.ALL_COLS_V2;稽核 CRITICAL:別用 _helpers.ALL_COLS

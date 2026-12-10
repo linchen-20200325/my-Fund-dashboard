@@ -445,3 +445,15 @@ def record_gspread_success(actor: str, sheet_id: str) -> None:
         return
     _sb.record_success(quota_key(actor))
     _sb.record_success(sheet_key(actor, sheet_id))
+
+
+def mask_key(key: str) -> str:
+    """對外輸出用的退避鍵遮罩：薄轉發 `infra.source_backoff.mask_key`（services 層只可 import 本模組，不開新 infra 子模組）。"""
+    from infra import source_backoff as _sb
+    return _sb.mask_key(key)
+
+
+def mask_text(text, sheet_ids=()) -> str:
+    """對外輸出的例外文字遮罩（BL-0600）：薄轉發 `infra.source_backoff.mask_text`（與 `mask_key` 同一雜湊）。"""
+    from infra import source_backoff as _sb
+    return _sb.mask_text(text, sheet_ids)

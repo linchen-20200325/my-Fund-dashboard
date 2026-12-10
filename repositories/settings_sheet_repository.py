@@ -458,7 +458,10 @@ def load_sheet_title(*, mask: Mask) -> str:
     def op(spreadsheet):
         title = spreadsheet.title
         if not isinstance(title, str) or not title:
-            raise RuntimeError("試算表標題為空")
+            # BL-0005：試算表**打開成功**、只是標題為空（內容條件，不是上游失敗）→ 不得走通用 `except Exception` 登記冷卻
+            # （否則一本標題為空的試算表會讓整本設定讀寫進入「暫停重試」）。以本檔自己的 `SettingsSheetError` 拋出：
+            # `_run` 視為「本檔自己產生」不登記失敗，該路徑既不登記失敗、也不登記成功（SettingsSheetError 路徑）。畫面字樣沿用原句（不新增）。
+            raise SettingsSheetError(mask("RuntimeError: 試算表標題為空"), code="title_empty")
         return title
 
     _sid, title = _run(op, mask=mask, write=False)

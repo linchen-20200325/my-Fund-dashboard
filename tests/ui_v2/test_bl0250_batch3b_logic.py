@@ -157,11 +157,15 @@ def test_每列來源展開_備註不放算式數值與上游錯誤原文_格內
     assert live.source_rows(blk, other) == [("計價幣別", "X", "—", "—", "出處：X")]
 
 
-def test_取得時間換台北時間_讀不懂或沒有時區原樣():
+def test_取得時間換台北時間_讀不懂或沒有時區_標無法判定():
+    # 2026-12-10 標示更正（有意識更正）：舊式把「無時區／讀不懂」原樣放在「取得時間（台北時間）」表頭下 → 改「⬜ 無法判定」；
+    # 可解析（含時區）的輸出逐字不變。
     assert live.taipei_time_text("2026-10-14T01:00:00Z") == "2026-10-14 09:00"
     assert live.taipei_time_text("2026-10-13T20:30:00+00:00") == "2026-10-14 04:30"
-    assert live.taipei_time_text("2026-10-14T01:00:00") == "2026-10-14T01:00:00"
-    assert live.taipei_time_text("昨天") == "昨天"
+    assert live.taipei_time_text("2026-10-14T01:00:00") == live.TIME_UNDETERMINED_TEXT == "⬜ 無法判定"
+    assert live.taipei_time_text("昨天") == "⬜ 無法判定"
+    assert live.taipei_time_text("") == "⬜ 無法判定"
+    assert "台北" not in live.TIME_UNDETERMINED_TEXT
 
 
 def test_一列的來源展開_依欄序_只列有來源資訊的格_缺的寫一槓():
@@ -372,3 +376,49 @@ def test_三張核心卡不適用那一句_逐字等於線框第六版待裁示1
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`（原本此處逐字重複一份 autouse fixture）
+
+
+def test_兩函式回傳值等於_ui_semantics_undetermined_wording_SSOT():
+    """ui_v2 不得 import shared（import 守衛第 5 款），故常數單一定義在 page_health；此處鎖它與 shared 單一來源同值。
+    兩個函式（取得時間／記錄時間）的實際回傳都必須等於 ENTRIES["undetermined"].wording（任一邊漂移必紅）。"""
+    from shared.ui_semantics.rules import ENTRIES
+    from ui_v2 import page_health as PH
+    from ui_v2.exp import live
+    want = ENTRIES["undetermined"].wording
+    assert live.taipei_time_text("2026-10-14T01:00:00") == want
+    assert PH.recorded_time_text("2026-10-14T01:00:00") == want
+    assert live.TIME_UNDETERMINED_TEXT is PH.TIME_UNDETERMINED_TEXT
+
+
+def test_ui_v2內所有無法判定同值常數_皆等於_ui_semantics_SSOT且為同一物件():
+    """盤點：page_health（單一定義）／exp.logic.UNDET_TEXT／mkt.market_section 兩個／set.live 兩個／exp.live 與 page_health 的時間別名。
+    ui_v2 不得 import shared（import 守衛第 5 款），故在 ui_v2 內收斂為 page_health.UNDETERMINED_TEXT，此處鎖與 shared 單一來源同值。"""
+    from shared.ui_semantics.rules import ENTRIES
+    from ui_v2 import page_health as PH
+    from ui_v2.exp import live as exp_live, logic as exp_logic
+    from ui_v2.mkt import market_section as mkt
+    from ui_v2.set import live as set_live
+    want = ENTRIES["undetermined"].wording
+    pool = {
+        "page_health.UNDETERMINED_TEXT": PH.UNDETERMINED_TEXT,
+        "page_health.TIME_UNDETERMINED_TEXT": PH.TIME_UNDETERMINED_TEXT,
+        "exp.live.TIME_UNDETERMINED_TEXT": exp_live.TIME_UNDETERMINED_TEXT,
+        "exp.logic.UNDET_TEXT": exp_logic.UNDET_TEXT,
+        "mkt.TEXT_IMPLIED_UNDETERMINABLE": mkt.TEXT_IMPLIED_UNDETERMINABLE,
+        "mkt.TEXT_PERIOD_RETURN_UNDETERMINABLE": mkt.TEXT_PERIOD_RETURN_UNDETERMINABLE,
+        "set.live.TEXT_LOGIN_UNKNOWN": set_live.TEXT_LOGIN_UNKNOWN,
+        "set.live.TEXT_PICKER_UNKNOWN": set_live.TEXT_PICKER_UNKNOWN,
+    }
+    for name, val in pool.items():
+        assert val == want, name
+        assert val is PH.UNDETERMINED_TEXT, name          # 同一物件：不是各自一份字面值剛好相等
+
+
+def test_ui_v2不再有第二份無法判定字面值定義():
+    """掃 ui_v2 原始碼：`= "⬜ 無法判定"`（純指派的字面值定義）只准出現在 page_health 一處。"""
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[2] / "ui_v2"
+    hits = [str(p.relative_to(root)) for p in root.rglob("*.py")
+            if re.search(r'^[A-Z_]+ *= *"⬜ 無法判定"\s*(#.*)?$', p.read_text(encoding="utf-8"), re.M)]
+    assert hits == ["page_health.py"], hits
