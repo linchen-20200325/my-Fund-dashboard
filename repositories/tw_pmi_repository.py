@@ -26,6 +26,7 @@ import re as _re
 from typing import Callable
 
 from infra.proxy import fetch_url
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 def _pmi_src_cier_en_monthly(today, max_age_days, errs):
@@ -507,7 +508,7 @@ def fetch_tw_pmi_race(*, max_age_days: int = 90) -> dict:
     """
     from concurrent.futures import ThreadPoolExecutor as _TPE
 
-    today = _dt.date.today()
+    today = _taipei_today()
     errs: list[str] = []
     _fetched_at = _dt.datetime.now(_dt.timezone.utc).isoformat()
 

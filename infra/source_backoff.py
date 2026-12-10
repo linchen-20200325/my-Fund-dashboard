@@ -74,6 +74,7 @@ TW PMI 9 源賽跑用 `ThreadPoolExecutor` 並行呼叫 `fetch_url`，故全部�
 from __future__ import annotations
 
 import hashlib
+import re
 import threading
 import time as _time
 from urllib.parse import urlsplit
@@ -100,6 +101,33 @@ _LOCK = threading.RLock()
 _SHEET_KEY_PREFIX = "gspread:sheet:"
 
 
+def _sheet_digest(sheet_id: str) -> str:
+    """試算表 ID → 不可逆短雜湊 `#<sha256 前 8 碼>`（`mask_key` 與 `mask_text` 共用同一實作，同一本在 log 內碼一致）。"""
+    return "#" + hashlib.sha256(sheet_id.encode("utf-8")).hexdigest()[:8]
+
+
+# 例外文字常見夾帶試算表 ID 的 URL 形：…/spreadsheets/<ID>/values/…、…/spreadsheets/d/<ID>/edit
+# 帳號前綴形（多帳號登入）：…/spreadsheets/u/0/d/<ID>；已發布形：…/spreadsheets/d/e/<ID>
+_SHEET_URL_ID_RE = re.compile(r"(/spreadsheets/(?:u/\d+/)?(?:d/(?:e/)?)?)([A-Za-z0-9_-]{20,})")
+
+
+def mask_text(text, sheet_ids=()) -> str:
+    """**對外輸出的例外文字**遮罩（BL-0600）：把夾帶的試算表 ID／URL 以 `mask_key` 同一雜湊（`#<sha8>`）取代。
+
+    ① 先以呼叫端已知的 `sheet_ids` 精確取代（含非 URL 形的裸 ID）；② 再以 URL 路徑形（`/spreadsheets/[u/<n>/][d/[e/]]<ID>`）補漏。
+    非字串先 `str()`；**絕不 raise**（失敗回 `"<masked>"`，不外洩原文）。
+    """
+    try:
+        out = str(text)
+        for sid in sheet_ids or ():
+            sid = str(sid or "")
+            if len(sid) >= 8:                      # 過短的字串（空值／占位）不當 ID，避免誤殺一般文字
+                out = out.replace(sid, _sheet_digest(sid))
+        return _SHEET_URL_ID_RE.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
+    except Exception:  # noqa: BLE001
+        return "<masked>"
+
+
 def mask_key(key: str) -> str:
     """**對外輸出（log／診斷頁／報告）用**的退避鍵遮罩；內部字典 key 與退避行為不受影響。
 
@@ -111,8 +139,7 @@ def mask_key(key: str) -> str:
         k = str(key)
         if k.startswith(_SHEET_KEY_PREFIX):
             actor, _, sheet_id = k[len(_SHEET_KEY_PREFIX):].partition(":")
-            digest = hashlib.sha256(sheet_id.encode("utf-8")).hexdigest()[:8]
-            return f"{_SHEET_KEY_PREFIX}{actor}:#{digest}"
+            return f"{_SHEET_KEY_PREFIX}{actor}:{_sheet_digest(sheet_id)}"
         return k
     except Exception:  # noqa: BLE001 - 遮罩失敗也不得外洩原值
         return "<masked>"

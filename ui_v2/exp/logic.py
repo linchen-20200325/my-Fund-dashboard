@@ -483,7 +483,7 @@ def fetch_failed_text(message: str) -> str:
 
 ND_TEXT = "⬜ 資料未備"
 # 客戶 2026-10-13 裁示（正式模式）：條件作用在資料未備欄位時的狀態字。
-UNDET_TEXT = "⬜ 無法判定"
+UNDET_TEXT = page_health.UNDETERMINED_TEXT   # 單一定義在 page_health（ui_v2 不得 import shared；與 ENTRIES["undetermined"].wording 同值由測試鎖）
 ERR_TEXT = "⛔ 取數失敗"  # 客戶 2026-09-24 裁示：取數失敗 ⛔（44 第五節第五小節已同步），黃燈仍 ⚠
 
 # 逐字引 `44` 3.3 各塊空狀態欄／規則欄裡那幾句要印在畫面上的話。

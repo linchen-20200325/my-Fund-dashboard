@@ -34,6 +34,7 @@ __version__ = "1.0.0"
 
 # v19.223 P1-2:FinMind URL 收口至 shared/api_endpoints.py SSOT
 from shared.api_endpoints import FINMIND_BASE
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 # v19.385 T1 拔毒:`_finmind_macro_series` + `_NDC_SIGNAL_KEYS` / `_TW_PMI_KEYS`
 # 三者為 dataset `TaiwanMacroEconomics`(FinMind 不存在,v19.342 查證)遺留,production
@@ -75,7 +76,7 @@ def _finmind_business_indicator(months_back: int = 18,
             error_out['error'] = msg
         return None
 
-    today = _dt.date.today()
+    today = _taipei_today()
     params: dict = {
         'dataset':    'TaiwanBusinessIndicator',
         'start_date': (today - _dt.timedelta(days=int(months_back * 31))
@@ -447,7 +448,7 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         'date_latest': '', 'source': None, 'error': None,
         'streak_incomplete': False, 'streak_gap_days': 0,
     }
-    today    = _dt.date.today()
+    today    = _taipei_today()
     end_dt   = today.strftime("%Y-%m-%d")
     start_dt = (today - _dt.timedelta(days=days_back)).strftime("%Y-%m-%d")
     params: dict = {

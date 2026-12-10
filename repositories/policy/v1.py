@@ -28,7 +28,7 @@ from ._helpers import (
     REQUIRED_COLS,
     _normalize_float,
     _normalize_fx,
-    _normalize_invest_twd,
+    _normalize_invest_twd_or_none,
     _open_worksheet,
     _row_to_list,
     normalize_invest_twd_column,
@@ -281,14 +281,20 @@ def sync_policies_to_portfolio_funds(
                 continue
             policy_id = str(row.get("policy_id", "")).strip()
             pk = _pk(policy_id, code)
-            invest = _normalize_invest_twd(row.get("invest_twd", 0))
+            invest = _normalize_invest_twd_or_none(row.get("invest_twd"))   # 2026-12-10：空白／失敗＝None，不當 0
             if pk in aggregated:
-                aggregated[pk]["invest_twd"] += invest
+                _prev = aggregated[pk]["invest_twd"]
+                # 缺值不加總：兩邊皆缺 → 仍 None；一邊有值 → 取有值者（缺的那列不貢獻金額，另記 invest_twd_missing）
+                aggregated[pk]["invest_twd"] = (None if (_prev is None and invest is None)
+                                                else (_prev or 0) + (invest or 0))
+                if invest is None:
+                    aggregated[pk]["invest_twd_missing"] = True
             else:
                 _tier = normalize_tier(row.get("policy_tier")) or ""
                 aggregated[pk] = {
                     "code": code,
                     "invest_twd": invest,
+                    "invest_twd_missing": invest is None,
                     "policy_id": policy_id,
                     "policy_name": str(row.get("policy_name", "")).strip(),
                     "currency": str(row.get("currency", "")).strip(),

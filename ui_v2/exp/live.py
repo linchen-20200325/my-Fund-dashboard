@@ -1448,15 +1448,21 @@ def pick_captions(group: str, count: int) -> list:
     return lines
 
 
+TIME_UNDETERMINED_TEXT = page_health.TIME_UNDETERMINED_TEXT   # 單一定義在 page_health（SSOT：與 shared/ui_semantics ENTRIES["undetermined"].wording 同值，由測試鎖；ui_v2 不得 import shared，import 守衛第 5 款）
+
+
 def taipei_time_text(raw) -> str:
-    """取得時間（資料層原值，ISO 8601）→「YYYY-MM-DD HH:MM」台北時間。讀不懂、或沒有時區 → 原樣（不猜時區、不補值）。"""
+    """取得時間（資料層原值，ISO 8601）→「YYYY-MM-DD HH:MM」台北時間。
+
+    讀不懂、或沒有時區 → 「⬜ 無法判定」（不猜時區、不補值）。2026-12-10 標示更正：欄位表頭寫「取得時間（台北時間）」，
+    舊式把無時區／讀不懂的原字串放在該表頭下＝把時區不明的值標成台北時間；可解析（含時區）的輸出逐字不變。"""
     text = str(raw)
     try:
         when = datetime.fromisoformat(text.replace("Z", "+00:00") if text.endswith("Z") else text)
     except ValueError:
-        return text
+        return TIME_UNDETERMINED_TEXT
     if when.tzinfo is None:
-        return text
+        return TIME_UNDETERMINED_TEXT
     return when.astimezone(TAIPEI).strftime("%Y-%m-%d %H:%M")
 
 

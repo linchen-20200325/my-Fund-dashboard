@@ -214,3 +214,23 @@ def test_validate_foreign_consec_dict_consumes_gap_fields():
                 {"streak_gap_days": 2, "streak_incomplete": True, "n_net_incomplete": 1}):   # 窗內缺值數 < 連續段缺口
         with pytest.raises(ValueError):
             v({**base, **bad})
+
+
+def test_div_factor_zero_dividend_on_invalid_nav_not_counted():
+    """Dividend=0（含該日無配息 → fillna(0)）且 NAV 無效：不是「配息被丟棄」，不得計入 n_div_skipped。
+    拿掉計數條件的 Dividend>0 會把 NAV 無效日全部算成漏配息 → 此測試轉紅。"""
+    from services.fund_service import calculate_fund_total_return
+    nav = pd.DataFrame({"Date": pd.to_datetime(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04"]),
+                        "NAV": [10.0, np.nan, 0.0, 10.0]})
+    div0 = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02"]), "Dividend": [0.0]})
+    assert calculate_fund_total_return(nav, div0).attrs["n_div_skipped"] == 0
+    assert calculate_fund_total_return(nav, None).attrs["n_div_skipped"] == 0   # 無配息表：NAV 無效日仍不計
+
+
+def test_div_factor_positive_dividend_on_invalid_nav_counted_zero_dividend_not():
+    from services.fund_service import calculate_fund_total_return
+    nav = pd.DataFrame({"Date": pd.to_datetime(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04"]),
+                        "NAV": [10.0, np.nan, 0.0, 10.0]})
+    div = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02", "2025-01-03"]), "Dividend": [0.5, 0.0]})
+    out = calculate_fund_total_return(nav, div)
+    assert out.attrs["n_div_skipped"] == 1             # 只有 Dividend>0 且 NAV 無效那一筆

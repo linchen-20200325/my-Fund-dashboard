@@ -12,6 +12,7 @@ import json
 from datetime import date
 from pathlib import Path
 from typing import Any
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 _REGISTRY_PATH = Path(__file__).resolve().parent.parent / "config" / "source_license.json"
 
@@ -76,7 +77,7 @@ def classify(unit: str, reg: dict[str, Any] | None = None, today: date | None = 
             due = date.fromisoformat(str(e["review_by"]).strip())
         except (ValueError, KeyError):
             return UNKNOWN, f"已登記為 {cls} 但 review_by 無法解析為 YYYY-MM-DD → 回落 unknown"
-        if due < (today or date.today()):
+        if due < (today or _taipei_today()):
             return UNKNOWN, f"已登記為 {cls} 但 review_by={due} 已過期（須重新複核）→ 回落 unknown"
     return cls, str(e.get("basis") or "")
 
@@ -127,7 +128,7 @@ def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,
     `days_left` 為 0 表示今天最後一天。結果依到期日、unit 排序（穩定可測）。
     """
     reg = reg or load_registry()
-    t = today or date.today()
+    t = today or _taipei_today()
     out: list[dict[str, Any]] = []
     for e in reg.get("entries", []):
         unit = str(e.get("unit") or "")
