@@ -31,6 +31,19 @@ def _frozen_today(monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _fallback_sources_offline_by_default(monkeypatch):
+    """密閉：fallback 來源（open.er-api／Frankfurter 走 requests.get）預設顯式失敗，結果不依賴網路有無。
+    要驗 fallback 採用的測試在測試體內自行 stub requests.get（後設者覆蓋）。"""
+    import requests
+
+    def _down(*a, **k):
+        raise requests.exceptions.ConnectionError("測試離線：fallback 來源顯式失敗")
+
+    monkeypatch.setattr(requests, "get", _down)
+    yield
+
+
 def _yf(series):
     return lambda pair, range_="5d", interval="1d": series
 
@@ -257,3 +270,25 @@ def test_fx_cache_hit_applies_cap_when_entry_ages_past_tolerance(monkeypatch):
     assert RF.get_latest_fx_with_meta("USDTWD=X")[0] == pytest.approx(32.1)       # 當下新鮮 → 入快取
     monkeypatch.setattr(FM, "_fx_today", lambda: _d.date(2026, 12, 20))           # 快取項目跨界老化
     assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, "2026-12-08", "yahoo_chart")
+
+
+def test_fx_twd_all_candidates_stale_is_none_regardless_of_network(monkeypatch):
+    """TWD pair：Yahoo 過期＋er-api 亦過期 → rate=None（有網路／無網路結果相同，因 fallback 已 stub）。"""
+    _yahoo_last(monkeypatch, "2026-12-01")
+    old = {"result": "success", "rates": {"TWD": 33.03}, "time_last_update_utc": "Tue, 01 Dec 2026 00:00:01 +0000"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(old))
+    v, a, s = RF.get_latest_fx_with_meta("USDTWD=X")
+    assert v is None and a == "2026-12-01"
+
+
+def test_fx_twd_stale_yahoo_adopts_fresher_erapi(monkeypatch):
+    _yahoo_last(monkeypatch, "2026-12-01")
+    fresh = {"result": "success", "rates": {"TWD": 33.03}, "time_last_update_utc": "Wed, 09 Dec 2026 00:00:01 +0000"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(fresh))
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (pytest.approx(33.03), "2026-12-09", "open.er-api")
+
+
+def test_fx_stale_yahoo_with_all_fallbacks_down_is_none(monkeypatch):
+    """Yahoo 過期、fallback 全不可用（預設 stub 為連線失敗）→ None（不用過期值），as_of／source 保留。"""
+    _yahoo_last(monkeypatch, "2026-12-01")
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, "2026-12-01", "yahoo_chart")
