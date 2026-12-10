@@ -66,15 +66,18 @@
 
 列出**缺正式來源、缺發布日證據、頻率與時區未驗、來源衝突、FX 閘門、未授權 Schema、現存 L1 缺清楚錯誤結果**。不得以推論把缺口變成已修復；不要把待驗項寫成「資料不重要」。
 
-## 5. 三層狀態，不得合併成一盞綠燈
+## 5. 四軸健康，不得合併成一盞綠燈
 
-| 層 | 問題 | 可能結果（概念字，不是 UI 核准字樣） |
-|---|---|---|
-| **Fetch** | 是否真的呼叫且回傳？ | attempted／not attempted／ok／empty／failed／interrupted |
-| **Validation** | obs/release/as_of、單位、身份、幣別方向與版本可追溯且正確？ | verified／incomplete／conflicted／not evaluated |
-| **Eligibility** | 受哪一正式規則准入做圖或基金計算／AI evidence？ | permitted for specific use／withheld／requires decision |
+現行依 r06 §3 與 F5 修正案（`docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md`）：資料健康度為**四軸**，各軸獨立呈現，不得以平均分數或單一總綠燈合併。
 
-**三層不可互推**：`fetch_state=ok` 不代表 `eligibility=permitted`；資料不符合准入不等於 API 失敗。這些英文狀態僅用於研究草稿，**不是新增正式狀態詞或理由碼**。UI 必須遵守 `shared/ui_semantics/rules.py` 與 79 的核准字彙，缺字彙先走 G-5 等適用 Gate。
+| 軸 | 問題 |
+|---|---|
+| **取得完整度** | 必要項目實際取得多少（分母＝已定義的應有項目；零分母呈現「無法判定」，不顯示 0/0、0% 或 100%） |
+| **正確性** | obs／release／as_of、單位、身份、幣別方向與版本可追溯且正確？ |
+| **新鮮度** | 資料日相對其頻率是否在可接受範圍內（門檻沿原契約，不自造） |
+| **分析完整度** | 分析所需證據是否齊備（可供分析項目數另列） |
+
+**資料權利逐源獨立，不入四軸**；來源健康與准入判定不可互推（取得成功不代表可供特定用途）。UI 必須遵守 `shared/ui_semantics/rules.py` 與 79 的核准字彙，缺字彙先走 G-5 等適用 Gate；本節不新增正式狀態詞或理由碼。
 
 ## 6. 候選監控清單：先對照現有來源，不猜現時可用
 
