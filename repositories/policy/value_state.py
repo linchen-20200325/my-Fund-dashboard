@@ -15,7 +15,7 @@
 | avg_fx | 非 TWD＝A（同 avg_nav）；TWD＝計算時一律以 1 身份換算（GPT c7574517829 ④；不讀存檔值，存檔 0 不算資料遺失、不揭露成缺值） |
 | units | B：空白 → missing；0 → unknown（贖回後 invest_twd／avg_nav／avg_fx 仍保留，故 0 可能是合法已出清列）；不轉 None |
 | invest_twd | B：空白／無法解析 → missing（沿 #1553）；0 → unknown；不轉 None |
-| div_cash_pct | B（0、100 皆合法）：缺／空白／None → missing（**不猜 100**）；0～100 → value（確證 0% 仍是 0）；超界或無法解析 → unknown（不 clip）；歷史 100 照現況（待 GPT c7574813266） |
+| div_cash_pct | B：缺／空白／None → missing（**不猜 100**）；0 < x < 100 → value；**恰為 0 或 100 且無確證 → unknown**（寫入側會把空白存成 100，讀回無法與使用者真設的 0／100 區分；GPT c7574800446 第 2 點，`confirmed=True` 才升為 value）；超界或無法解析 → unknown（不 clip） |
 | cost_unit_with_div | A（附條件）：持有中且經 Ledger 寫入、0 → missing；其餘 0 → unknown |
 """
 from __future__ import annotations

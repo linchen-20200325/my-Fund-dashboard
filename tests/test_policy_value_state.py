@@ -126,3 +126,13 @@ def test_estimate_split_opt_in_missing_as_none():
     ok = estimate_dividend_split(100000, 6, 35, 1, 30, 30, 1, missing_as_none=True)
     assert ok["div_cash_pct_state"] == "value" and ok["cash_pct"] == 35.0
     assert ok["cash_twd"] == pytest.approx(2100.0) and ok["reinvest_twd"] == pytest.approx(3900.0)
+
+
+def test_opt_in_uses_parsed_value_not_legacy_fallback_for_percent_string():
+    """"50%" 狀態為 value 時，opt-in 路徑的數值必須與狀態一致（用 parse 出的 50.0），不是走舊 fallback 變 0。"""
+    r = estimate_dividend_split(100000, 6, "50%", 1, 30, 30, 1, missing_as_none=True)
+    assert r["div_cash_pct_state"] == "value" and r["cash_pct"] == 50.0
+    assert r["cash_twd"] == pytest.approx(3000.0) and r["reinvest_twd"] == pytest.approx(3000.0)
+    # 預設路徑仍與 main 相同（舊 fallback）：字串無法 float() → 零值 fallback，不受本修正影響
+    d = estimate_dividend_split(100000, 6, "50%", 1, 30, 30, 1)
+    assert d["cash_twd"] == 0.0 and d["cash_pct"] == 0.0

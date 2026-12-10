@@ -713,6 +713,10 @@ def estimate_dividend_split(
         avg_fx: 平均買入匯率
         current_fx: 配息發放當下匯率（傳 0 視為「等同 avg_fx」）
         current_nav: 配息發放當下 NAV（用於再投入新單位數，傳 0 → 用 avg_nav）
+        missing_as_none: 預設 False＝回傳與改動前相同（舊 UI 呼叫端依賴 float 回傳）。True（新消費端 opt-in）：
+            `div_cash_pct` 為 missing 或 unknown 時，現金／再投入拆分一律回 None；為 value 時以 parse 出的數值計算
+            （如 "50%" → 50.0）。**本函式刻意不傳 `confirmed`**：目前沒有任何「使用者確實明確輸入 0／100」的確證來源，
+            故恰為 0 或 100 一律 unknown（日後若有確證來源，再由呼叫端以 parse_div_cash_pct(confirmed=True) 先判）。
 
     Returns:
         dict 含：
@@ -744,6 +748,8 @@ def estimate_dividend_split(
             "fx_ratio": _ratio_m, "cash_pct": None, "unit_pct": None,
             "div_cash_pct_state": _dcp_state.state, "div_cash_pct_raw": div_cash_pct,
         }
+    if missing_as_none and _dcp_state.state == "value":
+        div_cash_pct = _dcp_state.value      # opt-in 路徑：數值必須用 parse 出的值（如 "50%" → 50.0），與狀態一致
     try:
         inv = float(invest_twd or 0)
         rate = float(annual_div_rate_pct or 0)
