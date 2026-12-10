@@ -22,14 +22,6 @@ def test_all_excluded_and_invalid_inputs_are_clamped():
     assert coverage_note(-1, 1) is None and coverage_note(None, None) is None
 
 
-def test_mutant_always_none_would_be_caught():
-    """負控：若揭露函式被改成永遠回 None（隱藏不完整合計），部分缺的斷言必紅。"""
-    def mutant(n_held, n_excluded):
-        return None
-    assert mutant(5, 2) is None
-    assert coverage_note(5, 2) is not None
-
-
 def test_t7_wires_disclosure_into_kpi_caption_and_compare_table():
     s = _SRC.read_text(encoding="utf-8")
     assert "coverage_note as _coverage_note" in s

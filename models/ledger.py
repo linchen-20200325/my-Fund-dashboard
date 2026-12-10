@@ -141,3 +141,22 @@ class SwitchResult:
     cost_unit_with_div_to_basis: float    # B 端新單位的 cost_unit_with_div（保留 A 含息折扣比例）
     twd_cost_basis_transferred: float     # 移轉的 TWD 歷史成本基底（守恆量）
     cross_rate: float                     # 交叉匯率（同幣別 = 1.0）
+
+
+POSITION_STATE_KEYS = ("units", "cost_unit", "fx_avg", "cost_unit_with_div", "dividends_received_twd")
+
+
+def snapshot_missing_fields(data: object) -> list[str]:
+    """Ledger.to_dict() 快照缺哪些 position 狀態欄；完整（或合法空帳本）→ []。
+
+    純函式，供 `Ledger.from_dict`（還原）與 `repositories.snapshot_repository`（存檔前辨識須保留的原列）共用，
+    兩處判定一致（附錄 A §1 missing≠0；2026-12-10）。合法空帳本＝無交易且無 position。
+    """
+    if not isinstance(data, dict):
+        return ["position"]
+    pos = data.get("position")
+    if pos is None and not data.get("transactions"):
+        return []
+    if not isinstance(pos, dict):
+        return ["position"]
+    return [k for k in POSITION_STATE_KEYS if pos.get(k) is None]

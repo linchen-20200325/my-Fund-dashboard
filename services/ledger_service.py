@@ -33,6 +33,7 @@ from models.ledger import (  # noqa: F401  re-export so callers can `from servic
     _TXN_TYPES,
     Transaction,
     FundPosition,
+    snapshot_missing_fields,
     GhostComparison,
     SwitchResult,
 )
@@ -41,9 +42,6 @@ from models.ledger import (  # noqa: F401  re-export so callers can `from servic
 # v19.71: 抽到 services/currency 共用（user 反映「重複造輪子」實證 — 3 個 Tab 各寫一份
 # 同款字典導致組合健診漏接 → 截圖 bug「FX 美元TWD 抓不到」）。本檔保留向後相容 alias。
 from services.currency import CCY_NORMALIZE as _CCY_NORMALIZE, normalize_ccy as _norm_ccy_pure  # noqa: F401
-
-
-_POSITION_KEYS = ("units", "cost_unit", "fx_avg", "cost_unit_with_div", "dividends_received_twd")
 
 
 class LedgerSnapshotIncomplete(ValueError):
@@ -211,17 +209,14 @@ class Ledger:
                 new_units=raw.get("new_units"),
                 note=raw.get("note", ""),
             ))
-        pos = data.get("position")
         # 2026-12-10（附錄 A §1 missing≠0）：舊碼 `pos.get(k, 0.0)` 把缺欄位／缺 position 還原成 0（持有 0 單位、成本 0），
-        # 與「真的空倉」無法區分。改為：有交易紀錄或帶了 position 時，五個狀態欄缺任一個 → Fail Loud；
-        # 只有「無交易且無 position」才是合法空帳本。
-        if pos is None and not led.transactions:
-            return led
-        if not isinstance(pos, dict):
-            raise LedgerSnapshotIncomplete(["position"])
-        _missing = [k for k in _POSITION_KEYS if pos.get(k) is None]
+        # 與「真的空倉」無法區分。缺欄 → Fail Loud；合法空帳本（無交易且無 position）仍可還原。判定與存檔端共用。
+        _missing = snapshot_missing_fields(data)
         if _missing:
             raise LedgerSnapshotIncomplete(_missing)
+        pos = data.get("position")
+        if pos is None:
+            return led
         led.position.units = float(pos["units"])
         led.position.cost_unit = float(pos["cost_unit"])
         led.position.fx_avg = float(pos["fx_avg"])

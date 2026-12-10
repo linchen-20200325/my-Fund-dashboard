@@ -530,7 +530,13 @@ def load_all_from_sheet(client: object,
 
         try:
             from services.ledger_service import Ledger as _Ledger
-            _restored = load_all_ledgers_snapshot(client, sheet_id, _Ledger)
+            _skipped_snap: list = []
+            _restored = load_all_ledgers_snapshot(client, sheet_id, _Ledger, _skipped_snap)
+            ss["_t7_snapshot_skipped"] = _skipped_snap     # 缺欄位未載入的帳本（UI 揭露；存檔時原列保留）
+            if _skipped_snap:
+                out["warnings"].append(
+                    f"⬜ {len(_skipped_snap)} 檔雲端帳本快照缺欄位未載入（原列保留、不會被覆寫）："
+                    + "、".join(x["pk"] for x in _skipped_snap[:5]))
             # v18.187：一律覆蓋 t7_ledgers（含「空 → 清掉」）。否則切換到「沒有
             # _T7_State 快照」的帳本時會殘留前一本的帳本，造成 user 反映的
             # 「切換帳本後帳本無法更新」（持倉換了、T7 帳本面板卻還是舊本）。

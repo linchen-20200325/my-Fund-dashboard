@@ -26,6 +26,7 @@ import pandas as pd
 
 from repositories.policy_repository import PolicySheetError
 # 級別判定 SSOT 在 L0（本檔 L1 不得 import L3，`CLAUDE.md §8.2`）。
+from models.ledger import snapshot_missing_fields
 from shared.policy_tier import CORE_TIER, SATELLITE_TIER, resolve_tier
 # v19.385 T2a:gspread 429 偵測 + 退避收 L0 infra(與 policy/_helpers 去重)。
 from infra.gspread_retry import (
@@ -109,6 +110,27 @@ def ensure_state_worksheet(client: Any, sheet_id: str, rows: int = 200) -> Any:
             raise PolicySheetError(f"建立 _T7_State worksheet 失敗：{e}") from e
 
 
+def _collect_unrestorable_rows(ws: Any, written_pks: set) -> list[list[str]]:
+    """讀回既有 _T7_State 列，挑出「不在本次寫入集合且不可還原」者（原列原樣、補齊 SNAPSHOT_COLS 欄數）。"""
+    try:
+        records = _with_quota_retry(ws.get_all_records)
+    except Exception as e:
+        raise PolicySheetError(f"存檔前讀回 _T7_State 失敗，為免覆蓋無法還原的列而拒存：{e}") from e
+    out: list[list[str]] = []
+    for rec in records or []:
+        pk = str(rec.get("pk_str", "")).strip()
+        raw = rec.get("ledger_json", "")
+        if not pk or pk in written_pks or not raw:
+            continue
+        try:
+            missing = snapshot_missing_fields(_json.loads(raw))
+        except Exception:
+            missing = ["ledger_json"]
+        if missing:
+            out.append([str(rec.get(c, "")) for c in SNAPSHOT_COLS])
+    return out
+
+
 # ──────────────────────────────────────────────────────────────────────
 # Save: 一次性覆寫整張表（最簡單也最不易 race condition）
 # ──────────────────────────────────────────────────────────────────────
@@ -155,6 +177,12 @@ def save_all_ledgers_snapshot(
             now,
         ])
 
+    # 1.5 2026-12-10（O F-1；附錄 A §1）：快照缺欄位的既有列在載入端不會還原進 session，
+    #     若直接 clear 再只寫 session 內的帳本，該檔連交易史會被永久覆蓋。
+    #     → 清空前先讀回，凡「pk 不在本次寫入集合、且 ledger_json 不可還原（缺欄／壞 JSON）」的原列原樣回寫。
+    #     讀回失敗＝無法確認有沒有要保留的列 → 拒存（Fail Loud），不冒險覆蓋。
+    preserved = _collect_unrestorable_rows(ws, {r[0] for r in rows})
+
     # 2. 一次清空整個 worksheet（保留結構，清掉所有 cell）
     try:
         _with_quota_retry(ws.clear)
@@ -162,6 +190,7 @@ def save_all_ledgers_snapshot(
         raise PolicySheetError(f"清空 _T7_State 失敗：{e}") from e
 
     # 3. 一次 batch 寫入（表頭 + 全部 data rows），對 Sheets API 而言是「一個」呼叫
+    rows = rows + preserved
     if not rows:
         # 空 ledgers → 仍要把表頭寫回，後續讀取才能解析欄位
         try:
@@ -185,7 +214,7 @@ def save_all_ledgers_snapshot(
                           value_input_option="RAW")
     except Exception as e:
         raise PolicySheetError(f"寫 _T7_State 失敗：{e}") from e
-    return len(rows)
+    return len(rows) - len(preserved)      # 回傳本次寫入的帳本數（不含原樣保留的列）
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -300,11 +329,16 @@ def save_holdings_overview(
 # ──────────────────────────────────────────────────────────────────────
 def load_all_ledgers_snapshot(
     client: Any, sheet_id: str, ledger_class: Any,
+    skipped_out: "list | None" = None,
 ) -> dict:
     """
     從 _T7_State 讀回所有 ledger snapshot，反序列化成 {pk_str: Ledger} dict。
     ledger_class: fund_ledger.Ledger（傳入避免本模組依賴 fund_ledger 帶來 Streamlit 循環依賴）
     缺 tab / 空表 → 回 {}（不丟錯，方便 UI flow）
+
+    2026-12-10（O F-1）：快照缺 position 狀態欄（`from_dict` 拋 `LedgerSnapshotIncomplete`）的列**不再無聲略過**：
+    stderr 記 pk＋缺欄名（不印 ledger_json 內容），並把 `{"pk","missing"}` 附加到呼叫端傳入的 `skipped_out`，
+    供 UI 揭露；該列在存檔時由 `save_all_ledgers_snapshot` 原樣保留。其他例外維持原行為（略過）。
     """
     try:
         sh = _with_quota_retry(client.open_by_key, sheet_id)
@@ -329,7 +363,14 @@ def load_all_ledgers_snapshot(
         try:
             led_dict = _json.loads(ledger_json)
             out[pk] = ledger_class.from_dict(led_dict)
-        except Exception:
+        except Exception as e:
+            _miss = getattr(e, "missing", None)
+            if _miss is not None:
+                import sys as _sys
+                print(f"[snapshot/load] {pk} 快照缺欄位 {list(_miss)} → 未載入（存檔時保留原列）",
+                      file=_sys.stderr)
+                if skipped_out is not None:
+                    skipped_out.append({"pk": pk, "missing": list(_miss)})
             continue
     return out
 

@@ -102,12 +102,18 @@ def restore_from_json_bytes(raw: bytes,
     ss["portfolio_funds"] = _restored_funds
 
     _restored_led: dict = {}
+    ss["_t7_snapshot_skipped"] = []
     try:
         from services.ledger_service import Ledger as _Ledger
         for _pk, _d in (_data.get("t7_ledgers", {}) or {}).items():
             try:
                 _restored_led[_pk] = _Ledger.from_dict(_d)
-            except Exception:
+            except Exception as _e_led:
+                _miss = getattr(_e_led, "missing", None)
+                if _miss is not None:   # 快照缺欄位（LedgerSnapshotIncomplete）：不無聲略過（附錄 A §1）
+                    import sys as _sys
+                    print(f"[json_backup] {_pk} 帳本缺欄位 {list(_miss)} → 未還原", file=_sys.stderr)
+                    ss.setdefault("_t7_snapshot_skipped", []).append({"pk": str(_pk), "missing": list(_miss)})
                 continue
     except ImportError:
         _restored_led = dict(_data.get("t7_ledgers", {}) or {})
