@@ -456,7 +456,7 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 
 | 類 | 值（現行字面） | 語意與進分子規則 |
 |---|---|---|
-| 資料狀態（顯示規則鍵，`shared/ui_semantics/rules.py::ENTRIES`） | `ok`／`missing`（資料未備）／`undetermined`（無法判定）／`not_applicable`／`fetch_failed`／`not_configured`／`stale`／`threshold_pending`／`user_param_unset` | `missing` 與 `undetermined` ≠ 0、≠ 中性、≠ 安全；`stale` 僅在正式門檻判舊才用，門檻未裁示時為 `threshold_pending`，**不判新舊**；`not_configured`（未執行取數）與 `fetch_failed`（已執行後失敗）不混用。上列任一非 `ok` 者**不進「已完成分析」分子**，分列於對應桶（第 1 點第 2 款） |
+| 資料狀態（顯示規則鍵，`shared/ui_semantics/rules.py::ENTRIES`） | `ok`／`attention`／`missing`（資料未備）／`undetermined`（無法判定）／`not_applicable`／`fetch_failed`／`not_configured`／`stale`／`threshold_pending`／`neutral`／`user_param_unset`（`ENTRIES` 全部 11 鍵） | `attention` 是下層規則已判出的注意事項之呈現（≠ 賣出訊號），`neutral` 只是 metadata chip 的中性樣式，**兩者都不是資料健康狀態、不進分子判定**；`missing` 與 `undetermined` ≠ 0、≠ 中性、≠ 安全；`stale` 僅在正式門檻判舊才用，門檻未裁示時為 `threshold_pending`，**不判新舊**；`not_configured`（未執行取數）與 `fetch_failed`（已執行後失敗）不混用。上列任一非 `ok` 者**不進「已完成分析」分子**，分列於對應桶（第 1 點第 2 款） |
 | 證據項欄位缺漏 | `missing`（證據項沒帶該欄）／`invalid`（帶了但型別或格式不合；值不採用、不修復） | 兩者互斥；值為 `None`，≠ 0、≠ 空字串；缺 `source` 或 `as_of` 的支持證據項保留原樣但不撐起 `partial`（`has_usable_support`） |
 | 反證搜尋狀態 | `found`／`not_found_in_window`／`not_evaluable`／`not_searched`（`CONTRADICTION_STATES`） | `not_found_in_window`＝「未找到反面證據（不等於無反證）」；`not_evaluable`、`not_searched` 列**反證缺口**，不當作「無反證」 |
 | 卡片／主題狀態 | `partial`／`insufficient`（`CARD_STATUSES`、`EvidenceBundle.status`） | 沒有任何獲准且可用的支持證據即 `insufficient`；無「完整」「正常」「無異常」 |
