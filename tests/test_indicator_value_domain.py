@@ -80,3 +80,29 @@ def test_fred_vintage_rate_keys_keep_negative_and_zero():
     recs = [("2026-07-01", "2026-08-01", "9999-12-31", -0.5), ("2026-08-01", "2026-09-02", "9999-12-31", 0.0)]
     rows, err, _sk = mi.rows_from_fred_vintages("term_spread_pct", _frame(recs), None, value_unit="pp")
     assert err is None and sorted(r["value_num"] for r in rows) == [-0.5, 0.0]
+
+
+# ── O1 #1614 N-2：非有限值（NaN／inf）→ Missing 的直接鎖（經轉換層，非僅 `nonpositive_value_reason`）──
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf])
+def test_daily_close_nonfinite_is_missing_not_written(bad):
+    rows, err, skipped = _rows([18.0, bad, 19.5, 20.0])
+    vals = [r["value_num"] for r in rows]
+    assert err is None
+    assert all(math.isfinite(v) for v in vals), vals                  # NaN／inf 不得進列（缺≠0、不補值）
+    assert 0.0 not in vals and set(vals) <= {18.0, 19.5, 20.0}
+    assert any("非有限值" in m and "1 筆" in m for m in skipped), skipped  # 原因與筆數必須揭露
+
+
+def test_daily_close_nan_only_series_yields_no_rows_not_zero():
+    rows, _err, skipped = _rows([math.nan, math.nan, math.nan])
+    assert rows == [] or all(math.isfinite(r["value_num"]) and r["value_num"] != 0.0 for r in rows)
+    assert any("非有限值" in m for m in skipped), skipped
+
+
+def test_nonfinite_guard_removed_mutant_turns_red(monkeypatch):
+    """突變：拿掉轉換層的有限性判斷（`math.isfinite` 恆真）→ 「非有限值 N 筆」揭露消失（資料雖被後段契約擋下，但原因不可見）；
+    證明上列直接鎖（要求揭露）有咬合。"""
+    monkeypatch.setattr(mi.math, "isfinite", lambda _x: True)
+    _rows_out, _err, skipped = _rows([18.0, math.nan, 19.5, 20.0])
+    assert not any("非有限值" in m for m in skipped)
