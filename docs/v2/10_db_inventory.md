@@ -531,6 +531,8 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > ⛔ **Gate**：若客戶／總管決定把「已 commit 進 repo 的資料檔」也算 production 寫入，那是 **§0 定義的修改**：
 > 本列會翻回「活的」，**而且 §2.12 / §2.14 必須一起翻**。
 
+**權利清點（只盤點、不刪）**：`cache/nav/TLZF9.json`——檔內 `source` 欄標示為 `cache_only`（快取標記，未記載原始來源），**registry 無對應 `cache_only` unit，原始來源鏈查不到（不猜）** → 權利類別「**無法判定（unknown）**」，不視為可公開；last commit `7b3da004`（2026-07-22）；處置：**待裁**（GPT／客戶 c7573784230）。
+
 ### 2.2 `cache/nav_history/{CODE}.json` — ⚠️ **同一個路徑有兩個寫入端**
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
@@ -657,6 +659,17 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 `scripts/export_fund_db.py:61,70`；`scripts/calibrate_macro_score.py:97`
 **已 commit 進 repo**（4 檔皆在 `git ls-tree origin/main`）
 
+**權利清點（只盤點、不刪、不改檔；處置一律「待裁」）**——類別取自 `config/source_license.json`（G #1435 c7573777551 判斷，本 PR 不新增登記）；last commit 以 `git log -1 -- <path>` 實測；本節不讀 parquet 內容、不貼內容樣本：
+
+| 檔案 | 對應登記 unit | 權利類別 | last commit | 處置 |
+|---|---|---|---|---|
+| `data_cache/vix_history.parquet` | `global_index:VIX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁**（GPT／客戶 c7573784230） |
+| `data_cache/spx_history.parquet` | `global_index:SPX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/twii_history.parquet` | `global_index:TWII`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/fred_indicators.parquet` | `fred_macro:<series_id>`，9 種序列 | 8 種 tos_restricted；`BAMLH0A0HYM2` third_party_licensed | `8aafdb13`（2026-12-06） | **待裁**（單檔混合類別；是否整檔或分序列處置由裁決者定） |
+
+上表 4 檔類別皆**不在** `public_allowed_classes`（open_attrib／own_content）內 → 依 fail-closed 不得視為可公開；**清點不刪**，既有檔案原樣保留。
+
 ### 2.9 `data_cache/metadata.json` — parquet 的 last_updated / row_count
 
 > 📌 **本表有「位元組讀回？」欄**（§0.2）：5 欄全部是「**否**」—— 與 §1.5 `_持倉總覽` 同一類，
@@ -680,6 +693,8 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > **正控**（同型指令）：`git grep -n "spx_history" origin/main -- '*.py'` → 命中
 > `scripts/calibrate_macro_score.py:97`、`scripts/export_fund_db.py:60`、`scripts/update_macro_history.py:263,281` 等
 > —— **同一條指令找得到真讀取端**。**負控** `<負控串>` → **0 命中（exit=1）**。
+
+**權利清點（只盤點、不刪）**：`data_cache/metadata.json` 為 pipeline 自身的 last_updated／row_count 紀錄，**registry 無對應 unit → 類別「未登記（unknown）」**，不得自行判為 own_content；last commit `8aafdb13`（2026-12-06）；處置：**待裁**（GPT／客戶 c7573784230）。
 
 ### 2.10 `data_cache/ai_cache.json` — AI 白話總結落地
 
