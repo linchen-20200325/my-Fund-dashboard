@@ -421,20 +421,20 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 
 > **性質**：把散在 r06 §3／§4／§6／§7／§10、本檔第 5.3～5.4、8.5～8.9 節與 `docs/v2/75` 第 6～7、12 節的有效條文，整併成**單一**母集定義；一次性整頓（#1296 `c7588298341`）要求「同一事項只保留唯一權威正文」，故本節是 OneBrain「分析合格證據」母集的唯一落點，他處只引用。**不新增需求語意、不訂任何門檻值／天數／比例、不擴金融契約、不放行 producer／caller／Phase 7／私人資料／權利／費用**；條文沒有定的項目一律維持 Missing／NV，不由本節補值，原 Gate 全保留。
 > **量測基準**：main `990a1bba`（2026-12-10）；程式位置依本檔慣例寫「檔案::符號」。**未經第二組驗證**；屬 AI decision semantics 等級（`DEC-2026-10-16-05`），須非作者獨立覆核後才視為已驗。
-> **與 B1 需求母集共用分母**：下列第 1 點第①～③層（需求母集、合法可用、實際取得）以 B1 的需求母集與資料契約定義為準，本節不另定義；本節只定第④層。
+> **與 B1 需求母集共用需求身分與來源映射；各軸獨立分母**：下列第 1 點第①～③層（需求母集、合法可用、實際取得）的需求身分、去重與來源映射以 `docs/v2/49_data_integration_plan.md` 第 9 節（B1 獨立需求母集與來源台帳，r06 §3）為準，本節不另定義；各層、各軸各自有獨立分母，不共用同一個數字；**④ 另建「本次應分析合格證據」母集**，只由本節定義。
 
 **1. 母集分層與分母**（r06 §3：四者不可混用）
 
 | 層 | 定義 | 定義處 | 現況 |
 |---|---|---|---|
-| ① 獨立需求母集與來源台帳 | 「應有」項目；逐項唯一識別（標的／級別／資料面向／觀測窗／頻率／必要欄），同需求多來源只計一次；已定義但無合法來源仍列需求缺口，不縮分母 | B1 需求母集／資料契約（r06 §3） | 清單未定（r06 §10） |
+| ① 獨立需求母集與來源台帳 | 「應有」項目；逐項唯一識別（標的／級別／資料面向／觀測窗／頻率／必要欄），同需求多來源只計一次；已定義但無合法來源仍列需求缺口，不縮分母 | `docs/v2/49_data_integration_plan.md` 第 9 節（B1 需求母集與來源台帳；r06 §3） | 清單未定（r06 §10；以該節為準） |
 | ② 合法可用母集 | ① 中來源權利與取數已核者 | G1／B1（權利逐源獨立，不入四軸） | 逐源 NV |
-| ③ 實際取得 | ② 中實際取得、且具來源／日期證據者；ok 缺證據者另列證據缺漏 | 四軸①（`docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md` 第 2 節） | 見該檔 |
-| **④ 分析合格證據母集（本節）** | **本次應分析的合格證據**之獨立母集；**非** UI Top-N、**非**已讀清單倒推；分子＝其中已實際完成分析者 | 本節 | **無分母**：`services/onebrain/evidence_input.py::EvidenceBundle` 只有 `approved`／`refused`，無「應讀」母集 |
+| ③ 實際取得 | 已取得的必要需求項（依需求 ID 去重）；現行 `ok` 缺來源／日期者仍可列取得、另列證據缺漏及不可用（r06 §3）；**取得不等於合法可用、權利已核或分析合格**；未核來源不新增取數、不允許未授權值展示或外送。具來源與日期、權利及其他必要檢查屬第④層「合格證據」判準，不反向縮減取得分子 | 四軸①（`docs/design/new_ui2_f5_four_axis_data_health_amendment_2026_12_07.md` 第 2 節） | 見該檔 |
+| **④ 分析合格證據母集（本節）** | **本次應分析的合格證據**之獨立母集（分母）；**非** UI Top-N、**非**已讀清單倒推；分子＝母集中已實際完成分析的必要合格證據，必要／可選分列、不以可選項數灌分；具體 Required／Optional／Excluded 集合依 D2-G2 核定 | 本節 | **無分母**：`services/onebrain/evidence_input.py::EvidenceBundle` 只有 `approved`／`refused`，無「應讀」母集 |
 
 規則（皆取自 r06 §3、§6，不新增）：
-1. 分母＝④ 的應分析母集；母集未定或分母 0＝**無法判定**，不顯示 0/0、0% 或 100%。真缺值不轉 0／100%／中性／安全；真 0 須有證據。
-2. 分子分列、不合併：已完成分析／未讀／拒收／過期／權利未核／反證缺口／批次版本與有效期。
+1. 分母＝④ 的應分析母集（本次應分析合格證據）；分子＝其中已實際完成分析的必要合格證據，必要／可選分列。母集未定或分母 0＝**無法判定**，不顯示 0/0、0% 或 100%。真缺值不轉 0／100%／中性／安全；真 0 須有證據。
+2. 完成分析數單列；未讀、拒收、過期、權利未核、反證缺口及批次版本與有效期**分維度揭露**，各自不是分子、不直接相加、不重複計數（一筆同時過期又權利未核，只在各維度各列一次，不併成一個「未完成」數）。
 3. 母集全讀但必要原始資料缺，仍不得稱整體完整；`card_status` 只有 `partial`／`insufficient`，**沒有「完整」**，也沒有「正常」「無異常」。
 4. 完整度不得以局部段落有值比例、靜態槽或無 producer／caller 之物冒充；現況 real＝`ui_v3/adapters/onebrain_bundle.py::real_ai_view`（`admit([])` 空包）＝分析完整度軸無法判定。
 
@@ -456,14 +456,19 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 
 | 類 | 值（現行字面） | 語意與進分子規則 |
 |---|---|---|
-| 資料狀態（顯示規則鍵，`shared/ui_semantics/rules.py::ENTRIES`） | `ok`／`attention`／`missing`（資料未備）／`undetermined`（無法判定）／`not_applicable`／`fetch_failed`／`not_configured`／`stale`／`threshold_pending`／`neutral`／`user_param_unset`（`ENTRIES` 全部 11 鍵） | `attention` 是下層規則已判出的注意事項之呈現（≠ 賣出訊號），`neutral` 只是 metadata chip 的中性樣式，**兩者都不是資料健康狀態、不進分子判定**；`missing` 與 `undetermined` ≠ 0、≠ 中性、≠ 安全；`stale` 僅在正式門檻判舊才用，門檻未裁示時為 `threshold_pending`，**不判新舊**；`not_configured`（未執行取數）與 `fetch_failed`（已執行後失敗）不混用。上列任一非 `ok` 者**不進「已完成分析」分子**，分列於對應桶（第 1 點第 2 款） |
+| 資料狀態（顯示規則鍵，`shared/ui_semantics/rules.py::ENTRIES`） | `ok`／`attention`／`missing`（資料未備）／`undetermined`（無法判定）／`not_applicable`／`fetch_failed`／`not_configured`／`stale`／`threshold_pending`／`neutral`／`user_param_unset`（`ENTRIES` 全部 11 鍵） | `attention` 是下層規則已判出的注意事項之呈現（≠ 賣出訊號），`neutral` 只是 metadata chip 的中性樣式，**兩者都不是資料健康狀態、不進分子判定**；`missing` 與 `undetermined` ≠ 0、≠ 中性、≠ 安全；`stale` 僅在正式門檻判舊才用，門檻未裁示時為 `threshold_pending`，**不判新舊**；`not_configured`（未執行取數）與 `fetch_failed`（已執行後失敗）不混用。**顯示規則鍵只描述畫面資料狀態，不是證據契約的全部**：是否進正式合格完成分析分子，僅依**已核契約**判定（身分、日期、schema、單位、幣別、權利、必要檢查等），不以單一 UI 顯示鍵決定全部合格性；`ok` 也不等於已分析 |
 | 證據項欄位缺漏 | `missing`（證據項沒帶該欄）／`invalid`（帶了但型別或格式不合；值不採用、不修復） | 兩者互斥；值為 `None`，≠ 0、≠ 空字串；缺 `source` 或 `as_of` 的支持證據項保留原樣但不撐起 `partial`（`has_usable_support`） |
 | 反證搜尋狀態 | `found`／`not_found_in_window`／`not_evaluable`／`not_searched`（`CONTRADICTION_STATES`） | `not_found_in_window`＝「未找到反面證據（不等於無反證）」；`not_evaluable`、`not_searched` 列**反證缺口**，不當作「無反證」 |
-| 卡片／主題狀態 | `partial`／`insufficient`（`CARD_STATUSES`、`EvidenceBundle.status`） | 沒有任何獲准且可用的支持證據即 `insufficient`；無「完整」「正常」「無異常」 |
-| 准入／拒收 | 拒收原因碼 `RJ3:rights_unverified`、`input_inconsistent`；權利值 `ALLOWED`／`UNKNOWN`／`DENY` | R2∧R3∧R4 三軸皆 `ALLOWED` 才准入；合成、推論、過期、撤銷、讀取例外一律折成 `UNKNOWN` 並拒收（fail-closed）；被拒卡只留原因碼與缺口碼，**不含證據內容** |
+| 卡片／主題狀態（單卡層） | `partial`／`insufficient`（`AdmittedCard.card_status`、`CARD_STATUSES`） | 單張卡的證據狀態；無「完整」「正常」「無異常」 |
+| 證據包聚合狀態（聚合層，與單卡層分開） | `EvidenceBundle.status`（`partial`／`insufficient`） | 任一獲准卡有可用支持證據即 `partial`，否則 `insufficient`；**只是聚合摘要，不代表全站、全母集或分析完整**，不得冒充完整度 |
+| 准入（admission；現有 `EvidenceBundle` 集合，**不是讀取狀態**） | `approved`／`refused`；拒收原因碼 `rights_unverified`（沿既有 `RJ3:rights_unverified`）、`input_inconsistent`；權利值 `ALLOWED`／`UNKNOWN`／`DENY` | R2∧R3∧R4 三軸皆 `ALLOWED` 才准入；合成、推論、過期、撤銷、讀取例外一律折成 `UNKNOWN` 並拒收（fail-closed）；被拒卡只留原因碼與缺口碼，**不含證據內容** |
+| 讀取（read；**候選語意，現無正式列舉**） | `unread`（應分析但尚未讀／未分析） | 已准入≠已讀、已讀≠已分析；母集未定前無法計「未讀」數，維持 NV；列舉與 schema 依原 Gate，不在此新增 |
+| 有效期（validity；**候選語意，現無正式列舉與欄位**） | `expired`（已核准證據的效期過期） | **≠ `stale`（新鮮度，門檻未裁示）、≠ `RightGrant.expired`（權利過期）**，三者獨立維度，同一證據可同時成立並各自揭露；證據效期欄位現不存在（見第 4 點） |
 | 功能降級（r06 §4，非狀態列舉） | L0～L4 | L3 必要證據不足＝停止受影響正式結論；L4 權利／身分／安全未通過＝禁止受影響操作／讀取；不以百分比決定放行 |
 | 分析輸出（AI 層，與證據狀態分開） | `disabled`／`no_evidence`／`ok`／`failed`／`error`（`ExplainStatus`） | AI 關閉或失敗時證據欄位逐位不變；Provider 錯誤不寫回 canonical data（`docs/v2/75` 第 12 節） |
 | 批次續接（r06 §6） | `PARTIAL`／`NV` 與接續點 | 漏讀、截斷、逾預算須明示；接續點 schema 未核（BL-0581） |
+
+負控情境（皆**不得**顯示正式 100% 或安全結論；缺母集維持 NV）：(1) 已准入但未讀；(2) 已讀但被拒收或已過期；(3) 同時權利未核且過期（兩維度各列一次，不重複計數）；(4) 真 0 與缺值並存（真 0 須有證據，缺值不補 0）；(5) 來源或日期欠證但已取得（列取得、另列證據缺漏及不可用）；(6) 必要原始資料缺、但合格母集全讀。未核列舉、schema、Digest、真 caller、Phase 7 仍依原 Gate，不因本節放行。
 
 **4. 版本、有效期限與失效條件**
 
@@ -479,7 +484,7 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 1. 每個結論的證據項須同時回報**支持**與**反證**兩側，各自要求同一套 provenance（`evidence_provenance`／`counter_evidence_provenance` 分開，不借用另一側欄位）。
 2. 反證以「窗」為界：`credibility_boundary.window_hours`（卡自宣告的整數；彙總取各卡最小值；缺則 `None`，不補 0）。**搜尋窗長度、反證的正式定義與搜尋方法未核**（r06 §10；BL-0527；現況無合法 producer），本節不訂。
 3. `not_found_in_window` 只代表窗內未找到，**不等於無反證**；`not_searched`／`not_evaluable` 列反證缺口，不得呈現為「無風險」「無異常」；缺口對功能降級層級（r06 §4）的影響依原條文，本節不另定。
-4. 正式風控與確定性規則優先於任何 AI 文字；AI 附帶文字含行動／評等詞，或含無法對上獲准證據的數字，整段捨棄（`_AI_TEXT_FORBIDDEN` 與數字比對）。
+4. 正式風控與確定性規則優先於任何 AI 文字。符號、指標身分、單位、期間、來源、比較基準與方向須對應同一合格證據／Rule Result；未能支持整段拒收／無法判定；黑名單（`_AI_TEXT_FORBIDDEN`）及數字比對僅離線防線，不證完整驗證（GPT c7583969272；`services/onebrain/evidence_input.py` 離線切片，正式 caller 仍 HOLD）。
 
 **6. 結論要素 → 需要的證據項**（r06 §6 白話分析五要素擴展；缺時行為皆為原條文，不新增）
 
