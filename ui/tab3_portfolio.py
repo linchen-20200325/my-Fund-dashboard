@@ -25,6 +25,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.helpers.render_state import system_error
+from services.portfolio_curve import build_common_day_curve
 
 from shared.converters import safe_num  # v19.399 §1:缺值保留 None,不 `or 0` 捏造
 from shared.policy_tier import fund_tier_sheet_value as _fund_tier_sheet_value
@@ -1280,8 +1281,9 @@ def render_portfolio_tab() -> None:
             # v18.43：同 code 跨多保單會讓 _value_series.name 重複，join 時欄名衝突拋例外。
             # 分析視圖按 code 去重（與 v18.34 戰情室 / v18.38 真實收益矩陣策略一致）。
             try:
-                _curve_df = None
                 _seen_curve: set = set()
+                _curve_series: dict = {}
+                _curve_amt: dict = {}
                 for _f in _pf_loaded:
                     _c_curve = str(_f.get("code", "") or "").strip().upper()
                     if not _c_curve or _c_curve in _seen_curve:
@@ -1291,22 +1293,17 @@ def render_portfolio_tab() -> None:
                     if _s is None or len(_s.dropna()) < 2 or _amt <= 0:
                         continue
                     _seen_curve.add(_c_curve)
-                    _ss = _s.dropna()
-                    # 折算為「今日金額對齊到首日 NAV → 今日 NAV」的成長
-                    _value_series = (_ss / float(_ss.iloc[0])) * float(_amt)
-                    _value_series.name = _c_curve
-                    if _curve_df is None:
-                        _curve_df = _value_series.to_frame()
-                    else:
-                        _curve_df = _curve_df.join(_value_series, how="outer")
-                if _curve_df is not None and len(_curve_df) >= 2:
-                    # W5-2 §1: 多基金 outer-join 後 NaN 代表「該基金當日無對應 NAV」(週末/假日/上市前),
-                    # 此處 ffill 為「合成資產曲線」業務正確(用前一交易日 NAV 算當日市值),加 log 透明化
-                    _ffill_n = int(_curve_df.isna().sum().sum())
-                    _curve_df = _curve_df.sort_index().ffill()
-                    if _ffill_n > 0:
-                        print(f"[tab3 portfolio curve] ffill 補 {_ffill_n} 個 NaN(週末/假日/未上市前)")
-                    _total_curve = _curve_df.sum(axis=1)
+                    _curve_series[_c_curve] = _s
+                    _curve_amt[_c_curve] = float(_amt)
+                # 2026-12-10（附錄 A §1／L1774／L1967）：只取所有基金皆有觀測的共同交易日（不填補 NAV、
+                # 不把上市前計 0），各檔以共同起點折算投入本金；細節見 services/portfolio_curve.py。
+                _curve_res = build_common_day_curve(_curve_series, _curve_amt)
+                if _curve_res is not None:
+                    _total_curve = _curve_res["total"]
+                    if _curve_res["n_dropped_days"] > 0:
+                        print(f"[tab3 portfolio curve] 共同交易日對齊：剔除 {_curve_res['n_dropped_days']} 個"
+                              f"非共同交易日（不填補）；起點 {_curve_res['start'].date()}、"
+                              f"{_curve_res['n_funds']} 檔、{_curve_res['n_days']} 個共同交易日")
                     # 2% 無風險基準（從首日總額複利）
                     _days = (_total_curve.index - _total_curve.index[0]).days
                     _rf_curve = float(_total_curve.iloc[0]) * (1.0 + 0.02) ** (_days / 365.0)
@@ -1365,8 +1362,10 @@ def render_portfolio_tab() -> None:
                             "💡 **怎麼看**：綠線是你的組合走勢，灰虛線是「把錢放定存賺 2%」的基準。"
                             "綠線在灰線上方代表你的選擇贏過定存。")
                         st.caption(
-                            "📐 **這條線怎麼算的**：每檔基金的**投入本金**放在它第一個有淨值的"
-                            "那天，之後只隨**淨值相對漲跌**等比例縮放，再把各檔加總。"
+                            "📐 **這條線怎麼算的**：每檔基金的**投入本金**放在**所有基金都有淨值的"
+                            f"第一個共同交易日（{_curve_res['start'].date()}）**，僅含 {_curve_res['n_funds']} 檔、"
+                            f"{_curve_res['n_days']} 個共同交易日（缺任一檔淨值的日子不畫、不補），"
+                            "之後只隨**淨值相對漲跌**等比例縮放，再把各檔加總。"
                             "**它不是你戶頭現在的錢** —— 未計入配息、未計入實際分批扣款的"
                             "買進時點、也未計入台幣兌原幣匯率；除息當天淨值跳空，這條線也會"
                             "跟著往下。真實金額請以保單對帳單為準。")
