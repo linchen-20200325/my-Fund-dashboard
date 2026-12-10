@@ -488,7 +488,7 @@ def source_limits_html(model: MarketPageModel) -> str:
 
 
 def _fetched_at_line_html(label: str, stamp: str) -> str:
-    """「{label} 取得時間 {stamp}（台北時間）」一行。換算走 `chrome.format_taipei`（全站取得時間單一實作，D3 收斂）：
+    """「{label} 取得時間 {stamp}（台北時間）」一行（無法判定時為「{label} 取得時間 ⬜ 無法判定」，**不掛時區後綴**）。換算走 `chrome.format_taipei`（全站取得時間單一實作，D3 收斂）：
     不帶時區／無法解析 → 規則表「無法判定」字樣（不原樣輸出、不猜、不 raise）。"""
     from ui_v3.pages import chrome
 
@@ -496,7 +496,7 @@ def _fetched_at_line_html(label: str, stamp: str) -> str:
     if shown is None:
         entry = rules.entry("undetermined")
         undetermined = f'<span data-status-key="undetermined">{escape(entry.wording)}</span>'
-        return W.span_html("fetched_at_line", label=escape(label), stamp=undetermined)
+        return W.span_html("fetched_at_line_undetermined", label=escape(label), stamp=undetermined)   # 無「（台北時間）」後綴
     return W.span("fetched_at_line", label=label, stamp=shown)
 
 

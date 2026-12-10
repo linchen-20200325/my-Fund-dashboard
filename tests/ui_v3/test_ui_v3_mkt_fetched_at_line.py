@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from ui_v3.pages import chrome, mkt  # noqa: E402
+
+
+def text(html):
+    return re.sub(r"<[^>]+>", "", html)
 
 
 def line(stamp):
@@ -32,6 +37,14 @@ def test_naive_not_echoed_and_marked_undetermined():
     out = line("2026-12-09T17:00:00")
     assert "2026-12-09T17:00:00" not in out
     assert 'data-status-key="undetermined"' in out
+
+
+def test_undetermined_never_carries_taipei_suffix_but_aware_always_does():
+    """AI2 退修：無法判定的值不得被標成「台北時間」（誤標）；tz-aware 時逐字不變、仍帶後綴。"""
+    for bad in ("2026-12-09T17:00:00", "garbage", ""):
+        assert "台北時間" not in text(line(bad)), bad
+    for ok in ("2026-12-09T17:00:00Z", "2026-12-09T12:30:00+00:00"):
+        assert text(line(ok)).rstrip().endswith("（台北時間）"), ok
 
 
 def test_garbage_does_not_raise_and_not_echoed():
