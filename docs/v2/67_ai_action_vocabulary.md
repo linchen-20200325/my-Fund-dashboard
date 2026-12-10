@@ -362,6 +362,8 @@ r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／�
 | Risk | Risk Cap 輸入／輸出（目前只能「未定義」）、System Action State |
 | Audit | digest id、schema version、fingerprint、policy version、建立時間 |
 
+> 2026-12-10 承接（只引用，不新增欄名）：每個證據的「權利狀態」依 BL-0540／r06 §6 承接，不在本表另增欄位。
+
 confidence：**不納入**（本檔第 5.3 節，條件不成立；C-2）。
 
 **OneBrain context 三分**：
