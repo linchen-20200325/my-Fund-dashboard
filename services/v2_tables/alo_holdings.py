@@ -57,7 +57,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A；**�
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Callable
 
 from repositories import personal_drive_repository as personal_drive
@@ -76,7 +76,7 @@ DIRECT_UNWRITTEN_COLUMNS = ("issuer", "ccy", "opened_on")
 
 # R1＝B：當日 12:00 台灣時間（UTC+8）。
 CHECK_DATE_LOCAL_HOUR = 12
-TAIPEI = timezone(timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as TAIPEI  # noqa: E402  (台北 UTC+8 SSOT)
 
 TAB_SUPPLEMENT = repo.TAB_HOLDING_SUPPLEMENT
 TAB_PROFILE = repo.TAB_POLICY_PROFILE
