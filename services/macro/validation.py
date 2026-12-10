@@ -327,9 +327,7 @@ def calc_macro_score_series(
     df.attrs["freq_mismatch"] = _freq_mismatch
     if df.empty:
         return df
-    out_df = df.set_index("date")
-    out_df.attrs["freq_mismatch"] = _freq_mismatch
-    return out_df
+    return df.set_index("date")        # attrs（freq_mismatch）由 set_index 沿用，不需重複指派
 
 
 @dataclass

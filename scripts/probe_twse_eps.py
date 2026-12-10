@@ -957,5 +957,29 @@ def main(argv=None) -> int:
     return 0
 
 
+def install_excepthook() -> None:
+    """未捕獲例外的 traceback 先經 `mask_text(…, secret_literals())` 才輸出（只用標準庫；本探針刻意不 import infra）。
+
+    `PROXY_URL`（含 NAS 帳密）在 Run 步驟以 env 注入，`main()` 沒有最外層 try/except；例外訊息可能夾帶它。
+    遮罩本身出錯 → fail-closed：只印固定骨架（例外類名），不印任何原文。主執行緒與 threading 皆覆蓋。"""
+    import threading
+    import traceback
+
+    def _emit(exc_type, exc, tb) -> None:
+        try:
+            body = mask_text("".join(traceback.format_exception(exc_type, exc, tb)), secret_literals())
+        except Exception:                                   # noqa: BLE001 — 遮罩壞掉也不能洩漏原文
+            body = f"{getattr(exc_type, '__name__', 'Exception')}: <masked: traceback suppressed>\n"
+        try:
+            sys.stderr.write(body)
+            sys.stderr.flush()
+        except Exception:                                   # noqa: BLE001
+            pass
+
+    sys.excepthook = _emit
+    threading.excepthook = lambda a: _emit(a.exc_type, a.exc_value, a.exc_traceback)
+
+
 if __name__ == "__main__":
+    install_excepthook()
     sys.exit(main())
