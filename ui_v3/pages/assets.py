@@ -57,6 +57,8 @@ h3{{font-size:{section} !important}}
 .uv3-card-title{{margin:0 0 4px 0;padding:.5rem 0 1rem 0;font-size:{body};font-weight:600;line-height:1.2}}
 .uv3-a20{{display:grid;grid-template-columns:minmax(0,1fr);gap:{space};margin-bottom:{space}}} /* mobile: single column (r06 s2); desktop 4 columns in media below */
 .uv3-a20 > .uv3-card{{margin-bottom:0;min-width:0}}
+.uv3-a20 > .uv3-card{{display:flex;align-items:baseline;justify-content:space-between;gap:8px}} /* single column: label and value on one line so a50/a60 summaries stay inside the first 844px fold */
+.uv3-a20 > .uv3-card .uv3-row{{margin:0}}
 .uv3-a50,.uv3-a60{{margin-bottom:{space}}}
 .uv3-a50 > summary,.uv3-a60 > summary{{box-sizing:border-box;min-height:{nav.TOUCH_MIN_PX}px;padding:12px 0;cursor:pointer;font-size:{body};font-weight:600}}
 .uv3-a50-body{{max-height:70vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}}
@@ -65,6 +67,8 @@ h3{{font-size:{section} !important}}
 .uv3-a50-field{{margin:2px 0;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}}
 @media (min-width:{nav.MOBILE_MAX_PX + 1}px){{
   .uv3-a20{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .uv3-a20 > .uv3-card{{display:block}}
+  .uv3-a20 > .uv3-card .uv3-row{{margin:{theme.v("space.1")} 0}}
 }}
 </style>
 """
