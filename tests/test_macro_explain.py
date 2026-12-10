@@ -31,14 +31,14 @@ def test_v19_17_indicator_freq_map_includes_NFP_monthly():
 
 
 def test_v19_17_freq_label_has_3_known_plus_unknown():
-    assert set(FREQ_LABEL.keys()) == {"daily", "weekly", "monthly", "unknown"}
+    assert set(FREQ_LABEL.keys()) == {"daily", "weekly", "monthly", "quarterly", "unknown"}
     for v in FREQ_LABEL.values():
         assert isinstance(v, str) and v
 
 
 def test_v19_17_freq_map_values_are_valid_freq():
     for v in INDICATOR_FREQ_MAP.values():
-        assert v in {"daily", "weekly", "monthly"}
+        assert v in {"daily", "weekly", "monthly", "quarterly"}
 
 
 def test_v19_17_daily_keys_include_vix_and_yields():

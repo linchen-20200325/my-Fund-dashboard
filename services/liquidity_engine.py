@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from shared.ffill_bounds import bounded_asof
 from shared.signal_thresholds import (  # v19.74 W2 SSOT
     LIQUIDITY_XCCY_WEIGHT_RATIO,
     LIQUIDITY_CARRY_WEIGHT_RATIO,
@@ -261,10 +262,14 @@ def build_ssr() -> "dict | None":
         [btc_mcap.rename("btc"), stable.rename("stable")], axis=1
     )
     df.index = pd.to_datetime(df.index).normalize()
-    # W5-2 §1: BTC + stablecoin 雙序列 outer-merge 後 ffill 為對齊兩源不同更新頻率,
+    # W5-2 §1: BTC + stablecoin 雙序列 outer-merge 後有界承接(≤5 天)為對齊兩源不同更新頻率,
     # dropna 為刪除「兩源都缺」的開頭/尾端,加 log 透明化
     _before = len(df)
-    df = df[~df.index.duplicated(keep="last")].sort_index().ffill().dropna()
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    # 2026-12-10（附錄 A L1989）：日頻雙序列有界承接（≤5 天），超界為缺值後 dropna；取代無界 ffill
+    df = pd.concat(
+        [bounded_asof(df[c], df.index, "daily", label=f"SSR/{c}") for c in df.columns], axis=1
+    ).dropna()
     _after = len(df)
     if _before != _after:
         print(f"[liquidity_engine SSR] ffill+dropna: {_before} → {_after} 筆(刪 {_before - _after} 雙缺值)")
