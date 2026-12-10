@@ -654,7 +654,7 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 | `twii_history.parquet.date` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:245` | parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 | `twii_history.parquet.close` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:246` | `^TWII`（`:274`）　parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 
-寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`，有 cron）
+寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`：schedule 已註解，只剩 workflow_dispatch 手動觸發）
 讀：`services/macro/validation.py:33`（`DEFAULT_PARQUET_CACHE_DIR`）→ `load_indicators_from_parquet`（`:239`）；
 `scripts/export_fund_db.py:61,70`；`scripts/calibrate_macro_score.py:97`
 **已 commit 進 repo**（4 檔皆在 `git ls-tree origin/main`）
