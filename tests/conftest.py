@@ -132,7 +132,18 @@ def _guarded_connect_ex(self, address, *args, **kwargs):
     return _REAL_CONNECT_EX(self, address, *args, **kwargs)
 
 
+_STRICT_EXEMPT_PREFIX = "tests/test_no_network_guard.py"     # 守衛自測刻意去撞，不套嚴格模式
+
+
+def _strict_violations(nodeid: str) -> "list[str]":
+    """該測試本次被擋下的對外連線位址（守衛自測檔豁免）。"""
+    if nodeid.startswith(_STRICT_EXEMPT_PREFIX):
+        return []
+    return [a for t, a in _BLOCKED if t == nodeid]
+
+
 def pytest_configure(config):
+    config._strict_violations = _strict_violations
     # 供守衛自測取用「守衛安裝前」的真實函式（不經 `import tests.conftest`，那會在守衛安裝後才載入第二份）
     config._real_socket_connect = _REAL_CONNECT
     config._real_socket_connect_ex = _REAL_CONNECT_EX
@@ -152,6 +163,12 @@ def _no_network_in_tests(request):
         _socket.socket.connect = _REAL_CONNECT
         _socket.socket.connect_ex = _REAL_CONNECT_EX
         _CURRENT["id"] = ""
+    # 嚴格模式（2026-12-10 AI2 裁示）：任何對外嘗試＝該測試失敗，不再「攔下並列出、靠降級路徑通過」。
+    # 於 teardown 判定（測試本體可能吞掉 ConnectionError）；守衛自測檔刻意去撞，豁免。
+    _viol = _strict_violations(request.node.nodeid)
+    if _viol:
+        _pytest.fail(f"[tests 斷網守衛・嚴格模式] 測試對外連線 {len(_viol)} 次：{_viol[:3]}"
+                     "（改為 stub 該來源，或確需連網者標 allow_network 並說明理由）", pytrace=False)
 
 
 class _OfflineSession:

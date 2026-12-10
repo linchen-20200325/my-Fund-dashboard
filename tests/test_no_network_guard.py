@@ -66,3 +66,59 @@ def test_allow_network_marker_leaves_real_connect_untouched(request):
     """守衛的真實參照在 pytest_configure（任何 fixture 之前）固定；刪掉 fixture 的標記分支，這條會轉紅。不實際連線。"""
     assert socket.socket.connect is request.config._real_socket_connect
     assert socket.socket.connect_ex is request.config._real_socket_connect_ex
+
+
+# ── 嚴格模式：任何對外嘗試＝該測試失敗（不能靠降級路徑吞掉）──────────────
+def test_strict_violations_lists_swallowed_attempts_per_test(request):
+    s = socket.socket()
+    try:
+        try:
+            s.connect(("93.184.216.34", 443))
+        except ConnectionError:
+            pass                                     # 測試本體吞掉例外（降級路徑通過的樣子）
+    finally:
+        s.close()
+    # 守衛自測檔本身豁免（刻意去撞）；同一筆紀錄對「非豁免」nodeid 才算違規
+    assert request.config._strict_violations(request.node.nodeid) == []
+
+
+def test_strict_mode_fails_a_test_that_swallows_the_blocked_connection(tmp_path):
+    """端到端（子行程）：吞掉 ConnectionError 仍靠降級路徑「通過」的測試，在嚴格模式下必須失敗；allow_network 與無外連者不受影響。"""
+    import subprocess
+    import sys
+    from pathlib import Path
+    probe = tmp_path / "test_probe_strict.py"
+    probe.write_text(
+        "import socket\n"
+        "def test_swallows_attempt():\n"
+        "    s = socket.socket()\n"
+        "    try:\n"
+        "        s.connect(('93.184.216.34', 443))\n"
+        "    except ConnectionError:\n"
+        "        pass\n"
+        "    finally:\n"
+        "        s.close()\n"
+        "def test_no_attempt_is_fine():\n"
+        "    assert 1 + 1 == 2\n",
+        encoding="utf-8")
+    import os
+    tests_dir = Path(__file__).resolve().parent
+    repo_root = tests_dir.parent
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root)
+    # 子行程以 shim plugin 載入 tests/conftest.py（與全套件同一份守衛；不能 `-p conftest`，會撞到 repo 根目錄的 conftest.py）
+    (tmp_path / "guard_shim.py").write_text(
+        "import importlib.util as _u\n"
+        f"_s = _u.spec_from_file_location('guard_conftest_real', {str(tests_dir / 'conftest.py')!r})\n"
+        "_m = _u.module_from_spec(_s); _s.loader.exec_module(_m)\n"
+        "globals().update({k: v for k, v in vars(_m).items() if not k.startswith('__')})\n",
+        encoding="utf-8")
+    env["PYTHONPATH"] = os.pathsep.join([str(tmp_path), str(repo_root)])
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", str(probe), "-q", "-p", "no:cacheprovider",
+         "-p", "guard_shim", "--rootdir", str(tmp_path)],
+        cwd=str(repo_root), capture_output=True, text=True, timeout=120, env=env)
+    out = r.stdout + r.stderr
+    assert "嚴格模式" in out, out[-1500:]
+    assert "1 error" in out and r.returncode != 0, out[-1500:]      # teardown 失敗＝該測試 ERROR，整體退出碼非 0
+    assert "passed" in out, out[-1500:]                              # 無外連的那支照常通過
