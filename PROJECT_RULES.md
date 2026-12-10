@@ -838,7 +838,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 **不得降低必要的正確性、安全性或 Stop Gate；不削弱第 4 節 Stop／Decision Gate、3.1／3.2 揭露義務，也不削弱高風險項依第 8 節要求的獨立 audit。**
 
 1. **最小充分 audit**：稽核組數與分級的唯一定義見第 8 節（`DEC-2026-10-16-05`），本點不重述數字、不改分級，只補 Anti-Bloat 約束：文件、小修、純 UI、metadata、低風險 deterministic change，以及一般跨模組但不涉及核心投資語意者，不得因「多驗比較安心」固定加派多組 audit；只有下列高風險項才考慮加強獨立 audit（組數依第 8 節）：Risk Cap、投資核心判定、source precedence、canonical data contract、canonical identity migration、valuation methodology、FX cutoff、公式／門檻、credential／security、不可逆資料遷移、frozen SSOT amendment。audit 發現問題：原實作組修正後，原 audit 或 1 組獨立複驗即可；除非出現新的高風險範圍，不得無限追加。
-2. **PR 最小化**：implementation、tests、BACKLOG、HANDOFF、DECISION reference 能安全同批完成的，放同一 PR；不形成「功能 PR → HANDOFF PR → BACKLOG PR → evidence PR」。例外：功能 PR 已合併且當時客觀上無法同步、文件修改需獨立 Decision Gate、frozen／protected file 必須獨立流程。
+2. **PR 最小化**：implementation、tests、BACKLOG、HANDOFF、DECISION reference 能安全同批完成的，放同一 PR；不形成「功能 PR → HANDOFF PR → BACKLOG PR → evidence PR」。原 PR 未合併時，退修、補測試及同根因後續修正在原 PR 內完成；同根因、同功能、同責任範圍可安全共同驗收者整併；確因不同風險、權限、依賴、回滾需求或獨立 Gate 須拆分時，由 AI2 核實理由並寫於 PR 本文（`DEC-2026-12-10-02`）。例外：功能 PR 已合併且當時客觀上無法同步、文件修改需獨立 Decision Gate、frozen／protected file 必須獨立流程。
 3. **BACKLOG 不碎片化**：audit should-fix、小註解、wording、minor cleanup、evidence 補充、順手可修的小缺口不各拆成新 BL。只有符合其一才新增：可獨立排程、有不同 acceptance criteria、有獨立 Decision Gate、有不同風險等級、無法在目前 batch 安全完成、需要新資料源／credential／人工操作、明確屬另一個產品需求。其餘放在目前 BL 的 subtask／follow-up。
 4. **最小充分 evidence**：只留足以重現、稽核、驗收、追溯 Decision 的最小證據；同一事實不重複建立內容高度重疊的 audit report、checkpoint、evidence note、summary、handoff copy；已有正式 SSOT 時引用、不複製全文。逐字存證只限客戶正式裁示與法規／授權／高風險治理需要。
 5. **Batch 大小**：預設每 batch 最多 3 個實際工作項目（1 個功能＋tests＋docs，或 2～3 個高度相關小項）；此上限是批內項數，與並行線數無關（唯一定義見第 16 節第 10 點）。不把 8～10 個互不相干的 backlog 塞一批，也不把很小的工作拆成 5 個 PR。原則：最小但完整的可驗收批次。
@@ -958,7 +958,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
      - 階段不取消在途安全收口、必要維護或獨立研究，也不禁止各切片同步完成適用 QA；不得跳過具名 Gate、全域 Stop 或 Change Hard-Stop；無須重複啟動令，不等無關 HOLD。當前階段屬動態事實，只在 `docs/HANDOFF.md` 寫一行並附證據。
    - **READY**＝具原授權、實際承重依賴已核、適用具名Gate及可用容量均成立；階段門檻只管整體驗收；合法獨立切片依各自授權與具名Gate推進，階段標籤不作其前置。合法產品切片、備料與解阻亦同，不撤永久自主原則。AI2 於原 BACKLOG／PR 先列具名功能計畫：驗收目標、舊引擎與合法免費來源重用、依賴、唯一 writer、切片及五線、四軸／金融／權利／安全負控、測試回滾、READY／局部 BLOCKED／恢復點；新或變更產品語意由 GPT 依第 8 點核，已核計畫依原授權自主執行；變更先修受影響計畫。計畫不是逐 PR 核准或全案前置，原內部設計 QA 與全部具名 Gate 保留。
    - **無法安排合法工作時**（含「暫不接續／暫不補位」）須同列實際原因、責任人、恢復條件，寫入運作讀序（第 2 節）／PR／`docs/HANDOFF.md`，不得只宣告等待（客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）。
-   - **動態支援池**（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：沿既有 BACKLOG／HANDOFF／SSOT、角色及授權，不建新池檔、不增角色；AI2 於每次完成／退回／阻塞／CI 終態／裁示收件時重算全部角色及可承接的原未結工作，優先產品，其次合法解阻／下一批備料及必要獨立驗收。**WAIT 只阻依賴線**；HOLD 先查有效授權、既有解法與替代方案，不重試平台拒絕、不重派、不造工作；無合法候選才列實際排除原因、owner 與恢復點。
+   - **動態支援池**（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)）：沿既有 BACKLOG／HANDOFF／SSOT、角色及授權，不建新池檔、不增角色；AI2 於每次完成／退回／阻塞／CI 終態／裁示收件時重算全部角色及可承接的原未結工作，優先產品，其次合法解阻／下一批備料及必要獨立驗收。五線以獨立施工線計，不以 PR 數計，不得以多張同類 PR 冒充多條施工線；WAIT 期間優先既有 PR 的退修、驗收、整併及解阻，不因控制 PR 數量停止其他合法獨立工作；進度以有效成果、實際驗收及產品交付衡量，不以 PR 數、提交次數或測試數衡量（`DEC-2026-12-10-02`）。**WAIT 只阻依賴線**；HOLD 先查有效授權、既有解法與替代方案，不重試平台拒絕、不重派、不造工作；無合法候選才列實際排除原因、owner 與恢復點。
    - **階段 2 資源參考** 70%／20%／10%（直接產品／解阻與備料／必要治理管理；非強制配額，必要 QA 安全不省，非必要歷史清理仍屬階段 5；取代 `DEC-2026-12-05-03` 於階段 2 的資源比例參考，原 DEC 不改）。階段 2 已具原授權的獨立切片不等其他切片或整體審查，切片 QA 先行；階段 3 整體驗收不取消；不由此提前解禁未核具名 Gate。
    - 本點不新增授權、不降任何 Gate。
 2. 每條線獨立施工、獨立 QA、獨立驗收；共用檔案與分支須先做衝突檢查。「獨立 QA」的稽核組數依第 8 節／`DEC-2026-10-16-05` 風險分級，不因「獨立」一詞改變。
@@ -984,7 +984,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 1. 唯一產品目標＝完整可操作 UI2 五頁＋全站唯一 OneBrain＋Real Data First；未完整交付不得結案。
 2. 接續與執行中的增量核證：AI2及仍執行中的已派角色於開工、批次／合併收尾、依賴或裁示變更、下一批及安全停止前，依第2節運作讀序和既有指紋／游標讀最新有效裁示、CURRENT及未結義務；讀取版本與main／PR head_sha回存原允許位置，禁憑記憶。AI2透過原內部通道交適用差額予既有owner並核實讀取，依第16節重算合法READY，自主接續，不等本人／GPT逐項批准；無合法READY或真全域Stop依原第4/12/16節安全落盤停手、不空轉；不假設停止會話必然自動接續；有限自主喚醒僅依管理公版 c7506187123 第6點本人核准的唯一例外，其餘不得新增排程、游標或外部喚醒。
-3. AI2首責與GPT裁決／最終驗收分工依第16節第9點問題路由及管理公版第1–5點。不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。階段驗收成立即自主進入下一階段，不等客戶再次啟動（階段定義見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
+3. AI2首責與GPT裁決／最終驗收分工依第16節第9點問題路由及管理公版第1–5點。派工前先查在途 PR／分支有無相同或相近工作，不重複派工；不得以等待、維持 HOLD 或重複計畫取代產品推進。階段驗收成立即自主進入下一階段，不等客戶再次啟動（階段定義見第 16 節第 1 點）；需客戶本人者仍依第 4 節／5.1 Gate。已答事項查原文承接、不再重問；動態池與重算時點見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 4. PR 清理僅限已被新版取代的 `docs`、過期離線 FAKE 原型、無用重複分支；同切片零件 PR 優先整併；禁止為單純文件或孤立原型另開新 PR；不刪分支；現役功能與凍結保全。歷史 PR／分支／Actions／Cache 等非必要清理屬階段 5（第 16 節第 1 點、`DEC-2026-12-06-03`）；本點不是刪除授權。
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。問題路由見第 16 節第 9 點；不新增角色與台帳。
 6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配與接續通知寫入運作讀序（第 2 節）／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）。無法安排合法工作時須寫原因、責任人、恢復條件（第 16 節第 1 點）；等待須區分 AI2／GPT／本人／QA·CI·依賴／平台·證據，每筆保留原 ID、真正責任人、精確問題或證據、可獨立續行範圍與恢復點；切片驗收見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
