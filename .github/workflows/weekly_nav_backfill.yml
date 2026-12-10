@@ -48,7 +48,7 @@ jobs:
         # 排程時 inputs.dry_run 為空 → 不加旗標 → **實抓實寫**;手動 dispatch 填 true 才 --dry-run。
         env:
           google_service_account: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-          # NAV_SHEET_ID:nav_history 目標本(未設走程式 baked 預設)。
+          # NAV_SHEET_ID:nav_history 目標本(**必填**;2026-12-10 起程式不再內建預設，未設 → 雲端 nav_history 未啟用)。
           NAV_SHEET_ID: ${{ secrets.NAV_SHEET_ID }}
           # 讀持倉/選股池:優先 POLICY_SHEET_ID(App 寫這本的 _fund_pool),退 macro_weights。
           POLICY_SHEET_ID: ${{ secrets.POLICY_SHEET_ID }}
