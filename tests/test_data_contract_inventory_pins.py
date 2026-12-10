@@ -69,6 +69,7 @@ def test_demand_identity_overlap_is_exactly_yahoo_vix():
 
 
 def test_category_mapping_covers_only_five_sourced_domains_today():
+    """KNOWN-GAP PIN：合法補類別時同步改本測。"""
     assert set(sh.DEFAULT_ROW_CATEGORY) == set(_DOMAIN_DEMAND)
     assert set(sh.DEFAULT_ROW_CATEGORY) <= set(mv.DOMAIN_ORDER)
     uncategorised_domains = set(mv.DOMAIN_ORDER) - set(sh.DEFAULT_ROW_CATEGORY)
