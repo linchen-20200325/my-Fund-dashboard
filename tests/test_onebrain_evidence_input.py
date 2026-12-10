@@ -1788,3 +1788,50 @@ def test_P1_貨幣符號緊鄰正數不被當成未知符號誤殺(cur):
     t = f"數值 {cur}3.2"
     assert ei._clean_ai_text(t, _signed_view(3.2)) == t
     assert ei._clean_ai_text(t, _signed_view(-3.2)) == ""        # 無號＝正，證據只有負值不放行
+
+
+# ═════════ G1 c7586338262：窗口開口與「零下／以下」類（號誌不明→拒；保持線性）═════════
+@pytest.mark.parametrize("text", [
+    "數值 -approximately 3.2", "數值 −approximately 3.2", "數值 - about 3.2", "數值 －大約是 3.2", "數值 -roughly speaking 3.2",
+    "數值 -" + "x" * 30 + " 3.2", "數值 -abcdefghijklmnopqrstuvwxyz 3.2",
+])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_G1_減號後夾非裝飾詞_號誌不明_無論證據正負都拒(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "零下 3.2", "氣溫零下3.2", "3.2 以下", "3.2 以上", "未滿 3.2", "未達 3.2", "不足 3.2", "不到 3.2", "至少 3.2", "至多 3.2", "最高 3.2", "最低 3.2",
+    "below 3.2", "beneath 3.2", "underneath 3.2", "beyond 3.2", "at least 3.2", "at most 3.2", "minimum 3.2", "maximum 3.2", "highest 3.2", "freezing 3.2",
+    "跌破 3.2", "低於 3.2", "under 3.2",
+])
+def test_G1_零下以下類_表負或比較_一律拒(text):
+    assert ei._clean_ai_text(text, _signed_view(3.2, -3.2)) == ""
+
+
+def test_G1_負號窗口內且只夾裝飾仍可判號誌():
+    for t in ("數值 -NT$ 3.2", "數值 −約 3.2", "數值 -≈ 3.2", "數值 - US$3.2", "數值 -USD 3.2"):
+        assert ei._clean_ai_text(t, _signed_view(-3.2)) == t, t
+        assert ei._clean_ai_text(t, _signed_view(3.2)) == "", t
+
+
+def test_G1_號誌掃描保持線性():
+    import time
+    def best(s):
+        b = 1e9
+        for _ in range(3):
+            t = time.perf_counter(); ei._clean_ai_text(s, _signed_view(3.2)); b = min(b, time.perf_counter() - t)
+        return b
+    fams = {"minus_runs": "-1 " * 20_000, "minus_words": "-ab " * 10_000 + "3.2", "digits": "1 " * 20_000, "parens": "(1) " * 10_000,
+            "dots": ".5 " * 13_000, "commas": "1,234 " * 7_000}
+    for name, base in fams.items():
+        half = base[: len(base) // 2]
+        t1, t2 = best(half), best(base)
+        assert t2 < 3.0, name
+        assert t2 <= 3.5 * max(t1, 0.05), f"{name}: {t1:.3f}s -> {t2:.3f}s"
+
+
+def test_G1_幣別碼最多三個大寫字母_更長的大寫詞不算裝飾():
+    assert ei._clean_ai_text("數值 -ABCDEFGH 3.2", _signed_view(-3.2)) == ""
+    assert ei._clean_ai_text("數值 -USDT 3.2", _signed_view(-3.2)) == ""
+    assert ei._clean_ai_text("數值 -usd 3.2", _signed_view(-3.2)) == ""       # 小寫不當幣別碼（保守）

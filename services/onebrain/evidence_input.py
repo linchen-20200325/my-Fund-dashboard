@@ -459,6 +459,8 @@ _AI_TEXT_FORBIDDEN = ("買進", "賣出", "加碼", "減碼", "持有", "停損"
                       "較", "相比", "相較", "對比", "比較", "比起", "比上", "比去年", "前期", "前一", "上期", "上月", "上週", "上周", "去年",
                       "同期", "前值", "前次", "變動", "變化", "差異", "差距", "多了", "少了", "多於", "少於", "大於", "小於", "更高", "更低",
                       "更多", "更少", "更大", "更小", "增", "升", "略高", "略低", "偏高", "偏低", "高出", "低出", "基準", "基期",
+                      # 表負值或比較的位置詞（零下、以下、未達…）與極值詞：號誌不明或屬比較 → 拒
+                      "零下", "以下", "以上", "未滿", "未達", "不足", "不到", "至少", "至多", "最多", "最少", "最高", "最低", "最大", "最小",
                       "無虞", "放心", "安心", "不必擔心", "不用擔心", "毋須擔心", "無須擔心", "穩健", "穩穩")
 
 
@@ -561,7 +563,7 @@ def _boundary_summary(view: tuple) -> dict:
 # 7) 比較結構／基準語（P1 c7585868119）：較、相比、前期、vs、than、from…to、from／less／more、「從…到／由…至」…一律拒（以「結構標記詞」判定，
 #    不只列舉升降動詞）；可見字元**白名單**（西里爾／希臘／阿拉伯／箭頭／幾何／表情符號等非白名單字元整段拒）。
 # 8) 數字解析基線：`.5`＝0.5（不再讀成 5）；千分位只認「首組 1–3 位、其後每組恰 3 位」，`1,2,3`／`12,34`／`3,2`／`1.2.3` 無法解析 → 不造值、AI 文字整段拒。
-#    負號在**至多 12 字內**（可夾空白、貨幣、約、≈、英文修飾字）找；括號（會計負數）一律拒。**單位錯配（數字對得上但單位／期間／來源配錯）不在本批**。
+#    負號在**至多 40 字內**找（遇數字、句讀即停）；負號與數字之間只容許空白、貨幣符號、「約」、≈、~、≤3 字母的大寫幣別碼（NT、US…），夾其他詞（`-approximately 3.2`）＝號誌不明→拒；括號（會計負數）一律拒。**單位錯配（數字對得上但單位／期間／來源配錯）不在本批**。
 # ⚠️ **以上黑名單與結構檢查只是防線，不是「已完整驗證」**：已知限制——(a) 數字對得上某項證據但指標／單位／期間／來源配錯
 #    （主題錯配）無法判定，需 AI 輸出改為結構化宣告（claim＋metric id＋單位＝新 schema，停在 Gate）；(b) 單一中文數字（一、二…）
 #    與同形異字（西里爾字母等）無法在不誤殺下判斷；(c) 同義改寫、委婉語、其他語言可以繞過；(d) 拆字拆成 ≥4 段、夾入非標點字元（`b0y`）、同形異字（西里爾 `а`）仍可繞過——黑名單不可能窮盡，故 AI 預設關閉、正式接線前必須另有結構化輸出。AI 仍預設關閉、正式接線仍 HOLD。
@@ -592,7 +594,9 @@ _AI_TEXT_FORBIDDEN_EN = ("buy", "sell", "hold", "add", "reduce", "trim", "accumu
                          "than", "vs", "versus", "compare", "compared", "comparison", "relative", "relatively", "previous", "previously",
                          "prior", "earlier", "last", "change", "changed", "changes", "delta", "difference", "differences", "diff",
                          "more", "less", "fewer", "greater", "smaller", "larger", "bigger", "wider", "faster", "slower", "from",
-                         "baseline", "benchmark", "since", "over", "under")
+                         "baseline", "benchmark", "since", "over", "under",
+                         "beneath", "underneath", "beyond", "least", "most", "max", "min", "maximum", "minimum", "highest", "lowest",
+                         "freezing")
 _CN_DIGITS = "零〇一二兩两三四五六七八九十百千萬万億亿"
 _CN_UNITS = ("個百分點", "个百分点", "百分點", "百分点", "成", "倍", "點", "点", "%", "元", "美元", "億", "亿", "萬", "万")
 
@@ -689,7 +693,7 @@ _MINUS_CHARS = "-\u2212\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u207b\u208b\u2
 _PLUS_CHARS = "+\u207a\u208a\u2795\ufe62"
 # 緊鄰數字、**不影響號誌**的字元：英數字（含中日韓字）、空白、常見 ASCII 與中日韓標點。
 # 其餘符號緊鄰數字＝號誌無法判定（不得預設為正）→ AI 文字整段捨棄。
-_SIGN_NEUTRAL_PUNCT = frozenset(".,;:!?/\\'\"<>=~*&#@%_[]{}|^`$、。，；：！？「」『』〈〉《》【】〔〕…·・％€£¥￥₩₹₽¢₿")
+_SIGN_NEUTRAL_PUNCT = frozenset(".,;:!?/\\'\"<>=~*&#@%_[]{}|^`$、。，；：！？「」『』〈〉《》【】〔〕…·・％€£¥￥₩₹₽¢₿≈")
 
 
 def _signed(canon: str, negative: bool) -> str:
@@ -734,12 +738,12 @@ def _parse_number(tok: str):
     return _canon_number((whole.replace(",", "") or "0") + dot + frac)
 
 
-_SIGN_WINDOW = 12         # 負號與數字之間最多容許的裝飾字元數（`-$3.2`、`−NT$3.2`、`－約 3.2`、`- approx 3.2`）
+_SIGN_WINDOW = 40         # 負號往前搜尋範圍（`-$3.2`、`−NT$3.2`、`－約 3.2`、`- approximately 3.2`）；超出範圍或夾非裝飾詞者另由 `_has_sign_ambiguity` 判不明→拒
 _SIGN_STOP = frozenset(".。,，;；:：!！?？\n()（）[]")
 
 
 def _token_is_negative(folded: str, start: int) -> bool:
-    """token 前是不是負號。往前**至多 `_SIGN_WINDOW`（12）字**（遇數字、句讀、括號即停）找負號字元：找到＝負（保守：寧可要求證據為負數也不放過），
+    """token 前是不是負號。往前**至多 `_SIGN_WINDOW`（40）字**（遇數字、句讀、括號即停）找負號字元：找到＝負（保守：寧可要求證據為負數也不放過），
     中間可夾空白、貨幣符號（`$`、`NT$`、`US$`、`¥`…）、「約」、`≈`、`~`、英文修飾字；先遇到正號字元＝正。
     但**數字與數字之間的連字號是分隔不是負號**：緊鄰前一字元是數字（`2026-12-01`、`3-5`），或連字號兩側皆有空白且前面是數字（`3 - 5`）。"""
     j = start - 1
@@ -782,6 +786,28 @@ def _has_unparseable_number(folded: str) -> bool:
     return any(_parse_number(tok) is None for _st, _en, tok in _number_tokens(folded))
 
 
+_SIGN_DECOR = frozenset(" $€£¥￥₩₹₽¢₿約≈~")
+
+
+def _minus_with_foreign_words(folded: str, start: int) -> bool:
+    """負號字元在 `_SIGN_WINDOW` 內、但與數字之間夾了「裝飾以外的詞」（`-approximately 3.2`、`－大約是 3.2`）＝號誌不明。
+    容許的裝飾：空白、貨幣符號、約、≈、~、以及 ≤3 個大寫英文字母的幣別碼（NT／US／HK／USD…）；數字或句讀會中斷搜尋（與 `_token_is_negative` 同界線）。"""
+    j, steps = start - 1, 0
+    while j >= 0 and steps < _SIGN_WINDOW:
+        c = folded[j]
+        if c in _MINUS_CHARS:
+            between = folded[j + 1:start]
+            if j >= 1 and folded[j - 1] in _DIGITS:
+                return False                                   # `3-5` 分隔，不是負號
+            rest = "".join(ch for ch in between if ch not in _SIGN_DECOR)
+            return bool(rest) and not (rest.isascii() and rest.isalpha() and rest.isupper() and len(rest) <= 3)
+        if c in _PLUS_CHARS or c in _DIGITS or c in _SIGN_STOP:
+            return False
+        j -= 1
+        steps += 1
+    return False
+
+
 def _has_sign_ambiguity(folded: str) -> bool:
     """號誌無法判定 → 依 GPT「證據不足整段拒收」，**不得預設為正**：
     ① 會計括號 `(3.2)`／`(3.2%)`／`($3.2)`／`(NT$3.2)`（括號＝負數的記法，但同樣常是一般括註）：往前 ≤6 字內有 `(`、往後 ≤4 字內有 `)`；
@@ -800,6 +826,8 @@ def _has_sign_ambiguity(folded: str) -> bool:
                 break
             lo -= 1
             steps += 1
+        if _minus_with_foreign_words(folded, st):
+            return True
         j = st - 1
         while j >= 0 and folded[j] == " ":
             j -= 1
