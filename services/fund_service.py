@@ -1125,7 +1125,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
             "1年": std_dict.get("1Y", std_1y),
             "2年": std_dict.get("2Y", std_dict.get("3Y", std_2y)),
             "3年": std_dict.get("3Y", std_dict.get("3年")),     # 不再退用 std_2y 冒充 3 年
-            "5年": std_dict.get("5Y"),
+            "5年": std_dict.get("5Y", std_dict.get("5年")),   # 非 wb07 路徑的計算值存在中文鍵；窗口不足仍為 None
         }, std_amount=std_amt,
         high_1y=h1y,high_date_1y=hd1,low_1y=l1y,low_date_1y=ld1,
         high_2y=h2y,high_date_2y=hd2,low_2y=l2y,low_date_2y=ld2,

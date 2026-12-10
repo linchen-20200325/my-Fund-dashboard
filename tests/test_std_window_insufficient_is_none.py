@@ -51,3 +51,12 @@ def test_3y_missing_does_not_fall_back_to_std_2y_in_wb07_path():
     rt = {"risk_table": {"一年": {"標準差": "9.9"}}}      # 無三年／五年 wb07
     m = calc_metrics(_s(_TD), [], risk_override=rt)
     assert m["std_multi_cn"]["3年"] is None and m["std_multi_cn"]["5年"] is None
+
+
+def test_5y_value_read_from_computed_key_when_window_sufficient():
+    """非 wb07 路徑：窗口足夠時 5 年值要讀得到（原讀錯鍵永遠 None）；且為最後 5*252 筆窗口值。"""
+    s = _s(int(5.5 * _TD))
+    m = calc_metrics(s, [])
+    lr = np.log(s / s.shift(1)).dropna()
+    want = round(lr.tail(5 * _TD).std() * np.sqrt(_TD) * 100, 2)
+    assert m["std_multi_cn"]["5年"] == want
