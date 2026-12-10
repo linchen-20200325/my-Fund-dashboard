@@ -31,8 +31,8 @@ _ANNUALIZED_KEYS = ("cagr_pct", "ann_vol_pct", "sharpe", "calmar")
 
 def _tw_today() -> str:
     """今日(台北時區 UTC+8)ISO 日期字串。"""
-    import datetime as _dt
-    return _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date().isoformat()
+    from shared.tw_time import taipei_today
+    return taipei_today().isoformat()
 
 
 def _utc_now() -> str:

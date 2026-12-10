@@ -531,6 +531,8 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > ⛔ **Gate**：若客戶／總管決定把「已 commit 進 repo 的資料檔」也算 production 寫入，那是 **§0 定義的修改**：
 > 本列會翻回「活的」，**而且 §2.12 / §2.14 必須一起翻**。
 
+**權利清點（只盤點、不刪）**：`cache/nav/TLZF9.json`——檔內 `source` 欄標示為 `cache_only`（快取標記，未記載原始來源），**registry 無對應 `cache_only` unit，原始來源鏈查不到（不猜）；registry 的 NAV 類登記為 `moneydj:*`（tos_restricted，c7551814231），但檔內 `cache_only` 與 MoneyDJ 鏈的關聯無證據、也未排除** → 權利類別「**無法判定（unknown）**」，不視為可公開；last commit `7b3da004`（2026-07-22）；處置：**待裁**（GPT／客戶 c7573784230）。
+
 ### 2.2 `cache/nav_history/{CODE}.json` — ⚠️ **同一個路徑有兩個寫入端**
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
@@ -652,10 +654,21 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 | `twii_history.parquet.date` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:245` | parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 | `twii_history.parquet.close` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:246` | `^TWII`（`:274`）　parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 
-寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`，有 cron）
+寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`：schedule 已註解，只剩 workflow_dispatch 手動觸發）
 讀：`services/macro/validation.py:33`（`DEFAULT_PARQUET_CACHE_DIR`）→ `load_indicators_from_parquet`（`:239`）；
 `scripts/export_fund_db.py:61,70`；`scripts/calibrate_macro_score.py:97`
 **已 commit 進 repo**（4 檔皆在 `git ls-tree origin/main`）
+
+**權利清點（只盤點、不刪、不改檔；處置一律「待裁」）**——類別取自 `config/source_license.json`（G #1435 c7573777551 判斷，本 PR 不新增登記）；last commit 以 `git log -1 -- <path>` 實測；本節不讀 parquet 內容、不貼內容樣本：
+
+| 檔案 | 對應登記 unit | 權利類別 | last commit | 處置 |
+|---|---|---|---|---|
+| `data_cache/vix_history.parquet` | `global_index:VIX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁**（GPT／客戶 c7573784230） |
+| `data_cache/spx_history.parquet` | `global_index:SPX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/twii_history.parquet` | `global_index:TWII`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/fred_indicators.parquet` | `fred_macro:<series_id>`，9 種序列 | 8 種 tos_restricted；`BAMLH0A0HYM2` third_party_licensed | `8aafdb13`（2026-12-06） | **待裁**（單檔混合類別；是否整檔或分序列處置由裁決者定） |
+
+上表 4 檔類別皆**不在** `public_allowed_classes`（open_attrib／own_content）內 → 依 fail-closed 不得視為可公開；**清點不刪**，既有檔案原樣保留。
 
 ### 2.9 `data_cache/metadata.json` — parquet 的 last_updated / row_count
 
@@ -680,6 +693,15 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > **正控**（同型指令）：`git grep -n "spx_history" origin/main -- '*.py'` → 命中
 > `scripts/calibrate_macro_score.py:97`、`scripts/export_fund_db.py:60`、`scripts/update_macro_history.py:263,281` 等
 > —— **同一條指令找得到真讀取端**。**負控** `<負控串>` → **0 命中（exit=1）**。
+
+**權利清點（只盤點、不刪）**：`data_cache/metadata.json` 為 pipeline 自身的 last_updated／row_count 紀錄，**registry 無對應 unit → 類別「未登記（unknown）」**，不得自行判為 own_content；last commit `8aafdb13`（2026-12-06）；處置：**待裁**（GPT／客戶 c7573784230）。
+
+**同類資產（只列位置、不判定、不動；類別判斷出處＝G #1435 c7573777551；皆待裁）**：
+- `.gitignore:29-34`：`cache/*` 白名單，`cache/nav/TLZF9.json` 為唯一入庫例外（對應 §2.1）。
+- `snap.json`（repo 根目錄，**已入庫**，22,235 bytes，last commit `88c9d026`／2026-08-11）：`scripts/compare_inception_years.py` 的 `--live --dump` 產物，其 live 路徑走 production `auto_fetch_moneydj`（MoneyDJ 來源，registry `moneydj:*`＝tos_restricted）；本檔無自身 unit，類別「疑似受限（來源鏈為 MoneyDJ，未逐筆驗證）」；不讀內容、不動，**待裁**。
+- 遠端 `data` 分支與 `probe/*` 分支：內容屬資料／探測產物，**本 PR 未讀取、未動**；是否含受限來源資料與其處置＝**待裁**。
+
+> ⚠️ **c7573784230 是「請示」、不是裁決**：本文所有「待裁」均指該請示尚未獲回覆；GPT／客戶裁示後**必須回頭更新本節**（類別、處置欄）；在此之前不得把「待裁」當作可保留或可刪除的依據。
 
 ### 2.10 `data_cache/ai_cache.json` — AI 白話總結落地
 

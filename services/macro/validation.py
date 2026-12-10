@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import pandas as pd
+from shared.ffill_bounds import bounded_asof
+from services.macro.explain import INDICATOR_FREQ_MAP
 
 from shared.macro_thresholds_v2 import (  # F-GRAY-4 v19.169 + v19.178 CPI + v19.179 PMI
     CPI_YOY_THRESHOLDS as _CPI_THR,
@@ -286,7 +288,7 @@ def calc_macro_score_series(
                       f'{type(e).__name__}: {e}', file=_sys.stderr)
                 continue
         s = s.sort_index()
-        aligned[key] = s.reindex(date_range, method="ffill")
+        aligned[key] = bounded_asof(s.sort_index(), date_range, INDICATOR_FREQ_MAP.get(key), label=f"align/{key}")
 
     rows = []
     for dt in date_range:
