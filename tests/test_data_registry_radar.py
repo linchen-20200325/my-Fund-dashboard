@@ -157,3 +157,8 @@ def test_partial_radar_only_loaded_lights_registered():
     assert "雷達_vix_term_struct" not in reg, "型錯 entry 應被 skip 不入表"
     assert "雷達_put_call_ratio" in reg
     assert reg["雷達_put_call_ratio"]["fresh_icon"] == "🔴"
+
+
+import pytest as _pytest_offline  # noqa: E402
+
+pytestmark = _pytest_offline.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）

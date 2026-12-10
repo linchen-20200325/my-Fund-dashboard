@@ -29,7 +29,7 @@ from ui_v2.set.spec import SPEC_BLOCK_SOURCES, SPEC_KEY_USED_BY, SPEC_SETTING_KE
 
 # 各鍵已存的示意值（字串）。
 _VALUES = {
-    "alo_basis": "cost",
+    "alo_basis": "成本",
     "alo_bucket_names": '["核心（示意）", "衛星（示意）", "現金（示意）"]',
     "alo_scenario_input": '[["衛星（示意）", 100000]]',
     "alo_target_weights": '[["核心（示意）", 0.6], ["衛星（示意）", 0.3], ["現金（示意）", 0.1]]',
