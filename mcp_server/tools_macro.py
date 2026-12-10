@@ -114,6 +114,7 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
         "regime": regime,
         "reconciliation": recon,
         "alerts": phase.get("alerts", []),
+        "alerts_unevaluated": phase.get("alerts_unevaluated", []),   # 缺輸入而未評的警示項（缺≠未觸發；schema-additive）
         "provenance": {
             "sources": prov.get("sources"),
             "fetched_at_latest": prov.get("fetched_at_latest"),

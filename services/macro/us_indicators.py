@@ -1705,19 +1705,50 @@ def calc_macro_phase(indicators: dict) -> dict:
 
     # 風險警報
     alerts = []
-    if indicators.get("YIELD_10Y2Y",{}).get("value", 1) < 0:
+    # 2026-12-10（GPT #1296 c7587043604 第二節「金融缺值不得轉為 0、100%、中性或安全」；BL-0546 同根因，資料欄位層）：
+    # 舊式 `.get("value", 中性預設)`（殖利率 1／HY 4／PMI 契約值／VIX 18／CPI 2／M2 3／ADL.prev 0）讓缺值＝「不警示」，
+    # 與「檢查過、無警示」逐字不可分（且 value 為 None 時 `None < 0` 直接 TypeError）。
+    # 現改：輸入缺／非有限數 → 該項**不評**，名稱記入 `alerts_unevaluated`（schema-additive）；有值者判斷門檻一字不改。
+    def _alert_in(key: str, field: str = "value"):
+        _v = (indicators.get(key) or {}).get(field) if isinstance(indicators.get(key) or {}, dict) else None
+        if isinstance(_v, bool) or not isinstance(_v, (int, float)) or _v != _v or _v in (float("inf"), float("-inf")):
+            return None
+        return float(_v)
+    alerts_unevaluated: list[str] = []
+    _y = _alert_in("YIELD_10Y2Y")
+    if _y is None:
+        alerts_unevaluated.append("YIELD_10Y2Y")
+    elif _y < 0:
         alerts.append("⚠️ 殖利率曲線倒掛（衰退前兆）")
-    if indicators.get("HY_SPREAD",{}).get("value", 4) > _HY_YELLOW:
+    _hy = _alert_in("HY_SPREAD")
+    if _hy is None:
+        alerts_unevaluated.append("HY_SPREAD")
+    elif _hy > _HY_YELLOW:
         alerts.append(f"⚠️ 信用利差>{_HY_YELLOW:.0f}% — 市場恐慌升溫")
-    if indicators.get("PMI",{}).get("value", _PMI_ALERT_CONTRACT) < _PMI_ALERT_CONTRACT:
+    _pm = _alert_in("PMI")
+    if _pm is None:
+        alerts_unevaluated.append("PMI")
+    elif _pm < _PMI_ALERT_CONTRACT:
         alerts.append(f"⚠️ PMI 跌破 {_PMI_ALERT_CONTRACT:.0f} — 製造業收縮")
-    if indicators.get("VIX",{}).get("value", 18) > _MB_VIX_YELLOW:
+    _vx = _alert_in("VIX")
+    if _vx is None:
+        alerts_unevaluated.append("VIX")
+    elif _vx > _MB_VIX_YELLOW:
         alerts.append(f"⚠️ VIX>{_MB_VIX_YELLOW:.0f} — 市場恐慌升溫,注意波動")
-    if indicators.get("CPI",{}).get("value", 2) > 4:
+    _cp = _alert_in("CPI")
+    if _cp is None:
+        alerts_unevaluated.append("CPI")
+    elif _cp > 4:
         alerts.append("⚠️ 通膨偏高 — Fed 緊縮壓力")
-    if indicators.get("M2",{}).get("value", 3) < 0:
+    _m2 = _alert_in("M2")
+    if _m2 is None:
+        alerts_unevaluated.append("M2")
+    elif _m2 < 0:
         alerts.append("⚠️ M2 負成長 — 流動性緊縮")
-    if indicators.get("ADL",{}).get("prev", 0) < -1:
+    _adl = _alert_in("ADL", "prev")
+    if _adl is None:
+        alerts_unevaluated.append("ADL")
+    elif _adl < -1:
         alerts.append("⚠️ 市場廣度惡化 — 僅少數股支撐指數")
     if rec_prob and rec_prob > 60:
         alerts.append(f"🔴 衰退機率 {rec_prob:.0f}% — 高度警戒")
@@ -1798,7 +1829,7 @@ def calc_macro_phase(indicators: dict) -> dict:
         weather_icon=_w_icon, weather_label=_w_label,
         weather_color=_w_color, weather_alloc_str=_w_alloc_str,
         advice=advice, strategy=strategy,
-        alerts=alerts, mk_signals=mk_signals,
+        alerts=alerts, alerts_unevaluated=alerts_unevaluated, mk_signals=mk_signals,
         rec_prob=rec_prob,
         # 拐點轉向
         next_phase=next_phase,

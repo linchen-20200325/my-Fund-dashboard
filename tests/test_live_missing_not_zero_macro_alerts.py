@@ -1,0 +1,95 @@
+"""BL-0546 同根因（GPT #1296 c7587043604 第二節；資料欄位層）：calc_macro_phase 的警示缺輸入不得＝「未觸發」。不連網。
+
+舊式 `.get("value", 中性預設)` 讓缺值與「檢查過、無警示」逐字不可分，value=None 時還直接 TypeError。
+現：缺／非有限數 → 該項不評並記入 `alerts_unevaluated`；有值者的門檻判斷不變；MCP 輸出同步揭露。
+"""
+from __future__ import annotations
+
+import pytest
+
+from services.macro.us_indicators import calc_macro_phase
+
+_KEYS = ["YIELD_10Y2Y", "HY_SPREAD", "PMI", "VIX", "CPI", "M2", "ADL"]
+
+
+def _benign() -> dict:
+    return {"YIELD_10Y2Y": {"value": 0.5}, "HY_SPREAD": {"value": 3.0}, "PMI": {"value": 52.0},
+            "VIX": {"value": 15.0}, "CPI": {"value": 2.0}, "M2": {"value": 3.0}, "ADL": {"prev": 0.0}}
+
+
+def test_all_inputs_present_and_benign_has_no_alert_and_nothing_unevaluated():
+    out = calc_macro_phase(_benign())
+    assert out["alerts"] == [] and out["alerts_unevaluated"] == []
+
+
+def test_empty_indicators_are_unevaluated_not_silently_clear():
+    out = calc_macro_phase({})
+    assert out["alerts"] == []
+    assert sorted(out["alerts_unevaluated"]) == sorted(_KEYS)           # 7 項全標「未評」
+
+
+@pytest.mark.parametrize("key,bad", [("VIX", None), ("PMI", float("nan")), ("CPI", None), ("M2", True),
+                                     ("YIELD_10Y2Y", float("inf")), ("HY_SPREAD", None)])
+def test_unusable_value_is_unevaluated_and_does_not_raise(key, bad):
+    ind = _benign()
+    ind[key] = {"value": bad}
+    out = calc_macro_phase(ind)                                         # 舊碼 value=None 會 TypeError
+    assert key in out["alerts_unevaluated"] and len(out["alerts_unevaluated"]) == 1
+
+
+def test_adl_missing_prev_is_unevaluated():
+    ind = _benign()
+    ind["ADL"] = {"value": 1.0}                                         # 無 prev
+    assert calc_macro_phase(ind)["alerts_unevaluated"] == ["ADL"]
+
+
+def test_thresholds_unchanged_when_values_present():
+    ind = _benign()
+    ind.update({"YIELD_10Y2Y": {"value": -0.1}, "VIX": {"value": 60.0}, "CPI": {"value": 4.5},
+                "M2": {"value": -0.5}, "ADL": {"prev": -2.0}})
+    out = calc_macro_phase(ind)
+    assert out["alerts_unevaluated"] == []
+    txt = "\n".join(out["alerts"])
+    for frag in ("倒掛", "VIX", "通膨偏高", "M2 負成長", "市場廣度惡化"):
+        assert frag in txt, frag
+
+
+def test_true_zero_and_boundary_values_are_evaluated_not_missing():
+    ind = _benign()
+    ind["YIELD_10Y2Y"] = {"value": 0.0}                                  # 真 0：已評、未倒掛
+    ind["M2"] = {"value": 0.0}
+    out = calc_macro_phase(ind)
+    assert out["alerts_unevaluated"] == [] and not any("倒掛" in a or "M2" in a for a in out["alerts"])
+
+
+def test_mcp_snapshot_exposes_alerts_unevaluated(monkeypatch):
+    from mcp_server import tools_macro
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators", lambda key: {"PMI": {"value": 50.0, "score": 1, "weight": 1}})
+    snap = tools_macro.build_macro_snapshot(fred_api_key="k")
+    assert "VIX" in snap["alerts_unevaluated"] and "PMI" not in snap["alerts_unevaluated"]
+    assert snap["alerts"] == []
+
+
+# ── 週報 --with-macro：零指標 composite 不得當真分數 ──────────────────────
+def _patch_weekly(monkeypatch, ind):
+    import infra.config as cfg
+    import services.macro.us_indicators as ui
+    monkeypatch.setattr(cfg, "get_secret", lambda k, *a, **kw: "k")
+    monkeypatch.setattr(ui, "fetch_all_indicators", lambda key: ind)
+
+
+def test_weekly_with_macro_zero_scored_indicators_is_none_not_zero(monkeypatch):
+    from scripts import weekly_switch_notify as W
+    _patch_weekly(monkeypatch, {})                                       # 來源全失敗
+    assert W._macro_composite() is None
+    _patch_weekly(monkeypatch, {"PMI": {"value": 50.0}, "VIX": {"score": float("nan"), "weight": 1}})   # score 全缺
+    assert W._macro_composite() is None
+
+
+def test_weekly_with_macro_real_composite_is_kept_including_true_zero(monkeypatch):
+    from scripts import weekly_switch_notify as W
+    _patch_weekly(monkeypatch, {"A": {"score": 1.0, "weight": 1.0}, "B": {"score": -1.0, "weight": 1.0}})
+    v = W._macro_composite()
+    assert v == 0.0 and v is not None                                    # 有量測且恰為 0 → 保留 0.0
+    _patch_weekly(monkeypatch, {"A": {"score": 2.0, "weight": 1.5}})
+    assert W._macro_composite() == 3.0
