@@ -739,3 +739,69 @@ def test_快取登記進全域刷新_且不連帶清冷卻(env):
     R.load_user_settings(mask=mask)
     C.clear_all_caches()                                    # 全域刷新也清得到
     assert proxies[0].cache_info()["size"] == 0
+
+
+# ── BL-0003：float32 精度值 vs 短小數（比較端 canon，不放寬容差、不改寫入字面）──────────
+# Yahoo 的 close 是 float32 精度（31.927799224853516 ＝ float32(31.9278)）。`_mi_same` 比較前先 `_canon_value`
+# 把 float32 原生長尾值還原成最短十進位；容差仍為 rel 1e-9／abs 1e-12。
+# 已知限制：有效位數 > 7 的 float32 報價無法還原（需依報價 tick 四捨五入＝寫入面，客戶 Gate）。
+_SHORT, _F32 = 31.9278, 31.927799224853516
+
+
+def test_BL0003_float32值與短小數判同一筆_寫入端(env):
+    assert float(__import__("numpy").float32(_SHORT)) == _F32          # 前提：確為 float32 表示
+    R.append_market_indicator([_mi(key="usd_twd", value=_SHORT, unit="TWD")], mask=mask)
+    out = R.append_market_indicator([_mi(key="usd_twd", value=_F32, unit="TWD")], mask=mask)
+    assert out["appended"] == 0 and out["already_present"] == 1 and out["conflicts"] == []
+
+
+def test_BL0003_真實不同值仍判矛盾(env):
+    R.append_market_indicator([_mi(key="usd_twd", value=_SHORT, unit="TWD")], mask=mask)
+    out = R.append_market_indicator([_mi(key="usd_twd", value=31.92781, unit="TWD")], mask=mask)
+    assert out["already_present"] == 0 and len(out["conflicts"]) == 1
+
+
+def test_BL0003_容差邊界_相對差1e9內同一筆_超過即矛盾(env):
+    R.append_market_indicator([_mi(value=17.42)], mask=mask)
+    same = R.append_market_indicator([_mi(value=17.42 * (1 + 5e-10))], mask=mask)
+    assert same["already_present"] == 1 and same["conflicts"] == []
+    diff = R.append_market_indicator([_mi(value=17.42 * (1 + 5e-8))], mask=mask)   # 非 float32 原生值，不被 canon 吞掉
+    assert diff["already_present"] == 0 and len(diff["conflicts"]) == 1
+
+
+def test_BL0003_canon_還原4到7位報價_固定種子():
+    import random
+    import struct
+    rnd = random.Random(20261210)
+    for _ in range(2000):
+        nd = rnd.randint(4, 7)
+        x = float(f"{rnd.uniform(1, 999):.{nd}g}")
+        f = struct.unpack("f", struct.pack("f", x))[0]
+        assert R._canon_value(f) == x, (x, f)
+
+
+def test_BL0003_canon_八位已知限制_不保證還原():
+    # 文件化限制：8 位報價的 float32 長尾值可能還原成別的 ≤9 位字串，但不得拋例外且仍為有限值。
+    import struct
+    x = 12.345678
+    f = struct.unpack("f", struct.pack("f", x))[0]
+    assert R._canon_value(f) == R._canon_value(f)
+
+
+def test_BL0003_canon_假陽性釘住_2的負20次方():
+    assert R._canon_value(2.0 ** -20) == 9.536743e-07      # 已知且記錄：float32 原生的 2^-20 被視為 9.536743e-07
+
+
+def test_BL0003_canon_極端值不拋例外():
+    import math
+    for v in (0.0, -0.0, 1e300, -1e300, 1e-300, 3.5e38, float("inf"), float("-inf"), -31.927799224853516):
+        out = R._canon_value(v)
+        assert isinstance(out, float)
+    assert math.isnan(R._canon_value(float("nan")))
+    assert R._canon_value(-_F32) == -_SHORT
+    assert R._canon_value(0.1 + 0.2) == 0.1 + 0.2          # 真 float64 值不被碰
+
+
+def test_BL0003_canon_短位數float32精確值不被改寫():
+    # 33554448 是 float32 精確值（8 位）；若無「<10 位不動」守門，會被改寫成 33554450。
+    assert R._canon_value(33554448.0) == 33554448.0

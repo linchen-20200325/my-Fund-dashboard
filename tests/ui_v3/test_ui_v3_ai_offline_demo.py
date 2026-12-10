@@ -58,7 +58,8 @@ def test_all_html_is_free_of_rejected_card_content(state):
 
 def test_rule_fingerprint_and_evidence_are_identical_across_ai_off_failed_and_refused_states():
     views = {s: onebrain_demo.build_view(s) for s in ("0", "1", "2")}   # 空證據包（"3"）本來就是另一組證據，另有專屬測試
-    assert len({v.fingerprint for v in views.values()}) == 1   # 拒收卡不進獲准集合；AI 狀態不改證據
+    # D7：指紋與 evidence_key 同一函式、含拒收卡——AI 狀態不改指紋（0＝1），多一張拒收卡指紋必變（2≠0）；獲准證據本身仍相同（下方逐項斷言）
+    assert views["0"].fingerprint == views["1"].fingerprint and views["2"].fingerprint != views["0"].fingerprint
     for lens in vm.LENSES:
         assert {views["0"].topic(lens).evidence_notes, views["1"].topic(lens).evidence_notes} and \
             views["0"].topic(lens).evidence_notes == views["1"].topic(lens).evidence_notes

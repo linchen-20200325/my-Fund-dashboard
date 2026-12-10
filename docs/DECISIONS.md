@@ -1,6 +1,7 @@
 # DECISIONS — 客戶裁示與正式決策紀錄（my-Fund-dashboard）
 
 > 行號一律標「約」，量測基準為 main `d5d391b`（2026-10-16）：文中「約 :N」行號以 `git show d5d391b:<path>` 讀（本批合併後交接本等檔的行號已因指標行而位移）；行號會漂移，引用前請現場重查。
+> #1296 舊留言連結失效者，以留言 id 查 `docs/evidence/history/issue1296_comments_archive/manifest.tsv`（讀法指標，非新規）。
 > 本檔受 `PROJECT_RULES.md` 第 0 節所述位階約束：`CLAUDE.md` 的 `§-2`＋`§-1.5`＋`§-1` 凌駕本檔；本檔不凌駕 `CLAUDE.md`、子法 1 `docs/v2/CONSTITUTION.md`（自 2026-10-16 起須併讀正式修正案 #8 `docs/v2/57_amendment_8_directional_judgment.md`，兩者合讀為單一版本，`DEC-2026-10-16-14`）、凍結 SSOT `docs/v2/44_fund_ui_ssot.md` 的任何一條。
 
 ## 一、用途與前向 SSOT 宣告
@@ -4523,6 +4524,7 @@
 | 內容 | (1) 暫停公開發布：`export_db`（每日推 `data` 分支）、`update_macro_history`（每週推 main）、`moneydj_nav_equivalence_probe`、`twse_eps_probe` 四排程暫停（`schedule` 註解保留、保留 `workflow_dispatch`）；(2) 全部 workflow 的公開出口（推分支、上傳 artifact，含 `workflow_dispatch`）以 `vars.PUBLIC_PUBLISH_ENABLED=='true'` 閘門，未設＝關；權利未確認前不得手動公開發布受限資料；(3) `dividend_calendar_notify`：僅停公開月曆圖（未開閘不給 token → 既有降級退 Flex→文字），排程與 LINE 通知保留（G 讀回 `disabled_manually`，現值 NV，見 BL-0597 (4)）；(4) 保留合法取數／內部運算／通知；(5) 平台 API 403 不重試、不繞過，改走可審查 PR；(6) 既有公開資料與 git 歷史只盤點風險，不刪不改；歷史清除屬破壞性，須獨立裁示。實作＝PR #1507（已合併，`12058efa`；守衛 `tests/test_public_publish_gate.py`）。 |
 | 與 `DEC-2026-11-08-01` 的關係（G 建議文 c7550860368，C 登錄；非 G 自定） | `DEC-2026-11-08-01`（保留 10 條非 main 分支、不停 cron、不改 workflow）係公開發布資料權利未釐清前的運維裁示；本條對其屬**範圍限定例外**，其餘 cron 與分支保留不變；暫停可逆（還原註解區塊並設閘門變數），不刪歷史、不改權限。舊 DEC 列原文不動。 |
 | 保留未動／NV | 權利五項逐來源核對（B 線第一優先）；`PUBLIC_PUBLISH_ENABLED` 現值未驗；公開 repo Actions log 本身公開；`dividend_calendar_notify` 與 2026-11-30 客戶停用核准（#1296 c7277319746／c7277529070）之關係待 GPT／客戶確認；殘留登記見 BL-0597。 |
+| 生產面保留（GPT [`7553554243`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7553554243) 12/10 後驗段，答 c7556093367；原句要點） | #1516／#1519 會因 main 自動部署影響 Cloud 主要頁面，屬本人保留之生產面變更，GPT 不代核准上 main；亦不准以 env off 作權利例外；先沿原權利隔離及替代來源任務做無生產副作用的離線核證。 |
 | 是否可逆／影響範圍 | 可逆（還原註解與設定變數）；暫停期間不得手動開閘公開發布。 |
 | provenance | 單一 writer（C）登記；G 建議文與 P／O 稽核分見 #1507 與 #1435。 |
 
@@ -4531,8 +4533,9 @@
 | 欄位 | 內容 |
 |---|---|
 | 日期／決策者 | 2026-12-09（Asia/Taipei）；決策者：**客戶**（「雙專案 P0｜SSOT 舊留言安全瘦身」，本人（客戶）2026-12-09 於 AI2 會話以選項作答，經 AI2 轉記於 #1435 [`7550827860`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7550827860)；本組未見客戶對話本身、無逐字原文（要點轉述）。）；GPT 補充裁示（c7551246130，要點轉述）。 |
-| 內容 | #1296 已達 2500 則上限暫無法寫入：保留最新 500 則；先保全與引用遷移，非作者驗收後分批由舊往新刪；達 1,000 則時以既有巡查機制再瘦身至近 500。刪除前置：(1) 保全（`docs/evidence/history/issue1296_comments_archive`，逐則 `verbatim` 旗標）；(2) 全面引用核對（main 全樹、commit 訊息、issue／PR 本文與留言）；(3) 仍有效裁示遷移至權威文件（DECISIONS／r06／BACKLOG／HANDOFF／對應契約）並引原 cID；被引用者沿遷移計畫；(4) 非作者驗收（含公開資訊安全）。遮蔽（masking）須逐則標記，不得宣稱完全逐字。 |
+| 內容 | #1296 已達 2500 則上限暫無法寫入：保留最新 500 則；先保全與引用遷移，非作者驗收後分批由舊往新刪；此後每案正式 SSOT 留言 LIVE 總數達 2,000 則（含）時，由 AI2 透過既有巡查啟動一輪滾動瘦身，由舊至新持續至最近 500 則及必要具名保留例外；未達 2,000 且無在途批次不啟動例行全量瘦身；達門檻後不因降至 2,000 以下提前停止（舊 1,000 觸發門檻已由本人 12/10 裁示取代；出處 GPT [`7553554243`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7553554243)「12/10 本人留言瘦身補充」，本 DEC 為唯一權威定義，PROJECT_RULES／BACKLOG／HANDOFF 查無另一落點）。刪除前置：(1) 保全（`docs/evidence/history/issue1296_comments_archive`，逐則 `verbatim` 旗標）；(2) 全面引用核對（main 全樹、commit 訊息、issue／PR 本文與留言）；(3) 仍有效裁示遷移至權威文件（DECISIONS／r06／BACKLOG／HANDOFF／對應契約）並引原 cID；被引用者沿遷移計畫；(4) 非作者驗收（含公開資訊安全）。遮蔽（masking）須逐則標記，不得宣稱完全逐字。 |
 | 執行紀錄（FACT，AI2 #1296 [`7554075539`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7554075539)） | PR #1508 已合併（封存 1426 則未被引用留言）；第 1 批實刪 323 則（O 核准清單 324，留置 `7330428962`——被 #1435 c7551814231 引用），#1296：2500 → 2177（讀回）；ruling 類 1099 則、G M1–M6／P 12／O 12 hold、574 則引用遷移尚未動，待遷移與非作者驗收。 |
+| 第 4 批起引用判準（GPT 答 AI2 [`7567854276`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7567854276)，位於 c7553554243 12/10 後驗段；要點轉述） | 純出處型引用若已封存且 id 可唯一解析、現行入口與執行依賴無斷鏈、獨立核完整義務，依原授權可視為證據遷移；有效裁示／直接取代鏈及保護或仍有承重引用者照舊保留，不需再問同類分類。第 3 批已刪 440（計畫 c7566805594；O c7566905634／c7567196373 PASS），#1296 現為最新 500＋具名保留舊留言 222＝722（AI2 於 c7567854276 所述）。 |
 | 保留未動 | 所有 HOLD／Gate；未新增排程；被引用留言與保留集合。 |
 | 是否可逆／影響範圍 | **刪除不可逆**（封存為唯一副本）；故逐批先保全、讀回驗證。 |
 | provenance | 單一 writer（C）登記；遷移批另開 PR。 |
@@ -4597,10 +4600,31 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 日期／決策者 | 2026-11-30；決策者：**客戶**（逐字授權留言 [`7277319746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277319746)，保留於 #1296 未封存；G 執行回報 [`7277346858`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277346858)〔auto mode 權限分類器拒絕，尚未取得對話內授權〕，已封存；授權後實際執行與 GitHub 403 見 [`7277529070`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277529070)，保留於 #1296 未封存）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 日期／決策者 | 2026-11-30；決策者：**客戶**（逐字授權留言 [`7277319746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277319746)，已封存第 2 期且具名保留於 #1296 未刪；G 執行回報 [`7277346858`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277346858)〔auto mode 權限分類器拒絕，尚未取得對話內授權〕，已封存；授權後實際執行與 GitHub 403 見 [`7277529070`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277529070)，已封存第 2 期（`manifest.tsv` 可查），同時具名保留於 #1296 未刪）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
 | 內容 | 客戶授權停用 `dividend_calendar_notify` workflow（不刪資料）；G 當時分兩階段未能執行：先被權限分類器拒絕（7277346858），授權後 PUT 遇 GitHub 403（7277529070）（NOT VERIFIED）；G 以 Actions API 讀回 `state=disabled_manually`、`updated_at=2026-11-30T11:58:39Z`（G [`7277952476`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277952476)；2026-12-09 G 於 #1507 c7550860368 更正段重核仍同；最後排程 run 2026-11-28），API 無法確認停用者，以客戶回報為準（USER REPORTED）（G [`7276681044`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7276681044) 同批盤點：13 個 workflow 的公開／LINE 出口盤點，現況以 #1507 核證為準）。 |
 | 與 `DEC-2026-11-08-01`／`DEC-2026-12-09-03` 的關係 | 本停用屬 `DEC-2026-11-08-01`「不停 cron」之客戶授權例外；`DEC-2026-12-09-03` 另依 #1507 將月曆圖公開出口加閘，兩者並存：現值是否仍 `disabled_manually` 為 NV（BL-0597 (4)），是否視為已取代待 GPT／客戶確認，C 不推定。HANDOFF 的 `push-assets` 保留描述亦待該確認後對齊。 |
 | provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
+
+### DEC-2026-12-10-01｜雙專案正式治理裁示：真正取代・結果導向・資料層整合・產品交付（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-10；決策者：**客戶**（本人於基金 AI2 對話逐字頒布；AI2 原文回存 #1296 [`7572748226`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7572748226)，正文未改字；repo 內無逐字存檔，以該留言為準）。 |
+| 內容（要點） | 常態管理方式，非一次性瘦身專項：只留有效結果、不累積完成訊息；同一規則、定義及契約只保留一份權威正文，其他位置改為引用。權威位置：永久治理＝PROJECT_RULES；產品需求＝r06；功能公式欄位金融語意＝SPEC／對應契約；資料來源欄位結構＝既有資料契約／登記簿；裁示與有效授權＝DECISIONS；未完成義務＝BACKLOG；現行接續＝HANDOFF；實作驗收結果＝原 PR／既有證據位置；歷史原件＝既有封存區。真正取代式修正：已有正確定義保留不新增、不完整原位補足差額、變更以最新內容取代舊正文、重複定義留唯一權威其餘改引用、已失效移出現行適用範圍依原規則保全歷史、已驗收完成將結果整合至權威位置並收口原待辦、例行進度／ACK 不另建摘要；**禁止以刪除線、後方補註、新舊規則並存代替真正取代**。留言維持原 2,000 則啟動滾動瘦身、近期 500 則及必要保留例外；涉及刪除者受平台拒絕時維持暫停、不重試不轉工具；不涉刪除的整合、去重、引用核證繼續。資料層整理屬持續性工作（資料分類九類口徑併入既有分類、單一資料權威、安全瘦身需先核依賴／權利／恢復、資料正確性與來源解阻、四軸資料健康、OneBrain 資料基礎）；五線優先序：安全／權利／金融正確性 → 會造成產品返工的承重規格與治理 → 已具合法條件的產品功能 → 資料層整合 → 剩餘容量處理非必要歷史整理；三次普通退修升級、較早熔斷、平台拒絕及本人保留 Gate 維持。 |
+| 取代範圍 | 取代相衝突的舊治理讀法（含以補註或並存代替取代之寫法）；其他有效授權、原安全限制及所有具名 Gate 維持。治理文件同步義務：PROJECT_RULES §3.3 CURRENT、§16、文件層級與留言治理條款等受影響位置逐處核對，由 C 原位取代並只留一處權威（進度見 PR；P 平行交受影響位置清單）。 |
+| 保留未動 | 所有 HOLD／Gate；未新增排程；受保護原件與客戶逐字段。 |
+| provenance | 單一 writer（C）登記；要點轉述，細節以 #1296 c7572748226 為準。登記不構成動工授權。 |
+
+### DEC-2026-12-10-05｜69-DG-5 年化配息率窗口：候選 D（月底對齊；登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-10；決策者：**客戶**（本人在 Claude Code 對話中直接選擇；經 AI2 回存 #1296 [`7581356264`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7581356264)，repo 內無逐字存檔，以該留言為準）。 |
+| 內容（要點） | 年化配息率改為「12 個日曆月」窗口（#1567）的邊界取法，採**候選 D（月底對齊）**：採日曆月；錨日為該月最後一日時，起點取 12 個月前同月的最後一日（不含）；其餘錨日與候選 A 相同；半開區間（起點不含、錨日含）。背景：P1（#1435 c7581208643）驗證現行 head（候選 A）在月底配息基金、錨日為非閏年 2/28 時，窗內 13 筆、年化高估約 8.3%。 |
+| 隨附要求 | `ui_v2/exp/live.py` 鏡像同步；對拍測試涵蓋錨日為月底的情形（含 2/28 非閏年、2/29、31 日月底）。 |
+| 執行 | B1 在 #1567 原 PR 施工 → P1 非作者驗收 → CI → 合併；HOLD 只在本 PR 依此裁示解除。現況：#1567 施工中（登記時尚未合併）。 |
+| 保留未動 | 其他 Gate 不變；GPT [`7574800446`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7574800446) 第 3 點的 D3 口徑為產品口徑候選，兩者關係以 `docs/v2/69` 為準（#1557 登記中）。 |
+| provenance | 單一 writer（C）登記；要點轉述，細節以 #1296 c7581356264 為準；BACKLOG 尚無以此為鍵的 BL 列（已查），故不新增台帳。登記不構成動工授權。 |
 
 ---
 

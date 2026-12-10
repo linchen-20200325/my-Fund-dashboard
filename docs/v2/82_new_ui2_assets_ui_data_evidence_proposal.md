@@ -193,7 +193,7 @@ B 不是任意抽新 facade 的授權：只有已確認符合 `ui_v3` import bou
 
 **重點事實（稽核據程式；凡抽查不到者標 UNVERIFIED）**
 
-- 逐檔原料：成本只有 `cost_twd`（int，TWD）；`return_pct` 是 NAV 價格報酬（百分點，期間為使用者設定 `hld_window_*`，不含配息與匯率）；配息為每單位原幣金額，`pay_date` 一律空、只有 `ex_date`；`DIV_DATE_IS_EX_DATE_VERIFIED = False` 時 `build_dividend_table` 整批 pending（現場行為 UNVERIFIED）。
+- 逐檔原料：成本只有 `cost_twd`（int，TWD）；`return_pct` 是 NAV 價格報酬（百分點，期間為使用者設定 `hld_window_start`／`hld_window_end`（date 型別、嚴格 `YYYY-MM-DD` 字串，`ui_v2/hld/live.py::_parse_date`；維持現行窗口，r06 §7 精確視窗校準及契約核定前不改正式規則），不含配息與匯率）；配息為每單位原幣金額，`pay_date` 一律空、只有 `ex_date`；`DIV_DATE_IS_EX_DATE_VERIFIED = False` 時 `build_dividend_table` 整批 pending（現場行為 UNVERIFIED）。
 - 門檻都是使用者設定，不是 SSOT 常數，唯一寫死的是淨值過期 10 天（`ui_v2/thresholds.py`）；設定 JSON 的形狀由 `ui_v2` live 層自訂，不在 L2。
 - ui_v2 配息表欄名「入帳日」與 `79 §17.3` 衝突，New UI2 不得沿用。
 - Preview 執行期守衛（`tests/ui_v3/test_ui_v3_preview_not_formal_guard.py`）規定 import 全部 ui_v3 後不得載入 `services.v2_tables`；模組層 import `alo_holdings`／`nav_dividend` 的 adapter 會令它轉紅，而目前沒有載入端 composition root（G-2）。
@@ -909,7 +909,7 @@ A50 ▾ 完整持倉（保留 A50 完整寬表；欄位容器〔待 T6〕）
 
 ## 12. 健診「資料涵蓋 N／M 檔」呈現草稿（最小規格；只提候選，不正式定義、不硬算）
 
-> **2026-11-09 客戶第二則裁示 N＝C（有意識，非漏刪；登記 DEC-2026-11-09-02〔已登記，以 `docs/DECISIONS.md` 為準；舊標「登記中」已更新，非漏刪〕，本檔不重述全文）**：暫不顯示新定義的「資料涵蓋 N／M 檔」；K2、K3 不升格；不算 n−j、n−m−j；不以讀取成功檔數冒充 Active Sheet 覆蓋率；舊 n／m／j 契約不變、不刪；New UI2 是否重用 n／m／j 依 G-1 另議；BL-0545 維持 NOT VERIFIED。無正式涵蓋計數時，只可呈現**已有核准字樣**的來源狀態與具體缺漏原因（見 §12.3 第三欄），**不得自創狀態詞**。下文 §12.1～§12.5 為裁示前草稿，保留作候選紀錄，**其中凡寫「待裁示」之 N 口徑，現況＝暫不顯示**。
+> **2026-11-09 客戶第二則裁示 N＝C（有意識，非漏刪；登記 DEC-2026-11-09-02〔已登記，以 `docs/DECISIONS.md` 為準；舊標「登記中」已更新，非漏刪〕，本檔不重述全文）**：暫不顯示新定義的「資料涵蓋 N／M 檔」（N＝C 僅適用持有頁；資料與設定健康統計的四類母集見 r06 §3／`DEC-2026-12-07-07`）；K2、K3 不升格；不算 n−j、n−m−j；不以讀取成功檔數冒充 Active Sheet 覆蓋率；舊 n／m／j 契約不變、不刪；New UI2 是否重用 n／m／j 依 G-1 另議；BL-0545 維持 NOT VERIFIED。無正式涵蓋計數時，只可呈現**已有核准字樣**的來源狀態與具體缺漏原因（見 §12.3 第三欄），**不得自創狀態詞**。下文 §12.1～§12.5 為裁示前草稿，保留作候選紀錄，**其中凡寫「待裁示」之 N 口徑，現況＝暫不顯示**。
 >
 > **性質**：呈現草稿，**不定義**正式分母、**不新增**健診分數、等級、Risk Cap 或投資訊號。「資料涵蓋 N／M 檔」目前**沒有**核准字樣，也沒有正式計數契約；`shared/ui_semantics/rules.py` 的 `shell_status_partial`（`{ok}／{total} 項已取得`）只適用 🌍 頁的狀態列，其分母界線見 `docs/v2/80` §17.4「計數分母的界線」，**不可類推**到持倉。「本次已讀取 N／M」**不是**真實持倉的正式覆蓋率、也不是資料准入（BL-0545 的真實 Active Sheet 覆蓋率 **NOT VERIFIED**）。
 

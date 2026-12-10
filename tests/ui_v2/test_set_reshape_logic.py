@@ -38,6 +38,21 @@ def _b(model, code):
     return set_logic.find_block(model, code)
 
 
+def _undo_bl0412_order(model) -> int:
+    """BL-0412：把 SET-4 輸入欄裡「起日」「迄日」兩欄的位置換回舊序（迄日在起日前）；回傳換了幾個模型（0 或 1）。
+    證明本批對示範模型的唯一差異是這兩欄的相對順序（還原後 md5 回到舊基準值）。"""
+    from ui_v2.set import logic as _lg
+    block = _lg.find_block(model, "SET-4")
+    names = [f["name"] for f in block["inputs"]]
+    if "hld_window_start" not in names or "hld_window_end" not in names:
+        return 0
+    i, j = names.index("hld_window_start"), names.index("hld_window_end")
+    block["inputs"][i], block["inputs"][j] = block["inputs"][j], block["inputs"][i]
+    # 「N 個鍵，M 個未設定：…」的摘要句同樣依輸入欄順序列鍵名，一併換回
+    block["summary_text"] = block["summary_text"].replace("hld_window_start、hld_window_end", "hld_window_end、hld_window_start")
+    return 1
+
+
 # ───────────────────────── 鏡像常數、44 字面 ─────────────────────────
 
 
@@ -313,10 +328,13 @@ def test_示範模型逐位元組不變():
             light["text"] = "資料齊、來源皆可達"
             changed += 1
     assert changed > 0
+    assert sum(_undo_bl0412_order(m) for m in restored.values()) == 32   # BL-0412：有輸入欄的 32 個模型各換回一次（另 2 個是讀不到設定的情境，沒有輸入欄）
     # 2026-10-27 BL-0478：頁名「設定與診斷」→「⚙️ 設定」（34 個模型各一格 `title`）；還原後回到同一個舊基準值。
     assert _restore_old_page_title(restored, "⚙️ 設定", "設定與診斷") == 34
     blob = json.dumps(restored, ensure_ascii=False, sort_keys=True, default=repr).encode()
-    assert hashlib.md5(blob).hexdigest() == "e5f44896d645c8b04e342ac1dd720ce0"   # 舊基準值（c44e1551）
+    # 2026-12-10 BL-0015：示範資料 `alo_basis` 由舊值 "cost" 改合法值「成本」（只動 fixture）；已逐行比對新舊模型只差
+    # `_value`／`value_text` 的 "cost"→"成本"，基準值同步更新（舊基準 e5f44896…）。
+    assert hashlib.md5(blob).hexdigest() == "53ca5a1ea3d4085ec30b0a555764b286"
 
 
 # ───────────────────────── 2026-10-18 獨立稽核回修（M1、S2、S6） ─────────────────────────

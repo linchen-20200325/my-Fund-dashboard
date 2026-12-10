@@ -34,6 +34,7 @@ __version__ = "1.0.0"
 
 # v19.223 P1-2:FinMind URL 收口至 shared/api_endpoints.py SSOT
 from shared.api_endpoints import FINMIND_BASE
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 # v19.385 T1 拔毒:`_finmind_macro_series` + `_NDC_SIGNAL_KEYS` / `_TW_PMI_KEYS`
 # 三者為 dataset `TaiwanMacroEconomics`(FinMind 不存在,v19.342 查證)遺留,production
@@ -75,7 +76,7 @@ def _finmind_business_indicator(months_back: int = 18,
             error_out['error'] = msg
         return None
 
-    today = _dt.date.today()
+    today = _taipei_today()
     params: dict = {
         'dataset':    'TaiwanBusinessIndicator',
         'start_date': (today - _dt.timedelta(days=int(months_back * 31))
@@ -445,8 +446,9 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         'consec_days': None, 'reversed': False, 'today_net': None,
         'prev_streak': None, 'inflection': '⬜ 資料不足',
         'date_latest': '', 'source': None, 'error': None,
+        'streak_incomplete': False, 'streak_gap_days': 0,
     }
-    today    = _dt.date.today()
+    today    = _taipei_today()
     end_dt   = today.strftime("%Y-%m-%d")
     start_dt = (today - _dt.timedelta(days=days_back)).strftime("%Y-%m-%d")
     params: dict = {
@@ -480,40 +482,66 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         result['error'] = 'FinMind 無 Foreign_Investor 資料'
         return result
     df = pd.DataFrame(fi_rows)
-    # W5-3 §1: FII buy/sell 缺值處理 — to_numeric(errors='coerce') 把不可解析轉 NaN;
-    # 接 fillna(0) 視為「該方向無交易」(業務正確,FinMind 偶爾單向欄位缺漏)。加 log 透明化
-    _buy_num = pd.to_numeric(df.get('buy', 0), errors='coerce')
-    _sell_num = pd.to_numeric(df.get('sell', 0), errors='coerce')
-    _buy_nan = int(_buy_num.isna().sum())
-    _sell_nan = int(_sell_num.isna().sum())
-    if _buy_nan or _sell_nan:
-        print(f"[macro_tw_local_fetch FII] fillna(0): buy={_buy_nan}, sell={_sell_nan} 筆視為當日該向無交易")
-    df['net'] = _buy_num.fillna(0) - _sell_num.fillna(0)
+    # 2026-12-10（附錄 A §1／L2131：無 fillna(0)）：buy／sell 任一側缺值 → 該日 net 為缺值（NaN），**不再**把缺側當 0
+    # 而算出看似真實的淨買賣額。缺值日在連買／連賣判定中視為中斷（sign=0）；最新一筆缺值 → 明示 error。
+    _nan_s = pd.Series(float('nan'), index=df.index)
+    _buy_num = pd.to_numeric(df['buy'], errors='coerce') if 'buy' in df.columns else _nan_s
+    _sell_num = pd.to_numeric(df['sell'], errors='coerce') if 'sell' in df.columns else _nan_s
+    df['net'] = _buy_num - _sell_num
+    _n_incomplete = int(df['net'].isna().sum())
+    result['n_net_incomplete'] = _n_incomplete
+    if _n_incomplete:
+        print(f"[macro_tw_local_fetch FII] buy/sell 缺值：{_n_incomplete} 筆 net 視為缺值（不當 0）")
     df = df.sort_values('date').reset_index(drop=True)
     if len(df) < 2:
         result['error'] = '外資資料筆數不足'
         return result
     nets = df['net'].astype(float).tolist()
+    if nets[-1] != nets[-1]:   # 最新一筆 net 缺值（NaN）：不得 int()／判連買賣
+        result['error'] = '最新一筆外資買賣欄缺值'
+        return result
     last_sign = 1 if nets[-1] > 0 else (-1 if nets[-1] < 0 else 0)
-    consec = 0
-    for v in reversed(nets):
-        sign = 1 if v > 0 else (-1 if v < 0 else 0)
-        if sign == last_sign and sign != 0:
-            consec += 1
-        else:
-            break
+
+    def _run(seq_desc: "list[float]", want_sign: int) -> "tuple[int, int, int]":
+        """由新到舊數同向連續天數；回 (連續天數, 途中遇到的缺值日數, 已消耗的元素數)。
+
+        缺值（NaN）日**不是中斷**：不計入連續天數、不補 0、也不當反向，直接略過（避免把一段實際可能延續的連買／連賣截短）；
+        但有遇到缺值就代表連續天數只是「已知日」的下限，由呼叫端揭露為不完整。
+        sign=0（真實的 0 淨額）才是中斷。
+        """
+        n = gaps = used = 0
+        for v in seq_desc:
+            if v != v:                      # NaN：略過、記一筆缺口
+                gaps += 1
+                used += 1
+                continue
+            sign = 1 if v > 0 else (-1 if v < 0 else 0)
+            if sign == want_sign and sign != 0:
+                n += 1
+                used += 1
+            else:
+                break
+        return n, gaps, used
+
+    consec, _gaps_a, _used_a = _run(list(reversed(nets)), last_sign)
     prev_streak = 0
-    if consec < len(nets):
-        before = nets[:len(nets) - consec]
-        if before:
-            prev_sign = 1 if before[-1] > 0 else (-1 if before[-1] < 0 else 0)
-            for v in reversed(before):
-                sign = 1 if v > 0 else (-1 if v < 0 else 0)
-                if sign == prev_sign and sign != 0:
-                    prev_streak += 1
-                else:
-                    break
-            prev_streak = prev_streak * prev_sign
+    _gaps_b = 0
+    _before_desc = list(reversed(nets))[_used_a:]
+    # 先跳過緊接在連續段之前的缺值日（記缺口），再以第一個已知值決定前一段的方向
+    _lead = 0
+    while _lead < len(_before_desc) and _before_desc[_lead] != _before_desc[_lead]:
+        _lead += 1
+    _gaps_b += _lead
+    _before_desc = _before_desc[_lead:]
+    if _before_desc:
+        _pv = _before_desc[0]
+        prev_sign = 1 if _pv > 0 else (-1 if _pv < 0 else 0)
+        _pn, _pg, _ = _run(_before_desc, prev_sign)
+        prev_streak = _pn * prev_sign
+        _gaps_b += _pg
+    _gap_days = _gaps_a + _gaps_b
+    result['streak_incomplete'] = bool(_gap_days)       # 連續天數有遇到缺值日 → 僅「已知日」下限，不完整
+    result['streak_gap_days'] = int(_gap_days)
     result['consec_days'] = consec * last_sign
     result['today_net']   = int(nets[-1])
     result['prev_streak'] = prev_streak
@@ -532,4 +560,7 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         result['inflection'] = f'🔴 連{consec}日賣超'
     else:
         result['inflection'] = '📊 震盪'
+    if _gap_days:
+        # 缺值日不是中斷、也不補 0；揭露為不完整（連續天數為已知日的下限）
+        result['inflection'] += f'（含 {_gap_days} 日缺值，連續天數不完整）'
     return result

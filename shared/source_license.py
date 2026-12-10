@@ -12,6 +12,7 @@ import json
 from datetime import date
 from pathlib import Path
 from typing import Any
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 _REGISTRY_PATH = Path(__file__).resolve().parent.parent / "config" / "source_license.json"
 
@@ -76,7 +77,7 @@ def classify(unit: str, reg: dict[str, Any] | None = None, today: date | None = 
             due = date.fromisoformat(str(e["review_by"]).strip())
         except (ValueError, KeyError):
             return UNKNOWN, f"已登記為 {cls} 但 review_by 無法解析為 YYYY-MM-DD → 回落 unknown"
-        if due < (today or date.today()):
+        if due < (today or _taipei_today()):
             return UNKNOWN, f"已登記為 {cls} 但 review_by={due} 已過期（須重新複核）→ 回落 unknown"
     return cls, str(e.get("basis") or "")
 
@@ -87,6 +88,38 @@ def is_public_allowed(unit: str, reg: dict[str, Any] | None = None, today: date 
     return cls in reg.get("public_allowed_classes", [])
 
 
+# 永不得進入「本機維持現況」清單的類別（程式硬編，不讀登記簿；防被改成放行受限來源）
+NEVER_STATUS_QUO = frozenset({"tos_restricted", "third_party_licensed", "unknown", "third_party_identifier_nv"})
+
+
+def _never_status_quo(c: str) -> bool:
+    """受限／未判定類，以及一切 `*_nv`（NV 風險類）：本機亦不得以『維持現況』名義落地（不創設本機例外）。"""
+    return c in NEVER_STATUS_QUO or c.endswith("_nv")
+
+
+def local_status_quo_classes(reg: dict[str, Any] | None = None) -> list[str]:
+    """本機匯出『維持現況』可落地的 class（**非權利授予**；NV 風險照記）。
+
+    登記簿 `local_export_status_quo_classes` 未設 → 回落 `public_allowed_classes`（fail-closed）。
+    程式硬編濾除 `NEVER_STATUS_QUO` 與任何 `*_nv` 類：即使登記簿被誤加，也不會落地（縱深防禦）。
+    """
+    reg = reg or load_registry()
+    cls = reg.get("local_export_status_quo_classes")
+    base = cls if isinstance(cls, list) else reg.get("public_allowed_classes", [])
+    return [str(c) for c in base if not _never_status_quo(str(c))]
+
+
+def is_local_exportable(unit: str, reg: dict[str, Any] | None = None, today: date | None = None) -> bool:
+    """本機匯出閘：與公開閘同為 fail-closed（未登記／unknown／tos_restricted／third_party_licensed 一律不落地）。
+
+    差別只在可放行的 class 集合（`local_status_quo_classes`）：登記簿明列的類別維持本機現況落地、**不得公開**；
+    列入不構成任何本機權利授予或合法宣稱（NV 風險照記，GPT c7567881660）。證據欄／review_by 規則沿用 `classify`。
+    """
+    reg = reg or load_registry()
+    cls, _ = classify(unit, reg, today)
+    return cls in local_status_quo_classes(reg)
+
+
 def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,
                   within_days: int = 30) -> list[dict[str, Any]]:
     """目前仍可公開、但 `review_by` 在 `within_days` 天內到期的單位（到期前預警；O #1511 c7552905976 第 12 點(b)）。
@@ -95,7 +128,7 @@ def expiring_soon(reg: dict[str, Any] | None = None, today: date | None = None,
     `days_left` 為 0 表示今天最後一天。結果依到期日、unit 排序（穩定可測）。
     """
     reg = reg or load_registry()
-    t = today or date.today()
+    t = today or _taipei_today()
     out: list[dict[str, Any]] = []
     for e in reg.get("entries", []):
         unit = str(e.get("unit") or "")

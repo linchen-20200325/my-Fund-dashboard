@@ -65,6 +65,22 @@ def is_meta_key(key) -> bool:
     return str(key).startswith("_")
 
 
+def valid_score(raw) -> "float | None":
+    """indicator 的 `score` 欄 → 有限 float；**缺／None／NaN／inf／bool／非數字 → None（缺≠0）**。
+
+    2026-12-10 P1 PR-4a：舊寫法 `float(v.get("score", 0) or 0)` 把「key 在但 score 缺」當 0 分進加總與多空投票分母
+    （fillna(0) 等價，§1 禁止）。現統一由本述詞判定，缺值一律**不參與**並記入 `skipped`，由呼叫端揭露「僅含 N／M 項」。
+    真的 0 分（score == 0）是合法中性、照常參與。
+    """
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        f = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and f not in (float("inf"), float("-inf")) else None
+
+
 def coerce_weight(raw, default: float = 1.0) -> float:
     """把 indicator dict 的 `weight` 欄轉 float,**保留 0**。
 
@@ -129,6 +145,7 @@ def calculate_composite_score(ind: dict, *,
     _sources: list[str] = []
     _fetched_at_max: str = ""
     _contribs: dict[str, dict] = {}
+    _skipped: list[str] = []
     _n: int = 0
     for k, v in ind.items():
         # v19.425:`_` 前綴 meta(如 `_fred_sources`)不是指標。
@@ -138,13 +155,17 @@ def calculate_composite_score(ind: dict, *,
         #   tools_macro.py:63 確實有傳 provenance_out,這份假血緣會被輸出。
         if is_meta_key(k) or not isinstance(v, dict):
             continue
+        # P1 PR-4a:score 缺／NaN／非數字 → 不參與(不補 0)，記入 skipped(下方血緣側車揭露)
+        sf = valid_score(v.get("score"))
+        if sf is None:
+            _skipped.append(f"{k}:score_missing")
+            continue
         try:
-            sf = float(v.get("score", 0) or 0)
             # v19.405:weight=0 合法(去重後的備源),不可被 `or 1` falsy 回退還原。
             wf = coerce_weight(v.get("weight", 1))
         except (TypeError, ValueError):
             continue
-        if sf != sf or wf != wf:  # IEEE-754 NaN guard
+        if wf != wf:  # IEEE-754 NaN guard
             continue
         contrib = sf * wf
         total += contrib
@@ -166,6 +187,7 @@ def calculate_composite_score(ind: dict, *,
         provenance_out["fetched_at_latest"] = _fetched_at_max
         provenance_out["contributions"] = _contribs
         provenance_out["n_indicators"] = _n
+        provenance_out["skipped"] = _skipped        # PR-4a:score 缺值而未參與加總的指標(缺≠0，schema-additive)
         # ── 2026-09-04 第四輪稽核:血緣側車一併回報「證據支撐」──────────────
         # 本函式的 docstring 自陳「缺值/NaN/型別錯誤一律以 0 處理(**fillna(0)
         # 等價**)」—— 也就是「沒取到」被靜默當成「中性」,而 §1 明文禁止 fillna(0)。
@@ -242,13 +264,9 @@ def reconcile_composite_score(ind: dict) -> dict:
             if _sup:
                 skipped.append(f"{k}:superseded_by={_sup}")
                 continue
-            try:
-                sf = float(v.get("score", 0) or 0)
-            except (TypeError, ValueError):
-                skipped.append(f"{k}:score_invalid")
-                continue
-            if sf != sf:  # NaN guard
-                skipped.append(f"{k}:score_nan")
+            sf = valid_score(v.get("score"))      # PR-4a:缺／NaN／非數字不當 0 票(不進 n_zero，不稀釋 net_ratio 分母)
+            if sf is None:
+                skipped.append(f"{k}:score_missing")
                 continue
             if sf > 0:
                 n_pos += 1

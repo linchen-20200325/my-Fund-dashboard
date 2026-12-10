@@ -531,6 +531,8 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > ⛔ **Gate**：若客戶／總管決定把「已 commit 進 repo 的資料檔」也算 production 寫入，那是 **§0 定義的修改**：
 > 本列會翻回「活的」，**而且 §2.12 / §2.14 必須一起翻**。
 
+**權利清點（只盤點、不刪）**：`cache/nav/TLZF9.json`——檔內 `source` 欄標示為 `cache_only`（快取標記，未記載原始來源），**registry 無對應 `cache_only` unit，原始來源鏈查不到（不猜）；registry 的 NAV 類登記為 `moneydj:*`（tos_restricted，c7551814231），但檔內 `cache_only` 與 MoneyDJ 鏈的關聯無證據、也未排除** → 權利類別「**無法判定（unknown）**」，不視為可公開；last commit `7b3da004`（2026-07-22）；處置：**待裁**（GPT／客戶 c7573784230）。
+
 ### 2.2 `cache/nav_history/{CODE}.json` — ⚠️ **同一個路徑有兩個寫入端**
 
 | 表 . 欄位 | 狀態 | **誰讀它** | 出處（`file:line`） | 備註 |
@@ -652,10 +654,21 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 | `twii_history.parquet.date` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:245` | parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 | `twii_history.parquet.close` | **只寫不讀** | **內部** | `scripts/update_macro_history.py:246` | `^TWII`（`:274`）　parquet 的 production 讀取端只有兩支 workflow script —— `scripts/export_fund_db.py:61,70`（寫進 `fund.db`，其消費端在下游 repo，§0 射程外）與 `scripts/update_macro_history.py:87`（讀回舊檔做 append 去重）。`services/macro/validation.py::load_indicators_from_parquet` 的唯一上游是`scripts/calibrate_macro_score.py`（**手動 CLI，無 workflow**）。實測 `git grep -nE "data_cache\|parquet" origin/main -- 'ui/*'`（管線符在 md 表格內須跳脫）→ **1 行，且是註解** |
 
-寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`，有 cron）
+寫：`scripts/update_macro_history.py:93`（workflow `update_macro_history.yml`：schedule 已註解，只剩 workflow_dispatch 手動觸發）
 讀：`services/macro/validation.py:33`（`DEFAULT_PARQUET_CACHE_DIR`）→ `load_indicators_from_parquet`（`:239`）；
 `scripts/export_fund_db.py:61,70`；`scripts/calibrate_macro_score.py:97`
 **已 commit 進 repo**（4 檔皆在 `git ls-tree origin/main`）
+
+**權利清點（只盤點、不刪、不改檔；處置一律「待裁」）**——類別取自 `config/source_license.json`（G #1435 c7573777551 判斷，本 PR 不新增登記）；last commit 以 `git log -1 -- <path>` 實測；本節不讀 parquet 內容、不貼內容樣本：
+
+| 檔案 | 對應登記 unit | 權利類別 | last commit | 處置 |
+|---|---|---|---|---|
+| `data_cache/vix_history.parquet` | `global_index:VIX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁**（GPT／客戶 c7573784230） |
+| `data_cache/spx_history.parquet` | `global_index:SPX`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/twii_history.parquet` | `global_index:TWII`（Yahoo） | tos_restricted | `8aafdb13`（2026-12-06） | **待裁** |
+| `data_cache/fred_indicators.parquet` | `fred_macro:<series_id>`，9 種序列 | 8 種 tos_restricted；`BAMLH0A0HYM2` third_party_licensed | `8aafdb13`（2026-12-06） | **待裁**（單檔混合類別；是否整檔或分序列處置由裁決者定） |
+
+上表 4 檔類別皆**不在** `public_allowed_classes`（open_attrib／own_content）內 → 依 fail-closed 不得視為可公開；**清點不刪**，既有檔案原樣保留。
 
 ### 2.9 `data_cache/metadata.json` — parquet 的 last_updated / row_count
 
@@ -680,6 +693,15 @@ repo 內實體檔：**只有 1 個**（`cache/nav/TLZF9.json`，`.gitignore` 白
 > **正控**（同型指令）：`git grep -n "spx_history" origin/main -- '*.py'` → 命中
 > `scripts/calibrate_macro_score.py:97`、`scripts/export_fund_db.py:60`、`scripts/update_macro_history.py:263,281` 等
 > —— **同一條指令找得到真讀取端**。**負控** `<負控串>` → **0 命中（exit=1）**。
+
+**權利清點（只盤點、不刪）**：`data_cache/metadata.json` 為 pipeline 自身的 last_updated／row_count 紀錄，**registry 無對應 unit → 類別「未登記（unknown）」**，不得自行判為 own_content；last commit `8aafdb13`（2026-12-06）；處置：**待裁**（GPT／客戶 c7573784230）。
+
+**同類資產（只列位置、不判定、不動；類別判斷出處＝G #1435 c7573777551；皆待裁）**：
+- `.gitignore:29-34`：`cache/*` 白名單，`cache/nav/TLZF9.json` 為唯一入庫例外（對應 §2.1）。
+- `snap.json`（repo 根目錄，**已入庫**，22,235 bytes，last commit `88c9d026`／2026-08-11）：`scripts/compare_inception_years.py` 的 `--live --dump` 產物，其 live 路徑走 production `auto_fetch_moneydj`（MoneyDJ 來源，registry `moneydj:*`＝tos_restricted）；本檔無自身 unit，類別「疑似受限（來源鏈為 MoneyDJ，未逐筆驗證）」；不讀內容、不動，**待裁**。
+- 遠端 `data` 分支與 `probe/*` 分支：內容屬資料／探測產物，**本 PR 未讀取、未動**；是否含受限來源資料與其處置＝**待裁**。
+
+> ⚠️ **c7573784230 是「請示」、不是裁決**：本文所有「待裁」均指該請示尚未獲回覆；GPT／客戶裁示後**必須回頭更新本節**（類別、處置欄）；在此之前不得把「待裁」當作可保留或可刪除的依據。
 
 ### 2.10 `data_cache/ai_cache.json` — AI 白話總結落地
 
@@ -831,6 +853,20 @@ key ＝ `f"{tab_key}:{sha1(snapshot)[:16]}"`（`:31,32`）；路徑 `:24`；上�
 > **負控** `<負控串>` → **0 命中（exit=1）**。
 > ⛔ **Gate**：若客戶決定「production」要涵蓋下游 repo，那是 **§0 定義的修改**，本列會翻回「活的」，待裁。
 > 「讀取」的定義（§0.1，資料到得了消費者）與「production」的邊界是兩個各自獨立的問題；客戶只裁了前者。
+
+#### 2.18.1 資料契約補註（授權閘後的 `fund.db`／`<db>.metadata.json`；實測 main `43be777f`，`scripts/export_fund_db.py`）
+
+> 本小節**原位補**上表（上表為「閘前」快照：列數、`export_db.yml` cron、`global_index`／`fred_macro`／`fund_universe` 「實測 N 列」皆為閘前舊值，現況以本小節為準）。只寫已實測行為；下游 repo 讀取端與身分＝**NV**，本節不宣稱其相容。
+
+1. **`export_meta` 鍵集**（public／local **兩 scope 皆寫**，`_write_meta` `:342–359`；表 `export_meta(key,value)` 與側檔 `<db 檔名>.metadata.json`〔`_meta_path` `:298`〕鍵集相同）：`scope`、`tables`、`all_core_tables_empty`、`empty_by_license`、`excluded_by_license`、`attribution`、`registry`、`review_by_expiring_soon`（共 8 鍵；測試 pin：`tests/test_export_fund_db_license_gate.py::test_export_meta_keyset_is_pinned_*`，多／少鍵皆紅）。
+2. **`tables`**：`{表名: 列數}`；`-2`＝該 live 單位被授權閘略過（`us_market`／`fx`，`--no-live` 時亦列入並於 `excluded_by_license` 註明「--no-live 未執行，仍明示授權缺」，`_export_all` `:375–398`）。
+3. **`empty_by_license` 語意**：僅列「列數＝0 **且** `excluded_by_license` 內有該表前綴單位」的表（`:349–350`）＝「因授權被排除而空」，**不是**「資料為 0」；列數為 0 但無排除紀錄的表**不**列入（原因不明＝不得推定為授權）。`-2` 的表不在此列（以 `tables=-2` 判讀）。
+4. **全核心表為空**（`global_index`／`fred_macro`／`fund_universe` 三表皆 0 列，`_all_core_empty` `:337`）：`all_core_tables_empty=true`、stdout 印明示 summary、`main()` **exit 3**（`EXIT_ALL_EMPTY` `:87`、`return` `:427`），不靜默 exit 0；（export_db.yml 靜態推論：Actions 手動 dispatch 的 Export 步驟會因非零 exit 轉紅、Publish 步驟不執行；**未實跑 workflow＝NV**）。
+   以下為 `main()` exit 3／stdout 的本機實測（真登記簿，local 與 public 相同）：三表皆 0 列、`empty_by_license=["fred_macro","fund_universe","global_index"]`、`tables.us_market=-2`、`tables.fx=-2`、`attribution=[]`。
+5. **零列表仍在、欄名＋型別固定**：`_TABLE_DTYPES` `:76`（`global_index(date DATE,symbol TEXT,close REAL)`、`fred_macro(date DATE,series_id TEXT,value REAL)`、`fund_universe(code TEXT,name TEXT)`），下游 `SELECT` 不因缺表而炸；零列＝「被排除」不是「缺 0」。
+6. **local 亦 fail-closed**（S1／S2；#1531）：local 與 public 同為 fail-closed；受限／NV／未登記單位不落地、其 parquet 內容不進記憶體（`write_global_index` `:165`／`write_fred_macro` `:187`；`rows_excluded` 取 parquet footer／`series_id` 計數）。
+7. **舊檔／無 metadata 不推定完整**：缺 `export_meta` 表或 `<db>.metadata.json` 的 `fund.db`（含閘前舊 `data` 分支檔與任何舊版 local 輸出）**無法判斷**「零列／缺列」是授權排除、未抓到或真無資料——消費端**不得**推定其合法或完整；缺≠0。
+8. **未驗（NV）**：下游 `2026_strategy_0719` 讀取端是否依賴 `fund_universe`／舊鍵集；`data` 分支現存 fund.db 內容；本節不改任何程式行為。
 
 ### 2.19 使用者下載／上傳的 JSON 備份（`portfolio_backup`）
 

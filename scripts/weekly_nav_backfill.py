@@ -57,7 +57,8 @@ if str(_ROOT) not in sys.path:
 
 
 def _log(msg: str) -> None:
-    print(f"[weekly_nav_backfill] {msg}", file=sys.stderr)
+    from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
+    print(f"[weekly_nav_backfill] {mask_text(msg)}", file=sys.stderr)
 
 
 # ── G-LOG-1：公開 repo 的 Actions log／Step Summary 不得外露持倉∪選股池代號 ──────────
@@ -90,17 +91,67 @@ def _build_mask(codes):
 
 
 class _MaskedStream:
-    """包裝 stderr／stdout：每次 write 先遮蔽（供 CI 模式）。"""
+    """包裝 stderr／stdout：每次 write 先遮蔽，並（whitelist=True）只放行受控前綴行（供 CI 模式）。"""
 
-    def __init__(self, inner, mask):
+    def __init__(self, inner, mask, whitelist: bool = False):
         self._inner = inner
         self._mask = mask
+        self._filter = _LineFilter() if whitelist else None
 
     def write(self, text):
-        return self._inner.write(self._mask(text) if isinstance(text, str) else text)
+        if not isinstance(text, str):
+            return self._inner.write(text)
+        out = self._mask(text)
+        if self._filter is not None:
+            out = self._filter.feed(out)
+        if out:
+            self._inner.write(out)
+        return len(text)       # 對呼叫端而言「已寫入」（被丟棄的行不回報失敗）
 
     def __getattr__(self, name):  # flush／isatty／encoding 等一律轉發
         return getattr(self._inner, name)
+
+
+# ── G-LOG-1 白名單輸出（CI）：只放行本腳本自己的受控輸出行，下游 print 一律丟棄 ─────────────
+# 遮蔽（代號→序號）只涵蓋代號；基金名稱／ISIN／secId／通路碼等無法逐一列舉，改以「白名單」把暴露面縮到最小：
+# CI 下 stdout／stderr 只放行以 `[weekly_nav_backfill]` 開頭的行（`_log()`、遮蔽後的 traceback、結果摘要皆走此前綴）；
+# 其餘（服務層 print、子行程、C 擴充）丟棄，只在結束時印一行丟棄計數。Fail Loud 訊息與退出碼不受影響。
+_ALLOW_PREFIX = "[weekly_nav_backfill]"
+_DROPPED = {"lines": 0}
+
+
+_LINE_TOKEN = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")   # 行＝直到 \r\n／\r／\n 為止（含終結符）
+_SAFE_CODE = re.compile(r"^[A-Za-z0-9._\-]{1,32}$")                # 可安全放進 `::add-mask::` 的代號形狀
+
+
+class _LineFilter:
+    """逐行白名單過濾（有狀態：跨次 feed 的未結行沿用該行的放行／丟棄決定）。
+
+    行界＝`\n`、`\r\n`、**孤立 `\r`**：孤立 `\r` 之後的文字視為新的一行、須自帶受控前綴才放行
+    （否則 `[weekly_nav_backfill] ok\r<名稱>` 會讓名稱隨放行行漏過）。不用 `str.splitlines()`
+    （它也會在 \x0b／\x0c／\x85／\u2028 等處斷行，且終結符非 `\n` 時狀態判斷會錯）。"""
+
+    def __init__(self):
+        self._open_allowed = True      # 目前未結行（尚未遇到終結符）是否放行；行首時重新判定
+        self._at_line_start = True
+
+    def feed(self, text: str) -> str:
+        out = []
+        for m in _LINE_TOKEN.finditer(text):
+            seg = m.group(0)
+            if self._at_line_start:
+                self._open_allowed = seg.startswith(_ALLOW_PREFIX)
+            if self._open_allowed:
+                out.append(seg)
+            elif seg.strip() and self._at_line_start:
+                _DROPPED["lines"] += 1
+            self._at_line_start = seg.endswith(("\n", "\r"))
+        return "".join(out)
+
+
+def _whitelist_text(text: str) -> str:
+    """一次性（無狀態）白名單過濾，供窗口暫存輸出放行時使用。"""
+    return _LineFilter().feed(text)
 
 
 class _FdMask:
@@ -111,8 +162,10 @@ class _FdMask:
     避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號（遮蔽前後界即為非英數，切點因此精確）。僅 CI 模式啟用；結束必須 `restore()`。
     """
 
-    def __init__(self, mask):
+    def __init__(self, mask, whitelist: bool = False):
         self._mask = mask
+        self._whitelist = whitelist
+        self._filters: dict = {}
         self._saved: dict = {}
         self._threads: list = []
         self._write_fds: dict = {}
@@ -151,8 +204,27 @@ class _FdMask:
             k -= 1
         return (text[:k], text[k:]) if k > 0 else (text, "")
 
+    def write_original(self, fd: int, text: str) -> None:
+        """直寫『原始』fd（略過 pipe／白名單／遮蔽）：僅供 `::add-mask::` 這類必須原值、由 runner 消化的
+        工作流程命令使用。fd 層尚未安裝時退回 sys 串流。"""
+        saved = self._saved.get(fd)
+        buf = text.encode("utf-8", errors="replace")
+        if saved is None:
+            (sys.stdout if fd == 1 else sys.stderr).write(text)
+            return
+        while buf:
+            n = os.write(saved, buf)
+            buf = buf[n:]
+
+    def set_mask(self, mask):
+        """蒐集代號後換上真正的遮蔽函式（白名單過濾從程序最早點就已生效，與代號無關）。"""
+        self._mask = mask
+
     def _emit_text(self, out_fd, text: str):
-        buf = self._mask(text).encode("utf-8", errors="replace")
+        text = self._mask(text)
+        if self._whitelist:
+            text = self._filters.setdefault(out_fd, _LineFilter()).feed(text)
+        buf = text.encode("utf-8", errors="replace")
         while buf:
             n = os.write(out_fd, buf)
             buf = buf[n:]
@@ -212,6 +284,28 @@ class _WindowCapture:
         return "".join(self.buf)
 
 
+def _exc_msg(e: BaseException) -> str:
+    """例外訊息：CI 下只輸出固定說明（str(e) 可能夾帶名稱／URL／ISIN／代號）；本機原樣 str(e)。"""
+    return "（細節於 CI 省略，請本機重現）" if _ci_mode() else str(e)
+
+
+def _safe_traceback(exc: BaseException) -> str:
+    """CI 用 traceback：保留各層堆疊框架（診斷用，內容是程式碼位置／原始碼行），例外行只印型別＋固定說明，
+    不含 `str(e)`；沿 `__cause__`／`__context__` 鏈逐層處理。"""
+    import traceback
+    chain, seen, cur = [], set(), exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        chain.append(cur)
+        cur = cur.__cause__ or cur.__context__
+    out = []
+    for e in reversed(chain):
+        out.append("Traceback (most recent call last):\n")
+        out.extend(traceback.format_list(traceback.extract_tb(e.__traceback__)))
+        out.append(f"{type(e).__name__}: （細節於 CI 省略，請本機重現）\n\n")
+    return "".join(out)
+
+
 def _gather_codes(client, sheet_id) -> list:
     """持倉(政策 Sheet)∪ 選股池 → 去重(§2.1 upper)代號清單。純函式(client/sheet 注入,可測)。"""
     _codes: list = []
@@ -220,13 +314,13 @@ def _gather_codes(client, sheet_id) -> list:
         from scripts.weekly_switch_notify import _read_holdings
         _codes.extend(_read_holdings(client, sheet_id) if (client and sheet_id) else [])
     except Exception as _e:  # noqa: BLE001 — 讀持倉失敗不擋(還有選股池);§1 記 log 不靜默
-        _log(f"讀持倉失敗(略過持倉):{type(_e).__name__}: {_e}")
+        _log(f"讀持倉失敗(略過持倉):{type(_e).__name__}: {_exc_msg(_e)}")
     # 選股池(self-contained,SA 內部解析)
     try:
         from repositories.pool_repository import list_pool
         _codes.extend(str(e.code or "").strip().upper() for e in list_pool())
     except Exception as _e:  # noqa: BLE001
-        _log(f"讀選股池失敗(略過選股池):{type(_e).__name__}: {_e}")
+        _log(f"讀選股池失敗(略過選股池):{type(_e).__name__}: {_exc_msg(_e)}")
     _seen: set = set()
     out: list = []
     for _c in _codes:
@@ -243,7 +337,7 @@ def _load_client_and_holdings_sheet():
         from infra.config import get_secret
         from repositories.policy_repository import get_gspread_client
     except Exception as _e:  # noqa: BLE001
-        _log(f"import 失敗:{type(_e).__name__}: {_e}")
+        _log(f"import 失敗:{type(_e).__name__}: {_exc_msg(_e)}")
         return None, None
     _sa = get_secret("google_service_account")
     if not _sa:
@@ -252,10 +346,29 @@ def _load_client_and_holdings_sheet():
     try:
         client = get_gspread_client(_sa)
     except Exception as _e:  # noqa: BLE001
-        _log(f"建 gspread client 失敗:{type(_e).__name__}: {_e}")
+        _log(f"建 gspread client 失敗:{type(_e).__name__}: {_exc_msg(_e)}")
         return None, None
     _sid = get_secret("POLICY_SHEET_ID") or get_secret("macro_weights_sheet_id")
     return client, (str(_sid) if _sid else None)
+
+
+_REASON_CODES = {"fetch": "fetch_failed", "gate0": "gate0_integrity_mismatch",
+                 "ccy": "ccy_mismatch_refused", "gs": "gs_write_failed"}
+_EXC_PREFIX = re.compile(r"\s*([A-Za-z_][\w.]*(?:Error|Exception|Timeout|Warning))\b")
+
+
+def _reason(text, kind: str) -> str:
+    """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
+    自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
+    Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
+    if _MASK is None:
+        return str(text or "")
+    t = str(text or "")
+    if not t.strip():
+        return ""
+    m = _EXC_PREFIX.match(t)
+    code = _REASON_CODES.get(kind, "error")
+    return f"{code}（type={m.group(1)}；細節於 CI 省略，請本機重現）" if m else f"{code}（細節於 CI 省略，請本機重現）"
 
 
 def _ccy_outcome(r: dict) -> str:
@@ -326,7 +439,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
         f"- Gate 0 模式:`{res.get('gate_mode', '?')}`",
     ]
     if res.get("gs_error"):
-        _lines += ["", f"> 🔴 雲端寫入:{res['gs_error']}"]
+        _lines += ["", f"> 🔴 雲端寫入:{_reason(res['gs_error'], 'gs')}"]
     if blocked:
         _lines += [
             "",
@@ -334,7 +447,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
             "",
             "| 代號 | 原因 |", "|---|---|",
         ]
-        _lines += [f"| `{r['code']}` | {str(r.get('error') or '').replace('|', '/')} |"
+        _lines += [f"| `{r['code']}` | {_reason(r.get('error'), 'gate0').replace('|', '/')} |"
                    for r in blocked]
         _lines += [
             "",
@@ -349,7 +462,7 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
             "| 代號 | 這一檔今天的結局 | 理由 |", "|---|---|---|",
         ]
         _lines += [f"| `{r['code']}` | {_ccy_outcome(r)} | "
-                   f"{str(r.get('ccy_refused') or '').replace('|', '/')} |"
+                   f"{_reason(r.get('ccy_refused'), 'ccy').replace('|', '/')} |"
                    for r in _ccy]
         _lines += [
             "",
@@ -372,13 +485,18 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
         with open(_path, "a", encoding="utf-8") as _f:
             _f.write(_text)
     except Exception as _e:  # noqa: BLE001 — 寫 summary 失敗不該擋補淨值;§1 記 log 不靜默
-        _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_e}")
+        _log(f"寫 GITHUB_STEP_SUMMARY 失敗(非致命):{type(_e).__name__}: {_exc_msg(_e)}")
 
 
 def main(argv=None) -> int:
     """入口：CI 下於蒐集代號後安裝遮蔽，結束時還原（避免洩漏到同進程其他呼叫端）。"""
     global _MASK, _FD_MASK, _WINDOW
     _saved = (sys.stderr, sys.stdout, _MASK)
+    _DROPPED["lines"] = 0
+    if _ci_mode():
+        # 白名單過濾不依賴代號 → 在程序最早點就安裝 fd 層（os.write／子行程／已綁 handler 皆經過）；
+        # 代號遮蔽與 add-mask 於蒐集後再疊加（set_mask）。
+        _FD_MASK = _FdMask(lambda t: t, whitelist=True).install()
     try:
         return _main(argv)
     except Exception as _exc:  # noqa: BLE001
@@ -386,7 +504,10 @@ def main(argv=None) -> int:
         if _MASK is not None:
             # 未捕獲例外的訊息可能夾帶代號：不得讓直譯器在 finally 還原 stderr 後以未遮蔽的
             # traceback 輸出。這裡自己格式化→遮蔽→寫出，並以 exit 1 結束（Fail Loud，非靜默吞掉）。
-            sys.stderr.write(_MASK(traceback.format_exc()))
+            _tb = _MASK(_safe_traceback(_exc) if _ci_mode() else traceback.format_exc())
+            if _ci_mode():                 # 白名單輸出：traceback 每行加受控前綴才放行（Fail Loud 不被吞）
+                _tb = "".join(f"{_ALLOW_PREFIX}[traceback] {ln}\n" for ln in _tb.splitlines())
+            sys.stderr.write(_tb)
             sys.stderr.flush()
             return 1
         if _WINDOW is not None:
@@ -406,6 +527,8 @@ def main(argv=None) -> int:
                 _FD_MASK = None
         _WINDOW = None
         sys.stderr, sys.stdout, _MASK = _saved
+        if _ci_mode() and _DROPPED["lines"]:
+            _log(f"(CI 白名單輸出) 已丟棄 {_DROPPED['lines']} 行下游輸出（服務層 print／子行程；為避免暴露名稱／ISIN 等非代號欄位）")
 
 
 def _main(argv=None) -> int:
@@ -424,7 +547,7 @@ def _main(argv=None) -> int:
     if client is None:
         if _WINDOW is not None:       # 尚無代號可遮：放行暫存輸出（此路徑未讀任何持倉資料）
             sys.stderr, sys.stdout = _real_err, _real_out
-            sys.stderr.write(_WINDOW.text())
+            sys.stderr.write(_whitelist_text(_WINDOW.text()))
             _WINDOW = None
         _log("缺 Service Account → 無法讀持倉/選股池(§1 exit 2)")
         return 2
@@ -435,18 +558,42 @@ def _main(argv=None) -> int:
         sys.stderr, sys.stdout = _real_err, _real_out
         _MASK = _build_mask(codes)
         # 窗口內暫存的輸出：以已蒐集的代號遮蔽後放行（codes 為空時無可遮，原樣放行）
-        _txt = _MASK(_win.text()) if _win is not None else ""
+        _txt = _whitelist_text(_MASK(_win.text())) if _win is not None else ""
         if _txt:
             sys.stderr.write(_txt)
+        # 每碼輸出 `::add-mask::`（Actions 之後的 log 自動以 *** 遮蔽）；須在遮蔽層安裝前直接寫出，
+        # 否則代號會被我們自己的遮蔽改成序號而失效。大小寫各一（add-mask 區分大小寫）。
+        # 只對 ^[A-Za-z0-9._-]{1,32}$ 的代號發命令（避免含換行／`::` 的值注入其他 workflow 命令）；
+        # 不符者不發、不印原值，只計數（遮蔽層仍照常遮它）。
+        # ⚠️ 必須直寫「原始 fd」：此時 fd 1 已被早裝的白名單 pipe 接管，經 sys.stdout 會被自家白名單丟棄
+        # （真實 runner 上 add-mask 因此失效；pytest capfd 繞過 pipe 而假綠）。
+        _unsafe = 0
+        _cmds = []
+        for _c in sorted({x for c in codes for x in (str(c), str(c).lower()) if x}):
+            if _SAFE_CODE.fullmatch(_c):
+                _cmds.append(f"::add-mask::{_c}\n")
+            else:
+                _unsafe += 1
+        if _cmds:
+            if _FD_MASK is not None:
+                _FD_MASK.write_original(1, "".join(_cmds))
+            else:
+                _real_out.write("".join(_cmds))
+                _real_out.flush()
     if not codes:
         _log("持倉與選股池都讀不到任何代號(§1 exit 2)")
         return 2
     if _ci_mode():
-        sys.stderr = _MaskedStream(sys.stderr, _MASK)
-        sys.stdout = _MaskedStream(sys.stdout, _MASK)
-        _FD_MASK = _FdMask(_MASK).install()   # fd 層（buffer／os.write／子行程）
+        sys.stderr = _MaskedStream(sys.stderr, _MASK, whitelist=True)
+        sys.stdout = _MaskedStream(sys.stdout, _MASK, whitelist=True)
+        if _FD_MASK is None:                  # （直接呼叫 _main 的路徑）
+            _FD_MASK = _FdMask(_MASK, whitelist=True).install()
+        else:
+            _FD_MASK.set_mask(_MASK)          # fd 層早已安裝白名單；此時疊加代號遮蔽
         # CI：只輸出計數；逐檔明細一律以 `#i/N` 序號顯示（見 _build_mask）
         _log(f"將補抓 {len(codes)} 檔(CI 模式:代號已遮蔽為序號)")
+        if _unsafe:
+            _log(f"{_unsafe} 個代號格式不符 ^[A-Za-z0-9._-]{{1,32}}$，未發 ::add-mask::（僅由遮蔽層處理）")
     else:
         _log(f"將補抓 {len(codes)} 檔:{', '.join(codes)}")
 
@@ -481,14 +628,14 @@ def _main(argv=None) -> int:
                  f"src={r.get('source')}")
         elif r.get("blocked"):
             # 🔴 不是「抓不到」—— 抓得好好的,是**資料完整性偵測**把它擋下來的。
-            _log(f"  🔴 {r['code']}: 【Gate 0 擋下,未寫入】{r['error']}")
+            _log(f"  🔴 {r['code']}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")
         else:
-            _log(f"  ⬜ {r['code']}: {r['error']}")
+            _log(f"  ⬜ {r['code']}: {_reason(r['error'], 'fetch')}")
         # 幣別拒絕與上面三態**正交**（一檔可以同時「抓到並寫入」＋「拒絕過換源」）,
         # 故獨立一行,不塞進 if/elif 鏈裡。🟠 而不是 🔴:它沒有造成任何資料遺失。
         if r.get("ccy_refused"):
             _log(f"  🟠 {r['code']}: 【幣別不一致,已拒絕換源;{_ccy_outcome(r)}】"
-                 f"{r['ccy_refused']}")
+                 f"{_reason(r['ccy_refused'], 'ccy')}")
     # 2026-08-28 稽核修正:被擋下的檔**抓得好好的**,舊版把它併進「N 檔抓不到」是說謊。
     _n_blocked = int(res.get("n_blocked") or 0)
     _n_nofetch = int(res["n_fail"]) - _n_blocked
@@ -506,7 +653,7 @@ def _main(argv=None) -> int:
     if res.get("gs_error"):
         # ⚠️ 把「上面那些 ✅ 不等於有寫入」講死在同一行 —— 事故當天正是因為這件事
         # 只能靠讀者自己把最後兩行拼起來才看得出來。
-        _log(f"⚠️ 雲端寫入失敗:{res['gs_error']}"
+        _log(f"⚠️ 雲端寫入失敗:{_reason(res['gs_error'], 'gs')}"
              f" —— 上面每一行 ✅ 都只代表「抓到」,本次雲端實際新增 "
              f"{res.get('gs_written', 0)} 筆(§1 exit 1)")
         return 1

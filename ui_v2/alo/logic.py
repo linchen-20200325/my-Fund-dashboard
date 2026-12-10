@@ -380,6 +380,12 @@ TEXT_NOT_READY = "⬜ 資料未備"
 # D-3 第三輪補（總管派工；`DEC-2026-10-30-04` F-18）：有持倉列被略過時，各處「N 檔」的件數那一段改這一句 —— 既有字型
 # 「⬜ 資料未備：‹資料類›」（正式模式 ◇），資料類取 `page_health.DATA_CLASSES["holding"]`；同 `ui_v2/hld/logic.py::OMITTED_SUMMARY`。
 TEXT_OMITTED_COUNT = f"{TEXT_NOT_READY}：{page_health.DATA_CLASSES['holding']}"
+# 部分缺揭露句（暫擬；揭露字樣交 GPT 最終驗收，可原位改字）：接在 ALO-2 卡尾「合計未涵蓋 …」之後。N＝有值類別數、M＝全部類別數。
+# GPT #1296 c7574517829（2026-12-10）：N＝該口徑下有「完整合格值」的持有類別（確證為 0 的可計入；只有部分金額＝該類算缺，不計入）；
+# M＝全部實際已識別、有持倉的類別（含未分類）。母集本身未知（有持倉列被略過／整個保單分頁被略過）→ 不給比例或計數。
+# 字樣為暫擬，交 GPT 最終驗收，可原位改字。
+PARTIAL_DISCLOSURE = "；僅含已確認 {n}／{m} 類，占比不代表全部；其餘金額無法計算（不是 0）"
+PARTIAL_DISCLOSURE_UNKNOWN_BASE = "；僅含已確認的類別，占比不代表全部（部分持倉未納入，總類別數未知）；其餘金額無法計算（不是 0）"
 TEXT_NA_NO_TARGET = "⬜ 不適用：尚未設定目標"
 TEXT_NA_NO_BASIS = "⬜ 不適用：尚未選定比重基準"
 TEXT_NA_OVERFLOW = "⬜ 不適用：假設金額超出該類別現值"
@@ -881,6 +887,38 @@ def _row_order(targets, bucket_names, values):
     if UNCLASSIFIED in values and UNCLASSIFIED not in order:
         order.append(UNCLASSIFIED)
     return order
+
+
+def alo2_tail_lines(block: dict) -> list:
+    """ALO-2 卡尾的**顯示用**行：占比只涵蓋「已確認」的部分時，補揭露句，使用者不會把部分歸一的占比讀成全體。
+    - (a) 已識別類別裡有缺值（部分缺，0＜N＜M）：已識別母集 → 接在「合計未涵蓋 …」行後「；僅含已確認 N／M 類，占比不代表全部；其餘金額無法計算（不是 0）」；
+    - (b) 母集未知（持倉列被略過／保單分頁被略過）且 N＞0：不給 N／M，改句「僅含已確認的類別，占比不代表全部（部分持倉未納入，總類別數未知）；其餘金額無法計算（不是 0）」，
+      **不論已識別類別是否全有值**（N＝M 也要揭露）；
+    - 沒有「合計未涵蓋 …」行可接時（例：已識別類別全有值、母集未知），揭露句另成一行放在卡尾行區最後（同一個卡尾機制，不是新元件）；
+    - N＝0（沒有任何已確認值）、全缺／無分母／整塊空狀態、真完整（N＝M 且母集已知）→ 回原樣，不聲稱有確認值、不加揭露。
+
+    只讀 block（`_values`、`_no_denominator`、`placeholder`、`_omitted_rows`、`_skipped_tabs`），**不回寫、不改 `build_page_model` 的輸出**（黃金檔不動）；
+    有值列的占比、差額、容許帶內外一字不改。
+    """
+    lines = list(block.get("tail_lines") or ())
+    values = block.get("_values") or {}
+    if block.get("placeholder") is not None or block.get("_no_denominator") or not values:
+        return lines
+    n = sum(1 for v in values.values() if v.get("value") is not None)   # 完整合格值（含確證 0）；部分金額的類別 value 為 None，不計入
+    m = len(values)
+    # 母集未知（持倉列被略過／保單分頁被略過）→ m 只是「已識別」類別數、不是全部 → 不給 N／M
+    unknown_base = bool(block.get("_omitted_rows")) or bool(block.get("_skipped_tabs"))
+    partial = 0 < n < m
+    # 要揭露的兩種情形：(a) 已識別類別裡有缺值（部分缺）；(b) 已識別類別全有值、但母集未知（有持倉沒納入）—— 占比仍只涵蓋已識別的部分。
+    # n＝0（沒有任何已確認值）不揭露：沒有可歸一的占比，也不能聲稱有確認值（全缺另走整塊空狀態／逐類別理由）。
+    if not (partial or (unknown_base and n > 0)):
+        return lines
+    sentence = PARTIAL_DISCLOSURE_UNKNOWN_BASE if unknown_base else PARTIAL_DISCLOSURE.format(n=n, m=m)
+    if any(line.startswith("合計未涵蓋") for line in lines):
+        return [line + sentence if line.startswith("合計未涵蓋") else line for line in lines]
+    # 沒有「合計未涵蓋 …」行可接（例：已識別類別全有值、母集未知）→ 揭露句不依賴那一行存在：以同一句（去掉接在別句後面用的
+    # 開頭分號）另成一行，放在既有卡尾行區的最後；同一個卡尾機制（與「未分類」「合計未涵蓋」行相同），不是新元件、不動版面。
+    return lines + [sentence.removeprefix("；")]
 
 
 def _build_alo2(dataset) -> dict:

@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import pandas as pd
+from shared.ffill_bounds import bounded_asof
+from services.macro.explain import INDICATOR_FREQ_MAP
 
 from shared.macro_thresholds_v2 import (  # F-GRAY-4 v19.169 + v19.178 CPI + v19.179 PMI
     CPI_YOY_THRESHOLDS as _CPI_THR,
@@ -274,6 +276,7 @@ def calc_macro_score_series(
 
     # 對齊每個 indicator series 到 date_range（forward-fill 取≤該日期最後已知值）
     aligned: dict[str, pd.Series] = {}
+    _freq_mismatch: dict[str, dict] = {}   # 頻率 spec 與觀測不符的 key（fail loud：隨結果 attrs 回傳，不只寫 stderr）
     for key in SCORE_RULES:
         ind = sources.get(key)
         if not ind:
@@ -292,7 +295,9 @@ def calc_macro_score_series(
                       f'{type(e).__name__}: {e}', file=_sys.stderr)
                 continue
         s = s.sort_index()
-        aligned[key] = s.reindex(date_range, method="ffill")
+        aligned[key] = bounded_asof(s.sort_index(), date_range, INDICATOR_FREQ_MAP.get(key), label=f"align/{key}")
+        if aligned[key].attrs.get("freq_mismatch"):
+            _freq_mismatch[key] = aligned[key].attrs["freq_mismatch"]
 
     rows = []
     for dt in date_range:
@@ -319,9 +324,12 @@ def calc_macro_score_series(
         })
 
     df = pd.DataFrame(rows)
+    df.attrs["freq_mismatch"] = _freq_mismatch
     if df.empty:
         return df
-    return df.set_index("date")
+    out_df = df.set_index("date")
+    out_df.attrs["freq_mismatch"] = _freq_mismatch
+    return out_df
 
 
 @dataclass

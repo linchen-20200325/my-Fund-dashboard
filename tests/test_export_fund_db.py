@@ -14,9 +14,18 @@ import export_fund_db as E  # noqa: E402
 
 
 def test_durable_export_from_real_parquet(tmp_path):
-    """離線 3 表讀 data_cache 真 parquet；live=False 不碰網路。"""
+    """離線 3 表讀 data_cache 真 parquet；live=False 不碰網路。
+
+    S1／S2 後真登記簿下 local 也 fail-closed（受限單位不落地），故此處以「全放行」的合成登記簿
+    驗證寫表結構與欄位（寫入邏輯本身）；真登記簿行為見 test_export_fund_db_license_gate.py。
+    """
     db = tmp_path / "fund.db"
-    res = E.export_all(db, live=False)
+    own = {"class": "own_content", "evidence_url": "u", "reviewed_by": "t", "review_by": "2099-01-01",
+           "columns_allowed": ["date", "symbol", "close", "series_id", "value", "code", "name"]}
+    reg = {"public_allowed_classes": ["own_content"],
+           "entry_required_for_allowed": ["evidence_url", "reviewed_by", "review_by"],
+           "entries": [{"unit": u, **own} for u in ("global_index:*", "fred_macro:*", "fund_universe:*")]}
+    res = E.export_all(db, live=False, registry=reg)
     for t in ("global_index", "fred_macro", "fund_universe"):
         assert res[t] > 0, f"{t} 應有列"
 

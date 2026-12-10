@@ -73,6 +73,8 @@ TW PMI 9 源賽跑用 `ThreadPoolExecutor` 並行呼叫 `fetch_url`，故全部�
 """
 from __future__ import annotations
 
+import hashlib
+import re
 import threading
 import time as _time
 from urllib.parse import urlsplit
@@ -94,6 +96,77 @@ _clock = _time.monotonic
 # host -> {"until": float, "kind": str, "cooldown": int, "fails": int, "last_fail": float}
 _STATE: dict[str, dict] = {}
 _LOCK = threading.RLock()
+
+
+_SHEET_KEY_PREFIX = "gspread:sheet:"
+
+
+def _sheet_digest(sheet_id: str) -> str:
+    """試算表 ID → 不可逆短雜湊 `#<sha256 前 8 碼>`（`mask_key` 與 `mask_text` 共用同一實作，同一本在 log 內碼一致）。"""
+    return "#" + hashlib.sha256(sheet_id.encode("utf-8")).hexdigest()[:8]
+
+
+# 例外文字常見夾帶試算表 ID 的 URL 形：…/spreadsheets/<ID>/values/…、…/spreadsheets/d/<ID>/edit
+# 帳號前綴形（多帳號登入）：…/spreadsheets/u/0/d/<ID>；已發布形：…/spreadsheets/d/e/<ID>
+# （O1 c7581661501：分隔符也收 `%2F`／`%2f`——ID 字元全是 URL unreserved，百分比編碼只會出現在周邊的 `/ ? & =`）
+_S = r"(?:/|%2[Ff])"
+_SHEET_URL_ID_RE = re.compile(r"(" + _S + r"spreadsheets" + _S + r"(?:u" + _S + r"\d+" + _S + r")?(?:d" + _S + r"(?:e" + _S + r")?)?)([A-Za-z0-9_-]{20,})")
+
+# BL-0600 後續（G1 #1435；O1 c7581661501）：
+# ① query 形 `?key=<ID>`／`&id=<ID>`（鍵名不分大小寫；`?`／`&`／`=` 也收 `%3F`／`%26`／`%3D`）。`?id=` 對任意 ≥20 碼值也遮＝過度遮罩，屬安全方向，維持。
+# ② 欄位形：`"spreadsheetId": "<ID>"`（JSON，含被跳脫成 `\\"` 的字串形）、Python repr `{'spreadsheetId': '<ID>'}`、
+#    `spreadsheet_id=<ID>`、`sheet_id: <ID>`、`sheetId=<ID>`（鍵名不分大小寫、值的引號可有可無）。
+# 與 URL 路徑形同一雜湊、同一長度邊界（≥20，過短當一般文字）；`?keyword=`、`monkey=`、`sheet_identifier=` 等不相干鍵不會被誤殺。
+_SHEET_QUERY_ID_RE = re.compile(r"((?:[?&]|%3F|%26)(?:key|id)(?:=|%3D))([A-Za-z0-9_-]{20,})", re.I)
+_SHEET_FIELD_ID_RE = re.compile(
+    r"""((?<![A-Za-z0-9_])\\?["']?(?:spreadsheetId|spreadsheet_id|sheet_id|sheetId)\\?["']?\s*[:=]\s*\\?["']?)([A-Za-z0-9_-]{20,})""", re.I)
+_SHEET_JSON_ID_RE = _SHEET_FIELD_ID_RE   # 舊名（#1606 首版）保留，指向同一條規則
+
+# 裸 ID（不在 URL／欄位形內）只能靠「已知 ID」精確取代：腳本由 env 取得的已設定試算表 ID（Actions 以 secrets 注入 env）。
+# 取不到者（只存在 st.secrets 的 ID）是殘餘，由消費端遮罩。名稱＝`services/v2_tables/masking.py` 7.2 列出的試算表 ID 鍵。
+_ENV_SHEET_ID_NAMES = ("POLICY_SHEET_ID", "macro_weights_sheet_id", "NAV_SHEET_ID", "POOL_SHEET_ID", "SETTINGS_SHEET_ID", "SHEET_ID")
+
+
+def _env_sheet_ids() -> tuple:
+    import os
+    return tuple(v.strip() for v in (os.environ.get(n) for n in _ENV_SHEET_ID_NAMES) if isinstance(v, str) and v.strip())
+
+
+def mask_text(text, sheet_ids=()) -> str:
+    """**對外輸出的例外文字**遮罩（BL-0600）：把夾帶的試算表 ID／URL 以 `mask_key` 同一雜湊（`#<sha8>`）取代。
+
+    ① 先以呼叫端已知的 `sheet_ids`＋env 已設定的試算表 ID（`_env_sheet_ids`）精確取代（含非 URL 形的裸 ID）；
+    ② 再以 URL 路徑形（`/spreadsheets/[u/<n>/][d/[e/]]<ID>`）、query 形、欄位形補漏。
+    非字串先 `str()`；**絕不 raise**（失敗回 `"<masked>"`，不外洩原文）。
+    """
+    try:
+        out = str(text)
+        for sid in tuple(sheet_ids or ()) + _env_sheet_ids():
+            sid = str(sid or "")
+            if len(sid) >= 8:                      # 過短的字串（空值／占位）不當 ID，避免誤殺一般文字
+                out = out.replace(sid, _sheet_digest(sid))
+        for _rx in (_SHEET_URL_ID_RE, _SHEET_QUERY_ID_RE, _SHEET_FIELD_ID_RE):
+            out = _rx.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
+        return out
+    except Exception:  # noqa: BLE001
+        return "<masked>"
+
+
+def mask_key(key: str) -> str:
+    """**對外輸出（log／診斷頁／報告）用**的退避鍵遮罩；內部字典 key 與退避行為不受影響。
+
+    `gspread:sheet:<actor>:<sheet_id>` 的 sheet_id 是試算表 ID（可定位私人試算表）→ 以不可逆短雜湊
+    `#<sha256 前 8 碼>` 取代：同一本在 log 內仍可對應（不同本不同碼），但無法回推完整 ID（也不洩漏末幾碼）。
+    其他鍵（host、`gspread:quota:<actor>`、`finmind-dataset:` 等）原樣回傳。**絕不 raise**（退避是輔助機制）。
+    """
+    try:
+        k = str(key)
+        if k.startswith(_SHEET_KEY_PREFIX):
+            actor, _, sheet_id = k[len(_SHEET_KEY_PREFIX):].partition(":")
+            return f"{_SHEET_KEY_PREFIX}{actor}:{_sheet_digest(sheet_id)}"
+        return k
+    except Exception:  # noqa: BLE001 - 遮罩失敗也不得外洩原值
+        return "<masked>"
 
 
 def source_key(url: str) -> str:
@@ -197,7 +270,7 @@ def record_failure(key: str, kind: str) -> int:
     """
     _cd = cooldown_for(kind)
     if _cd <= 0:
-        print(f"[source_backoff] {key} 失敗（kind={kind}）→ 依分類**不退避**，下次照常嘗試")
+        print(f"[source_backoff] {mask_key(key)} 失敗（kind={kind}）→ 依分類**不退避**，下次照常嘗試")
         return 0
     now = _clock()
     with _LOCK:
@@ -211,7 +284,7 @@ def record_failure(key: str, kind: str) -> int:
             "fails": _fails,
             "last_fail": now,
         }
-    print(f"[source_backoff] {key} 進入退避 {_cd}s（kind={kind}，連續第 {_fails} 次失敗）")
+    print(f"[source_backoff] {mask_key(key)} 進入退避 {_cd}s（kind={kind}，連續第 {_fails} 次失敗）")
     return _cd
 
 
@@ -220,15 +293,16 @@ def record_success(key: str) -> bool:
     with _LOCK:
         _had = _STATE.pop(key, None)
     if _had:
-        print(f"[source_backoff] {key} 恢復（前次 kind={_had['kind']}）→ 清除退避")
+        print(f"[source_backoff] {mask_key(key)} 恢復（前次 kind={_had['kind']}）→ 清除退避")
         return True
     return False
 
 
-def get_backoff_state() -> "list[dict]":
+def get_backoff_state(mask: bool = False) -> "list[dict]":
     """目前仍在冷卻中的來源快照（§5 可觀測性；給診斷頁 / 測試用）。
 
     只回傳**尚未到期**的項目，欄位：source / kind / remaining_sec / cooldown_sec / fails。
+    `mask=True`：`source` 經 `mask_key` 遮罩（**任何對外呈現——診斷頁、報告、log——必須用 True**；預設 False 供內部比對）。
     """
     now = _clock()
     out: list[dict] = []
@@ -238,7 +312,7 @@ def get_backoff_state() -> "list[dict]":
             if _left <= 0:
                 continue
             out.append({
-                "source": _k,
+                "source": mask_key(_k) if mask else _k,
                 "kind": _v["kind"],
                 "remaining_sec": round(_left, 1),
                 "cooldown_sec": _v["cooldown"],
@@ -283,7 +357,7 @@ def reset_key(key: str) -> bool:
     with _LOCK:
         _had = _STATE.pop(key, None)
     if _had:
-        print(f"[source_backoff] {key} 依使用者明確要求解除退避"
+        print(f"[source_backoff] {mask_key(key)} 依使用者明確要求解除退避"
               f"（前次 kind={_had['kind']}）→ 下一次會真的重試一次")
         return True
     return False
@@ -333,7 +407,8 @@ class _BackoffRegistryProxy:
 
     @staticmethod
     def cache_info() -> dict:
-        _live = get_backoff_state()
+        # F-1：cache_info 會進入診斷頁（對外呈現）→ 必須用遮罩後的來源名
+        _live = get_backoff_state(mask=True)
         return {
             "name": "_SOURCE_BACKOFF",
             # 2026-08-31 欄位契約(infra.cache.CACHE_INFO_REQUIRED_KEYS):

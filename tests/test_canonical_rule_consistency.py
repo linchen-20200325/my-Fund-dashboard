@@ -44,8 +44,14 @@ def count_unstruck(text: str, phrase: str) -> int:
 STALE_MARKERS = ("PENDING", "擬：", "待客戶定字")
 
 
+def strip_struck_inline(text: str) -> str:
+    """只移除「同一行內」成對的 ~~…~~ 劃線段（不跨行）。
+    跨行配對會讓相距很遠的兩個落單 ~~ 吞掉中間整片現行內文，掩蓋殘留字樣；現行區的合法劃線都在單行內。"""
+    return re.sub(r"~~[^\n]*?~~", "", text)
+
+
 def stale_hits(text: str) -> list:
-    t = strip_struck(text)
+    t = strip_struck_inline(text)
     return [m for m in STALE_MARKERS if m in t]
 
 
@@ -129,14 +135,37 @@ def test_132_point1_has_no_old_top_level_pages():
 
 
 OLD_PAGE_NAMES = ("⚖️", "💼 我的持股")
-_EXEMPT = ("superseded", "NOT CURRENT", "~~", "歷史")
+# 豁免只認「結構化歷史區」，**行內關鍵詞（superseded／NOT CURRENT／歷史）一律不豁免現行行**：
+#   (a) 位於「標題含 NOT CURRENT／superseded 的區段」之下（到下一個同級或更高層標題為止）；
+#   (b) 整行（移除單行內成對 ~~…~~ 後）不再含舊頁名＝整行劃線取代。
+# 偽標「請前往 ⚖️ 資產配置（superseded）」這類現行操作句因此必紅。
+# 歷史區標題：標題文字須**以**「歷史」「HISTORICAL」「NOT CURRENT」「SUPERSEDED」**開頭**（可前置 ⛔／⚠️／📜 等符號）；
+# 標題中段夾字樣（例：「## 現行操作（superseded）」「## 說明 NOT CURRENT 欄位」）不構成歷史區。英文前綴不分大小寫（re.I）。
+_HISTORY_HEADING = re.compile(
+    r"^(#{1,6})\s+[⛔⚠️📜🗄️\s]*(?:歷史|(?:HISTORICAL|NOT CURRENT|SUPERSEDED)(?![A-Za-z]))", re.I
+)
+_ANY_HEADING = re.compile(r"^(#{1,6})\s")
+
+
+def _strip_struck_keep_lines(text: str) -> str:
+    """移除單行內成對的 ~~…~~ 劃線段（不跨行；行號不變）。"""
+    return strip_struck_inline(text)
 
 
 def old_page_hits(text: str) -> list:
-    """整檔掃舊頁名；排除含 superseded／NOT CURRENT／劃線／歷史標記的行。"""
+    """整檔掃舊頁名；只豁免明確歷史區段內的行與整行劃線取代；局部劃線、行內關鍵詞、「歷史」字樣皆不豁免。"""
     hits = []
-    for n, line in enumerate(text.splitlines(), 1):
-        if any(x in line for x in _EXEMPT):
+    history_level = None                       # 目前所處歷史區段的標題層級；None＝現行區
+    for n, line in enumerate(_strip_struck_keep_lines(text).splitlines(), 1):
+        m = _ANY_HEADING.match(line)
+        if m:
+            level = len(m.group(1))
+            if history_level is not None and level <= history_level:
+                history_level = None
+            if history_level is None and _HISTORY_HEADING.match(line):
+                history_level = level
+                continue
+        if history_level is not None:
             continue
         if any(o in line for o in OLD_PAGE_NAMES):
             hits.append(n)
@@ -145,13 +174,60 @@ def old_page_hits(text: str) -> list:
 
 @pytest.mark.parametrize("rel", ["PROJECT_RULES.md", "docs/HANDOFF.md"])
 def test_current_files_have_no_unmarked_old_page_names(rel):
-    assert old_page_hits(_read(rel)) == [], f"{rel} 有未標 superseded 的舊頁名行"
+    assert old_page_hits(_read(rel)) == [], f"{rel} 有現行區的舊頁名行（未位於歷史區段、未整行劃線）"
 
 
 def test_page_name_guard_negative_control():
     assert "⚖️ 資產配置" in strip_struck("🌍 市場與趨勢、⚖️ 資產配置、💼 我的持股")
     assert old_page_hits("新五頁 🌍 → ⚖️資產配置 → 💼 我的持股") == [1]
-    assert old_page_hits("舊頁序 ⚖️資產配置（superseded: DEC）") == []
+    assert old_page_hits("### NOT CURRENT 舊頁序\n⚖️資產配置\n### 現行\n🌍 市場") == []
+
+
+# ---- 負控：偽標歷史／局部劃線不得掩蓋現行區的舊頁名操作句 ----
+def test_page_name_guard_history_word_does_not_exempt_a_current_line():
+    assert old_page_hits("請前往 ⚖️ 資產配置 頁操作（歷史）") == [1]
+    assert old_page_hits("歷史上曾叫 ⚖️資產配置，現行仍請點 ⚖️資產配置 設定") == [1]
+
+
+def test_page_name_guard_partial_strike_does_not_exempt_a_current_line():
+    assert old_page_hits("~~舊稱~~ 請點 💼 我的持股 進入") == [1]            # 劃線段在別處、舊頁名在未劃線處
+    assert old_page_hits("先看 ~~⚖️ 資產配置~~ 再點 ⚖️ 資產配置") == [1]      # 一處劃線、一處仍現行
+
+
+def test_page_name_guard_stray_cross_line_strike_does_not_mask_current_lines():
+    assert old_page_hits("落單 ~~\n請點 ⚖️ 資產配置 設定\n落單 ~~") == [2]
+
+
+# ---- 負控（F-2）：行內 superseded／NOT CURRENT 偽標不得整行豁免現行行 ----
+def test_page_name_guard_inline_superseded_or_not_current_keyword_does_not_exempt():
+    assert old_page_hits("請前往 ⚖️ 資產配置（superseded）") == [1]
+    assert old_page_hits("請前往 💼 我的持股 設定（NOT CURRENT）") == [1]
+    assert old_page_hits("## 現行操作\n請前往 ⚖️ 資產配置（superseded: DEC-1）") == [2]       # 現行標題下的偽標
+    assert old_page_hits("## 歷史搬出\n舊\n## 現行\n⚖️ 現行（NOT CURRENT）") == [4]   # 離開歷史區後偽標仍紅
+
+
+# ---- 負控：偽標題（標題中段夾字樣／不以固定前綴開頭）不構成歷史區 ----
+@pytest.mark.parametrize("heading", [
+    "## 現行操作（superseded）", "## 說明 NOT CURRENT 欄位", "### 本節非歷史區（NOT CURRENT）", "## 前言：歷史上曾…", "## NOT CURRENTLY 使用", "## Historically 的做法",
+])
+def test_page_name_guard_fake_history_heading_does_not_exempt(heading):
+    assert old_page_hits(f"{heading}\n請前往 ⚖️ 資產配置 操作") == [2]
+
+
+# ---- re.I 行為：英文前綴大小寫變體皆認；非前綴／黏字不認 ----
+@pytest.mark.parametrize("heading", [
+    "## NOT CURRENT", "## not current", "## Not Current：舊頁序", "### historical", "## HISTORICAL 搬出", "## Superseded 舊稿", "## ⛔ NOT CURRENT 區", "## 歷史搬出", "## 📜 歷史區",
+])
+def test_page_name_guard_real_history_heading_prefix_is_case_insensitive(heading):
+    assert old_page_hits(f"{heading}\n舊 ⚖️ 資產配置\n") == []
+
+
+# ---- 正控：合法歷史例外保留，不誤報 ----
+def test_page_name_guard_legit_history_exceptions_are_not_flagged():
+    assert old_page_hits("~~⚖️ 資產配置 → 💼 我的持股~~") == []                    # 整行劃線取代
+    assert old_page_hits("~~舊：⚖️ 資產配置~~\n~~💼 我的持股~~\n新：🌍 市場") == []        # 逐行劃線
+    assert old_page_hits("## 歷史搬出\n舊 ⚖️ 資產配置\n- 💼 我的持股") == []   # 明確歷史區段內
+    assert old_page_hits("## SUPERSEDED A\n⚖️ 舊\n### A1\n⚖️ 仍在歷史區\n## 現行\n⚖️ 現行誤用") == [6]   # 到同級標題止；行號對應原檔
 
 
 # ---------------------------------------------------------------- 3 現行區殘留
@@ -190,6 +266,13 @@ def test_bl0536_row_stays_slim():
 def test_stale_marker_negative_control():
     assert stale_hits("字樣 PENDING 中") == ["PENDING"]
     assert stale_hits("~~擬：舊字~~ 新字") == []
+
+
+def test_stale_marker_partial_or_stray_strike_does_not_mask_current_text():
+    assert stale_hits("~~舊~~ 但現行仍寫 PENDING") == ["PENDING"]                 # 局部劃線，殘留字樣在未劃線處
+    assert stale_hits("開頭落單 ~~\n現行 待客戶定字 內文\n結尾落單 ~~") == ["待客戶定字"]   # 跨行落單 ~~ 不得吞掉中間現行內文
+    assert stale_hits("歷史上曾 PENDING") == ["PENDING"]                          # 「歷史」字樣不豁免
+    assert stale_hits("~~擬：舊字~~\n~~PENDING~~") == []                          # 逐行整段劃線仍合法
 
 
 # ---------------------------------------------------------------- 4 history 無遺失

@@ -160,6 +160,8 @@ def compute_score_series_with_overrides(
     from services.macro.validation import (
         SCORE_RULES as _BASE_RULES, aggregate_score,
     )
+    from services.macro.explain import INDICATOR_FREQ_MAP
+    from shared.ffill_bounds import bounded_asof
 
     rules = build_score_rules_with_overrides(
         _BASE_RULES, vix_crisis=vix_crisis, vix_warning=vix_warning)
@@ -182,7 +184,7 @@ def compute_score_series_with_overrides(
                 s.index = pd.to_datetime(s.index)
             except Exception:
                 continue
-        aligned[key] = s.sort_index().reindex(date_range, method="ffill")
+        aligned[key] = bounded_asof(s.sort_index(), date_range, INDICATOR_FREQ_MAP.get(key), label=f"align/{key}")
 
     rows = []
     for dt in date_range:

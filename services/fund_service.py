@@ -18,6 +18,7 @@ v11.0 分層歸位：本檔屬於 Service Layer，純業務計算。
 """
 from __future__ import annotations
 
+import sys
 import pandas as pd
 import numpy as np
 
@@ -262,7 +263,14 @@ def calculate_fund_total_return(nav_df: pd.DataFrame, div_df: pd.DataFrame) -> p
     # 除以零防護：NAV<=0 或 NaN → Factor=1（該日不貢獻再投資）
     # W5-1 §1 註明:此 fillna(0) 對應 _safe_nav 為 NaN 的退化情境,Factor=1 為業務正確(顯式說明)
     _safe_nav = df["NAV"].where(df["NAV"] > 0, np.nan)
-    div_ratio = (df["Dividend"] / _safe_nav).fillna(0)
+    _div_raw = df["Dividend"] / _safe_nav
+    # 2026-12-10（L2131）：NAV 無效日的配息仍不計入再投入因子（數字不變），但**計數＋log**，不再沉默
+    _n_div_skipped = int(((df["Dividend"] > 0) & _div_raw.isna()).sum())
+    if _n_div_skipped:
+        import sys as _sys_dv
+        print(f"[fund_service] {_n_div_skipped} 筆有配息但 NAV 無效而未計入再投入因子", file=_sys_dv.stderr)
+    div_ratio = _div_raw.fillna(0)
+    df.attrs["n_div_skipped"] = _n_div_skipped      # 供呼叫端標示「有 N 筆配息因 NAV 無效未計入」
     df["Factor"] = 1.0 + div_ratio
     df["Cum_Factor"] = df["Factor"].cumprod()
     df["Adj_NAV"] = df["NAV"] * df["Cum_Factor"]
@@ -312,6 +320,7 @@ def _total_return_nav(s: pd.Series, divs: list, *, _info: "dict | None" = None) 
         return s
     # divs(list[dict{date,amount}]) → div_df:複用 ret_1y_total 路徑的轉換規則
     _div_rows = []
+    _n_bad_div = 0     # 2026-12-10 D10：金額／日期無法解析而被略過的配息筆數（不再無聲略過）
     if divs:
         for _d in divs:
             try:
@@ -323,7 +332,10 @@ def _total_return_nav(s: pd.Series, divs: list, *, _info: "dict | None" = None) 
                     {"Date": pd.to_datetime(_date_raw), "Dividend": _amt}
                 )
             except Exception:
+                _n_bad_div += 1
                 continue
+    if _n_bad_div:
+        print(f"[_total_return_nav] ⚠️ {_n_bad_div} 筆配息金額／日期無法解析，未納入還原（缺值，非 0）", file=sys.stderr)
     if not _div_rows:
         # 無有效配息事件 → 還原序列 == 原序列(顯式,非偽造)
         return s
@@ -431,6 +443,10 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     std_dict = {}
     for yrs, lb in [(1,"1年"),(2,"2年"),(3,"3年"),(5,"5年")]:
         n = yrs * TRADING_DAYS_PER_YEAR
+        # 附錄 A §1：3 年／5 年窗口資料不足 → 不給值（None），不得拿全序列冒充該窗口；
+        # 1 年／2 年維持既有行為（短資料以全序列計，另有 std_reason 揭露；是否收緊待裁示）
+        if yrs >= 3 and len(log_ret) < n:
+            continue
         base = log_ret.tail(n) if len(log_ret) >= n else log_ret
         if len(base) >= 20:  # ← 降低門檻 60→20
             std_dict[lb] = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
@@ -440,31 +456,56 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     # ── v13 排錯：先用 safe_float 清洗，再做 N/A 判斷 ──────────────────
     risk_tbl = clean_risk_table(risk_tbl)      # 全表清洗，確保 N/A → None
     std_wb07_1y = safe_float(risk_tbl.get("一年", {}).get("標準差"))
+    # 2026-12-10 D2：std 實際來源標籤。預設 nav；只有「採用了 wb07 一年標準差且各期未被 NAV 覆蓋」才標 wb07
+    # （舊碼只看 risk_table 是否非空 → 一年標準差缺、值走 NAV 自算卻標 wb07 → 稀疏砍值分支不觸發）。
+    _std_src = "nav"
+    _std_reason = None
 
     if std_wb07_1y is not None:
         # 將各期 wb07 標準差填入 std_dict（只填轉換成功的數值）
         _wb07_vals = set()
+        _wb07_n_periods = 0
+        _std_src = "wb07"
         for period_key, period_name in [("六個月","6M"),("一年","1Y"),("三年","3Y"),("五年","5Y")]:
             raw_v = risk_tbl.get(period_key, {}).get("標準差")
             v = safe_float(raw_v)          # N/A / -- → None，不爆掉
             if v is not None:
                 _wb07_vals.add(v)
+                _wb07_n_periods += 1
                 std_dict[period_name] = v
         # 若 wb07 所有期間 std 完全相同（資料品質差），補用 nav 計算值
+        # 2026-12-10 D1 退修：「多期且全相同」＝可疑值（wb07_all_same）→ **不採用 wb07 值**，只留自算；
+        # 自算窗口不足（含 3Y／5Y）就缺（None），不得讓可疑 wb07 值經 std_2y／std_dict 回流。
+        _wb07_all_same = _wb07_n_periods >= 2 and len(_wb07_vals) == 1
+        if _wb07_all_same:
+            _std_src = "nav"       # 可疑 wb07 值不採用 → 來源不是 wb07
+            for _pn in ("6M", "1Y", "3Y", "5Y"):
+                std_dict.pop(_pn, None)
         if len(_wb07_vals) <= 1:
             for yrs, lb in [(1,"1Y"),(2,"2Y"),(3,"3Y"),(5,"5Y")]:
                 n = yrs * TRADING_DAYS_PER_YEAR
+                if yrs >= 3 and len(log_ret) < n:      # 同上：3Y／5Y 窗口不足不補值
+                    continue
                 base = log_ret.tail(n) if len(log_ret) >= n else log_ret
                 if len(base) >= 20:
                     _nav_std = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
                     std_dict[lb] = _nav_std  # 覆蓋為各期真實計算值
-        std_2y = std_dict.get("3Y", std_dict.get("2Y", std_wb07_1y))
-        std_1y = std_dict.get("1Y", std_wb07_1y)
+                    if lb == "1Y":
+                        _std_src = "nav"   # 一年值已被 NAV 自算覆蓋 → 來源標 nav（D2）
+        _wb07_fallback = None if _wb07_all_same else std_wb07_1y
+        std_2y = std_dict.get("3Y", std_dict.get("2Y", _wb07_fallback))
+        std_1y = std_dict.get("1Y", _wb07_fallback)
+        if _wb07_all_same and std_1y is None:
+            _std_reason = (f"wb07 各期標準差完全相同（可疑，未採用），且 NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算")
         print(f"[calc_metrics] 使用 wb07 標準差: 1Y={std_1y}% 3Y={std_2y}%")
     else:
+        # 2026-12-10 D1（附錄 A §1；docstring「禁止靜默回 0」）：無 wb07 且 NAV 報酬 <20 筆 → 年化標準差為缺值(None)，
+        # 不再以 0 冒充（0 會被讀成「零波動」）。≥20 筆的值不變。
         std_2y = std_dict.get("2年", std_dict.get("1年",
-                 round(log_ret.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2) if len(log_ret)>=20 else 0))
+                 round(log_ret.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2) if len(log_ret)>=20 else None))
         std_1y = std_dict.get("1年", std_2y)
+        if std_1y is None:
+            _std_reason = f"NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算年化標準差，且無 wb07 官方值"
 
     # ── 高低點（買點基準用2年）──────────────────────
     # v19.53x §1「有疑義的歷史資料要加註警示」:`_hl` 在 len(s) < n 時**靜默退回全序列**
@@ -862,6 +903,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                     "NAV": s.values.astype(float),
                 })
                 _div_rows = []
+                _n_bad_div2 = 0   # D10：無法解析而略過的配息筆數
                 if divs:
                     for _d in divs:
                         try:
@@ -872,7 +914,10 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                             _dt = pd.to_datetime(_date_raw)
                             _div_rows.append({"Date": _dt, "Dividend": _amt})
                         except Exception:
+                            _n_bad_div2 += 1
                             continue
+                if _n_bad_div2:
+                    print(f"[calc_metrics] ⚠️ {_n_bad_div2} 筆配息金額／日期無法解析，未納入 1Y 含息還原（缺值，非 0）", file=sys.stderr)
                 _div_df = pd.DataFrame(_div_rows) if _div_rows else pd.DataFrame()
                 _tr = calculate_fund_total_return(_nav_df, _div_df)
                 # 取窗口起點 Adj_NAV — 用日期對齊（s.index[-252] 或 s.index[0]）
@@ -902,7 +947,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ret_1y_div_count = None
 
     # 2026-10-23 裁示 1B:年化配息率 SSOT 公式 = 近 12 個月**實際**配息合計 ÷ 最新淨值 × 100。
-    # 窗口 = (anchor − 365 天, anchor],anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
+    # 窗口 = (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
     # (不是 0:0 是「這檔不配息」的真實值,None 是「沒有資料可算」,§1 兩者要分得開)。
     # `annual_div` = 該 12M 合計、`monthly_div` = annual_div / 12,同樣無紀錄 → None。
     # 舊公式「平均單次配息 × 偵測頻率 ÷ 淨值」已退役 —— 它把 3 個月的紀錄乘成一整年,
@@ -911,6 +956,8 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     annual_div=monthly_div=div_rate=None; div_stability=None; div_trend=0; div_freq_n=12
     _adr_div_count = 0
     _adr_window_end = None
+    _adr_coverage_days = None     # 2026-12-10 D10：配息紀錄涵蓋天數（anchor − 最早一筆配息，上限 365）
+    _adr_partial = None           # True＝12M 年化可能因紀錄不足而低估（涵蓋 <335 天 或 窗內筆數 < 偵測頻率次/年）
     try:
         _adr_anchor = pd.to_datetime(s.index[-1])
         _adr_window_end = _adr_anchor.date().isoformat()
@@ -949,7 +996,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # 配息年化率 = 近 12 個月實際配息合計 / 最新淨值(裁示 1B SSOT 公式)
         # 含息報酬率 = 還原淨值法(ret_1y_total),另走 fund_total_return SSOT
         if _adr_anchor is not None and now > 0:
-            _adr_window_start = _adr_anchor - pd.Timedelta(days=365)
+            from shared.dividend_window import in_window as _in_adr_window
             _adr_sum = 0.0
             for _d in divs:
                 try:
@@ -961,13 +1008,9 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ddt = _div_dt(_d)
                 if _ddt == pd.Timestamp.min:
                     continue
-                try:
-                    _in_win = (_adr_window_start < _ddt <= _adr_anchor)
-                except TypeError:
-                    # tz-aware vs naive 混用 → 兩邊都退成 naive 再比,不靜默丟筆
-                    _in_win = (_adr_window_start.tz_localize(None) if _adr_window_start.tzinfo else _adr_window_start) \
-                        < (_ddt.tz_localize(None) if _ddt.tzinfo else _ddt) \
-                        <= (_adr_anchor.tz_localize(None) if _adr_anchor.tzinfo else _adr_anchor)
+                # 2026-12-10（DEC-2026-10-23-02 1B「近 12 個月」＝日曆月；原 365 天在閏年偏離）：
+                # 窗口 (anchor 往前 12 個月同一天, anchor]，以日曆日比較（無 tz-aware／naive 混用問題）
+                _in_win = _in_adr_window(_ddt, _adr_anchor)
                 if _in_win:
                     _adr_sum += _amt
                     _adr_div_count += 1
@@ -975,6 +1018,20 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 annual_div = _adr_sum
                 monthly_div = annual_div / 12
                 div_rate = round(annual_div/now*100, 2)
+                # D10：值不改，另帶「涵蓋多少」讓畫面能標「僅涵蓋 N 天／M 筆」，不把未滿窗年化當完整年化。
+                _valid_dts = [_x for _x in (_div_dt(_d) for _d in divs) if _x != pd.Timestamp.min]
+                if _valid_dts:
+                    try:
+                        _earliest = min(_valid_dts)
+                        _adr_coverage_days = int(min((_adr_anchor.tz_localize(None) if _adr_anchor.tzinfo else _adr_anchor)
+                                                     - (_earliest.tz_localize(None) if _earliest.tzinfo else _earliest),
+                                                     pd.Timedelta(days=365)).days)
+                    except (TypeError, ValueError):
+                        _adr_coverage_days = None
+                _adr_partial = bool(
+                    (_adr_coverage_days is not None and _adr_coverage_days < 335)
+                    or (_adr_div_count < div_freq_n)
+                )
         # 穩定度仍看「最近一個配息週期」的逐筆變異(與年化率不同概念,不動)
         recent=[d["amount"] for d in divs[:div_freq_n]]
         if len(recent)>=2:
@@ -1082,8 +1139,8 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         std_multi_cn={
             "1年": std_dict.get("1Y", std_1y),
             "2年": std_dict.get("2Y", std_dict.get("3Y", std_2y)),
-            "3年": std_dict.get("3Y", std_2y),
-            "5年": std_dict.get("5Y"),
+            "3年": std_dict.get("3Y", std_dict.get("3年")),     # 不再退用 std_2y 冒充 3 年
+            "5年": std_dict.get("5Y", std_dict.get("5年")),   # 非 wb07 路徑的計算值存在中文鍵；窗口不足仍為 None
         }, std_amount=std_amt,
         high_1y=h1y,high_date_1y=hd1,low_1y=l1y,low_date_1y=ld1,
         high_2y=h2y,high_date_2y=hd2,low_2y=l2y,low_date_2y=ld2,
@@ -1100,7 +1157,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         bb_upper=bb_u,bb_mid=round(bb_m_val,4) if bb_m_val else None,
         bb_lower=bb_d,bb_signal=bb_sig,bb_color=bb_c,
         bb_upper_series=bb_upper_series,bb_lower_series=bb_lower_series,
-        std_source="wb07" if (risk_override and risk_override.get("risk_table")) else "nav",
+        std_source=_std_src, std_reason=_std_reason,
         risk_table=risk_tbl,
         # 夏普優先用 wb07(更精確);自算值需 ≥ MIN_OBS_SHARPE_SORTINO 筆
         # v19.177 #5A:加 sharpe_source provenance 標記,ai_service / UI hover 顯示來源
@@ -1142,6 +1199,8 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         monthly_div=(round(monthly_div,4) if monthly_div is not None else None),
         annual_div_rate=div_rate,div_stability=div_stability,div_trend=div_trend,
         annual_div_rate_div_count=_adr_div_count,   # 12M 窗內配息筆數
+        annual_div_rate_coverage_days=_adr_coverage_days,   # D10：配息紀錄涵蓋天數（上限 365；None＝無法判定）
+        annual_div_rate_partial=_adr_partial,       # D10：True＝未滿窗／筆數不足，年化可能低估（None＝無年化值）
         annual_div_rate_window_end=_adr_window_end,  # anchor(最後 NAV 日)ISO 字串
     )
 
@@ -1557,6 +1616,22 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
     return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
 
 
+def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(rate, as_of, source)`（資料層單一權威＝L1 `get_latest_fx_with_meta`；as_of 為來源報價日 ISO）。
+
+    全敗 → `(None, None, None)`；as_of 解析失敗 → None 但數值照回（不猜日期）。"""
+    from repositories.fund import get_latest_fx_with_meta as _l1_impl
+    return _l1_impl(currency_pair, fred_api_key)
+
+
+def get_latest_nav_with_meta(fund_ticker: str, expected_ccy: "str | None" = None) -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(nav, as_of, source)`（資料層單一權威＝L1 `get_latest_nav_with_meta`）。語意同 `get_latest_nav`。"""
+    from repositories.fund import get_latest_nav_with_meta as _l1_impl
+    if expected_ccy is None:
+        return _l1_impl(fund_ticker)
+    return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
+
+
 def get_latest_vix() -> "float | None":
     """VIX 最新值(整組共用單值,供 235 加碼引擎)。thin L2 facade 包 L1 fetch_yf_close("^VIX")。
 
@@ -1574,6 +1649,9 @@ def get_latest_vix() -> "float | None":
         return None
 
 
+_FX_FFILL_LIMIT_DAYS = 5   # 週末＋連假；超過視為來源缺口，不填（走 spot provenance）
+
+
 def get_fx_rate_by_date(currency: str) -> dict:
     """v19.449 稽核 M6:某幣別對 TWD 的**歷史**匯率日對照 {YYYY-MM-DD: rate}。
 
@@ -1581,7 +1659,7 @@ def get_fx_rate_by_date(currency: str) -> dict:
     取代原本一律用「今日 spot」→ 早年買的美元基金,本金/累積配息 TWD 金額會偏差(FX 30→32
     差 ~7%)。TWD → {}(免換匯);其餘走 L1 fetch_yf_close("{ccy}TWD=X", 5y)。
 
-    密集日對照:reindex 每日 + **ffill**(FX 週末/假日沿用前一交易日 = on-or-before,無 lookahead),
+    密集日對照:reindex 每日 + **ffill(limit=5)**(FX 週末/假日沿用前一交易日 = on-or-before,無 lookahead;缺口>5 天不填),
     讓 _pick_fx_for_date 的 exact-date 查找能命中落在週末的除息日。抓不到 → {}(呼叫端退 spot,§1)。
     thin L2 facade,快取由 L1 fetch_yf_close 集中。
     """
@@ -1598,7 +1676,17 @@ def get_fx_rate_by_date(currency: str) -> dict:
             return {}
         _s = _s[_s > 0].sort_index()
         _s.index = _pd.to_datetime(_s.index)
-        _daily = _s.reindex(_pd.date_range(_s.index.min(), _s.index.max(), freq="D")).ffill()
+        _cal = _pd.date_range(_s.index.min(), _s.index.max(), freq="D")
+        _raw = _s.reindex(_cal)
+        # 2026-12-10（附錄 A L1989／§1）：ffill 加界 limit=5（週末＋連假）並記 log；缺口 >5 天的日子不填，
+        # 該日不入表 → 下游 `_pick_fx_for_date` 走既有 spot provenance 旗標，不把長缺口偽裝成歷史觀測。
+        _daily = _raw.ffill(limit=_FX_FFILL_LIMIT_DAYS)
+        _n_filled = int(_raw.isna().sum() - _daily.isna().sum())
+        _n_unfilled = int(_daily.isna().sum())
+        if _n_filled or _n_unfilled:
+            import sys as _sys_fxf
+            print(f"[get_fx_rate_by_date] {_c}TWD ffill 補 {_n_filled} 日(limit={_FX_FFILL_LIMIT_DAYS})，"
+                  f"超界未補 {_n_unfilled} 日", file=_sys_fxf.stderr)
         return {str(idx)[:10]: float(v) for idx, v in _daily.items() if v == v and v > 0}
     except Exception as _e_fx:  # noqa: BLE001 — 歷史匯率抓不到 → 回 {},呼叫端退 spot,不 raise
         import sys as _sys_fx

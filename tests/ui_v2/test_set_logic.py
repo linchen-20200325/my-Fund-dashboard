@@ -859,7 +859,10 @@ def test_value_kind六種照44第四節():
 
 def test_SET4一鍵一個輸入欄_型態依value_kind():
     inputs = _block(_model("ok"), "SET-4")["inputs"]
-    assert [f["name"] for f in inputs] == [r["key_text"] for r in _rows(_model("ok"), "SET-3")]
+    # BL-0412：SET-4 與 SET-3 鍵集合相同；SET-4 只把「起日」排到「迄日」前，其餘同為字母序
+    names = [f["name"] for f in inputs]
+    assert sorted(names) == sorted(r["key_text"] for r in _rows(_model("ok"), "SET-3"))
+    assert names.index("hld_window_start") < names.index("hld_window_end")
     for field in inputs:
         assert field["_multiline"] is (field["_kind"] in ("list", "rules"))
 

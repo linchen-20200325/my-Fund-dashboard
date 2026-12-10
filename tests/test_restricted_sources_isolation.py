@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import sys
 from pathlib import Path
 
@@ -123,7 +122,8 @@ def test_update_macro_history_writes_nothing_when_isolated(monkeypatch, tmp_path
     assert m["last_error"] == RS.REASON
 
 
-def test_mutant_update_macro_history_off_calls_fetcher(monkeypatch, tmp_path):
+def test_update_macro_history_off_still_blocked_by_license_gate(monkeypatch, tmp_path):
+    """合併 main 後：main 的權利閘（fail-closed）獨立於隔離開關；env off 不得重開取數（不以 env off 作權利例外，DEC-2026-12-09-03）。"""
     import update_macro_history as U
     monkeypatch.setenv(RS.ENV_SWITCH, "off")
     monkeypatch.setattr(U, "CACHE_DIR", tmp_path)
@@ -131,7 +131,7 @@ def test_mutant_update_macro_history_off_calls_fetcher(monkeypatch, tmp_path):
     monkeypatch.setattr(U, "_load_existing", lambda n: None)
     monkeypatch.setitem(U.FETCHERS, "vix_history", (lambda *a, **k: called.append(1) or pd.DataFrame(), False, ["date"]))
     U.update_one("vix_history", pd.Timestamp("2026-12-09").date(), True, 1, "")
-    assert called
+    assert not called
 
 
 # ── 讀存檔（依賴運算輸入）─────────────────────────────────────────────────
@@ -183,17 +183,14 @@ def test_export_local_scope_is_also_isolated(tmp_path, monkeypatch):
     import export_fund_db as E
     db = tmp_path / "fund.db"
     res = E.export_all(db, live=False, scope="local")
-    assert res["global_index"] == 0 and res["fred_macro"] == 0 and res["fund_universe"] > 0
+    assert res["global_index"] == 0 and res["fred_macro"] == 0 and res["fund_universe"] == 0   # main 權利閘：fund_universe 亦 NV 排除
     monkeypatch.setattr(E, "write_us_market", _boom)
     monkeypatch.setattr(E, "write_fx", lambda conn, days=180: -1)      # fx 非本批隔離對象；環境無 streamlit，替身
     res2 = E.export_all(tmp_path / "b.db", live=True, scope="local")
     assert res2["us_market"] == -2
-    monkeypatch.setenv(RS.ENV_SWITCH, "off")                          # mutant：回滾＝舊完整輸出
+    monkeypatch.setenv(RS.ENV_SWITCH, "off")                          # env off 不得成為權利例外：本機匯出仍 fail-closed
     res3 = E.export_all(tmp_path / "c.db", live=False, scope="local")
-    assert res3["global_index"] > 0 and res3["fred_macro"] > 0
-    conn = sqlite3.connect(str(tmp_path / "c.db"))
-    assert {r[0] for r in conn.execute("SELECT DISTINCT symbol FROM global_index")} == {"SPX", "VIX", "TWII"}
-    conn.close()
+    assert res3["global_index"] == 0 and res3["fred_macro"] == 0 and res3["fund_universe"] == 0
 
 
 def test_user_csv_import_is_not_isolated():

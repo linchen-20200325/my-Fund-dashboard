@@ -380,5 +380,25 @@
   "BLOCK:Z5-L649",
   "BLOCK:Z1-MERGEABLE",
   "BLOCK:Z4-L650"
+ ],
+ "2026-12-10_backlog_stacked_rows_history.md": [
+  "ROW:BL-0557",
+  "ROW:BL-0102",
+  "ROW:BL-0194"
+ ],
+ "2026-12-10_backlog_closed_bl0570_bl0017_history.md": [
+  "ROW:BL-0570",
+  "ROW:BL-0017"
+ ],
+ "2026-12-10_backlog_closed_bl0005_bl0007_bl0090_bl0016_history.md": [
+  "ROW:BL-0005",
+  "ROW:BL-0007",
+  "ROW:BL-0090",
+  "ROW:BL-0016"
+ ],
+ "2026-12-10_backlog_closed_bl0188_bl0148_bl0238_history.md": [
+  "ROW:BL-0188",
+  "ROW:BL-0148",
+  "ROW:BL-0238"
  ]
 }

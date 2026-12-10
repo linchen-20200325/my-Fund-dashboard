@@ -293,6 +293,14 @@ def load_live() -> dict:
     # （dataset 逐鍵與動手前相同）。`notes["skipped"]` 照舊原樣保留。
     if tables:
         dataset.update(live.skipped_for_dataset(tables, alo_holdings.masker(values)))
+    # BL-0081：DIRECT 補充列「最後核對日」不合格（未來日／早於 1900）時，L2 把原因放在 `direct[].check_date_problem`；
+    # 這裡記 warning（只記分頁、列號、原因類別，不記基金代號與保單編號；不進畫面）。
+    # 原因字串可能以 `（…）` 帶出使用者在該欄輸入的原文（D1 #1588：誤貼基金代號／保單編號會進 log）→ 只取 `（` 之前的類別前綴。
+    for _row in (tables or {}).get("direct") or ():
+        if isinstance(_row, dict) and _row.get("check_date_problem"):
+            _category = str(_row["check_date_problem"]).split("（", 1)[0].split("(", 1)[0].strip()
+            _log.warning("DIRECT 補充列最後核對日不合格，last_synced_at 留空：分頁=%s 列=%s 原因=%s",
+                         _row.get("tab"), _row.get("row"), _category)
     notes.update(
         mask_token=masking.MASK,
         pending_tables=list(settings_store.PENDING_TABLES),

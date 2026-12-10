@@ -69,6 +69,8 @@ BLOCK_CODE = "SET-8"
 BLOCK_TITLE = "各頁資料狀態總表"
 TEXT_SCOPE = "只收本次瀏覽開過的頁；每次開頁更新。"
 TEXT_RECORDED_AT = "記錄於 {at}"
+UNDETERMINED_TEXT = "⬜ 無法判定"   # ui_v2 內唯一定義（exp/live 取用此枚）；與 shared/ui_semantics ENTRIES["undetermined"].wording 同值由測試鎖（ui_v2 不得 import shared）
+TIME_UNDETERMINED_TEXT = UNDETERMINED_TEXT   # 時間格用的別名（同一枚；#1566）
 TEXT_PICK_LABEL = "看哪一頁的明細"
 TEXT_GOTO = "前往{page}"
 TEXT_NO_NAV = "這個入口只有這一頁，沒有換頁連結。"
@@ -571,13 +573,14 @@ def recorded(session_state, slug: str):
 
 
 def recorded_time_text(stamp) -> str:
-    """記錄時間 →「時:分」台北時間（線框 6.3「記錄於 ‹時:分›」）。讀不懂 → 原樣（不猜）。"""
+    """記錄時間 →「時:分」台北時間（線框 6.3「記錄於 ‹時:分›」）。讀不懂、或沒有時區 → 「⬜ 無法判定」（不猜；
+    2026-12-10 標示更正：舊式原樣放回＝把時區不明的字串標成台北時間）。可解析（含時區）的輸出逐字不變。"""
     try:
         when = datetime.fromisoformat(str(stamp))
     except ValueError:
-        return str(stamp)
+        return TIME_UNDETERMINED_TEXT
     if when.tzinfo is None:
-        return str(stamp)
+        return TIME_UNDETERMINED_TEXT
     return when.astimezone(TAIPEI).strftime("%H:%M")
 
 
