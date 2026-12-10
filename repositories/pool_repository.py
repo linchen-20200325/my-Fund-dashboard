@@ -536,8 +536,9 @@ def _after_pool_write(oauth_client=None) -> None:
         from infra.gspread_retry import record_gspread_success
         record_gspread_success(*_pool_backoff_ident(oauth_client))
     except Exception as _e:  # noqa: BLE001 — 解除退避是收尾動作,壞掉不該讓寫入看起來失敗
+        from infra.source_backoff import mask_text
         print(f"[pool_repository] 寫入成功但解除讀取冷卻時出錯(不影響寫入):"
-              f"{type(_e).__name__}: {str(_e)[:120]}")
+              f"{type(_e).__name__}: {mask_text(_e)[:120]}")
 
 
 def add_or_update(entry: PoolEntry, oauth_client=None) -> None:
@@ -615,11 +616,11 @@ def _load_pool_map() -> dict:
         _m = {e.code.strip().upper(): e for e in list_pool() if e.code.strip()}
     except Exception as _e:
         from infra.gspread_retry import record_gspread_failure
-        from infra.source_backoff import mask_key
+        from infra.source_backoff import mask_key, mask_text
         _k, _cd = record_gspread_failure(_actor, _sid, _e)
         if _k:
             print(f"[pool_repository] 選股池讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
-                  f"{type(_e).__name__}: {str(_e)[:120]}")
+                  f"{type(_e).__name__}: {mask_text(_e, (_sid,))[:120]}")
         raise
     from infra.gspread_retry import record_gspread_success
     record_gspread_success(_actor, _sid)
@@ -674,8 +675,9 @@ def _pool_map_or_empty() -> dict:
     try:
         return _cached_pool_map()
     except Exception as _e:  # noqa: BLE001 — 外譯:抓取鏈不因選股池讀不到而中斷
+        from infra.source_backoff import mask_text
         print(f"[pool_repository] 選股池不可用,退硬編表/名稱搜尋:"
-              f"{type(_e).__name__}: {str(_e)[:120]}")
+              f"{type(_e).__name__}: {mask_text(_e, (_sid,))[:120]}")
         return {}
 
 
