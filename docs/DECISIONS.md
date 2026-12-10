@@ -1,15 +1,15 @@
 # DECISIONS — 客戶裁示與正式決策紀錄（my-Fund-dashboard）
 
-> 行號一律標「約」，量測基準為 main `d5d391b`（2026-10-16）：文中「約 :N」行號以 `git show d5d391b:<path>` 讀（本批合併後交接本等檔的行號已因指標行而位移）；行號會漂移，引用前請現場重查。
+> 文中「約 :N」行號量測基準為 main `d5d391b`（2026-10-16），以 `git show d5d391b:<path>` 讀；行號會漂移，引用前請現場重查。
 > #1296 舊留言連結失效者，以留言 id 查 `docs/evidence/history/issue1296_comments_archive/manifest.tsv`（讀法指標，非新規）。
-> 本檔受 `PROJECT_RULES.md` 第 0 節所述位階約束：`CLAUDE.md` 的 `§-2`＋`§-1.5`＋`§-1` 凌駕本檔；本檔不凌駕 `CLAUDE.md`、子法 1 `docs/v2/CONSTITUTION.md`（自 2026-10-16 起須併讀正式修正案 #8 `docs/v2/57_amendment_8_directional_judgment.md`，兩者合讀為單一版本，`DEC-2026-10-16-14`）、凍結 SSOT `docs/v2/44_fund_ui_ssot.md` 的任何一條。
+> 本檔位階依 `PROJECT_RULES.md` 第 0.1 節：不凌駕附錄 A 的 `§-2`＋`§-1.5`＋`§-1`、子法 1 `docs/v2/CONSTITUTION.md`（自 2026-10-16 起須併讀正式修正案 #8 `docs/v2/57_amendment_8_directional_judgment.md`，兩者合讀為單一版本，`DEC-2026-10-16-14`）、凍結 SSOT `docs/v2/44_fund_ui_ssot.md` 的任何一條。
 
 ## 一、用途與前向 SSOT 宣告
 
 - **用途**：記錄客戶裁示與正式決策，讓後人不必翻聊天就能查到「誰在何時決定了什麼、出處在哪、能不能撤回」。
 - **前向 SSOT**：自 **2026-10-16** 起，新的客戶裁示與正式決策一律**追加於本檔第四節**。
 - **交接本第 5 節自此凍結為歷史**：`docs/handover_2026_09_26_latest.md` 第 5 節〈待客戶裁示〉與各〈已裁示（日期）〉區塊（約 :3841-4184）保留原文、不再續寫；歷史裁示不複製進本檔，以第五節的索引指回原處。
-- **登記不構成動工授權**（`CLAUDE.md` §-1，約 :1948）：一筆裁示被記在這裡，不代表它所涉及的工作可以開工；開工仍依 `CLAUDE.md` §-1 與 `PROJECT_RULES.md` 第 3、4 節。
+- **登記不構成動工授權**（附錄 A §-1）：一筆裁示被記在這裡，不代表它所涉及的工作可以開工；開工仍依附錄 A §-1 與 `PROJECT_RULES.md` 第 3、4 節。
 
 ## 二、provenance 標記規範
 
@@ -36,7 +36,7 @@
 | evidence／source | 可追溯的位置：PR、commit、檔案與行號、交接本節點 |
 | 影響範圍 | 影響哪些檔、哪些頁、哪些規則 |
 | 是否可逆 | 可逆／不可逆／未記載 |
-| supersedes／superseded by | 取代了哪一筆、被哪一筆取代；被取代者不刪，加刪除線並註明 |
+| supersedes／superseded by | 取代了哪一筆、被哪一筆取代（只寫在新條；既有條目逐筆 hash 鎖、只增不改，不加劃線） |
 | provenance | 第二節四種之一 |
 
 ## 四、新條目（自 2026-10-16 起）

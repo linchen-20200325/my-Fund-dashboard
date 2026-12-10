@@ -1,6 +1,6 @@
 # 基金戰情室 — 系統需求規格書 (SPEC.md)
 
-> ⚠️ **2026-11-15 現行性標記｜2026-05-05 既有系統規格快照，非 New UI2 的獨立實作授權**：本檔保留早期基金系統設計與治理背景，其中「全面 `df.ffill()` 對齊」等舊資料處理描述**不得逕行套用**至現行資料契約：缺值不填 0、不補無證據觀測、不把 stale／unavailable 當 evaluated，現行產品目標＝docs/design/new_ui2_current_target_r06_2026_12_07.md（c7479211156）；正式金融／資料／安全契約及未被取代的凍結44／57／79／80、67／75依原位階與有效DEC，實際runtime由GitHub/code/CI核；歷史本文不作新版施工依據。新 UI 的架構／Reuse Gate 見 `docs/v2/80_new_ui2_architecture_proposal.md`。**以下歷史內文保留供回溯；本標記不授權修改公式、資料來源或既有 legacy 行為。**
+> ⚠️ **2026-11-15 現行性標記｜2026-05-05 既有系統規格快照，非 New UI2 的獨立實作授權**：本檔保留早期基金系統設計與治理背景，其中「全面 `df.ffill()` 對齊」等舊資料處理描述**不得逕行套用**至現行資料契約：缺值不填 0、不補無證據觀測、不把 stale／unavailable 當 evaluated，現行產品目標＝docs/design/new_ui2_current_target_r06_2026_12_07.md（c7479211156）；正式金融／資料／安全契約；位階依 `PROJECT_RULES.md` 第 0.1 節、`docs/HANDOFF.md` §0 第 4 點（67／75 依原位階與有效 DEC）；runtime 由 GitHub／code／CI 核；歷史本文不作新版施工依據。新 UI 的架構／Reuse Gate 見 `docs/v2/80_new_ui2_architecture_proposal.md`。**以下歷史內文保留供回溯；本標記不授權修改公式、資料來源或既有 legacy 行為。**
 
 > **版本**: v10.1 機構級事件防護與組合層級重分配專業版
 > **最後更新**: 2026-05-05
@@ -36,7 +36,7 @@
 
 | 數據類別 | 具體指標 | FRED Series ID / API Endpoint | 抓取套件/函數 | 更新頻率 |
 | :--- | :--- | :--- | :--- | :--- |
-| **總經領先** | ISM 製造業 PMI | ~~`NAPM` / `ISPMANPMI`~~ → **FRED 已無 PMI series**(見表下註) | ~~`fredapi` → `_fred()`~~ → `repositories/macro/alternate.py::fetch_ism_pmi`(5 段備援) | 月 |
+| **總經領先** | ISM 製造業 PMI | **FRED 已無 PMI series**(見表下註) | `repositories/macro/alternate.py::fetch_ism_pmi`(5 段備援) | 月 |
 | **總經領先** | 10Y-2Y 公債利差 | `DGS10` - `DGS2` | `fredapi` → `_fred()` | 日 |
 | **總經領先** | 10Y-3M 公債利差 | `DGS10` - `TB3MS` | `fredapi` → `_fred()` | 日 |
 | **總經領先** | HY 信用利差 OAS | `BAMLH0A0HYM2` | `fredapi` → `_fred()` | 日 |

@@ -1,7 +1,7 @@
 # BACKLOG｜未結工作索引
 
 > 本檔只列**未結**工作，每條 BL 一份權威定義；已結與敘事不留在本檔（舊文由 Git 歷史與 `docs/evidence/` 保存）。
-> #1296 舊留言連結失效者，以留言 id 查 `docs/evidence/history/issue1296_comments_archive/manifest.tsv`（讀法指標，非新規）。
+> #1296 舊留言連結失效者的讀法見 `docs/DECISIONS.md` 檔頭。
 > ⛔ **登記不構成動工授權**：沒有明確指派就不動工（`PROJECT_RULES.md` 第 4 節）。本檔只回答「還有什麼沒做完、詳情在哪裡」，不回答「現在該做什麼」（現況與下一步見 `docs/HANDOFF.md`）。
 
 ## 規則
@@ -11,11 +11,11 @@
 3. **類別**：bug／data gap／tech debt／research／UX debt／deferred improvement／source-quality／architecture debt／future validation／governance。
 4. **ID 不重用**：新條目接在目前最大號之後；結案、合併、撤銷的號碼都不回收。
 5. **結案＝移出本檔**：結案依據（PR／commit／裁示）寫進對應的 `docs/DECISIONS.md`、`docs/HANDOFF.md` 或 `docs/evidence/`；不在本檔留劃線、新舊對照或歷史層。已結 BL 的逐字原文見 `docs/evidence/history/2026-12-06_backlog_closed_rows.md` 索引（凍結文件與 `docs/DECISIONS.md` 以「見 `docs/BACKLOG.md` BL-xxxx」引用已結 id，由此索引回查）。
-6. **新發現的去處**：bug／data gap／tech debt／research → 本檔；客戶裁示 → `docs/DECISIONS.md`；位置與下一步 → `docs/HANDOFF.md`；正式產品規格 → 對應 SSOT；evidence → `docs/evidence/`；架構分層待判定 → 附錄 C §8.3.P（子帳本，只索引、不複製）。
+6. **新發現的去處**：依 `PROJECT_RULES.md` 第 12 節表；架構分層待判定 → 附錄 C §8.3.P（子帳本，只索引、不複製）。
 7. **有時間窗的條目**：在「下一步」欄寫到期日。
 8. **全稱句與計數**：寫「只有 N 處／全部是 X」前先想能不能被一條 grep 推翻；會漂移的數字附量測日與 SHA。
-9. **本檔位階**：索引，不是規格、不是裁示紀錄、不是授權；與 `CLAUDE.md`、`docs/v2/CONSTITUTION.md`（併讀 `docs/v2/57`）、凍結 `docs/v2/44` 牴觸時以它們為準。
-10. **覆蓋限制**：本檔由舊 BACKLOG 全文取代而成，未做語意去重，也未逐列重測各條是否仍未結；未列於本檔的來源（舊交接本、各 PR 說明）仍可能藏有未結項，發現時依規則 6 登記。
+9. **本檔位階**：索引，不是規格、不是裁示紀錄、不是授權；位階依 `PROJECT_RULES.md` 第 0.1 節。
+10. **覆蓋限制**：未列於本檔的來源（舊交接本、各 PR 說明）仍可能藏有未結項，發現時依規則 6 登記；各列是否仍未結以該列「下一步」欄與 GitHub 為準（語意去重與逐列重測見 BL-0601）。
 
 ## 條目
 
@@ -560,3 +560,4 @@
 | BL-0598 | open（登記；登記不構成動工授權） | UX／governance（燈號語意） | 2026-12-09 | **Q-LAMP-UNSET（遷移自 c7431381889，2026-12-05）**：`DEC-2026-10-18-01` C1（客戶裁示）：缺 service account 時維持既有 ⛔ 取數／系統能力失敗語意、不改成「尚未設定」；`DEC-2026-10-19-05`「不 supersede」欄未改寫 C1；`ui_v2/health.py` 註解「紅燈照舊畫 ⛔」。總管2 撤回 AI2 先前裁決：結論燈在「尚未設定」時用紅 ⛔ 是客戶既有裁示的結果，LAMP-UNSET 不推送、不合併（A 本機 commit `2bb83c7c` 留本機）。**未結義務**：A 觀察到 alo「未設定」燈為灰、hld 為紅，是否違反 C1 須查證，排入下一次 UI 稽核；若需改變燈語意屬客戶裁示範圍，經 GPT 轉客戶。流程規則：呈現類裁決發出前先 grep DECISIONS 中該元件與狀態字，確認無既有裁示。 | 原留言 c7431381889（封存）；`DEC-2026-10-18-01`；`DEC-2026-10-19-05` | 否（查證結果若要改語意才需客戶） | 不得改燈語意；未經客戶不改 C1 | 責任：A 登記、P 核；恢復條件：UI 稽核查證結果 | 否 |
 | BL-0599 | open（登記；登記不構成動工授權） | QA／交付驗收 | 2026-12-09 | **F7 Cloud 驗收腳本（遷移自 P c7447523062 F7-ACCEPT-SCRIPT-1，2026-12-05；腳本草稿完成、尚不可執行、未實測任何 Cloud）**：P0 前置 0／6（要驗的 URL；Repository／Branch／Main file＋部署 SHA；可見性與 QA 進入方式；Python／streamlit 實際版本；Logs 取得方式；驗證對象種類＝`ui_v3` 預覽 App 或 cutover 後正式 App）；步驟 A 起（A 身分與部署正確性：正式 App main file 不得是 `ui_v3/app_preview.py`，否則 Stop Gate）至 K（Secrets 外洩即停並要求更換）；👤＝僅客戶本人能做、🔎＝非作者 QA；證據一行格式 `步驟號｜PASS／FAIL／NV｜日期｜誰｜URL｜SHA｜截圖或文字`；必做步驟取不到證據＝NV、不得升格；不得以 B 線預覽站或舊站結果頂替 `ui_v3`（BL-0558）。完整腳本逐字見封存 c7447523062（`docs/evidence/history/issue1296_comments_archive/`，以 id 查 manifest）；BL-0536 (e) 與 HANDOFF 於 F7 驗收啟動時再指向本列。 | P c7447523062；G c7447491401（F7-GAP-1）；O c7240182171 | 是（👤 步驟與 P0 前置需客戶本人提供） | 嚴禁代客戶登入／設定 Secrets／改 main file／部署／重啟；Secrets 值不得出現在證據或聊天 | 責任：P 起稿（已完成）、總管2 審；恢復條件：P0 前置齊備 | 是（Cloud 帳號／Secrets／真機） |
 | BL-0600 | open（登記；登記不構成動工授權） | security | 2026-12-10 | **例外訊息外露試算表 ID／URL 風險（安全，第一優先另案）**：`nav_history_gs.py`:203／662／858／859、`pool_repository.py`:125／150／540／622／678 之 print／raise 以 `str(e)` 帶出例外文字，可能含試算表 ID 或 URL（實際字串 NV）；退避 key 部分已由 #1537 遮罩（#1537 內文載明例外訊息面未涵蓋，本列即該缺口）。 | O #1435 c7572796233 | 否 | 例外文字遮罩前不擴大輸出 | owner＝A1；恢復條件＝例外文字遮罩 PR＋負控 | 否 |
+| BL-0601 | open（登記；登記不構成動工授權） | tech debt | 2026-12-10 | **BACKLOG 語意去重與逐列重測未做**：本檔由舊 BACKLOG 全文取代而成，未做語意去重，也未逐列重測各條是否仍未結（原規則 10 自述的義務移列於此）。 | P1 #1435 c7573291044 甲-24 | 否 | 無 | 低優先；由 C 分批抽查，各列是否仍未結以該列「下一步」欄與 GitHub 為準 | 否 |
