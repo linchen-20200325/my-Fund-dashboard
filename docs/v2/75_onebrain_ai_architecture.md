@@ -363,6 +363,8 @@ Prompt change 是否需要 cache invalidation 由 fingerprint contract 決定。
 
 `confidence` 若未有正式定義，不能因為 schema 示意而上 production。
 
+> **2026-12-10 裁定（GPT #1296 c7572497738 第 4 點）**：PARTIAL／NV 是分析執行範圍／核證完整性標記，不是新增 Data State 或 Action 值；與既有資料／規則狀態分開，附已完成與未完成範圍、缺漏／拒收、接續所需版本；未足證的正式結論維持「無法判定」，合格獨立部分可呈現；NV 不等同 PARTIAL，不把兩者壓成同一缺值。N1 五態正式映射與 schema 仍按原 Gate；上列示意 `confidence` 不作正式欄位，保留 67 禁令。
+
 ---
 
 ## 11. Domain Safety Boundary
