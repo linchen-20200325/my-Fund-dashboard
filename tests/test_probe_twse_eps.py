@@ -8,6 +8,7 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import os
 import re
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -294,3 +295,43 @@ def test_s7_retry_exception_clears_stale_5xx_status(monkeypatch):
     rep = P.run_probe(http_get=lambda u, t: r, sleep_sec=0, now=NOW,
                       endpoints=(("r", "x", "https://openapi.twse.com.tw/v1/x", "json"),))
     assert rep["endpoints"][0]["transports"]["direct"]["outcome"] == "unreachable"
+
+
+# ───────────── 未捕獲例外 traceback 遮罩（BL-0600 第三批殘餘；標準庫自建 excepthook）─────────────
+_PX = "http://nasuser:S3cretPassw0rd@nas.example.internal:31288"
+
+
+def _run_probe_snippet(body: str, env_extra=None):
+    import subprocess
+    import sys as _sys
+    env = {**os.environ, "PROXY_URL": _PX, **(env_extra or {})}
+    code = ("import importlib.util, sys\n"
+            f"spec = importlib.util.spec_from_file_location('probe_twse_eps', r'{_ROOT / 'scripts' / 'probe_twse_eps.py'}')\n"
+            "P = importlib.util.module_from_spec(spec); spec.loader.exec_module(P)\n" + body)
+    return subprocess.run([_sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=60)
+
+
+def test_excepthook_masks_proxy_url_fragments_in_uncaught_traceback():
+    r = _run_probe_snippet(f"P.install_excepthook()\nraise RuntimeError('boom via {_PX} pw S3cretPassw0rd host nas.example.internal:31288')")
+    assert r.returncode != 0 and "RuntimeError" in r.stderr
+    for frag in (_PX, "S3cretPassw0rd", "nas.example.internal", "31288", "nasuser:S3cretPassw0rd"):
+        assert frag not in r.stderr and frag not in r.stdout
+
+
+def test_excepthook_negative_control_without_hook_leaks():
+    r = _run_probe_snippet(f"raise RuntimeError('boom {_PX}')")
+    assert "S3cretPassw0rd" in r.stderr             # 沒裝 hook 就是會洩漏——證明上一則測的是 hook 的功勞
+
+
+def test_excepthook_threading_and_fail_closed():
+    r = _run_probe_snippet("import threading\nP.install_excepthook()\n"
+                           f"t = threading.Thread(target=lambda: (_ for _ in ()).throw(RuntimeError('t {_PX}')))\nt.start(); t.join()")
+    assert "S3cretPassw0rd" not in r.stderr and "RuntimeError" in r.stderr
+    r2 = _run_probe_snippet("P.mask_text = lambda *a, **k: 1/0\nP.install_excepthook()\n"
+                            f"raise RuntimeError('x {_PX}')")
+    assert "S3cretPassw0rd" not in r2.stderr and "suppressed" in r2.stderr and r2.returncode != 0
+
+
+def test_main_block_installs_excepthook():
+    src = (_ROOT / "scripts" / "probe_twse_eps.py").read_text(encoding="utf-8")
+    assert re.search(r'if __name__ == "__main__":\s*\n\s*install_excepthook\(\)', src)

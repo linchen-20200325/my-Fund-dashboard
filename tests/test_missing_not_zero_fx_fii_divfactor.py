@@ -175,6 +175,47 @@ def test_fii_real_zero_net_still_breaks_the_streak(monkeypatch):
     assert r["consec_days"] == 2 and r["streak_incomplete"] is False       # 真實 0 淨額是中斷，不是缺值
 
 
+def test_fii_boundary_gap_counted_once(monkeypatch):
+    # [-1,-1,缺,2,3]：缺值夾在兩段交界，只算 1 次（D1 突變體：_run 不計 used → 重複計成 2）
+    r = _fii(monkeypatch, _rows_from_nets([-1, -1, None, 2, 3]))
+    assert r["consec_days"] == 2 and r["prev_streak"] == -2
+    assert r["streak_gap_days"] == 1 and r["streak_incomplete"] is True
+
+
+def test_fii_gap_inside_previous_segment_is_counted(monkeypatch):
+    # [1,缺,1,-1,-1]：缺值在「前一段」內部，也要計入且不截短前段
+    r = _fii(monkeypatch, _rows_from_nets([1, None, 1, -1, -1]))
+    assert r["consec_days"] == -2 and r["prev_streak"] == 2
+    assert r["streak_gap_days"] == 1 and r["streak_incomplete"] is True
+
+
+def test_fii_gap_inside_streaks_equals_n_net_incomplete(monkeypatch):
+    r = _fii(monkeypatch, _rows_from_nets([1, None, 1, -1, -1]))
+    assert r["n_net_incomplete"] == 1 == r["streak_gap_days"]
+
+
+def test_fii_gap_outside_streaks_only_in_n_net_incomplete(monkeypatch):
+    # 缺值在更早、未被連續段觸及 → 只出現在 n_net_incomplete（取數窗內缺值，不一定在連續段內）
+    r = _fii(monkeypatch, _rows_from_nets([None, 1, 0, 1, 1]))
+    assert r["n_net_incomplete"] == 1 and r["streak_gap_days"] == 0 and r["streak_incomplete"] is False
+
+
+def test_validate_foreign_consec_dict_consumes_gap_fields():
+    import pytest
+    from shared.schemas import validate_foreign_consec_dict as v
+    base = {"consec_days": 2, "today_net": 5, "reversed": False, "source": "FinMind:x",
+            "fetched_at": "2026-12-10T00:00:00+00:00"}
+    assert v({**base}) == base                                               # 舊快取無欄位：放行
+    ok = {**base, "streak_gap_days": 1, "streak_incomplete": True, "n_net_incomplete": 3}
+    assert v(dict(ok)) == ok
+    for bad in ({"streak_gap_days": 1, "streak_incomplete": False},          # 揭露旗標被弄丟
+                {"streak_gap_days": 0, "streak_incomplete": True},           # 偽造不完整
+                {"streak_gap_days": -1, "streak_incomplete": False},
+                {"streak_gap_days": 2, "streak_incomplete": True, "n_net_incomplete": 1}):   # 窗內缺值數 < 連續段缺口
+        with pytest.raises(ValueError):
+            v({**base, **bad})
+
+
 def test_div_factor_zero_dividend_on_invalid_nav_not_counted():
     """Dividend=0（含該日無配息 → fillna(0)）且 NAV 無效：不是「配息被丟棄」，不得計入 n_div_skipped。
     拿掉計數條件的 Dividend>0 會把 NAV 無效日全部算成漏配息 → 此測試轉紅。"""
