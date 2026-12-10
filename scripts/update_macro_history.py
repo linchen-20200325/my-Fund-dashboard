@@ -321,6 +321,7 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
     blocked = {u: w for u, (ok, w) in verdict.items() if not ok}
     if not allowed_units:
         meta["skipped_by_license"] = blocked
+        meta["all_blocked_no_fetch"] = True    # 僅此情況（全擋且完全沒取數）才可沿用前版 metadata
         print(f"[{name}] ⛔ 權利閘 fail-closed：{len(blocked)} 個單位皆不得寫入公開路徑，不取數、不寫檔")
         return meta
     if blocked:   # fred 逐 series：部分放行時，被擋者明列（缺值明示，不當 0 列）
@@ -366,9 +367,10 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
 def _keep_prev_meta_if_license_skipped(meta: dict, name: str) -> dict:
     """權利閘全擋的 dataset：不把 last_updated=None／row_count=0 寫進 metadata.json（那會讓下游把「未更新」讀成「0 列」）。
 
-    保留原 metadata 的 last_updated／row_count／last_error；原本就沒有 → 明確標 "unknown"（缺值，非 0）。
+    保留原 metadata 的 last_updated／row_count（**不沿用 last_error**，本次錯誤狀態以本次為準）；原本就沒有 → 明確標 "unknown"（缺值，非 0）。
     """
-    if not meta.get("skipped_by_license") or meta.get("last_updated"):
+    # 只在「所有單位皆被擋、且本次完全沒取數」時才動；部分放行（本次有取數）的 last_error／last_updated 一律保留本次值。
+    if not meta.get("all_blocked_no_fetch"):
         return meta
     prev = {}
     try:
@@ -377,8 +379,7 @@ def _keep_prev_meta_if_license_skipped(meta: dict, name: str) -> dict:
         prev = {}
     if prev.get("last_updated"):
         meta["last_updated"] = prev.get("last_updated")
-        meta["row_count"] = prev.get("row_count")
-        meta["last_error"] = prev.get("last_error")
+        meta["row_count"] = prev.get("row_count")   # last_error 不沿用前版（本次沒有錯誤也不得被前版錯誤蓋掉或洗掉）
         meta["metadata_source"] = "preserved_from_previous"
     else:
         meta["last_updated"] = "unknown"

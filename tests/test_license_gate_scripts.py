@@ -228,3 +228,118 @@ def test_macro_all_blocked_no_previous_marks_unknown_not_zero(monkeypatch, tmp_p
     m = json.loads(umh.META_PATH.read_text(encoding="utf-8"))["datasets"]["vix_history"]
     assert m["last_updated"] == "unknown" and m["row_count"] == "unknown"
     assert m["row_count"] != 0 and m["last_updated"] is not None
+
+
+# ── #1551 退修第 2 次：O1 F-3（本次錯誤不得被前版蓋掉）＋逐來源參數化 ─────────────────────
+def test_macro_partial_allowed_fetch_error_not_overwritten_by_previous(monkeypatch, tmp_path):
+    """FRED 部分放行、本次抓取失敗 → last_error 保留本次錯誤，err_count 不得歸 0；前版 metadata 不介入。"""
+    import json
+    import scripts.update_macro_history as umh
+    umh.CACHE_DIR = tmp_path
+    umh.META_PATH = tmp_path / "metadata.json"
+    umh.META_PATH.write_text(json.dumps({"datasets": {"fred_indicators": {
+        "name": "fred_indicators", "last_updated": "2026-12-01", "row_count": 5, "last_error": None}}}), encoding="utf-8")
+    reg = _reg([dict(_OPEN, unit="fred_macro:DGS10")])
+    monkeypatch.setattr(umh._LC, "load_registry", lambda *a, **k: reg)
+
+    def _boom(start, end, key, series_ids=None):
+        raise RuntimeError("fred down")
+    monkeypatch.setitem(umh.FETCHERS, "fred_indicators", (_boom, True, ["date", "series_id"]))
+    monkeypatch.setenv("FRED_API_KEY", "k")
+    monkeypatch.setattr(sys, "argv", ["x", "--only", "fred_indicators"])
+    umh.main()
+    m = json.loads(umh.META_PATH.read_text(encoding="utf-8"))["datasets"]["fred_indicators"]
+    assert m["last_error"] and "fred down" in m["last_error"]       # 本次錯誤保留
+    assert "metadata_source" not in m                              # 部分放行不走保留前版分支
+
+
+def test_macro_all_blocked_last_error_not_taken_from_previous(monkeypatch, tmp_path):
+    import json
+    import scripts.update_macro_history as umh
+    umh.CACHE_DIR = tmp_path
+    umh.META_PATH = tmp_path / "metadata.json"
+    umh.META_PATH.write_text(json.dumps({"datasets": {"vix_history": {
+        "name": "vix_history", "last_updated": "2026-12-01", "row_count": 9, "last_error": "舊錯誤"}}}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["x", "--only", "vix_history"])
+    umh.main()
+    m = json.loads(umh.META_PATH.read_text(encoding="utf-8"))["datasets"]["vix_history"]
+    assert m["last_updated"] == "2026-12-01" and m["row_count"] == 9
+    assert m["last_error"] is None                                  # 本次沒有錯誤，不沿用前版舊錯誤
+
+
+import pytest  # noqa: E402
+
+_FETCH_NAMES = {   # 來源鍵 → 對應 fetcher 呼叫名（_nav_all_env 記錄用）
+    "tdcc": {"tdcc_all", "tdcc_basic"}, "cnyes": {"cnyes"}, "allianzgi": {"allianzgi"},
+    "yahoo_finance": {"yahoo_finance"}, "moneydj": {"moneydj"}, "moneydj_30d": {"moneydj_30d"},
+    "bank_platform": {"bank_platform"}, "sitca": {"sitca"},
+}
+# 封鎖某來源單位時，哪些 fetcher 必須不被呼叫（moneydj 與 moneydj_30d 同單位 moneydj:nav；bank_platform 內部走 MoneyDJ）
+_BLOCK_EXPECT = {s: set(n) for s, n in _FETCH_NAMES.items()}
+_BLOCK_EXPECT["moneydj"] = _FETCH_NAMES["moneydj"] | _FETCH_NAMES["moneydj_30d"] | _FETCH_NAMES["bank_platform"]
+_BLOCK_EXPECT["moneydj_30d"] = _BLOCK_EXPECT["moneydj"]
+
+
+def _nav_all_env(monkeypatch, tmp_path, reg, calls):
+    """兩檔：X1 境外（走 tdcc／cnyes／allianzgi／yahoo／moneydj／bank_platform／30d）、D1 境內（allianzgi 失敗 → sitca）。"""
+    import fetch_nav_cache as F
+    from shared import license_units as _LC
+    monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
+    monkeypatch.setattr(F.time, "sleep", lambda *_a, **_k: None)
+    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["X1", "D1"])
+    monkeypatch.setattr(F, "is_domestic_code", lambda c: c == "D1")
+    monkeypatch.setattr(F, "_emit_coverage_alert", lambda s: None)
+    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"X1": "secid"})
+    monkeypatch.setattr(F, "_ALLIANZ_OFFSHORE_CODES", {"X1"})
+    monkeypatch.setattr(F, "BANK_PLATFORM_CODES", {"X1": []})
+
+    def _mk(name):
+        def f(*a, **k):
+            calls.append(name)
+            return {} if name.startswith("tdcc") else []
+        return f
+    for attr, name in (("fetch_tdcc_all", "tdcc_all"), ("fetch_tdcc_basic", "tdcc_basic"),
+                       ("fetch_cnyes_history", "cnyes"), ("fetch_moneydj_history", "moneydj"),
+                       ("fetch_moneydj_30day", "moneydj_30d"), ("fetch_yahoo_finance_history", "yahoo_finance"),
+                       ("fetch_allianzgi_history", "allianzgi"), ("fetch_bank_platform_history", "bank_platform"),
+                       ("fetch_sitca_history", "sitca")):
+        monkeypatch.setattr(F, attr, _mk(name))
+    return F
+
+
+def _reg_all_except(blocked: set):
+    from shared import license_units as LU
+    units = sorted(set(LU.NAV_SOURCE_UNITS.values()))
+    blocked_units = {LU.NAV_SOURCE_UNITS[s] for s in blocked}
+    return _reg([dict(_OPEN, unit=u) for u in units if u not in blocked_units])
+
+
+def test_nav_all_allowed_every_fetcher_reachable(monkeypatch, tmp_path):
+    """正向對照：全放行時每個 fetcher 都會被呼叫（確認下面逐來源測試的「不呼叫」不是因為路徑到不了）。"""
+    calls: list = []
+    F = _nav_all_env(monkeypatch, tmp_path, _reg_all_except(set()), calls)
+    F.main()
+    assert set(calls) == set().union(*_FETCH_NAMES.values())
+
+
+@pytest.mark.parametrize("src", sorted(_FETCH_NAMES))
+def test_nav_each_source_gate_blocks_only_its_fetchers(monkeypatch, tmp_path, src):
+    """每個來源單獨被擋：其 fetcher 不得被呼叫，其餘照常被呼叫。拿掉任一來源閘 → 對應參數化案例轉紅。"""
+    calls: list = []
+    F = _nav_all_env(monkeypatch, tmp_path, _reg_all_except({src}), calls)
+    F.main()
+    blocked_names = _BLOCK_EXPECT[src]
+    assert not (set(calls) & blocked_names), (src, sorted(set(calls) & blocked_names))
+    expected_called = set().union(*_FETCH_NAMES.values()) - blocked_names
+    if src == "allianzgi":
+        expected_called -= {"sitca"}   # 境內路徑的 sitca 只在 allianzgi 無資料時才被呼叫；allianzgi 被擋＝路徑不進入
+    assert expected_called <= set(calls), (src, sorted(expected_called - set(calls)))
+
+
+def test_nav_bank_platform_needs_moneydj_too(monkeypatch, tmp_path):
+    """bank_platform 單位放行、moneydj 被擋 → bank_platform fetcher 仍不得呼叫（其內部走 MoneyDJ）。"""
+    calls: list = []
+    F = _nav_all_env(monkeypatch, tmp_path, _reg_all_except({"moneydj"}), calls)
+    F.main()
+    assert "bank_platform" not in calls and "moneydj" not in calls and "moneydj_30d" not in calls
