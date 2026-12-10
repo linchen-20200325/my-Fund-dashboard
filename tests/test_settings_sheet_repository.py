@@ -790,12 +790,14 @@ def test_BL0003_canon_還原率_6位以下100pct_7位高但不保證():
     assert _canon_rate(7, 1e6, 1.6e7) == 1.0                           # 整數域可由 float32 精確表示
     assert 0.35 <= _canon_rate(7, 1.7e7, 9.9e7) <= 0.65                # 約 49%
     assert 0.05 <= _canon_rate(7, 1e8, 9.9e8) <= 0.25                  # 約 11%
-    assert 0.15 <= _canon_rate(6, 1e6, 9.9e8) <= 0.45                  # 6 位但 ≥1e6 約 31%：「≤6 位 100%」僅限 <1e6
+    assert _canon_rate(6, 1e6, 1e7) == 1.0                             # 6 位但 ≥1e6：依區間 100%／約 82%／約 25%，「≤6 位 100%」僅限 <1e6
+    assert 0.65 <= _canon_rate(6, 1e7, 1e8) <= 0.95
+    assert 0.1 <= _canon_rate(6, 1e8, 1e9) <= 0.4
 
 
 def test_BL0003_canon_八位限制_有判別力():
     """8 位約 30%、9 位約 3% 能還原；落在範圍外表示演算法行為變了（變好或變壞都要有人看）。"""
-    assert 0.2 <= _canon_rate(8, 1, 999) <= 0.45
+    assert 0.2 <= _canon_rate(8, 1, 999) <= 0.40                       # 約 27–31%（取樣差）
     assert 0.0 <= _canon_rate(9, 1, 999) <= 0.08
 
 
