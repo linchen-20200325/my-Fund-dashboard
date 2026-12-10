@@ -154,8 +154,11 @@ def test_comments_archive_1435_manifest_matches_parts():
     assert {r["id"] for r in rows} >= {"7504774722", "7505857816", "7505903793", "7506025969", "7548495618"}, "#1435 封存缺必留 id"
     assert len(rows) >= 312, f"#1435 manifest 列數 {len(rows)} 低於下限 312（不得被刪減）"
     assert not check_archive(rows, recs), check_archive(rows, recs)[:10]
-    for r in rows[:5]:   # 前五則必留管理留言皆須逐字（verbatim）；不得被改成遮蔽版
-        assert str(recs[r["id"]][1].get("verbatim")) == "True", r["id"]
+    for r in rows:   # 全列：manifest 標未遮蔽（session_urls_redacted=0）者必須逐字；遮蔽者須標 verbatim=False 且計數一致
+        rec = recs[r["id"]][1]
+        redacted = int(r["session_urls_redacted"])
+        assert (str(rec.get("verbatim")) == "True") == (redacted == 0), r["id"]
+        assert int(rec.get("session_urls_redacted", 0)) == redacted, r["id"]
 
 
 def test_negative_control_archive_1435_changed_body_and_missing_id_are_caught():

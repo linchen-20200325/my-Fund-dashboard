@@ -765,18 +765,18 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | 資料層架構與取數模式（客戶永久裁示，#1296 c7311812988；仍有效語意） | 來源（逐來源核准）→合法直連優先或經安全核證之既有 NAS→共用 proxy 連線管理與既有 L1 producer→**雙取數模式**（GitHub Actions 合法排程／批次；Streamlit Cloud 合法單次／session 取數）→清理、身份、來源、日期、品質、權利、安全 Gate→依權利分「合法持久快照」或「限單 session 記憶體暫存」。硬邊界：正式產品僅 Streamlit Cloud，NAS 僅可選中繼；未核保存權利的資料不得入 repo／`data_cache`／`data` 分支；Cloud 暫存不跨 session、不持久、不外傳；私人持倉與憑證不經未核准中繼；NAS 連通≠R2／R3／R4 放行；不採 `verify=False`、明文憑證、開放代理。本裁示非施工／放行令，不得據以啟用排程、真取數或部署 | 現況：持久快照路徑有權利登記簿守門（公開落地腳本）；**Cloud 單 session 取數路徑不查登記簿**（與「取數前核權利／目的／端點」不符＝缺口）；NAS／Cloud 真取數＝NV |
 | 官方資料來源優先順序（客戶，#1296 c7353139444；候選排序、**不是來源准入**） | ①原始發布機構／法定權威 ②政府開放資料平台或該機構正式 API／CSV（同源合併為一候選）③其他官方／受託集中揭露或正式授權轉載（核血緣、等義、條款）④明文允許自動化及用途的免費第三方 ⑤其他合法網站（僅明文允許才研究）。無證據＝UNKNOWN／未評估；排名不覆蓋權利、品質或時效；NAS 只是傳輸路徑不是資料來源；FRED API HOLD、H.15／Treasury 熔斷、Yahoo／MoneyDJ 原判斷不變 | 現況：市場頁即時取 Yahoo／FRED（`services/v2_tables/market_view.py:320-338`）而登記簿多為 `tos_restricted`、FRED 另有 HOLD——**與上列判斷是否一致＝列給 AI2／G 裁示，本節不下結論** |
 
-**風險指標口徑：現況 vs GPT 方向（GPT c7581269117；不改現行公式；正式算法／門檻仍本人 Gate；下列契約為 P1 候選短稿，單人、未經第二組驗證，非核准）**：
+**風險指標口徑：現況 vs GPT 已裁方向 vs P1 候選（不改現行公式；正式算法／門檻仍本人 Gate；「P1 候選」欄為短稿，單人、未經第二組驗證，非核准）**：
 
-| 面向 | 現況（EXP-16／HLD-20／21 各自計算） | GPT 方向（候選契約） |
-|---|---|---|
-| 輸入序列 | EXP＝配息還原序列；HLD＝原始淨值 | 同一基金×級別×計價幣別×截止日×頻率的配息調整總報酬序列；原始 NAV 可獨立顯示、風險值標「未還原」，不參與同口徑排名／正式決策 |
-| 報酬型 | EXP＝對數報酬 ln(Pt/Pt−1)；HLD＝簡單報酬（差額二階，量級≈σ²/2） | 對數報酬 |
-| σ 離散度 | EXP＝樣本 ddof=1；HLD＝母體 ddof=0（同序列比值＝√(N/(N−1))，N＝報酬筆數） | 樣本 ddof=1 |
-| 最少筆數（報酬筆＝淨值點數−1） | σ：EXP≥20 報酬筆、HLD≥3 淨值筆；MaxDD：EXP≥125 報酬筆、HLD≥2 淨值筆；Sharpe／Sortino≥250、Calmar≥756 | σ 候選≥20；MaxDD 窗另核（不得把 20 筆套 MaxDD） |
-| 年化 | 兩套皆乘√252、皆無頻率判斷（週頻被高估≈√(252/52)） | ×√252 只限日頻；週／月／不規則換對應基數或標「未年化」；頻率由資料判定或輸入宣告 |
-| 缺值 | HLD 對 NaN／≤0 無守衛（登記見 BL-0546 子項；P1 PR 承接）；EXP 缺配息事件仍以原始淨值給值、無序列基準欄 | NaN／≤0／None→Missing（不略過、不補 0、不前值填補）；缺事件或覆蓋不足→未評；輸出帶序列基準（total_return／raw_nav）與事件覆蓋數 |
-| 不混入 | — | 持有人現金流、再投入、帳務／XIRR、組合配置風險另按原契約，不混成標的總報酬 |
-| 揭露 | 無統一欄 | 每個風險值附（序列基準、有效報酬筆數、窗、頻率、事件覆蓋）；未達下限顯示原因而非數值 |
+| 面向 | 現況（EXP-16／HLD-20／21 各自計算） | GPT 已裁方向（c7581269117） | P1 候選（未裁；單人未驗證） |
+|---|---|---|---|
+| 輸入序列 | EXP＝配息還原序列；HLD＝原始淨值 | 同序列配息調整總報酬、共享契約；原始 NAV 可獨立顯示，但不參與同口徑排名／正式決策 | 同一基金×級別×計價幣別×截止日×頻率；原始 NAV 風險值標「未還原」；身分鍵含級別＋幣別 |
+| 報酬型 | EXP＝對數報酬 ln(Pt/Pt−1)；HLD＝簡單報酬（差額二階，量級≈σ²/2） | （未裁） | 對數報酬 |
+| σ 離散度 | EXP＝樣本 ddof=1；HLD＝母體 ddof=0（同序列比值＝√(N/(N−1))，N＝報酬筆數） | （未裁） | 樣本 ddof=1 |
+| 最少筆數（報酬筆＝淨值點數−1） | σ：EXP≥20 報酬筆、HLD≥3 淨值筆；MaxDD：EXP≥125 報酬筆、HLD≥2 淨值筆；Sharpe／Sortino≥250、Calmar≥756 | MaxDD 樣本／窗另核 | σ 候選≥20；不得把 20 筆套 MaxDD |
+| 年化 | 兩套皆乘√252、皆無頻率判斷（週頻被高估≈√(252/52)） | 252 僅日頻 | 週／月／不規則換對應基數或標「未年化」；頻率由資料判定或輸入宣告 |
+| 缺值 | HLD 僅守衛「前值／峰值≈0→None」，NaN 與後續值 0／負值無守衛（BL-0546 子項；P1 PR 承接）；EXP 缺配息事件仍以原始淨值給值、無序列基準欄 | （既有：缺值不轉 0，附錄 A §1） | NaN／≤0／None→Missing（不略過、不補 0、不前值填補）；缺事件或覆蓋不足→未評；輸出帶序列基準（total_return／raw_nav）與事件覆蓋數 |
+| 不混入 | — | （未裁） | 持有人現金流、再投入、帳務／XIRR、組合配置風險另按原契約，不混成標的總報酬 |
+| 揭露 | 無統一欄 | （未裁） | 每個風險值附（序列基準、有效報酬筆數、窗、頻率、事件覆蓋）；未達下限顯示原因而非數值 |
 
 **列類型欄（最末欄「類型／canonical」；2026-12-10 依 AI2 QA 退修與 C1 映射草稿，B1 審後併入，草稿待核）**：O＝原始需求（有自己的來源／取數）、D＝衍生（由其他列計算，來源與分母引用上游，不另計）、V＝顯示（頁面投影，不另計）、E＝證據引用（OneBrain 或台帳對其他列之引用）。`C-xxx` 為「計一次」的 canonical 候選，其餘列標示併入或引用對象。規則：跨頁同一標的／級別／面向／觀測窗／頻率／必要欄／適用範圍只計一次；級別、幣別、觀測窗、頻率任一不同＝不同 canonical，不誤合；無合法來源者保留必要缺口；不把 193 列或八類當分母、不新增 schema／常數／取數。「NV（未入 C1 映射草稿，類型未核）」共 59 列，不推測。標 O（含 O／D）之列共 86，對應 canonical 約 37 個（O1 點數，未獨立複核）；差額來自跨頁／跨分母併列，canonical 數仍待核，不得當分母。MKT-19、MKT-22～25 多指標混列建議拆列（一指標一序列一需求），拆後列數 N 會變動，現不改列、待核。
 
@@ -805,7 +805,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | MKT-19 | 美元指數與備援匯率（DTWEXBGS、DEX*） | FRED；NV | 未定義 | 本頁未取 | 無 | LIC 全 tos_restricted；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | 83 僅 proposal；逐 series 未核 | O｜建議拆 C-USDX（DTWEXBGS）／C-FX-DEX（DEX* 備援匯率）：兩個不同指標，拆後 N 變動（待核） |
 | MKT-20 | 景氣領先指標 `leading_index`（NDC） | FinMind `TaiwanBusinessIndicator.leading`；本頁不取 | 未定義 | `phase1=pending`，不取數 | `services/v2_tables/market_indicator.py:192-199` | 無登記（unknown）；研究候選（分級候選≠授權；非法律意見；research §1.7／1.1）：VIX 同 MKT-03；景氣領先／同時（FinMind TaiwanBusinessIndicator）：NDC 官方資料集 31564＝OGDL v1 候選但現用 FinMind 路徑非該資料集＝權利未評估、不得借用 OGDL | 無 | 來源不給公布日；授權 NV | O｜C-NDC-LEAD |
 | MKT-21 | 景氣同時指標 `coincident_index` | 同 MKT-20 | 未定義 | 同 MKT-20 | `services/v2_tables/market_indicator.py:200-205` | 同 MKT-20 | 無 | 同 MKT-20 | O｜C-NDC-COIN |
-| MKT-22 | 通膨（CPIAUCSL、PPIACO） | FRED；本頁 NV | 未定義 | 本頁不取 | 無（Old UI） | CPIAUCSL＝tos_restricted；PPIACO 無登記；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | 新 UI 市場頁無資料面 | O｜建議拆 2（CPIAUCSL、PPIACO），一指標一序列一需求（待核） |
+| MKT-22 | 通膨（CPIAUCSL、PPIACO） | FRED；本頁 NV | 未定義 | 本頁不取 | 無（Old UI） | CPIAUCSL、PPIACO（另有 PCOPPUSDM）皆登記 tos_restricted；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | 新 UI 市場頁無資料面 | O｜建議拆 2（CPIAUCSL、PPIACO），一指標一序列一需求（待核） |
 | MKT-23 | 成長／景氣循環（UNRATE、PAYEMS、CFNAI、ICSA） | FRED；本頁 NV | 未定義 | 本頁不取 | 無 | UNRATE＝tos_restricted；PAYEMS／CFNAI 無登記；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | 新 UI 無資料面；Old UI 缺值當 0 | O｜建議拆 4（UNRATE、PAYEMS、CFNAI、ICSA），頻率不同不併（待核） |
 | MKT-24 | 資金／流動性（M2SL、WALCL、RRPONTSYD、WTREGEN） | FRED；本頁 NV | 未定義 | 本頁不取 | 無（Old UI） | M2SL、WALCL＝tos_restricted；其餘無登記；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | 「資金週期」新 UI 完全無資料面 | O｜建議拆 4（M2SL、WALCL、RRPONTSYD、WTREGEN）（待核） |
 | MKT-25 | 台灣本地總經（NDC 對策信號、PMI、出口年增率、外資買賣超日數） | FinMind／data.gov.tw 等；L1 寬表 | 未定義 | L1 TTL 900s；FinMind timeout 15 | 無（本頁） | 無登記（unknown）；研究候選（分級候選≠授權；非法律意見；research §1.7）：NDC 官方資料集 31564＝OGDL v1 候選，現用 FinMind 路徑非該資料集＝權利未評估、不得借用 OGDL；既有 caller 缺口 `macro_tw_local_repository.py:51,81`、`hot_money_repository.py:48` | 無 | 新 UI 市場頁未接；授權 NV | O｜建議拆 4（NDC 對策信號、PMI、出口年增率、外資買賣超）（待核） |
@@ -1103,7 +1103,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 |---|---|---|---|---|---|---|---|---|---|
 | SET-01 | 全站應有資料產品清單（需求母集與來源台帳） | 無來源；`expected_items[category]`→`CategoryCompleteness.expected_keys` | 未定義（市場候選10、B線7鍵，其餘六類無清單） | 無取數；純函式 `build_completeness` | `ui_v3/viewmodels/settings_health_completeness.py:156`；無 production caller（`:2`） | 無 | 無 | 只有「實際取得」有VM；母集與台帳無實體內容 | NV（未入 C1 映射草稿，類型未核） |
 | SET-02 | market類應有項（TAIEX、S&P500、VIX、成交量、市場統計、NASDAQ、MSCI×2、EPS-PE、隱含盈餘） | Yahoo；`market_view` domain→`DomainStatus`→`HealthRow` | 10候選；進快照僅3（taiex、sp500、vix） | `adapter.load`；Yahoo TTL 600s；使用者每開市場頁一次，無排程 | `ui_v3/app_preview.py:33-53`；`ui_v3/viewmodels/settings_health.py:69-70` | tos_restricted（`config/source_license.json:43,50,57`）；7 domain 無正式來源；Yahoo：維持登記簿 tos_restricted；research 無新證據 | 無 | 無來源7項不可見、未入分母 | E｜八類候選對應（MKT-01～03＋06～11 之 E，10 候選；us10y／us2y 屬 SET-03）；分類非分母、不新增需求 |
-| SET-03 | rates類應有項（10Y、2Y、期限利差、信用利差、政策利率） | FRED；`market_view` us10y／us2y；B線三鍵→`SecondaryCard` | 5候選；進快照僅2（us10y、us2y） | `fetch_fred_vintages` TTL 1800s；同SET-02 | `ui_v3/adapters/market_page.py:124-134`；`ui_v3/viewmodels/preview_wording.py:115` | DGS10／DGS2 tos_restricted；BAMLH0A0HYM2 third_party_licensed；T10Y2Y、FEDFUNDS 未登記；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | B線三鍵有卡片卻不在健康度母集 | E｜八類候選對應（MKT-12～16 之 E）；分類非分母、不新增需求 |
+| SET-03 | rates類應有項（10Y、2Y、期限利差、信用利差、政策利率） | FRED；`market_view` us10y／us2y；B線三鍵→`SecondaryCard` | 5候選；進快照僅2（us10y、us2y） | `fetch_fred_vintages` TTL 1800s；同SET-02 | `ui_v3/adapters/market_page.py:124-134`；`ui_v3/viewmodels/preview_wording.py:115` | DGS10／DGS2 tos_restricted；BAMLH0A0HYM2 third_party_licensed；T10Y2Y、FEDFUNDS 已登記 tos_restricted（#1516 `fa1ce352`）；研究候選（分級候選≠授權；非法律意見；research §1.1／1.7）：FRED legal 禁快取儲存、商業須書面同意、禁訓練軟體＝tos_restricted 候選；逐序列 Citation 標示 NV | 無 | B線三鍵有卡片卻不在健康度母集 | E｜八類候選對應（MKT-12～16 之 E）；分類非分母、不新增需求 |
 | SET-04 | fund類應有項（識別／級別／類型／風險／費用／基準） | MoneyDJ／TDCC／FundClear；`exp_profile` cell→`FundLookupView` | 未定義 | 標的頁取數 unwired，本頁無取數 | `ui_v3/app_preview.py:128-137`；覆蓋態 `not_evaluated`（`ui_v3/viewmodels/settings_health.py:69-70`） | moneydj tos_restricted；fund_universe code／name third_party_identifier_nv；selection own_content；其餘 NAV 單位未登記；研究候選（分級候選≠授權；非法律意見；research §1.5／1.7／1.9）：TDCC／FundClear／SITCA 同 EXP-04＝權利 NV | 無 | 需求母集、來源、欄位對映全缺 | E｜八類候選對應（EXP-02／03／04／07／08／09／10 之 E）；分類非分母、不新增需求 |
 | SET-05 | nav類應有項（歷史NAV／日期／幣別／報酬／回撤） | MoneyDJ等；`nav` 表列、`provenance[fund_code]` | 未定義 | `fetch_nav`；舊UI `refetch_nav`；即時取得 | `services/v2_tables/nav_dividend.py:503-539`；覆蓋態 `not_evaluated` | moneydj、yahoo_finance:nav tos_restricted；morningstar unknown；其餘未登記；研究候選（分級候選≠授權；非法律意見；research §1.5／1.7／1.9）：TDCC／FundClear／SITCA 同 EXP-04＝權利 NV | 無 | 四種門檻（7／10／14／0.6）並存皆非F5③；本頁無NAV列 | E｜八類候選對應（C-NAV-HIST／C-NAV-LATEST／EXP-13／C-RET／C-RISK 之 E）；分類非分母、不新增需求 |
 | SET-06 | holdings類應有項（持倉／區域／產業／配置／本人持有） | fund持股外層L1；`alo_holdings`→`allocation_evidence` | 未定義；私人持倉見SET-10 | 💼頁unwired；本頁無取數 | `ui_v3/app_preview.py:72-95`；覆蓋態 `not_evaluated` | 未登記；研究候選（分級候選≠授權；非法律意見；research §1.9）：SITCA IN2629／MR2001 月報候選＝頁面層級、權利 NV；持有人數未找到來源 | 無 | 穿透資料缺→未知曝險不得當零風險，尚無實作 | E｜八類候選對應（EXP-21／22＋HLD-33／37（私人隔離，見 SET-10）之 E）；分類非分母、不新增需求 |

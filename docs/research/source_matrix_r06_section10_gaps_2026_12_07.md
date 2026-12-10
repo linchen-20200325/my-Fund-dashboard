@@ -5,7 +5,7 @@
 | 角色／性質 | B（資料層）研究底稿；依 AI2 派工（前置解阻 B/D/G）與客戶 A5／A8（c7480646034：合法替代、最小差額、恢復條件；研究不接真 caller）。**研究≠接入、研究≠正式使用、矩陣≠授權** |
 | 基準 | main `f7494e79`；r06 §10 `docs/design/new_ui2_current_target_r06_2026_12_07.md`；本檔為 `docs/research/` 單檔，不改任何程式、測試、SSOT、規格 |
 | 標記 | **FACT**＝讀 repo／#1296 留言所得（附出處）；**候選**＝只列研究線索、不定值；**NV**＝本檔未驗證、無證據 |
-| 誠實揭露（最重要） | **2026-12-10 更新（B1，單人、未經第二組驗證）：** 已離線讀 `probe/twse-eps-results` 61 份跨 run 報告（2026-10-27～12-09；零取數）與以唯讀網頁研究工具讀 5 頁官方說明／條款頁（§1.5；NDC 主機 DNS 解析失敗，未重試）；其餘仍 NV。**頁面文字為第三方內容，摘述不等於授權判定（條款判定留 G1、金融語意留 P1）。** 以下為 2026-12-07 原稿揭露（部分已被 §1.4／§1.5 取代）：**本檔原稿沒有讀到任何供應方條款原文。** 容器出站代理對各供應方主機回 403，G 於 c7478810655 §0／c7431824642 §0 已記同況；本回另有一次主機可達性掃描被平台自動分類器拒絕，**未重試、未改道**（見末節）。因此**所有「授權條款」「歷史深度」「PIT」「發布節奏」等供應方事實一律 NV**，不以一般知識代替；下表「FACT」欄只含 repo 內可驗的程式／探測／裁示事實。 |
+| 誠實揭露（最重要） | **2026-12-10 更新（B1，單人、未經第二組驗證）：** 已離線讀 `probe/twse-eps-results` 61 份跨 run 報告（2026-10-27～12-09；零取數）與以唯讀網頁研究工具讀官方說明／條款頁（§1.5 表列 16 列，逐列標示已讀／未讀；NDC 主機 DNS 解析失敗，未重試）；其餘仍 NV。**頁面文字為第三方內容，摘述不等於授權判定（條款判定留 G1、金融語意留 P1）。** 以下為 2026-12-07 原稿揭露（部分已被 §1.4／§1.5 取代）：**本檔原稿沒有讀到任何供應方條款原文。** 容器出站代理對各供應方主機回 403，G 於 c7478810655 §0／c7431824642 §0 已記同況；本回另有一次主機可達性掃描被平台自動分類器拒絕，**未重試、未改道**（見末節）。因此**所有「授權條款」「歷史深度」「PIT」「發布節奏」等供應方事實一律 NV**，不以一般知識代替；下表「FACT」欄只含 repo 內可驗的程式／探測／裁示事實。 |
 | 不變 | 無新增來源、無取數程式、無門檻／公式變更；白名單仍為空；FRED／H.15／Treasury 的 HOLD 與熔斷、`LIVE_ENABLED=False`、R2 UNKNOWN／R3 R4 False 照舊。 |
 
 ## 0. 查重（不重做）
@@ -80,7 +80,7 @@
 | 1 | `data.gov.tw/license` | 「政府資料開放授權條款－第1版」（104 年 7 月 27 日訂定）；第 2.1 條不限目的、免授權金，含重製、散布、改作與衍生物；第 3.2 條須依「顯名聲明」標示機關，未標示「視為自始未取得開放資料之授權」；第 2.2 條可再轉授權；第 4.2 條稱與 CC BY 4.0 相容；第 5 條機關得停止提供、使用者不得請求賠償；第 6 條免責 | 最後更新日頁面未載；各資料集是否套用此條款＝NV |
 | 2 | `www.twse.com.tw/zh/page/terms/use.html` | 第 6 點：非依證交所同意的方式，禁止以自動化裝置、指令碼、爬蟲等下載本網站軟體或資料；第 8 點：未經書面同意不得使用、修改、重製、散布等，「已授權『政府資料開放平臺』提供公眾使用之本網站資料，不在此限」，引用須註明來源並確保完整、不得增刪；第 5 點可不經通知變更或停止服務 | 商業使用、快取／資料庫建置條文頁面未載；「AI 服務條款」連結**未讀**；OpenAPI 是否即「政府資料開放平臺」授權範圍＝NV |
 | 3 | `openapi.twse.com.tw/` | 只得 Swagger UI 殼（JavaScript 前端） | 使用方式、更新頻率、限制皆頁面未載 |
-| 4 | `fred.stlouisfed.org/series/VIXCLS` | 來源 Chicago Board Options Exchange；Daily, Close；Index；頁面稱「Data in this graph are copyrighted」，註記「Copyright, 2016, Chicago Board Options Exchange, Inc. Reprinted with permission」，標籤 Copyrighted: Citation Required | 起始日頁面未載；FRED 法律條款頁**未讀** |
+| 4 | `fred.stlouisfed.org/series/VIXCLS` | 來源 Chicago Board Options Exchange；Daily, Close；Index；頁面稱「Data in this graph are copyrighted」，註記「Copyright, 2016, Chicago Board Options Exchange, Inc. Reprinted with permission」，標籤 Copyrighted: Citation Required | 起始日頁面未載；FRED 法律條款頁見第 10 列 |
 | 5 | `cboe.com/…/vix_historical_data/` | VIX「1990 to present (Updated Daily)」，daily closing values；檔名 `VIX_History.csv`、`vixarchive.xls`；資料「furnished without responsibility for accuracy」、accuracy is not guaranteed | OHLC／格式頁面未載；Terms & Conditions、Use of Content**未讀** |
 | 6 | `index.ndc.gov.tw/n/zh_tw/data/eco` | **未讀到**：DNS 解析失敗（平台網路設定未開此主機）；未重試、未改道 | 景氣指標頻率、起始年、授權皆 NV |
 | 7 | `www.twse.com.tw/zh/terms/aiuse.html`（AI 服務條款） | 第 4 條第 1 項第 7 款：未經事前書面同意，禁以自動化裝置、機器人、爬蟲、擷取程式、批次查詢、指令碼等方式「存取、下載、擷取、監控、複製、建立資料庫」AI 服務、生成內容或網站資料；第 3 條：正式資訊以公司網站、公開資訊觀測站等為準 | 更新日頁面未載；「訓練模型」專條頁面未載；是否適用於 OpenAPI 端點＝NV |
@@ -180,7 +180,7 @@
 - 其後一次對更多公開機關／機構主機的可達性掃描被平台自動分類器拒絕（`[Unauthorized Access]`）；**B 未重試、未以其他工具或路徑改道**。
 - 2026-12-10 增補：以唯讀網頁研究工具讀官方頁時，`index.ndc.gov.tw` 回 DNS 解析失敗（ENOTFOUND，工具稱需於工作階段網路設定允許該主機）；**未重試、未改道**，NDC 頁事實維持 NV；`www.tpex.org.tw` 同樣 DNS 失敗（TPEX 事實維持 NV）。
 - 2026-12-10 台幣匯率與台灣總體統計的官方說明／條款頁：`www.cbc.gov.tw`（中央銀行）、`www.dgbas.gov.tw`（主計總處）、`rate.bot.com.tw`（臺灣銀行牌告匯率）三主機皆 DNS 解析失敗（ENOTFOUND；工具稱不在本工作階段允許網域），**零頁面取得**，未重試、未改道、不擴白名單；日頻 TWD 匯率與總經（CPI、失業率、GDP）的「官方免費合法替代」說明／授權事實維持 NV（環境變更屬本人，不為研究提出）。持有人數：SITCA 首頁與已讀頁面未見，來源 NV。
-- 因此除 §1.4（repo 報告）與 §1.5（已讀 5 頁）外，供應方事實仍為 NV；恢復條件＝人工提供條款原文／客戶授權受控讀取。
+- 因此除 §1.4（repo 報告）與 §1.5（表列 16 列，已讀／未讀逐列標示）外，供應方事實仍為 NV；恢復條件＝人工提供條款原文／客戶授權受控讀取。
 
 問題：r06 §10 缺口（歷史可得性、PIT、VIX 備援）的官方／免費替代來源研究矩陣。
 證據：repo 讀碼與既有證據檔（出處見各列）；零取數、零新增來源。
