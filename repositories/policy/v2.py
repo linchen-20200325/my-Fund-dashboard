@@ -40,6 +40,7 @@ from ._helpers import (
     normalize_invest_twd_column,
     reset_invest_twd_parse_errors,
 )
+from .value_state import classify_policy_frame, parse_div_cash_pct
 
 
 #     用於既有 Policies 平面 schema；新使用者建議用以下 API
@@ -721,6 +722,24 @@ def estimate_dividend_split(
         - cash_pct / unit_pct: echo back
         - fx_ratio:        current_fx / avg_fx（>1 為新台幣貶值對配息有利）
     """
+    # 4B：div_cash_pct 缺（None／NaN／空白／無法解析）→ 不猜 0%（全再投入）也不猜 100%（全現金），
+    # 現金／再投入拆分一律回 None（Missing≠0），並以 `div_cash_pct_state="missing"` 標示；真 0 仍是 0%。
+    if not parse_div_cash_pct(div_cash_pct).usable and parse_div_cash_pct(div_cash_pct).state == "missing":
+        try:
+            _inv_m = float(invest_twd or 0)
+            _rate_m = float(annual_div_rate_pct or 0)
+            _afx_m = float(avg_fx or 0)
+            _cfx_m = float(current_fx or 0)
+        except (TypeError, ValueError):
+            _inv_m = _rate_m = _afx_m = _cfx_m = 0.0
+        _eff_m = _cfx_m if _cfx_m > 0 else _afx_m
+        _ratio_m = (_eff_m / _afx_m) if (_afx_m > 0 and _eff_m > 0) else 1.0
+        return {
+            "annual_div_twd": _inv_m * _rate_m / 100.0 * _ratio_m,
+            "cash_twd": None, "reinvest_twd": None, "new_units": None,
+            "fx_ratio": _ratio_m, "cash_pct": None, "unit_pct": None,
+            "div_cash_pct_state": "missing",
+        }
     try:
         inv = float(invest_twd or 0)
         rate = float(annual_div_rate_pct or 0)
@@ -821,6 +840,9 @@ def load_policy_v2(client: Any, sheet_id: str, policy_id: str) -> pd.DataFrame:
         if c not in df.columns:
             df[c] = ""
     df = df[list(ALL_COLS_V2)].copy()
+    # 4B（讀取側）：正規化之前先留下三態＋原值（value／missing／unknown）；不覆寫、不改 Sheet；
+    # 下方 `_normalize_*` 的輸出（0／100 預設）維持原樣，寫入側不動。消費端以 `df.attrs["value_states"]` 判斷哪些 0／100 不可當真。
+    _value_states = classify_policy_frame(df)
     df["units"]            = df["units"].map(_normalize_float)
     df["avg_nav"]          = df["avg_nav"].map(_normalize_float)
     df["avg_fx"]           = df["avg_fx"].map(_normalize_float)
@@ -829,6 +851,7 @@ def load_policy_v2(client: Any, sheet_id: str, policy_id: str) -> pd.DataFrame:
         df, source=f"v2/{policy_id}", id_cols=("policy_id", "fund_code"))
     # v18.160：div_cash_pct 預設 100（全現金給付）；舊 Sheet 缺欄補 100；超界 clip
     df["div_cash_pct"]     = df["div_cash_pct"].map(_normalize_div_cash_pct)
+    df.attrs["value_states"] = _value_states
     return df
 
 
@@ -1231,6 +1254,7 @@ def load_all_policies_v2_with_error(
     # §1：本次載入的本金解析失敗清單為 replace 語意（跨分頁累加），開始逐分頁前清空
     reset_invest_twd_parse_errors()
     frames: list[pd.DataFrame] = []
+    _all_states: list[dict] = []
     skipped: list[dict] = []
     for ws in tabs:
         try:
@@ -1258,6 +1282,7 @@ def load_all_policies_v2_with_error(
             if c not in df_one.columns:
                 df_one[c] = ""
         df_one = df_one[list(ALL_COLS_V2)].copy()
+        _states_one = classify_policy_frame(df_one)   # 4B：正規化之前先留三態＋原值
         df_one["units"]            = df_one["units"].map(_normalize_float)
         df_one["avg_nav"]          = df_one["avg_nav"].map(_normalize_float)
         df_one["avg_fx"]           = df_one["avg_fx"].map(_normalize_float)
@@ -1267,10 +1292,12 @@ def load_all_policies_v2_with_error(
             id_cols=("policy_id", "fund_code"))
         df_one["div_cash_pct"]     = df_one["div_cash_pct"].map(_normalize_div_cash_pct)
         frames.append(df_one)
+        _all_states.extend(_states_one)
     if not frames:
         _out = pd.DataFrame(columns=list(ALL_COLS_V2))
     else:
         _out = pd.concat(frames, ignore_index=True)
+    _out.attrs["value_states"] = _all_states
     if _key is None:
         return _out, skipped
     if not skipped:
