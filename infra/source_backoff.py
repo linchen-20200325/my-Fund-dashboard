@@ -191,25 +191,26 @@ def _decompose_credential(v: str) -> tuple:
     ci: list = []
     try:
         if "://" in v:
-            from urllib.parse import unquote, urlsplit
-            p = urlsplit(v)
-            user, pw = p.username or "", p.password or ""
-            tail = p.netloc.rsplit("@", 1)[-1]                       # 原樣取 netloc 片段（`p.hostname` 會轉小寫）；比對時不分大小寫
+            from urllib.parse import unquote
+            # 手動拆 netloc（不用 `urlsplit`：帳號／host 含 `[` `]` 等字元時 urlsplit 會 raise ValueError，
+            # 整個分解被丟棄＝fail-open 漏遮；遮罩寧可多拆不可少拆）。
+            rest = v.split("://", 1)[1]
+            netloc = rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+            userinfo, _at, tail = netloc.rpartition("@")             # tail 原樣保留大小寫；比對時不分大小寫
+            user, _c, pw = userinfo.partition(":") if _at else ("", "", "")
             host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
             pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
             user_forms = [user, unquote(user)]
             cs += [x for x in pw_forms if len(x) >= 6]
             ci += [x for x in user_forms if len(x) >= 8]
-            ci += [x for x in (host, tail, p.netloc) if len(x) >= 8]
+            ci += [x for x in (host, tail, netloc) if len(x) >= 8]
             for u in user_forms:
                 for w in pw_forms:
                     if u and w and len(f"{u}:{w}") >= 8:
                         cs.append(f"{u}:{w}")
-            try:
-                if host and p.port:
-                    ci.append(f"{host}:{p.port}")
-            except ValueError:
-                pass
+            _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
+            if host and _port.isdigit():
+                ci.append(f"{host}:{_port}")
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)

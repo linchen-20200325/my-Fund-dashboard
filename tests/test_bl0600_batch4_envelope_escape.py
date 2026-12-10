@@ -1,0 +1,101 @@
+# -*- coding: utf-8 -*-
+"""BL-0600 第四批：① MCP `error_envelope` 整合（例外文字 → 回給 AI caller 的 `error` 與 stderr log 皆已遮罩）；
+② `re.escape` 鎖：PROXY_URL 的 host／帳號含正則特殊字元（`+` `(` `)` `.`）時仍須被精確遮罩，
+   且不得把特殊字元當正則誤殺或崩潰（拿掉 `re.escape` 必須轉紅）。"""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from infra import source_backoff as sb
+from mcp_server._serialize import error_envelope
+
+_CRED = ("FRED_API_KEY", "FINMIND_TOKEN", "ALPHAVANTAGE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+         "LINE_CHANNEL_TOKEN", "LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID", "GITHUB_TOKEN", "PROXY_URL", "WATCH_CSV_URL",
+         "GOOGLE_SERVICE_ACCOUNT", "GOOGLE_SERVICE_ACCOUNT_JSON", "GSPREAD_SA_JSON", "GSHEET_ID", "SHEET_ID")
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch):
+    for n in tuple(sb._ENV_CREDENTIAL_NAMES) + _CRED:
+        monkeypatch.delenv(n, raising=False)
+
+
+_SID = "1" + "AbCdEfGhIj" * 4 + "K"            # 41 字元試算表 ID（含大小寫）
+
+
+def _boom(msg):
+    def f():
+        raise RuntimeError(msg)
+    return f
+
+
+# ───────────── ① MCP 信封整合 ─────────────
+
+def test_envelope_error_masks_sheet_url_and_logs_masked(capsys):
+    url = f"https://docs.google.com/spreadsheets/d/{_SID}/edit#gid=0"
+    out = error_envelope(_boom(f"cannot open {url}"))
+    assert out["ok"] is False and out["error_type"] == "RuntimeError"
+    assert _SID not in json.dumps(out, ensure_ascii=False)
+    assert sb._sheet_digest(_SID) in out["error"]
+    err = capsys.readouterr().err
+    assert _SID not in err and "RuntimeError" in err and sb._sheet_digest(_SID) in err
+
+
+def test_envelope_error_masks_configured_secret_and_credential_forms(monkeypatch, capsys):
+    monkeypatch.setenv("FRED_API_KEY", "fredSECRETvalue123456")
+    out = error_envelope(_boom("401 key=fredSECRETvalue123456 Authorization: Bearer abcdefghijklmnop1234567890"))
+    blob = json.dumps(out) + capsys.readouterr().err
+    assert "fredSECRETvalue123456" not in blob and "abcdefghijklmnop1234567890" not in blob
+    assert sb._CRED_MASK in out["error"]
+
+
+def test_envelope_error_masks_proxy_url_fragments(monkeypatch, capsys):
+    monkeypatch.setenv("PROXY_URL", "http://svcacct:pXy-S3cret9@proxy.corp.example.com:3128")
+    out = error_envelope(_boom("ProxyError via PROXY.CORP.EXAMPLE.COM:3128 user svcacct pw pXy-S3cret9"))
+    blob = json.dumps(out) + capsys.readouterr().err
+    for leak in ("pXy-S3cret9", "proxy.corp.example.com", "PROXY.CORP.EXAMPLE.COM"):
+        assert leak.lower() not in blob.lower()
+
+
+def test_envelope_success_unchanged_and_non_string_exception_safe(capsys):
+    assert error_envelope(lambda: {"a": 1}) == {"ok": True, "data": {"a": 1}}
+    class Weird(Exception):
+        def __str__(self):                      # __str__ 自己丟例外 → 仍不得外洩／崩潰
+            raise ValueError("no str")
+    out = error_envelope(lambda: (_ for _ in ()).throw(Weird()))
+    assert out["ok"] is False and out["error"] == "<masked>" and out["error_type"] == "Weird"
+    capsys.readouterr()
+
+
+# ───────────── ② re.escape 特殊字元鎖 ─────────────
+
+@pytest.mark.parametrize("proxy,leaks", [
+    ("http://john+proxy.99:Passw0rd!x@px(1).corp.example.com:8080", ("px(1).corp.example.com", "john+proxy.99")),
+    ("http://acct[1]:Passw0rd!x@h*st.corp.example.com:8080", ("h*st.corp.example.com", "acct[1]")),
+    ("http://a.b+c@host.name.example.com:3128", ("host.name.example.com",)),
+])
+def test_proxy_special_chars_masked_verbatim_and_case_insensitive(monkeypatch, proxy, leaks):
+    monkeypatch.setenv("PROXY_URL", proxy)
+    for leak in leaks:
+        if len(leak) < 8:
+            continue
+        for variant in (leak, leak.upper(), leak.title()):
+            out = sb.mask_text(f"tunnel failed: {variant} refused")
+            assert variant.lower() not in out.lower(), (variant, out)
+            assert sb._CRED_MASK in out
+
+
+def test_regex_metachars_not_treated_as_pattern(monkeypatch):
+    """`px(1).corp…` 若不 escape：`(1)` 變群組、`.` 通配 → 會漏遮（原文 `px(1)` 被當成 `px1`）或誤殺（`pxX1Ycorp…` 被遮）。"""
+    monkeypatch.setenv("PROXY_URL", "http://u12345678:Passw0rd!x@px(1).corp.example.com:8080")
+    harmless = "pxA1Bcorp-example-com stays"
+    assert sb.mask_text(harmless) == harmless                # 不得把 metachar 當正則而誤殺無關文字
+    assert "px(1).corp.example.com" not in sb.mask_text("via px(1).corp.example.com")
+
+
+def test_unbalanced_metachar_host_does_not_crash(monkeypatch):
+    monkeypatch.setenv("PROXY_URL", "http://acct+x9:Passw0rd!x@(unbal.corp.example.com:8080")
+    out = sb.mask_text("err (unbal.corp.example.com:8080 down")
+    assert out != "<masked>" and "(unbal.corp.example.com" not in out    # 未 escape 會 re.error → 退回 "<masked>"
