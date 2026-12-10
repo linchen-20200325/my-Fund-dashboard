@@ -4656,6 +4656,18 @@
 | 保留未動 | 其他 Gate 不變；GPT [`7574800446`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7574800446) 第 3 點的 D3 口徑為產品口徑候選，兩者關係以 `docs/v2/69` 為準（#1557 登記中）。 |
 | provenance | 單一 writer（C）登記；要點轉述，細節以 #1296 c7581356264 為準；BACKLOG 尚無以此為鍵的 BL 列（已查），故不新增台帳。登記不構成動工授權。 |
 
+
+### DEC-2026-12-10-06｜#1516＋#1519＋#1517 合批上 main：本人具名授權及條件（登記；不降任何 Gate）
+
+| 欄位 | 內容 |
+|---|---|
+| 日期／決策者 | 2026-12-10；決策者：**客戶**（本人具名核准）；GPT 於 [`7581269117`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7581269117)〈#1516 具名GPT裁定〉記錄並由 [`7590369189`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7590369189) 逐字回存授權原文。 |
+| 本人原文（逐字） | 「本人正式核准基金 #1516、#1519、#1517 合批，於同一最終 head 三方驗收及四項 CI 全綠後合併 main，保留其他原 Gate。請回存 GitHub 並通知專案總管。」 |
+| 內容（要點） | 本人具名合併授權涵蓋 #1516、#1519、#1517 三項合批；AI2 依原流程執行，不再請示 GPT 或本人。具名範圍：①市場頁未核准來源的即時取數拒絕與 Missing≠0 降級（T10Y2Y／FEDFUNDS 及 Yahoo／FRED 現有市場入口、合法獨立功能保留）；②#1519 受限／NV 主機出口守衛（requests／urllib／urllib3），須核各正式 caller 安裝、轉址／代理適用、既有合法來源不誤擋，未列主機及其他 caller 仍列缺口，不把本切片稱全站權利完備；③#1517 匯出 metadata（`schema_version=2`、`exported_at`、`tables_last_data_date`），只從權利／欄位篩選後的合格匯出計算，缺／無效日期為 None。 |
+| 條件 | 同一最終 head G1／D1／O1 獨立 PASS、原四項 CI 全綠、分支保護及其餘原 Gate 成立；AI2 核基底漂移、範圍及回滾，不以舊 head QA 代驗；未驗收不得提前合併。合併後 D1／G1 以安全負控與 main 後驗核停止受影響入口、保留缺口、匯出契約與合法其他功能，不直接呼叫受限端點。 |
+| 保留未動 | 不放行新來源、真取數、公開發布、私人資料、付費、Cloud 設定變更或其他 HOLD；原隔離 off 或 revert 不得恢復未核取數，僅合法 fail-closed 回滾。 |
+| provenance | 單一 writer（C）登記；授權原文引自上列逐字回存，要點轉述；合併後以已合併 SHA 回填 `docs/HANDOFF.md` 對應條文。登記不構成動工授權。 |
+
 ---
 
 ## 五、歷史索引（2026-10-16 以前，以及不屬客戶裁示的決策登記）
