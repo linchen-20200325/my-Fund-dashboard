@@ -124,14 +124,6 @@ def test_char_divergence_c12d_amount_field_contract():
     assert d2["value_pct"] == pytest.approx(1.0)
 
 
-def test_char_c12_d2_without_series_anchors_on_now_so_not_pinned_to_today():
-    """描述現況，不代表核准現況語意。D2 重算分支「無 series → 錨點退回 datetime.now」是時間相依設計；
-    本測只鎖『錨點隨今日、window_end 不是 2024-12-10』，不鎖今日值（避免依賴今日）。"""
-    from services.health.dividend import resolve_dividend_rate_12m
-    r = resolve_dividend_rate_12m({"dividends": _divs(), "metrics": {"nav": 100.0}})
-    assert r["window_end"] is not None and r["window_end"] != "2024-12-10" and r["window_end"] >= "2025-01-01"
-
-
 @pytest.mark.xfail(strict=True, reason="incomplete≠complete 待修：D2 重算分支在無 series（錨點不明）時以『今天』冒充最新 NAV 日當窗口錨點，"
                    "輸出看似完整的 window_end；desired：錨點不明 → 不給窗口結果（status unavailable／window_end None）。")
 def test_desired_c12_d2_without_series_does_not_invent_anchor():
@@ -295,19 +287,11 @@ def test_char_c15a_rmb_and_chinese_inputs(fx_pairs):
     assert _fx_rate_to_twd_pair("人民幣", fx_pairs) == ["CNHTWD=X"]
 
 
-def test_char_c15c_tab3_t7_ledger_hardcoded_cny_fallback_exists():
-    """描述現況，不代表核准現況語意。`ui/tab3_t7_ledger.py` 內嵌硬編碼離線備援匯率 `"CNY": 4.45`（以 AST 守衛鎖『存在』，不鎖周邊行號）。"""
-    tree = ast.parse((_ROOT / "ui" / "tab3_t7_ledger.py").read_text(encoding="utf-8"))
-    found = [(k.value, v.value) for n in ast.walk(tree) if isinstance(n, ast.Dict)
-             for k, v in zip(n.keys, n.values)
-             if isinstance(k, ast.Constant) and k.value == "CNY" and isinstance(v, ast.Constant)
-             and v.value == 4.45]
-    assert found, "內嵌 CNY 4.45 備援匯率不見了：更新 69 實測表，並確認是否已改為來源標示"
-
-
 @pytest.mark.xfail(strict=True, reason="incomplete≠complete 待修：tab3_t7_ledger 內嵌 CNY=4.45 離線備援匯率無來源旗標／as_of，"
                    "以固定常數冒充匯率（desired：應為資料層 (值, as_of, source) 並標示備援）。現況為內嵌常數，故本期望不成立。")
 def test_desired_c15c_fx_fallback_is_not_an_inline_constant():
+    """現況（xfail 的原因）：`ui/tab3_t7_ledger.py` 內嵌 `"CNY": 4.45` 離線備援匯率；desired＝不存在內嵌常數。
+    若有人把 4.45 改掉但仍內嵌，或改成別的常數，這條仍 xfail（內嵌常數本身才是問題）；真的移除才 XPASS。"""
     tree = ast.parse((_ROOT / "ui" / "tab3_t7_ledger.py").read_text(encoding="utf-8"))
     inline = [n for n in ast.walk(tree) if isinstance(n, ast.Dict)
               and any(isinstance(k, ast.Constant) and k.value == "CNY" for k in n.keys)]
