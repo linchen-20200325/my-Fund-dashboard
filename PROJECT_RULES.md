@@ -933,7 +933,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 3. **只更新既有權威文件**：分工依第 12 節表（穩定治理 → 本 `PROJECT_RULES.md`；正式設計／資料契約 → 對應既有 SSOT，遵守 frozen／amendment Gate）。新增的必要查核證據只放 `docs/evidence/`，並在既有權威入口留索引；不另立 PROJECT_CONTEXT、MEMORY、第二份 HANDOFF 或影子決策帳本；不覆寫 Claude Code 或清理 Work 的在製文件。
 4. **交接內容需能零聊天恢復**，包括：（a）正確 repo／分支／main 時點；（b）當前正式規則、已裁示與候選／尚待裁示的差別；（c）已完成 vs PR 未合併 vs 未驗收；（d）最新 UI／金融語意／資料契約／OneBrain 邊界；（e）未解阻塞／QA／CI 與衝突的在製工作；（f）單一可安全接續動作；（g）重要出處、檔案路徑、PR／commit／測試證據及限制；（h）不可碰的凍結檔、資料／公式／Risk Cap Gate。舊記憶先標記 superseded／historical 並保留 provenance，不刪除 Git 歷史，也不能聲稱已刪除 ChatGPT 帳戶 Memory。
 5. **先落盤再宣告可換對話**：只在獨立 branch／PR 寫入，不直接推 main；檢查 remote file 回讀、PR diff、head SHA、CI、必要獨立 QA。CI 或 QA 未完成、PR 尚未合併時，明確告知新對話仍須閱讀該 PR head 版本，不得假稱已進 main；與既有工作衝突則退讓／停在安全 checkpoint。
-6. **主動提供可直接複製的新對話提示語**：完成可恢復的遠端保存後，由 AI 主動告知「🟡 建議換新對話」或適當狀態燈，附一份完整提示語，至少含 repo、GitHub Verification Gate、必讀治理文件、未合併 PR head、正式 vs 候選需求、禁止事項、下一個唯一安全動作、Model／Mode／Minimum Sufficient Effort。不能只給短摘要或只說「看上一個對話」；保存失敗則先說明阻塞，提供尚可驗證的手動救援提示語，不宣稱安全落盤。
+6. **可直接複製的新對話提示語**：僅於換窗必要或本人要求時提供（其餘時間依全角色靜默，不主動提供）；完成可恢復的遠端保存後，告知「🟡 建議換新對話」或適當狀態燈，附一份完整提示語，至少含 repo、GitHub Verification Gate、必讀治理文件、未合併 PR head、正式 vs 候選需求、禁止事項、下一個唯一安全動作、Model／Mode／Minimum Sufficient Effort。不能只給短摘要或只說「看上一個對話」；保存失敗則先說明阻塞，提供尚可驗證的手動救援提示語，不宣稱安全落盤。
 7. **與靜默巡航併用**：這是「對話不安全／需要安全交接」的明確狀態報告，不是逐 commit／CI 等待的進度碎訊；安全時保持靜默，只在真正接近無法可靠續聊或客戶要求時提醒一次，避免重複打擾。
 8. **驗收／定義完成**：新對話只靠最新 GitHub main＋必要 Open／Draft PR head＋既有治理檔案即可正確恢復已核准內容、候選方向、阻塞和 next safe action；恢復不全即交接未完成，不能把聊天記憶當補洞來源。本點屬文件／流程治理，不授權實作新功能或更動正式投資公式。
 9. **基金專案接力與定期靜默 GitHub 巡檢（2026-11-07 客戶重申，要點轉述）**：
