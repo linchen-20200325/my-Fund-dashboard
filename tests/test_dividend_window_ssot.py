@@ -91,3 +91,27 @@ def test_d1_leap_day_anchor_two_day_difference():
     divs = [{"date": "2023-02-28", "amount": 1.0}, {"date": "2023-03-01", "amount": 1.0}]
     # 錨 2/29：起點＝2023-02-28（不含）→ 只有 03-01 入窗（舊 365 天起點 2023-03-01 不含 → 0 筆）
     assert calc_metrics(nav, divs)["annual_div_rate"] == pytest.approx(1.0)
+
+
+def test_與舊365天窗口的起點差異_恆為1天_逐日實測():
+    """作者差額釘住：舊 (anchor−365d, anchor] 與新 (同日去年, anchor] 的起點，凡有差異恆差 1 天（不是 2 天）。"""
+    import datetime as dt
+    from shared.dividend_window import window_start
+    diffs = set()
+    for n in range(365 * 8):
+        a = dt.date(2020, 1, 1) + dt.timedelta(n)
+        d = (a - dt.timedelta(365) - window_start(a)).days
+        diffs.add(d)
+    assert diffs == {0, 1}
+
+
+def test_月底型配息錨在閏年後2月28日_新窗口含13筆_已知副作用():
+    """已知副作用（待 GPT 確認邊界）：月底配息、錨 2025-02-28 → 新窗口含 2024-02-29 與 2025-02-28 共 13 筆；舊窗口 12 筆。"""
+    import calendar
+    import datetime as dt
+    from shared.dividend_window import in_window
+    ends = [dt.date(y, m, calendar.monthrange(y, m)[1]) for y in (2024, 2025) for m in range(1, 13)]
+    ends = [x for x in ends if dt.date(2024, 1, 1) <= x <= dt.date(2025, 2, 28)]
+    anchor = dt.date(2025, 2, 28)
+    assert sum(1 for x in ends if in_window(x, anchor)) == 13
+    assert sum(1 for x in ends if anchor - dt.timedelta(365) < x <= anchor) == 12
