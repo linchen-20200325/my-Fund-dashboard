@@ -613,13 +613,28 @@ def settings_failure(dataset):
     return fetch_error(dataset, "user_setting")
 
 
-def setting_rows(dataset, known_keys) -> list:
-    """SET-GAP-鍵清單：規格掃出的鍵 ＋ 表裡實際有的列，依 `setting_key` 排列。讀不到表時回空（由各塊畫失敗框）。"""
+# BL-0412：SET-4 輸入欄的相對順序（(先, 後)）。規格快照與 44 全文同為字母序（有守衛），「迄日」因此排在「起日」之上，
+# 客戶實機填反；只在 SET-4 顯示時讓起日排到迄日前，規格快照本身不動。
+SET4_ORDER_PAIRS = (("hld_window_start", "hld_window_end"),)
+
+
+def setting_rows(dataset, known_keys, *, input_order: bool = False) -> list:
+    """SET-GAP-鍵清單：規格掃出的鍵 ＋ 表裡實際有的列，依 `setting_key` 排列。讀不到表時回空（由各塊畫失敗框）。
+
+    `input_order=True`（SET-4 輸入欄，BL-0412）：仍以字母序為底，但 `SET4_ORDER_PAIRS` 宣告的「先／後」鍵對，
+    先者排到後者之前（起日在迄日前）。只調整次序：鍵集合與兩種排法完全相同，不增不減。
+    """
     if settings_failure(dataset) is not None:
         return []
     table = {row["setting_key"]: row for row in dataset["user_setting"]}
     out = []
-    for key in sorted(set(table) | set(known_keys)):
+    keys = sorted(set(table) | set(known_keys))
+    if input_order:
+        for first, second in SET4_ORDER_PAIRS:
+            if first in keys and second in keys and keys.index(first) > keys.index(second):
+                keys.remove(first)
+                keys.insert(keys.index(second), first)
+    for key in keys:
         row = table.get(key)
         if row is None:
             # 表裡沒有這一列：未設定（`44` 4.5「未設定的鍵 `setting_value` 為空」），型別取規格快照。
@@ -991,7 +1006,7 @@ def _build_set4(dataset, known_keys, key_used_by) -> dict:
     save_inputs = dataset.get("save_inputs") or {}
     failure = settings_failure(dataset)
     inputs = []
-    for row in setting_rows(dataset, known_keys):
+    for row in setting_rows(dataset, known_keys, input_order=True):
         key, kind, stored = row["setting_key"], row["value_kind"], row["setting_value"]
         # 44 逐字「該欄的當下輸入留在畫面上不清掉」—— 失敗的那一鍵畫的是當下輸入，不是已存值。
         current = save_inputs.get(key, stored)

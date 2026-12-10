@@ -15,6 +15,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：整頁／整鏈渲染順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 from fund_fetcher import _src_cache_files, fetch_nav  # 走 root shim 避開循環 import
 from repositories.fund import nav_metrics  # monkeypatch requests 用
 

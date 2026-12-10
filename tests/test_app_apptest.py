@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-pytestmark = pytest.mark.slow  # 預設於 pre-commit 跳過，需 `pytest -m slow` 顯式執行
+pytestmark = [
+    pytest.mark.slow,  # 預設於 pre-commit 跳過，需 `pytest -m slow` 顯式執行
+    pytest.mark.usefixtures("offline_http"),  # 密閉：整頁渲染順帶的取數走顯式失敗替身（0 次對外嘗試）
+]
 
 streamlit_testing = pytest.importorskip(
     "streamlit.testing.v1", reason="streamlit < 1.28 不支援 AppTest"

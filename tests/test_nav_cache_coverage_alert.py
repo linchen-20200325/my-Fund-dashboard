@@ -123,6 +123,11 @@ def test_allianzgi_json_api_parses_rows(monkeypatch):
         return _Resp(payload=payload)
 
     monkeypatch.setattr(_MOD.SESSION, "post", _fake_post)
+
+    def _offline_get(*a, **k):   # 後續 MoneyDJ 補抓段：顯式失敗（不對外），不影響本測試驗的 Allianz API 解析
+        raise ConnectionError("測試離線：SESSION.get 顯式失敗")
+
+    monkeypatch.setattr(_MOD.SESSION, "get", _offline_get)
     rows = _MOD.fetch_allianzgi_history("ACTI71")
     assert len(rows) >= 28                                    # 去重後仍多筆
     assert all("date" in r and "nav" in r for r in rows)
