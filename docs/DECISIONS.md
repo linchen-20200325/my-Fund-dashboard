@@ -1,6 +1,7 @@
 # DECISIONS — 客戶裁示與正式決策紀錄（my-Fund-dashboard）
 
 > 行號一律標「約」，量測基準為 main `d5d391b`（2026-10-16）：文中「約 :N」行號以 `git show d5d391b:<path>` 讀（本批合併後交接本等檔的行號已因指標行而位移）；行號會漂移，引用前請現場重查。
+> #1296 舊留言連結失效者，以留言 id 查 `docs/evidence/history/issue1296_comments_archive/manifest.tsv`（讀法指標，非新規）。
 > 本檔受 `PROJECT_RULES.md` 第 0 節所述位階約束：`CLAUDE.md` 的 `§-2`＋`§-1.5`＋`§-1` 凌駕本檔；本檔不凌駕 `CLAUDE.md`、子法 1 `docs/v2/CONSTITUTION.md`（自 2026-10-16 起須併讀正式修正案 #8 `docs/v2/57_amendment_8_directional_judgment.md`，兩者合讀為單一版本，`DEC-2026-10-16-14`）、凍結 SSOT `docs/v2/44_fund_ui_ssot.md` 的任何一條。
 
 ## 一、用途與前向 SSOT 宣告
@@ -4597,7 +4598,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 日期／決策者 | 2026-11-30；決策者：**客戶**（逐字授權留言 [`7277319746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277319746)，保留於 #1296 未封存；G 執行回報 [`7277346858`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277346858)〔auto mode 權限分類器拒絕，尚未取得對話內授權〕，已封存；授權後實際執行與 GitHub 403 見 [`7277529070`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277529070)，保留於 #1296 未封存）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
+| 日期／決策者 | 2026-11-30；決策者：**客戶**（逐字授權留言 [`7277319746`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277319746)，已封存第 2 期且具名保留於 #1296 未刪；G 執行回報 [`7277346858`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277346858)〔auto mode 權限分類器拒絕，尚未取得對話內授權〕，已封存；授權後實際執行與 GitHub 403 見 [`7277529070`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277529070)，已封存第 2 期（`manifest.tsv` 可查），同時具名保留於 #1296 未刪）。原文逐字封存於 `docs/evidence/history/issue1296_comments_archive/`（以 id 查 `manifest.tsv`）；#1296 舊留言瘦身後以此為準。 |
 | 內容 | 客戶授權停用 `dividend_calendar_notify` workflow（不刪資料）；G 當時分兩階段未能執行：先被權限分類器拒絕（7277346858），授權後 PUT 遇 GitHub 403（7277529070）（NOT VERIFIED）；G 以 Actions API 讀回 `state=disabled_manually`、`updated_at=2026-11-30T11:58:39Z`（G [`7277952476`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7277952476)；2026-12-09 G 於 #1507 c7550860368 更正段重核仍同；最後排程 run 2026-11-28），API 無法確認停用者，以客戶回報為準（USER REPORTED）（G [`7276681044`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7276681044) 同批盤點：13 個 workflow 的公開／LINE 出口盤點，現況以 #1507 核證為準）。 |
 | 與 `DEC-2026-11-08-01`／`DEC-2026-12-09-03` 的關係 | 本停用屬 `DEC-2026-11-08-01`「不停 cron」之客戶授權例外；`DEC-2026-12-09-03` 另依 #1507 將月曆圖公開出口加閘，兩者並存：現值是否仍 `disabled_manually` 為 NV（BL-0597 (4)），是否視為已取代待 GPT／客戶確認，C 不推定。HANDOFF 的 `push-assets` 保留描述亦待該確認後對齊。 |
 | provenance | 單一 writer（C）登記；遷移批（C；#1296 瘦身前置）；O／G／P 指出的須整併項。登記不構成動工授權。 |
