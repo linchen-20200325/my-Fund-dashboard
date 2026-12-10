@@ -159,3 +159,19 @@ def test_strict_exemption_is_only_the_guard_selftest_file(request):
         assert sv("tests/test_no_network_guard.py::t") == []        # 只有守衛自測檔豁免
     finally:
         del blocked[before:]
+
+
+def test_allow_network_marker_is_not_spreading():
+    """allow_network 是對斷網守衛的例外：全專案只允許 1 支（ui_v2 lane guard 的死代理測試，連的是本機 loopback:9）。
+    新增使用者必須先改本斷言並說明理由——避免用標記把守衛整體架空。"""
+    import re
+    from pathlib import Path
+    tests_dir = Path(__file__).resolve().parent
+    users = []
+    for f in sorted(tests_dir.rglob("*.py")):
+        if f.name in ("test_no_network_guard.py", "conftest.py"):
+            continue
+        n = len(re.findall(r"^\s*@pytest\.mark\.allow_network\b", f.read_text(encoding="utf-8"), re.M))
+        if n:
+            users.append((f.relative_to(tests_dir).as_posix(), n))
+    assert users == [("ui_v2/test_ui_v2_lane_guards.py", 1)], users
