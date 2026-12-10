@@ -110,7 +110,7 @@ def _sheet_digest(sheet_id: str) -> str:
 # 帳號前綴形（多帳號登入）：…/spreadsheets/u/0/d/<ID>；已發布形：…/spreadsheets/d/e/<ID>
 # （O1 c7581661501：分隔符也收 `%2F`／`%2f`——ID 字元全是 URL unreserved，百分比編碼只會出現在周邊的 `/ ? & =`）
 _S = r"(?:/|%2[Ff]|%252[Ff])"
-_SHEET_URL_ID_RE = re.compile(r"(" + _S + r"spreadsheets" + _S + r"(?:u" + _S + r"\d+" + _S + r")?(?:d" + _S + r"(?:e" + _S + r")?)?)([A-Za-z0-9_-]{20,})")
+_SHEET_URL_ID_RE = re.compile(r"(" + _S + r"spreadsheets" + _S + r"(?:u" + _S + r"\d+" + _S + r")?(?:d" + _S + r"(?:e" + _S + r")?)?)([A-Za-z0-9_-]{20,})", re.I)   # 路徑段名稱不分大小寫（/SpreadSheets/D/<ID>）
 
 # BL-0600 後續（G1 #1435；O1 c7581661501）：
 # ① query 形 `?key=<ID>`／`&id=<ID>`（鍵名不分大小寫；`?`／`&`／`=` 也收 `%3F`／`%26`／`%3D`）。`?id=` 對任意 ≥20 碼值也遮＝過度遮罩，屬安全方向，維持。
@@ -135,13 +135,13 @@ _CRED_SIG_RE = re.compile(r"((?:[?&]|%3F|%26)sig(?:nature)?=)([A-Za-z0-9_.~+/%-]
 # G1 一級出口稽核（c7584747780）：無前綴的已知格式權杖、URL userinfo、PEM 私鑰、LINE userId、服務帳戶信箱、裸試算表 ID（啟發式）。
 _CRED_PREFIX_TOKEN_RE = re.compile(r"ya29\.[A-Za-z0-9_.-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[A-Za-z0-9_-]{30,}")
 _CRED_USERINFO_RE = re.compile(r"(://)([^/\s:@]+):([^@\s/]+)@")
-_PEM_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
-_PEM_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----")
+_PEM_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", re.I)
+_PEM_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----", re.I)
 # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮。`(?!‹已遮蔽›)`＝冪等（已遮過的 BEGIN 後面緊接遮罩記號就不再加一次）
-_CRED_PEM_TRUNC_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?!‹已遮蔽›)[A-Za-z0-9+/=\s\\]*")   # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮
-_CRED_LINE_UID_RE = re.compile(r"(?<![A-Za-z0-9])U[0-9a-f]{32}(?![A-Za-z0-9])")
+_CRED_PEM_TRUNC_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?!‹已遮蔽›)[A-Za-z0-9+/=\s\\]*", re.I)   # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮
+_CRED_LINE_UID_RE = re.compile(r"(?<![A-Za-z0-9])U[0-9a-fA-F]{32}(?![A-Za-z0-9])")
 # 左界 `(?<![A-Za-z0-9._-])`＋本地部上限 `{1,64}`（RFC 5321）：沒有它時，長 ID 字串（`"a"*100k`）每個起點都往右掃整段再失敗＝二次方回溯（O1 M-1：100k≈7s）
-_CRED_SA_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{1,64}@[A-Za-z0-9-]+\.iam\.gserviceaccount\.com")
+_CRED_SA_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{1,64}@[A-Za-z0-9-]+\.iam\.gserviceaccount\.com", re.I)
 # 裸試算表 ID 啟發式（env／secrets 都沒設定時的最後防線）：以 1 開頭、33–60 碼、同時含大寫／小寫／數字，且前後不連著 ID 字元。
 # 純小寫 hex（sha／md5／uuid）、純數字、日期、一般中文文字不會中（誤遮負控）；中者換成與其他形同一雜湊。
 _BARE_SHEET_ID_RE = re.compile(
@@ -181,64 +181,64 @@ def _env_sheet_ids() -> tuple:
     return _configured_values(_ENV_SHEET_ID_NAMES)
 
 
-def _decompose_credential(v: str) -> list:
-    """把「複合機密」拆成可單獨外洩的片段（只要任一片段出現在輸出就等同洩漏）：
-    - URL 形（`PROXY_URL=http://user:pass@host:port`）：密碼、帳號、user:pass、host、host:port、userinfo 後的 netloc；
-    - JSON 形（服務帳號）：`private_key` 整串＋**每一行本文**（不靠 PEM 標記也能遮）、`private_key_id`、`client_email`、`client_id`。
+def _decompose_credential(v: str) -> tuple:
+    """把「複合機密」拆成可單獨外洩的片段（只要任一片段出現在輸出就等同洩漏），回 `(區分大小寫片段, 不分大小寫片段)`：
+    - URL 形（`PROXY_URL=http://user:pass@host:port`）：密碼（編碼／解碼形）、user:pass 屬**區分大小寫**；
+      host、host:port、帳號、userinfo 後的 netloc 屬**不分大小寫**（DNS 名稱與埠號寫法本就不分大小寫；全大寫／首字大寫／任意混合都要遮）；
+    - JSON 形（服務帳號）：`private_key` 整串＋**每一行本文**、`private_key_id`、`client_id` 區分大小寫；`client_email` 不分大小寫。
     解析失敗一律回空（遮罩絕不 raise）；片段長度門檻防止誤殺一般文字。"""
-    out: list = []
+    cs: list = []
+    ci: list = []
     try:
         if "://" in v:
             from urllib.parse import unquote, urlsplit
             p = urlsplit(v)
             user, pw = p.username or "", p.password or ""
-            tail = p.netloc.rsplit("@", 1)[-1]                       # 原大小寫（`p.hostname` 會轉小寫，混合大小寫 host 單獨出現會漏）
+            tail = p.netloc.rsplit("@", 1)[-1]                       # 原樣取 netloc 片段（`p.hostname` 會轉小寫）；比對時不分大小寫
             host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
             pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
             user_forms = [user, unquote(user)]
-            out += [x for x in pw_forms if len(x) >= 6]
-            out += [x for x in user_forms if len(x) >= 8]
-            for h in (host, host.lower()):
-                if len(h) >= 8:
-                    out.append(h)
-            for t in (tail, tail.lower(), p.netloc, p.netloc.lower()):
-                if len(t) >= 8:
-                    out.append(t)
+            cs += [x for x in pw_forms if len(x) >= 6]
+            ci += [x for x in user_forms if len(x) >= 8]
+            ci += [x for x in (host, tail, p.netloc) if len(x) >= 8]
             for u in user_forms:
                 for w in pw_forms:
                     if u and w and len(f"{u}:{w}") >= 8:
-                        out.append(f"{u}:{w}")
+                        cs.append(f"{u}:{w}")
             try:
                 if host and p.port:
-                    out += [f"{host}:{p.port}", f"{host.lower()}:{p.port}"]
+                    ci.append(f"{host}:{p.port}")
             except ValueError:
                 pass
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)
             if isinstance(d, dict):
-                for k in ("private_key_id", "client_email", "client_id"):
+                for k, bucket in (("private_key_id", cs), ("client_email", ci), ("client_id", cs)):
                     x = d.get(k)
                     if isinstance(x, (str, int)) and len(str(x)) >= 8:
-                        out.append(str(x))
+                        bucket.append(str(x))
                 pk = d.get("private_key")
                 if isinstance(pk, str):
-                    out.append(pk)
+                    cs.append(pk)
                     for ln in pk.replace("\\n", "\n").splitlines():     # 字面 `\n` 與真換行都拆
                         ln = ln.strip()
                         if len(ln) >= 16 and not ln.startswith("-----"):
-                            out.append(ln)
+                            cs.append(ln)
     except Exception:
-        return []
-    return out
+        return [], []
+    return cs, ci
 
 
 def _env_credentials() -> tuple:
-    out, parts = [], []
+    """已設定機密的精確片段：`(區分大小寫, 不分大小寫)` 兩組（各自去重）。"""
+    out, cs_parts, ci_parts = [], [], []
     for v in _configured_values(_ENV_CREDENTIAL_NAMES):
         out.extend(p.strip() for p in v.split(",")) if "," in v and "://" not in v and "{" not in v else out.append(v)
-        parts.extend(_decompose_credential(v))                 # 片段各有自己的長度門檻（密碼 ≥6、其餘 ≥8／本文行 ≥16）
-    return tuple(dict.fromkeys([c for c in out if len(c) >= 8] + parts))
+        c1, c2 = _decompose_credential(v)                      # 片段各有自己的長度門檻（密碼 ≥6、其餘 ≥8／本文行 ≥16）
+        cs_parts.extend(c1)
+        ci_parts.extend(c2)
+    return tuple(dict.fromkeys([c for c in out if len(c) >= 8] + cs_parts)), tuple(dict.fromkeys(ci_parts))
 
 
 def _mask_pem_complete(text: str) -> str:
@@ -276,8 +276,11 @@ def mask_text(text, sheet_ids=()) -> str:
                 out = out.replace(sid, _sheet_digest(sid))
         for _rx in (_SHEET_URL_ID_RE, _SHEET_QUERY_ID_RE, _SHEET_FIELD_ID_RE):
             out = _rx.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
-        for _cred in sorted(_env_credentials(), key=len, reverse=True):      # 已設定的機密值：精確取代（長者優先）
+        _cs, _ci = _env_credentials()
+        for _cred in sorted(_cs, key=len, reverse=True):                     # 已設定的機密值：精確取代（長者優先）
             out = out.replace(_cred, _CRED_MASK)
+        for _cred in sorted(_ci, key=len, reverse=True):                     # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
+            out = re.sub(re.escape(_cred), _CRED_MASK, out, flags=re.I)
         out = _mask_pem_complete(out)
         out = _CRED_PEM_TRUNC_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK, out)
         for _rx in (_CRED_AUTH_RE, _CRED_BEARER_RE, _CRED_FIELD_RE, _CRED_SIG_RE):   # 第三批：憑證形（Authorization 先於一般欄位，避免只遮到 scheme）

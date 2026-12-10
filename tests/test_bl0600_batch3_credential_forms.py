@@ -408,3 +408,47 @@ def test_S2_S3_negative_controls_unconfigured_and_unrelated(monkeypatch):
     assert sb.mask_text(txt) == txt                        # 未設定＝無從辨識，不憑空遮
     monkeypatch.setenv("PROXY_URL", _PX2)
     assert sb.mask_text("example internal gateway nas") == "example internal gateway nas"   # 無關文字不誤殺
+
+
+# ───────────── G1／O1：host／netloc／信箱等字面比對一律不分大小寫（S-3 同根因集中修）─────────────
+_HOST = "NAS-Gateway.Example.Internal"
+
+
+@pytest.mark.parametrize("form", [_HOST, _HOST.lower(), _HOST.upper(), _HOST.title(), "nAs-gAtEwAy.eXaMpLe.iNtErNaL",
+                                  _HOST.upper() + ":31288", _HOST.lower() + ":31288", "NAS_USER@" + _HOST.upper()])
+def test_G1c_host_netloc_case_insensitive_all_casings(monkeypatch, form):
+    monkeypatch.setenv("PROXY_URL", _PX2)
+    out = sb.mask_text(f"ProxyError connecting {form} failed")
+    assert _HOST.lower() not in out.lower() and "ProxyError connecting" in out and "failed" in out
+
+
+def test_G1c_username_case_insensitive_but_password_case_sensitive(monkeypatch):
+    monkeypatch.setenv("PROXY_URL", _PX2)
+    assert "nas_user" not in sb.mask_text("who: NAS_USER / nas_user / Nas_User").lower()
+    assert "P%40SSW0RD9" in sb.mask_text("p%40ssw0rd9 vs P%40SSW0RD9")      # 密碼區分大小寫：不同大小寫是不同字串，不誤遮（負控）
+    assert "p%40ssw0rd9" not in sb.mask_text("p%40ssw0rd9 vs P%40SSW0RD9")
+
+
+def test_G1c_service_account_email_domain_and_env_email_case_insensitive(monkeypatch):
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT", raising=False)
+    assert "iam.gserviceaccount" not in sb.mask_text("BOT-1@PROJ-123.IAM.GSERVICEACCOUNT.COM denied").lower()   # 正則形
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", _SA)
+    out = sb.mask_text("denied for Bot-1@Proj-123.Iam.GServiceAccount.com")
+    assert "proj-123" not in out.lower()
+
+
+@pytest.mark.parametrize("raw", ["-----begin private key-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----end private key-----",
+                                 "-----Begin Rsa Private Key-----\nMIIEowIBAAKCAQEA0123456789\nabc"])
+def test_G1c_pem_markers_case_insensitive(raw):
+    out = sb.mask_text(raw)
+    assert "MIIEv" not in out and "MIIEow" not in out and sb.mask_text(out) == out
+
+
+def test_G1c_sheet_url_path_segments_case_insensitive():
+    sid = "2" + "abcdefghij" * 3          # 全小寫：裸 ID 啟發式認不得，只能靠 URL 路徑規則（避免被其他防線掩蓋）
+    for url in (f"https://docs.google.com/SpreadSheets/D/{sid}/edit", f"https://x/SPREADSHEETS/d/E/{sid}"):
+        assert sid not in sb.mask_text(url)
+
+
+def test_G1c_line_uid_uppercase_hex():
+    assert "U" + "A" * 32 not in sb.mask_text("uid U" + "A" * 32 + " bad")
