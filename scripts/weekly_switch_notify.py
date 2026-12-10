@@ -293,7 +293,7 @@ def _macro_composite() -> "float | None":
             return None
         _res = calculate_composite_score(_ind)
         _v = _res.get("score") if isinstance(_res, dict) else _res
-        return float(_v) if isinstance(_v, (int, float)) and not isinstance(_v, bool) and _v == _v else None
+        return float(_v) if isinstance(_v, (int, float)) else None
     except Exception as _e:  # noqa: BLE001
         _log(f"macro composite 計算失敗 → None:{type(_e).__name__}: {_e}")
         return None
