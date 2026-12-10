@@ -391,6 +391,25 @@ def test_設定值壞掉_走取數失敗那條路_不畫成尚未設定(wired):
         assert block.get("inputs") == [], code
 
 
+@pytest.mark.parametrize("stale", ["cost", "mv", "Cost", "成本 ", "市值成本", ""])
+def test_BL0014_比重基準是舊值或壞值_整頁畫得完_走取數失敗_不被當成市值或成本(wired, stale):
+    """BL-0014 結案鎖定：試算表上 `alo_basis` 還是舊存值（cost／mv）或其他壞值時，
+    (a) 整頁不崩（build_page_model 不丟例外）；(b) 該鍵被當成設定取數失敗，不是任何一種基準——
+    不畫成市值、也不畫成成本，不說成「尚未設定」。"""
+    wired["settings"] = _settings(**dict(_GOOD_SETTINGS, alo_basis=stale))
+    dataset = source.load_live()["dataset"]
+    assert "alo_basis" in dataset["errors"]["user_setting"]
+    assert dataset["user_setting"] == []
+    assert logic.settings_failure(dataset) is not None
+    model = logic.build_page_model(dataset)                       # (a) 不崩
+    strings = logic.collect_ui_strings(model)
+    for label in logic.BASIS_LABELS.values():                     # (b) 沒有任何一種基準被當成現行基準
+        assert not [s for s in strings if f"基準 {label}" in s or f"目前基準：{label}" in s], label
+    for code in ("ALO-1", "ALO-3", "ALO-4"):
+        block = logic.find_block(model, code)
+        assert logic.TEXT_UNSET not in logic.collect_ui_strings(block), code
+
+
 def test_三張表全失敗也畫得完(wired):
     wired["tables"] = source.alo_holdings.ActiveSourceError("UPSTREAM_ERROR")
     wired["settings"] = source.settings_store.SettingsSheetError("讀不到設定", code="api")

@@ -1727,3 +1727,24 @@ def test_第7點_ALO3列尾不適用推導的卡片色是中性灰(rows, tail):
     assert not any(t.startswith("⬜ 資料未備") for t in tails), tails  # 不讓別的灰蓋住這一條
     assert card["placeholder"] is None
     assert card["_tone"] == "灰"
+
+
+@pytest.mark.parametrize("stale", ["cost", "mv"])
+def test_BL0014_logic層_未經live驗證的舊基準值_大聲失敗_不靜默當成市值(stale):
+    """BL-0014 (b) 鎖定現況：`basis_value` 內 `market=(basis != BASIS_COST)` 會把任何非「成本」的字串當市值，
+    所以正式路徑必須先經 `live.parse_user_settings` 拒收舊值（見 test_alo_live_logic「舊存值」與 test_alo_source 的端到端）。
+    若有呼叫端繞過驗證直接把舊值塞進 dataset，現況是 `build_page_model` 在 ALO-4 以 KeyError 大聲失敗——
+    至少不會把成本基準的持倉靜默算成市值。本測試鎖住這個「大聲」；日後改成別的處理須同步改寫本條。"""
+    data = copy.deepcopy(fixtures.scenario("full"))
+    for row in data["user_setting"]:
+        if row["setting_key"] == "alo_basis":
+            row["setting_value"] = stale
+    with pytest.raises(KeyError):
+        logic.build_page_model(data)
+    # 正控：合法值照常畫得完。
+    for good in (logic.BASIS_COST, logic.BASIS_MV):
+        ok = copy.deepcopy(fixtures.scenario("full"))
+        for row in ok["user_setting"]:
+            if row["setting_key"] == "alo_basis":
+                row["setting_value"] = good
+        assert logic.build_page_model(ok)["title"] == logic.PAGE_TITLE
