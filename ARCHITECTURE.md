@@ -1,6 +1,6 @@
 # 基金戰情室 — 技術架構書 (ARCHITECTURE.md)
 
-> ⚠️ **2026-11-15 現行性標記｜v12.0（2026-06-30）歷史架構快照，NOT CURRENT as a complete New UI2 architecture map**：本檔原有分層與模組說明保留作 legacy codebase 歷史參考；自後續 New UI2 開始，現行產品目標＝docs/design/new_ui2_current_target_r06_2026_12_07.md（c7479211156）；正式金融／資料／安全契約及未被取代的凍結44／57／79／80、67／75依原位階與有效DEC，實際runtime由GitHub/code/CI核；歷史本文不作新版施工依據。**不可因本檔 v12.0 的「至今有效」或舊檔案清單，就認為 `ui_v3` 已正式接線、五頁已全部實作，或認為 Old UI／ui_v2 可自由重構或刪除。** 不改下列歷史原文，不代表某項 legacy 模組已被淘汰。
+> ⚠️ **2026-11-15 現行性標記｜v12.0（2026-06-30）歷史架構快照，NOT CURRENT as a complete New UI2 architecture map**：本檔原有分層與模組說明保留作 legacy codebase 歷史參考；自後續 New UI2 開始，現行產品目標＝docs/design/new_ui2_current_target_r06_2026_12_07.md（c7479211156）；正式金融／資料／安全契約；位階依 `PROJECT_RULES.md` 第 0.1 節、`docs/HANDOFF.md` §0 第 4 點（67／75 依原位階與有效 DEC）；runtime 由 GitHub／code／CI 核；歷史本文不作新版施工依據。**不可因本檔 v12.0 的「至今有效」或舊檔案清單，就認為 `ui_v3` 已正式接線、五頁已全部實作，或認為 Old UI／ui_v2 可自由重構或刪除。** 不改下列歷史原文，不代表某項 legacy 模組已被淘汰。
 
 > 版本：**v12.0**(v19.251 深層稽核後 doc-sync) | 更新：2026-06-30 | 分支：`claude/restore-context-protocol-lH9kg`
 > 歷史版本:v11.0 (2026-05-16, v18.109 分層完工總結,完整保留於 §0 下方)
@@ -495,8 +495,8 @@ my-fund-dashboard/
 ├── ledger_store.py         # `_Ledgers` 系統 tab — append-only 交易帳
 ├── ledger_snapshot_store.py # `_T7_State` 系統 tab — T7 帳本 JSON snapshot 跨刷新還原
 ├── requirements.txt        # 依賴清單
-├── CLAUDE.md               # AI 協作規範（Core Protocol v2.0）
-├── STATE.md                # 專案進度追蹤器（歷史；2026-10-16 起不再要求更新，現行熱交接改為 docs/HANDOFF.md，見 docs/DECISIONS.md DEC-2026-10-16-07）
+├── CLAUDE.md               # 專案 AI 入口（規則本文在 PROJECT_RULES.md）
+├── STATE.md                # 歷史進度檔（現行熱交接＝docs/HANDOFF.md）
 ├── ARCHITECTURE.md         # 本文件
 ├── SPEC.md                 # 系統需求規格書
 ├── NAS_PROXY_GUIDE.md      # NAS 中繼站人類說明書
