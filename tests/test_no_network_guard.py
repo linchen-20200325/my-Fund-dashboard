@@ -122,3 +122,40 @@ def test_strict_mode_fails_a_test_that_swallows_the_blocked_connection(tmp_path)
     assert "嚴格模式" in out, out[-1500:]
     assert "1 error" in out and r.returncode != 0, out[-1500:]      # teardown 失敗＝該測試 ERROR，整體退出碼非 0
     assert "passed" in out, out[-1500:]                              # 無外連的那支照常通過
+
+
+# ── P1 存活變異體補強：connect_ex 記錄、豁免前綴不可放寬 ──────────────────────────
+def _blocked_list(request) -> list:
+    """守衛模組內的 _BLOCKED 串列（經 config 掛載的函式的 __globals__ 取得，避免二次 import conftest）。"""
+    return request.config._strict_violations.__globals__["_BLOCKED"]
+
+
+def test_connect_ex_attempt_is_recorded_for_strict_mode(request):
+    """connect_ex 路徑也必須記錄被擋位址；否則「用 connect_ex 偵測連線」的程式碼能靠降級路徑繞過嚴格模式。"""
+    blocked = _blocked_list(request)
+    before = len(blocked)
+    s = socket.socket()
+    try:
+        assert s.connect_ex(("93.184.216.34", 443)) == errno.ECONNREFUSED
+    finally:
+        s.close()
+    new = blocked[before:]
+    assert [a for t, a in new if t == request.node.nodeid] == [repr(("93.184.216.34", 443))]
+    del blocked[before:]                              # 自測刻意去撞，清掉以免污染結尾彙總
+
+
+def test_strict_exemption_is_only_the_guard_selftest_file(request):
+    """豁免前綴只能是守衛自測檔：其他 tests/ 檔、同前綴的相似檔名都必須被嚴格模式判違規。"""
+    blocked = _blocked_list(request)
+    before = len(blocked)
+    ids = ["tests/test_other.py::t", "tests/test_no_network_guar.py::t"]
+    try:
+        for i in ids:
+            blocked.append((i, "('93.184.216.34', 443)"))
+        blocked.append(("tests/test_no_network_guard.py::t", "('93.184.216.34', 443)"))
+        sv = request.config._strict_violations
+        assert sv("tests/test_other.py::t") != []
+        assert sv("tests/test_no_network_guar.py::t") != []
+        assert sv("tests/test_no_network_guard.py::t") == []        # 只有守衛自測檔豁免
+    finally:
+        del blocked[before:]
