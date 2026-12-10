@@ -27,6 +27,7 @@ from shared.fred_series import (
 from shared.ttls import TTL_30MIN
 
 from .fred import fetch_fred
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 # ══════════════════════════════════════════════════════════════
@@ -238,7 +239,7 @@ def _parse_aaii_table(html: str) -> dict:
 
     week, vals = max(rows, key=lambda t: t[0])
     # PIT:週結日是**過去的週三**,不可能晚於今天(容 1 天時區差)。
-    today = datetime.date.today()
+    today = _taipei_today()
     if week > today + datetime.timedelta(days=1):
         raise ValueError(f"防呆不過:週結日 {week} 晚於今日 {today}(解析錯位)")
 
@@ -360,7 +361,7 @@ def fetch_ism_pmi(fred_api_key: str = "", *, max_age_days: int = 90) -> dict:
     """
     import datetime as _dt
     import re as _re
-    today = _dt.date.today()
+    today = _taipei_today()
     errs: list[str] = []
 
     # ── 方案 1+2（FRED NAPM / ISPMANPMI）已於 2026-09-01 拔除，理由見檔頭橫幅。

@@ -31,6 +31,7 @@ from fund_fetcher import (  # noqa: F401
     normalize_result_state, merge_non_empty, classify_fetch_status,
 )
 from infra.proxy import _proxies, _ssl_verify  # noqa: F401
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 # v19.248 R17 SSOT bug fix:`from X import *` 規則不引入底線開頭名(`_src_*` 全壞)。
@@ -165,7 +166,7 @@ def _src_fundclear_nav(code: str) -> pd.Series:
     """
     try:
         import datetime as _dt
-        end_d = _dt.date.today()
+        end_d = _taipei_today()
         # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
         # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
         start_d = end_d - _dt.timedelta(days=2000)
@@ -413,7 +414,7 @@ def _src_allianzgi_nav(code: str) -> pd.Series:
     """
     import datetime as _dt_az
     import re as _re2
-    _today_az = _dt_az.date.today()
+    _today_az = _taipei_today()
     _start_az = (_today_az - _dt_az.timedelta(days=2000)).strftime("%Y%m%d")
     # 每段各自獨立的容器 —— 刻意**不共用**，理由見 docstring (a)。
     _rows_api: dict = {}
@@ -762,7 +763,7 @@ def fetch_nav_cnyes(code: str) -> pd.Series:
     """
     import datetime as _dt2
     import time as _time2
-    end_d    = _dt2.date.today()
+    end_d    = _taipei_today()
     # v19.281:400d(~13 月)→ 2000d(~5.5 年),讓 3Y/5Y 指標可算(user 反饋
     # MoneyDJ 有 3-5 年但本站只顯示 <1 年)。cnyes API 支援任意起訖日。
     start_d  = end_d - _dt2.timedelta(days=2000)
@@ -1461,7 +1462,7 @@ def _src_bank_platform_nav(base_code: str) -> "pd.Series":
     if not platforms:
         return pd.Series(dtype=float)
 
-    end_d   = _dt_bp.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt_bp.timedelta(days=2000)
@@ -2048,7 +2049,7 @@ def _src_morningstar_nav(code: str, fund_name: str = "",
         print(f"[src_morningstar] ⛔ {_code}: 幣別未知 → 不以 USD 猜測向晨星要淨值(fail closed)")
         return pd.Series(dtype=float)
 
-    end_d   = _dt2.date.today()
+    end_d   = _taipei_today()
     # v19.281:400d → 2000d(~5.5 年),讓 3Y/5Y 指標可算(保單代碼如 TLZF9
     # 走 Morningstar 時原僅 ~13 月 → 補足多年歷史)。tools.morningstar.co.uk
     # timeseries_price 支援任意起訖日。
@@ -2500,7 +2501,7 @@ def _src_taiwanlife_nav(code: str) -> "pd.Series":
     import datetime as _dt_tl
     rows = {}
     _code = code.upper().strip()
-    end_d   = _dt_tl.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt_tl.timedelta(days=2000)
@@ -2648,7 +2649,7 @@ def _src_franklin_nav(code: str) -> "pd.Series":
             return _ms_s
 
     # Step 3: Franklin TW nav endpoint（備用，部分基金有效）
-    end_d   = _dt.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt.timedelta(days=2000)
@@ -3187,7 +3188,7 @@ def _src_tcb_nav(code: str) -> pd.Series:
     import re as _re2
     # v19.339(Bug 4):同 _src_bank_platform_nav — lazy import 解 NameError 潛伏
     from repositories.fund.nav_metrics import _parse_nav_html
-    today = _dt.date.today()
+    today = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start = today - _dt.timedelta(days=2000)
@@ -3644,7 +3645,7 @@ def _src_sitca_nav(code: str) -> pd.Series:
     import re as _re3
     try:
         import datetime as _dt
-        today = _dt.date.today()
+        today = _taipei_today()
         # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
         # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
         start = today - _dt.timedelta(days=2000)
@@ -4079,7 +4080,7 @@ def _src_insurance_subdomain_nav(code: str) -> pd.Series:
     import datetime as _dt
     # v19.339(Bug 4):同 _src_bank_platform_nav — lazy import 解 NameError 潛伏
     from repositories.fund.nav_metrics import _parse_nav_html
-    today = _dt.date.today()
+    today = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start = today - _dt.timedelta(days=2000)

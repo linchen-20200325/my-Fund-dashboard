@@ -132,3 +132,134 @@ def test_ratchet_negative_control_detects_every_spelling(src):
 ])
 def test_ratchet_does_not_flag_unrelated(src):
     assert not _offending(src)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# P1 PR-5b（G-TZ-3）：禁止 naive `today()`／`now()`（無 tz 引數）——語意是「台北今天」者必須走 shared.tw_time
+# ═════════════════════════════════════════════════════════════════════════════
+def _naive_clock_calls(src: str) -> list[int]:
+    """偵測：`<x>.date.today()`／`date.today()`／`datetime.today()`／`datetime.now()`（無引數）／`utcnow()`／
+    `Timestamp.now()`／`Timestamp.today()`（無引數）。帶 tz 引數（`now(tz)`、`now(timezone.utc)`）＝語意明確，不算。
+    ⚠️ 已知限制：函式別名（`now = datetime.now; now()`）、`from datetime import date as d; d.today()` 的別名名稱、
+    `getattr`、動態呼叫不偵測；`time.time()`／`.timestamp()` 為 epoch 語意，不在本守衛範圍。"""
+    out = []
+    for n in ast.walk(ast.parse(src)):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)) or n.args or n.keywords:
+            continue                                   # 帶引數（tz）＝語意明確，不算 naive
+        if n.func.attr not in {"today", "now", "utcnow"}:
+            continue
+        owner = n.func.value
+        name = (owner.attr if isinstance(owner, ast.Attribute) else getattr(owner, "id", "")).lower()
+        if any(key in name for key in ("dt", "date", "time", "pd", "pandas")):    # datetime／date／Timestamp／pd 及其常見別名（_dt_mj…）
+            out.append(n.lineno)
+    return out
+
+
+# 現存例外：逐檔「最多幾處」＋理由。數量只能降不能升（ratchet）；新增 naive 呼叫必須先判定語意再來這裡登記。
+NAIVE_CLOCK_ALLOWED: dict[str, tuple[int, str]] = {
+    "repositories/macro/fred.py": (3, "FRED 發布日快取：對照美國發布日、cached_at 為持久化的 naive ISO；語意未裁示，改動會動儲存格式"),
+    "repositories/snapshot_repository.py": (1, "持久化時間戳字串（naive ISO）；改 tz-aware 會改儲存格式，需另案（含既存資料相容）"),
+    "services/fund_history.py": (1, "持久化時間戳字串（naive ISO）；同上，需另案"),
+    "repositories/fund/fund_orchestration.py": (1, "`_moneydj_fetched_at` 顯示／下游解析用的 naive 時間字串；消費端格式未驗證，保留"),
+    "services/macro/turning_points.py": (1, "美國總經序列的窗口終點（US 資料日曆）；『台北今天』不是其語意，保留並待 GPT 定語意"),
+    "services/macro/validation.py": (1, "同上：美國總經序列驗證的窗口終點"),
+    "services/risk_radar.py": (1, "CBOE Put/Call（美國市場）新鮮度：以美國資料日曆比對，保留"),
+    "repositories/external_market_repository.py": (1, "CBOE Put/Call（美國市場）新鮮度，同上"),
+    "infra/cache.py": (3, "檔案 mtime 年齡：`datetime.now().timestamp()` 與 `getmtime`（epoch）比對，與時區無關"),
+}
+
+
+def test_ratchet_no_new_naive_today_or_now_in_non_ui_layers():
+    bad = {}
+    for scope in SCOPE:
+        base = ROOT / scope
+        files = [base] if base.is_file() else sorted(base.rglob("*.py")) if base.exists() else []
+        for p in files:
+            rel = p.relative_to(ROOT).as_posix()
+            hits = _naive_clock_calls(p.read_text(encoding="utf-8"))
+            allowed = NAIVE_CLOCK_ALLOWED.get(rel, (0, ""))[0]
+            if len(hits) > allowed:
+                bad[rel] = (len(hits), allowed, hits)
+    assert not bad, f"naive today()/now() 出現（檔: (實際, 允許, 行)）：{bad}；台北今天請用 shared.tw_time，語意確為 UTC／本地者登記 NAIVE_CLOCK_ALLOWED 並寫理由"
+
+
+def test_allowed_entries_are_tight_no_stale_exemptions():
+    """例外表不得過寬：登記的數量必須等於實際數量（修掉一處就要同步下修，否則留下可被新增濫用的空位）。"""
+    stale = {}
+    for rel, (n, _why) in NAIVE_CLOCK_ALLOWED.items():
+        actual = len(_naive_clock_calls((ROOT / rel).read_text(encoding="utf-8")))
+        if actual != n:
+            stale[rel] = (actual, n)
+    assert not stale, f"NAIVE_CLOCK_ALLOWED 與實際不符（實際, 登記）：{stale}"
+    assert all(why for _n, why in NAIVE_CLOCK_ALLOWED.values())
+
+
+@pytest.mark.parametrize("src", [
+    "import datetime as _dt\nx = _dt.date.today()",
+    "from datetime import date\nx = date.today()",
+    "import datetime\nx = datetime.datetime.now()",
+    "import datetime\nx = datetime.datetime.today()",
+    "import datetime\nx = datetime.datetime.utcnow()",
+    "import pandas as pd\nx = pd.Timestamp.now()",
+    "import pandas as pd\nx = pd.Timestamp.today().normalize()",
+    "from datetime import datetime as _dt_mj\nx = _dt_mj.now()",
+])
+def test_naive_clock_detector_negative_control(src):
+    assert _naive_clock_calls(src)
+
+
+@pytest.mark.parametrize("src", [
+    "import datetime as _dt\nx = _dt.datetime.now(_dt.timezone.utc)",
+    "from shared.tw_time import taipei_today\nx = taipei_today()",
+    "import time\nx = time.time()",
+    "x = obj.now_text()",
+])
+def test_naive_clock_detector_does_not_flag_aware_or_epoch(src):
+    assert not _naive_clock_calls(src)
+
+
+def test_naive_clock_known_leaks_documented():
+    """已知漏網（文件化）：函式別名、getattr。補強偵測時此測試轉紅提醒更新限制說明。"""
+    assert not _naive_clock_calls("from datetime import datetime\nnow = datetime.now\nx = now()")
+    assert not _naive_clock_calls("import datetime\nx = getattr(datetime.date, 'today')()")
+
+
+# ── 跨午夜等價：UTC 15:59／16:00 對應台北 23:59／00:00（converge 後的呼叫點確實依「台北今天」換日）──
+class _FrozenClock:
+    """替身 `datetime` 模組：只供 `shared.tw_time` 取「現在」。"""
+
+    def __init__(self, utc_iso: str):
+        real = dt.datetime.fromisoformat(utc_iso)
+
+        class _DT(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return real if tz is None else real.astimezone(tz)
+
+        self.datetime, self.date, self.timezone, self.timedelta = _DT, dt.date, dt.timezone, dt.timedelta
+
+
+@pytest.mark.parametrize("utc_iso,expect_expired", [
+    ("2025-12-31T15:59:00+00:00", False),    # 台北 12-31 23:59：due(12-31) < today(12-31)? 否
+    ("2025-12-31T16:00:00+00:00", True),     # 台北 01-01 00:00：due(12-31) < today(01-01)？是
+])
+def test_midnight_boundary_source_license_flips_exactly_at_taipei_midnight(monkeypatch, utc_iso, expect_expired):
+    import shared.tw_time as tw
+    from shared import source_license as sl
+    monkeypatch.setattr(tw, "_dt", _FrozenClock(utc_iso))
+    reg = {"public_allowed_classes": ["own_content"], "entry_required_for_allowed": [],
+           "entries": [{"unit": "U", "class": "open_attrib", "review_by": "2025-12-31", "basis": "b"}]}
+    reg["public_allowed_classes"] = ["open_attrib"]
+    reg["entry_required_for_open_attrib"] = []
+    cls, _why = sl.classify("U", reg)
+    assert (cls == sl.UNKNOWN) is expect_expired
+
+
+@pytest.mark.parametrize("utc_iso,days", [("2025-12-31T15:59:00+00:00", 0), ("2025-12-31T16:00:00+00:00", 1)])
+def test_midnight_boundary_inception_years_follow_taipei_day(monkeypatch, utc_iso, days):
+    import shared.tw_time as tw
+    from services import fund_screening as fs
+    monkeypatch.setattr(tw, "_dt", _FrozenClock(utc_iso))
+    fn = fs.fund_inception_years
+    got = fn("2025-12-31")
+    assert got == pytest.approx(days / 365.25)

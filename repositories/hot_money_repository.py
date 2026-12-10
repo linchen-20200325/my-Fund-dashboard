@@ -80,6 +80,7 @@ from infra.cache import register_st_cache
 # ⚠️ 另一種讀法存在(「402 用 host 鍵才對,額度是帳號級的」),本檔**不宣稱它錯**;
 # 只是它**只在其中一個未被證實的假設下才有意義**,故不採用。
 from infra import source_backoff as _sb_hm
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 def _empty_flow_df() -> pd.DataFrame:
@@ -420,7 +421,7 @@ def _fetch_foreign_flow_series_uncached(
     _win_days = int(days) + 14   # 實際查詢視窗(見下方 `not rows` 分支的理由)
     try:
         from fund_fetcher import fetch_url_with_retry
-        end_d = _dt.date.today()
+        end_d = _taipei_today()
         start_d = end_d - _dt.timedelta(days=days + 14)
         params = {
             "dataset": "TaiwanStockTotalInstitutionalInvestors",
@@ -746,7 +747,8 @@ def _fetch_usdtwd_series_uncached(days: int) -> tuple[pd.DataFrame, str]:
         #    **這是一個取捨,不是沒看到** —— 據實登記,供後人推翻。
         raise _FetchFailed("USDTWD 無資料（Yahoo Chart API 失敗或被限流）")
     # 截取最近 days
-    cutoff = pd.Timestamp.now() - pd.Timedelta(days=days)
+    from shared.tw_time import taipei_now
+    cutoff = pd.Timestamp(taipei_now().replace(tzinfo=None)) - pd.Timedelta(days=days)   # 與 df["date"]（naive）同型
     df = df[df["date"] >= cutoff].reset_index(drop=True)
     # v19.226 F-PROV-1 B5:provenance 補洞(§2.2 schema-additive)
     # tuple 第 2 元素是 error_msg 不是 source(audit 之前誤判),改 df.attrs 補
