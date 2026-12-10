@@ -134,7 +134,7 @@
 
 ### 5.5 風險指標、總經門檻、配息、幣別、時間與成本（2026-12-10 補登；來源 P1 c7573838921、AI2 派工 c7573303169）
 
-本表每一列皆適用：登記不構成動工授權；數值與公式待 GPT `c7573817743`／客戶裁示。標「候選」者＝GPT `c7574517829` 第 5 項之候選裁定，非正式金融 Gate，不解除原金融／schema Gate。標籤：F＝已由本輪 grep 抽核、U＝引用 P1 單組人工比對、行號未重驗。#8 年化配息率不另立條目（裁示見 `DEC-2026-10-23-02` 1B：近 12 個月實際配息合計 ÷ 最新淨值，wb05 只對帳；不重開、不改寫該裁示；本檔不登記，實作端對照＝vNext 12 日曆月窗、使用者區間窗、`date`／`ex_date` 邊界、同日重複處理；客戶裁示僅「近 12 個月」；「日曆月、不含起日、含截止日」之邊界定義見 `docs/v2/44` 約 :4353（決策者＝AI 總管）與 `ui_v2` D3，屬實作邊界、非客戶裁示；GPT [`c7574800446`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7574800446) 第 3 點確認 D3 之 12 日曆月半開窗 `(start, end]`（anchor＝同級別最新合格 NAV 日、往前一年同月日、2/29→2/28）為本輪統一產品口徑**候選**（非客戶原話、不改凍結 44、不以 365 天冒充 12 個月；沿原 69-DG-5 正式金融 Gate 驗收，原金融 Gate 未解除）；候選（GPT c7574517829；其所引 `DEC-2026-10-23-01` 無此窗口定義，現行有效者為 -02）：同級別最新合格 NAV 為分母，365 天僅舊實作候選、不替代 12 個月，日期依正式除息口徑、實入帳另列，事件 ID 去重、同日不同事件不可丟）；#17 顯示字樣部分見 BL-0384，本檔不重複。
+本表每一列皆適用：登記不構成動工授權；數值與公式待 GPT `c7573817743`／客戶裁示。標「候選」者＝GPT `c7574517829` 第 5 項之候選裁定，非正式金融 Gate，不解除原金融／schema Gate。標籤：F＝已由本輪 grep 抽核、U＝引用 P1 單組人工比對、行號未重驗。#8 年化配息率不另立條目（裁示見 `DEC-2026-10-23-02` 1B：近 12 個月實際配息合計 ÷ 最新淨值，wb05 只對帳；不重開、不改寫該裁示；本檔不登記，實作端對照＝vNext 12 日曆月窗、使用者區間窗、`date`／`ex_date` 邊界、同日重複處理；客戶裁示僅「近 12 個月」；「日曆月、不含起日、含截止日」之邊界定義見 `docs/v2/44` 約 :4353（決策者＝AI 總管）與 `ui_v2` D3，屬實作邊界、非客戶裁示；GPT [`c7574800446`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7574800446) 第 3 點確認 D3 之 12 日曆月半開窗 `(start, end]`（anchor＝同級別最新合格 NAV 日、往前一年同月日、2/29→2/28）為本輪統一產品口徑**候選**（非客戶原話、不改凍結 44、不以 365 天冒充 12 個月；沿原 69-DG-5 正式金融 Gate 驗收，原金融 Gate 未解除）；候選（GPT c7574517829；其所引 `DEC-2026-10-23-01` 無此窗口定義，現行有效者為 -02）：同級別最新合格 NAV 為分母，365 天僅舊實作候選、不替代 12 個月，日期依正式除息口徑、實入帳另列，事件 ID 去重、同日不同事件不可丟）；#17 顯示字樣部分見 BL-0384，本檔不重複。
 
 | ID | 內容 | 標籤 | DG |
 |---|---|---|---|
@@ -209,7 +209,7 @@
 | C8 | AI 輸入：以同 stub 建 `ai_service` 的 key_inds 與 market_view，斷言 VIX／SP500 值與日期；預期目前不同，作為特徵化 |
 | C9 | AST 守衛：禁止在 allow-list 外新增直接 `fetch_yf_close("^VIX"…)` |
 
-**C10～C15 characterization 具名對映（只鎖現況，非核准語意）**：C10 σ／Sharpe／Sortino／rf（G-RISK-1、G-RISK-2）、C11 Calmar／MaxDD（G-RISK-3、G-RISK-4）、C14 HY／VIX 門檻（G-MACRO-1、G-MACRO-2；VIX 18 保留值入斷言）＝#1560（已合併）`tests/test_xview_characterization_c10_c14.py`；C12 配息率窗口（對 G-RET-5／69-DG-5 之窗口邊界）、C13 配息頻率（G-DIV-2）、C15 CNH／CNY 查匯代碼（G-CCY-1）＝#1565（已合併）`tests/test_xview_characterization_c12_c13_c15.py`。這些測試只是 characterization：以 `test_char_agreement_*`／`test_char_divergence_*` 鎖現況，「缺值當零」或「以不完整資料冒充完整」者不鎖成預期值、改以 `xfail(strict=True)` 表達；實測差異不代表核准語意，測試已合併也不代表公式成立或任何金融 Gate 解除。**尚無 characterization、仍屬提案（不構成施工授權）**：G-DIV-3（月／年配息估算基數）與 G-TZ-1..4（時區物件、ISO→台北字串、「今天」取法、`delay_days` 預設）。
+**C10～C15 characterization 具名對映（只鎖現況，非核准語意）**：C10 σ／Sharpe／Sortino／rf（G-RISK-1、G-RISK-2）、C11 Calmar／MaxDD（G-RISK-3、G-RISK-4）、C14 HY／VIX 門檻（G-MACRO-1、G-MACRO-2；VIX 18 保留值入斷言）＝#1560（已合併）`tests/test_xview_characterization_c10_c14.py`；C12 配息率窗口（對 69-DG-5〔#8 年化配息率窗口〕之窗口邊界）、C13 配息頻率（G-DIV-2）、C15 CNH／CNY 查匯代碼（G-CCY-1）＝#1565（已合併）`tests/test_xview_characterization_c12_c13_c15.py`。這些測試只是 characterization：以 `test_char_agreement_*`／`test_char_divergence_*` 鎖現況，「缺值當零」或「以不完整資料冒充完整」者不鎖成預期值、改以 `xfail(strict=True)` 表達；實測差異不代表核准語意，測試已合併也不代表公式成立或任何金融 Gate 解除。**尚無 characterization、仍屬提案（不構成施工授權）**：G-DIV-3（月／年配息估算基數）與 G-TZ-1..4（時區物件、ISO→台北字串、「今天」取法、`delay_days` 預設）。
 
 **阻塞中的測試（`xfail(strict=True)`，reason 寫「需 canonical instrument 層／Decision Gate」；strict 的用意是有人未計畫地修好時 CI 變紅，逼人移除標記）**
 
