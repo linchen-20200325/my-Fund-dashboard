@@ -525,6 +525,7 @@ def render_t7_section() -> None:
             #         （原保底匯率表已於 2026-12-10 拆除：今日匯率缺＝Missing，不替代。）
             # v19.75 K2：遷移到 services/currency SSOT（mode="iso" 保留 T7 ledger 用 ISO 標準）。
             from services.currency import normalize_ccy as _norm_ccy
+            from ui.helpers.portfolio.coverage_note import coverage_note as _coverage_note
             from ui.helpers.portfolio.load import fund_currency_for_calc as _ccy_calc_t7
 
             def _latest_nav_fx_t7(_fund: dict) -> tuple:
@@ -541,11 +542,9 @@ def render_t7_section() -> None:
                 _fx = _fx_now(f"{_ccy}TWD") if _ccy != "TWD" else 1.0
                 if _fx is None or _fx <= 0:
                     _fx = float(_fund.get("fx_rate", 0) or 0) or 0.0
-                # 2026-12-10（AI2 轉交本人治理裁示 #1296 c7572748226 第 8／6.4 點；附錄 A §1 missing≠0）：
-                # ~~舊：今日匯率缺 → 以帳本平均買入匯率冒充今日匯率；再缺 → 寫死 12 幣別保底匯率~~
-                # 兩者都會把「今日匯率缺」變成看起來有值的 TWD 市值／損益／報酬。
-                # 改為明示 Missing：回傳 fx=0.0（下游既有 `_fx<=0` 判無報價→市值「⬜」、不併入合計），
-                # 並把原因記進 `_t7_fx_missing` 由帳本面板列出。公式不動。
+                # 2026-12-10（本人治理裁示 #1296 c7572748226 第 8／6.4 點；附錄 A §1 missing≠0）：
+                # 今日匯率缺 → 回傳 fx=0.0（下游既有 `_fx<=0` 判無報價→市值「⬜」、不併入合計），
+                # 原因記進 `_t7_fx_missing` 由帳本面板列出；不以買入匯率或保底匯率替代。公式不動。
                 if _fx <= 0:
                     try:
                         st.session_state.setdefault("_t7_fx_missing", {})[
@@ -1150,9 +1149,11 @@ def render_t7_section() -> None:
                 _v_total = _cost_total = _ann_total = 0.0
                 _cache = nav_fx_cache or {}
                 _unpriced: list = []
+                _n_held = 0
                 for _pk, _l in ledgers.items():
                     if _l.position.units <= 0:
                         continue
+                    _n_held += 1
                     if _pk in _cache:
                         _nav, _fx = _cache[_pk]
                     else:
@@ -1182,6 +1183,7 @@ def render_t7_section() -> None:
                     # 稽核 A8:讓呼叫端有辦法講出「這幾檔沒算進去」
                     "n_unpriced": len(_unpriced),
                     "unpriced_pks": _unpriced,
+                    "n_held": _n_held,
                 }
 
             def _t7_save_scenario(name: str, action_type: str, details: str,
@@ -2964,6 +2966,10 @@ def render_t7_section() -> None:
                                     help="方案內容摘要（截斷至 60 字，滑鼠移上可看完整內容）"),
                             },
                         )
+                        _cov_live = _coverage_note(_live_summary.get("n_held", 0),
+                                                   _live_summary.get("n_unpriced", 0))
+                        if _cov_live:
+                            st.caption(f"⬜ 主帳本合計{_cov_live}")
                         st.caption(
                             "💡 月配息欄括號 = 與主帳本差距；未實現損益反映各方案買進後預估價位（NAV 不變假設）。"
                         )
@@ -3288,12 +3294,16 @@ def render_t7_section() -> None:
                     _counted = len(_pf_t7) - len(_uncounted_funds) - len(_unpriced_funds)
                     if _uncounted_funds:
                         st.caption(
-                            f"ℹ️ KPI 已計入 **{_counted} / {len(_pf_t7)} 檔**；"
+                            f"ℹ️ KPI 已計入 **{_counted} / {len(_pf_t7)} 檔**"
+                            f"（其中今日匯率或淨值缺而未計入 {len(_unpriced_funds)} 檔）；"
                             f"未計入 {len(_uncounted_funds)} 檔（"
                             f"{', '.join(_uncounted_funds[:5])}"
                             f"{'…' if len(_uncounted_funds) > 5 else ''}）"
                             f"— 請在「📝 編輯初始持倉」填入持有單位/NAV/匯率"
                         )
+                    elif _unpriced_funds:
+                        st.caption(
+                            f"⬜ KPI {_coverage_note(len(_pf_t7), len(_unpriced_funds))}")
                     else:
                         st.caption(
                             f"✅ KPI 已計入全部 **{len(_pf_t7)} 檔**基金；"
