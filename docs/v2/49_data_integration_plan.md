@@ -1100,7 +1100,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | SET-12 | 軸①取得完整度（五態＋ok缺證據＋缺狀態列＋可供分析數） | 內部派生；`HealthRow.state`→`CompletenessCounts` | 清單項數；無清單＝None | 純函式 | `ui_v3/viewmodels/settings_health_completeness.py:59-84`；①卡 `ui_v3/pages/settings_health.py:170-174` 未掛載 | 不適用 | 無 | 缺「可供分析項目數」；頁面「共n項」非應有項分母 |
 | SET-13 | 軸②正確性（身分、日期、schema、單位、幣別、合理範圍、對帳） | 無來源；僅占位 | 未定義 | 無 | `ui_v3/pages/settings_health.py:201-205`；既有檢查 `shared/data_quality.py:134` | 無 | 無 | 整軸清單、公式、聚合全缺 |
 | SET-14 | 軸③新鮮度（資料／發布／取得／評估時間；錯過下一應有發布） | 內部派生；`FreshnessRow` | 有 `as_of` 的ok列；無則None／0 | 純函式 `build_freshness`，`delay_fn` 注入 | `ui_v3/viewmodels/settings_health_freshness.py:142-168`；renderer `ui_v3/pages/settings_health.py:177-198` 未掛載 | 不適用 | 無 | 無門檻、無發布節奏與休市日曆資料（NV） |
-| SET-15 | 軸④OneBrain分析完整度 | 無來源（無producer／caller）；僅占位 | 未定義（`EvidenceBundle` 無「應讀」母集） | 無 | `ui_v3/pages/settings_health.py:201-205`；`services/onebrain/evidence_input.py:200-222` | 無 | 無 | 母集與producer皆缺 |
+| SET-15 | 軸④OneBrain分析完整度 | 無來源（無producer／caller）；僅占位 | 未定義（`EvidenceBundle` 無「應讀」母集） | 無 | `ui_v3/pages/settings_health.py:201-205`；`services/onebrain/evidence_input.py::EvidenceBundle` | 無 | 無 | 母集與producer皆缺 |
 | SET-16 | 四軸軸級聚合（不得總分／總綠燈） | 不適用 | 不適用 | 不適用 | `ui_v3/viewmodels/settings_health.py:193-229`（VM刻意無整體欄位） | 不適用 | 無 | 守住；但唯一全站四軸仍只有market／rates |
 | SET-17 | 逐源權利／license台帳（供合法可用母集判定） | `config/source_license.json` 25條→`classify／is_public_allowed` | 25條已登記；應登記單位未定義 | 靜態檔；`load_registry`；Fail Loud | 僅作寫入閘：`scripts/fetch_nav_cache.py:547`；`shared/source_license.py:60,85` | tos_restricted 19／unknown 3／third_party_licensed 1／own_content 1／third_party_identifier_nv 1；無open_attrib放行項 | 無 | 權利不在本頁畫面；合法可用母集無實作 |
 | SET-18 | 逐項可篩選完整明細（類別／狀態／來源篩選） | 內部派生；`HealthRow` | 現行5列（市場3＋利率2） | 無取數 | `ui_v3/pages/settings_health.py:258`（無篩選控件） | 不適用 | 無 | 篩選、完整八類、跨頁彙整全缺 |
@@ -1146,44 +1146,44 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 | ID | 資料需求 | 來源→欄位 | 分母 | 取數方式／頻率 | 現行實作 | 權利 | L0–L4 | 缺口 |
 |---|---|---|---|---|---|---|---|---|
-| OB-01 | 證據 ledger（證據ID、來源、觀測／發布／取得日、正反證、權利、PIT） | 無來源（無 producer）→`AdmittedCard` 之 `support_refs` 自由 dict | 未定義 | 無（輸入由呼叫端注入） | `services/onebrain/evidence_input.py:126-157` | 無來源；PIT 僅 FRED vintage 有碼未實測（`repositories/macro/fred_vintage.py:74`） | 無 | ledger、證據ID、發布日、PIT 全無 |
-| OB-02 | 分域包（總經／市場／產業資產／標的／持有／反方風險） | 無來源→無欄位 | 未定義（六域） | 無 | 無；現僅三主題 `services/onebrain/evidence_input.py:29-32`、`services/onebrain/page_slice.py:11-12` | 無來源 | 不適用 | 六域分包未實作；三主題→六域對映待裁 |
-| OB-03 | 三主題視圖（風險防禦／現金流／趨勢觀察）共用同一獲准證據 | 無來源→`EvidenceBundle.by_lens`→`LensBrief`→`TopicView` | 3 | 無 | `services/onebrain/evidence_input.py:217-222`；`ui_v3/viewmodels/ai_demo.py:59-84` | 無來源 | 無 | card→主題對應為示範暫定、非契約 |
-| OB-04 | Required／Optional／Excluded 證據母集（逐域） | 無來源→無欄位（核准欄位數＝0，`DEC-2026-11-11-04`） | 未定義（九域逐列審核；首批僅身份／NAV／績效） | 無 | 無程式實作；僅禁止鍵 `services/onebrain/evidence_input.py:41-43` | 無來源 | 無 | 逐域 R／O／E 全待客戶 |
-| OB-05 | 證據權利閘 R2∧R3∧R4；私資料隔離 | `config/source_license.json:37`（R4 deferred）→`RightGrant{state,basis_ref,scope,synthetic,expired,revoked,inferred}` | 3 軸 | 無 | `services/onebrain/evidence_input.py:287`、`:67-102` | R4 登記簿無實體；25 條單位多 tos_restricted／unknown（見 SET-17） | 無（二元整卡拒收） | `admit()` 只驗宣告非 attestation；R4 欄不存在 |
-| OB-06 | 反證／最大反證，不因 Token 省略 | 無來源→`contradiction_search`、`contradicting_evidence_refs` | 無（反證覆蓋無分母） | 無 | `services/onebrain/evidence_input.py:38,639-670` | 無來源 | 無 | 「最大反證」定義未裁（D5）；無生產者 |
-| OB-07 | 每結論追溯 ID／版本／日期／限制；來源／觀測／取得日投影 | 無來源→`EvidenceProvenance{ref_index,metric,source,as_of,fetched_at,missing,invalid}` | 每主題證據項數 | 無 | `services/onebrain/evidence_input.py:749-763,785,792`；`ui_v3/pages/ai.py:57-95` | 無來源 | 無 | 無結論→證據ID對映、無規則版本／Rule ID |
-| OB-08 | 狀態碼 PARTIAL／NV／證據不足／拒收 | 不適用→`CARD_STATUSES`、`ExplainStatus`、`VIEW_STATES` | 無 | 無 | `services/onebrain/evidence_input.py:39,349-355`；`ui_v3/viewmodels/ai_demo.py:12-16` | 不適用 | 無（與 L0～L4 無對映） | 無「完整」狀態；PARTIAL／NV 與 partial／insufficient 未對映 |
-| OB-09 | 版本、規則版本、模型與輸出版本、有效期 | 無來源→`services/onebrain/evidence_input.py::FINGERPRINT_VERSION`（引常數名，不寫字面）、`REAL_VERSION="none"` | 不適用 | 無 | `services/onebrain/evidence_input.py:467`；`ui_v3/adapters/onebrain_bundle.py:26` | 無來源 | 無 | 規則／模型／輸出版本、有效期皆無 |
+| OB-01 | 證據 ledger（證據ID、來源、觀測／發布／取得日、正反證、權利、PIT） | 無來源（無 producer）→`AdmittedCard` 之 `support_refs` 自由 dict | 未定義 | 無（輸入由呼叫端注入） | `services/onebrain/evidence_input.py::AdmittedCard` | 無來源；PIT 僅 FRED vintage 有碼未實測（`repositories/macro/fred_vintage.py:74`） | 無 | ledger、證據ID、發布日、PIT 全無 |
+| OB-02 | 分域包（總經／市場／產業資產／標的／持有／反方風險） | 無來源→無欄位 | 未定義（六域） | 無 | 無；現僅三主題 `services/onebrain/evidence_input.py::LENS_RISK／LENS_CASHFLOW／LENS_TREND`、`services/onebrain/page_slice.py:11-12` | 無來源 | 不適用 | 六域分包未實作；三主題→六域對映待裁 |
+| OB-03 | 三主題視圖（風險防禦／現金流／趨勢觀察）共用同一獲准證據 | 無來源→`EvidenceBundle.by_lens`→`LensBrief`→`TopicView` | 3 | 無 | `services/onebrain/evidence_input.py::EvidenceBundle`；`ui_v3/viewmodels/ai_demo.py:59-84` | 無來源 | 無 | card→主題對應為示範暫定、非契約 |
+| OB-04 | Required／Optional／Excluded 證據母集（逐域） | 無來源→無欄位（核准欄位數＝0，`DEC-2026-11-11-04`） | 未定義（九域逐列審核；首批僅身份／NAV／績效） | 無 | 無程式實作；僅禁止鍵 `services/onebrain/evidence_input.py::_FORBIDDEN_EVIDENCE_KEYS` | 無來源 | 無 | 逐域 R／O／E 全待客戶 |
+| OB-05 | 證據權利閘 R2∧R3∧R4；私資料隔離 | `config/source_license.json:37`（R4 deferred）→`RightGrant{state,basis_ref,scope,synthetic,expired,revoked,inferred}` | 3 軸 | 無 | `services/onebrain/evidence_input.py::admit`、`:67-102` | R4 登記簿無實體；25 條單位多 tos_restricted／unknown（見 SET-17） | 無（二元整卡拒收） | `admit()` 只驗宣告非 attestation；R4 欄不存在 |
+| OB-06 | 反證／最大反證，不因 Token 省略 | 無來源→`contradiction_search`、`contradicting_evidence_refs` | 無（反證覆蓋無分母） | 無 | `services/onebrain/evidence_input.py::CONTRADICTION_STATES／brief_for_lens` | 無來源 | 無 | 「最大反證」定義未裁（D5）；無生產者 |
+| OB-07 | 每結論追溯 ID／版本／日期／限制；來源／觀測／取得日投影 | 無來源→`EvidenceProvenance{ref_index,metric,source,as_of,fetched_at,missing,invalid}` | 每主題證據項數 | 無 | `services/onebrain/evidence_input.py::EvidenceProvenance／evidence_provenance／counter_evidence_provenance`；`ui_v3/pages/ai.py:57-95` | 無來源 | 無 | 無結論→證據ID對映、無規則版本／Rule ID |
+| OB-08 | 狀態碼 PARTIAL／NV／證據不足／拒收 | 不適用→`CARD_STATUSES`、`ExplainStatus`、`VIEW_STATES` | 無 | 無 | `services/onebrain/evidence_input.py::CARD_STATUSES／ExplainStatus`；`ui_v3/viewmodels/ai_demo.py:12-16` | 不適用 | 無（與 L0～L4 無對映） | 無「完整」狀態；PARTIAL／NV 與 partial／insufficient 未對映 |
+| OB-09 | 版本、規則版本、模型與輸出版本、有效期 | 無來源→`services/onebrain/evidence_input.py::FINGERPRINT_VERSION`（引常數名，不寫字面）、`REAL_VERSION="none"` | 不適用 | 無 | `services/onebrain/evidence_input.py::FINGERPRINT_VERSION`；`ui_v3/adapters/onebrain_bundle.py:26` | 無來源 | 無 | 規則／模型／輸出版本、有效期皆無 |
 | OB-10 | 分批／續接（PARTIAL／NV、已完成與未完成範圍、不靜默截斷） | 無來源→無欄位 | 未定義 | 無 | 無（BL-0581 待原 Gate） | 無來源 | 不適用 | 完全未實作；依賴 BL-0527 |
 | OB-11 | 分批／快取／增量（依版本指紋、身分隔離、失效明示） | 無來源→無欄位 | 不適用 | 無分析快取；僅 session 單筆 `SessionBundle` | `ui_v3/adapters/onebrain_bundle.py:30-37,68-77` | 無來源 | 無 | 無跨 session、TTL、身分鍵、增量 |
-| OB-12 | 統一跨域核對 | 無來源→無欄位 | 未定義 | 無 | 無；僅單卡 `_inconsistent` `services/onebrain/evidence_input.py:225` | 無來源 | 無 | 跨域核對完全未實作 |
+| OB-12 | 統一跨域核對 | 無來源→無欄位 | 未定義 | 無 | 無；僅單卡 `_inconsistent` `services/onebrain/evidence_input.py::_inconsistent` | 無來源 | 無 | 跨域核對完全未實作 |
 | OB-13 | 差額記錄（舊判斷→新判斷→原因→版本→評估時點） | 無來源→無欄位 | 不適用 | 無 | 無（BL-0527 依 D2-G2 次序） | 無來源 | 無 | 完全未實作；schema 與存放待 D2／G2 |
 | OB-14 | 觸發：自動／按需分開；新標的手動點擊；翻頁不自動呼叫 | 無來源→無 | 不適用 | 無觸發器；AI 全程關閉 | `ui_v3/adapters/onebrain_bundle.py:89-108`；`ui_v3/pages/onebrain_slot.py:17` | 無來源 | 不適用 | 無手動點擊控件；零呼叫屬無 caller 非 Gate |
 | OB-15 | 自動增量觸發（累積變動、候選百分比、每案每日一次） | 無來源→無欄位 | 不適用 | 無 | 無 | 無來源 | 不適用 | 全無；「有效分析基準」不存在 |
-| OB-16 | 成本／預算／配額；確定性風控不受 Token 限制 | 無來源→無欄位 | 不適用 | 無預算控制 | `services/onebrain/provider_types.py:7`；`services/onebrain/evidence_input.py:390-411`；`docs/v2/75_onebrain_ai_architecture.md:269-303` | 無來源 | 無 | 預算／配額／token 用量完全未實作 |
+| OB-16 | 成本／預算／配額；確定性風控不受 Token 限制 | 無來源→無欄位 | 不適用 | 無預算控制 | `services/onebrain/provider_types.py:7`；`services/onebrain/evidence_input.py::explain`；`docs/v2/75_onebrain_ai_architecture.md:269-303` | 無來源 | 無 | 預算／配額／token 用量完全未實作 |
 | OB-17 | 各頁白話輸出（八項）；頁底全寬單一槽 | 無來源→`TopicView{conclusion,evidence_notes,contradiction_text,data_gaps,n_cards,n_sources,window_hours,ai_status,provenance,counter_provenance}` | 不適用 | 無 | `ui_v3/pages/onebrain_slot.py:15-24`；`ui_v3/pages/ai.py:101-190` | 無來源 | 無 | r06 八項輸出無對應欄位；三頁槽各自實作 |
 | OB-18 | 本人影響（持有證據），不捏造 | 無來源（私人持倉，原 Gate／HOLD 不變）→無 | 不適用 | 無 | 無；`ui_v3/viewmodels/settings_health_private_completeness.py:3-4` | 無來源 | 無 | 持有影響分析與 private caller 皆無 |
 | OB-19 | 跨頁同證據版本結論一致；正式風控優先 | 無來源→無 | 不適用 | 無 | 無守衛；`ui_v3/viewmodels/action_slot.py:31,55-59` | 無來源 | 不適用 | 僅「全靜態未啟用」的平凡一致 |
-| OB-20 | AI 附帶文字衛生（禁行動／評等詞、不得生成數字） | 無來源→`_AI_TEXT_FORBIDDEN`、`_clean_ai_text` | 不適用 | 無 | `services/onebrain/evidence_input.py:446,534,570-596,627` | 無來源 | 無 | 零件完整、無 caller |
+| OB-20 | AI 附帶文字衛生（禁行動／評等詞、不得生成數字） | 無來源→`_AI_TEXT_FORBIDDEN`、`_clean_ai_text` | 不適用 | 無 | `services/onebrain/evidence_input.py::_AI_TEXT_FORBIDDEN／_AI_TEXT_FORBIDDEN_EN／_evidence_numbers／_clean_ai_text` | 無來源 | 無 | 零件完整、無 caller |
 | OB-21 | 確定性證據支撐（半套證據可升警不可解除） | 內部（總經指標；FRED 多 tos_restricted，見 SET-09）→`EvidenceSupport{claim,rule,obtained,missing,sufficient,reason,detail}` | 28 指標計分權重表 | 無（純函式） | `shared/evidence_support.py:57-91`；`services/macro/evidence.py:46` | 內部；FRED tos_restricted | 無 | 限舊總經、未連 OneBrain 證據包 |
 | OB-22 | 配置／持有證據 producer（分母、涵蓋、缺口） | 本人帳本 Google Sheet（私人；NV 未讀）→`AllocationEvidence`、`share_of_covered`、`covers_all_holdings` | 持倉數／分母事實（`DenominatorFacts`） | 呼叫端注入，無 I/O | `services/v2_domain/allocation_evidence.py:458-480`；`ui_v3/adapters/assets_source.py:439` | 私人帳本；名稱非核准詞彙 | 無 | 11 個 open gate；無轉 OneBrain 證據卡的轉換器（NV） |
 | OB-23 | 頁面投影（同證據→各頁，拒收零洩漏） | 無來源→`PageProjection` | 3 頁 | 無 | `services/onebrain/page_slice.py:11-12,156` | 無來源 | 不適用 | 頁集合與 r06 五頁不同；無 caller |
 | OB-24 | 行動欄位／System Action State（六行動詞） | 無來源→`ActionSlot{state,reason,source_ref}` | 6 詞 | 無 | `ui_v3/viewmodels/action_slot.py:31,35-63`；`ui_v3/pages/exp_lookup.py:268` | 無來源 | 無 | Risk Cap／Action State 未定義；規則待核 |
 | OB-25 | 舊 AI 白話總體檢（非 OneBrain 並行路徑） | LLM 金鑰（Gemini／Anthropic／OpenAI，env）→prompt 由 snapshot 字串組 | 不適用 | 按鈕觸發；`data_cache/ai_cache.json`，`_MAX_ENTRIES=50` | `ui/helpers/ai_summary.py:96-110`；`repositories/ai_cache.py:19,25`；`infra/llm.py:33,39` | 無 license 登記；NV | 無 | 第二套 AI 路徑，不經權利閘；停用／整併待 Gate（NV） |
-| OB-26 | 優雅降級（AI-off／失敗時確定性畫面照常） | 不適用→`ExplainStatus` | 不適用 | 無 | `services/onebrain/evidence_input.py:349,385-436`；`ui_v3/pages/ai.py:7` | 不適用 | 無（與 L0～L4 無對映） | 無真 Provider，未經真失敗驗證（NV） |
+| OB-26 | 優雅降級（AI-off／失敗時確定性畫面照常） | 不適用→`ExplainStatus` | 不適用 | 無 | `services/onebrain/evidence_input.py::ExplainStatus／explain`；`ui_v3/pages/ai.py:7` | 不適用 | 無（與 L0～L4 無對映） | 無真 Provider，未經真失敗驗證（NV） |
 
 #### SSOT 重複（5 項）
 1. OneBrain 槽 UI 兩份實作：`ui_v3/pages/onebrain_slot.py:15-24`、`ui_v3/pages/exp_lookup.py:267`
-2. 三主題常數兩份：`services/onebrain/evidence_input.py:29-32`、`ui_v3/viewmodels/ai_demo.py:11`
-3. 證據來源欄位常數兩份：`services/onebrain/evidence_input.py:697`、`ui_v3/viewmodels/ai_demo.py:20`
+2. 三主題常數兩份：`services/onebrain/evidence_input.py::LENS_RISK／LENS_CASHFLOW／LENS_TREND`、`ui_v3/viewmodels/ai_demo.py:11`
+3. 證據來源欄位常數兩份：`services/onebrain/evidence_input.py::PROVENANCE_FIELDS`、`ui_v3/viewmodels/ai_demo.py:20`
 4. AI 呼叫路徑並行：OneBrain 核心 vs `infra/llm.py:39`、`ui/helpers/ai_summary.py`、`repositories/ai_cache.py:19`
-5. 證據充足性三套判斷、狀態詞彙多套：`shared/evidence_support.py`、`services/onebrain/evidence_input.py:185`、`services/v2_domain/allocation_evidence.py`；`ui_v3/viewmodels/settings_health.py:52-57`
+5. 證據充足性三套判斷、狀態詞彙多套：`shared/evidence_support.py`、`services/onebrain/evidence_input.py::has_usable_support`、`services/v2_domain/allocation_evidence.py`；`ui_v3/viewmodels/settings_health.py:52-57`
 
 #### 不一致
 1. 「每案唯一核心」vs 兩套 AI 路徑並存（`ui/helpers/ai_summary.py:70-110`）
-2. 六域分包 vs 僅三主題（`services/onebrain/evidence_input.py:29-32`）
-3. 分析完整度 vs 程式無「完整」狀態（`services/onebrain/evidence_input.py:39`）
+2. 六域分包 vs 僅三主題（`services/onebrain/evidence_input.py::LENS_RISK／LENS_CASHFLOW／LENS_TREND`）
+3. 分析完整度 vs 程式無「完整」狀態（`services/onebrain/evidence_input.py::CARD_STATUSES`）
 4. 手動點擊觸發 vs 槽為不可互動 note（`ui_v3/pages/onebrain_slot.py:17`）
 5. docs/v2/75 指紋含 schema／prompt／policy 版本 vs 程式僅證據內容（`docs/v2/75_onebrain_ai_architecture.md:160`）
 6. `ui_v3/pages/ai.py` 殘留 vs 🤖 已不在頁集（`ui_v3/shell/registry.py:8`）
