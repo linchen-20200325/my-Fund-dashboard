@@ -266,8 +266,23 @@ def test_batch2_search_moneydj_skips_in_cooldown(monkeypatch):
     import repositories.fund.fund_orchestration as FO
     calls = []
     monkeypatch.setattr(requests, "get", lambda *a, **k: (calls.append(a), _R403())[1])
+    monkeypatch.setattr(requests, "post", lambda *a, **k: (calls.append(a), _R403())[1])   # search_fundclear 的 POST 也須離線
     r1 = FO.search_moneydj_by_name("安聯收益成長")
     n1 = len(calls)
     r2 = FO.search_moneydj_by_name("安聯收益成長")
     assert n1 >= 1 and len(calls) == n1
     assert list(r1) == list(r2) == []
+
+
+def test_batch2_search_fundclear_guarded_post_cools_down(monkeypatch):
+    """fundclear guarded_post 站點：403 → 進冷卻；第二次不再發 POST，且與既有失敗同形（空 list）。"""
+    import requests
+    import repositories.fund.fund_orchestration as FO
+    posts = []
+    monkeypatch.setattr(requests, "post", lambda *a, **k: (posts.append(a), _R403())[1])
+    r1 = FO.search_fundclear("安聯收益成長")
+    n1 = len(posts)
+    r2 = FO.search_fundclear("安聯收益成長")
+    assert n1 >= 1 and len(posts) == n1            # 冷卻中不發封包
+    assert list(r1) == list(r2) == []
+    assert SB.should_skip(SB.source_key("https://www.fundclear.com.tw/x"))[0] is True
