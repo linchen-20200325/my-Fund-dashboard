@@ -121,6 +121,23 @@
 
 **既有 caller 權利缺口（B1 列，不改碼；處置等 G1 一級判定）**：景氣對策信號與景氣指標現由 `repositories/macro_tw_local_repository.py:51`（docstring 稱「國發會景氣指標官方鏡像」）、`:81`（`'dataset': 'TaiwanBusinessIndicator'`）取自 **FinMind**——G1 判其為第三方轉載、非 NDC 官方資料集，不得借用 OGDL 授權＝權利未評估；`hot_money_repository.py:48` 亦引用同一查詢。
 
+### 1.8 NAV／配息事件契約對帳（GPT c7581269117「EXP-16／HLD-20／21 風險口徑」交辦 B1：核 NAV／配息事件與合法權利；B1 讀既有碼，零取數，單人未經第二組驗證）
+
+> GPT 要求：風險序列調整須核**同級別、事件日、金額、幣別、拆併**與來源權利；缺事件或覆蓋不足**不假補**，該共同指標未評／缺資料。以下逐條對照 repo 現況（FACT＝可驗的程式／註解），只列差額。
+
+| GPT 要求 | repo 現況（FACT） | 差額／缺口 |
+|---|---|---|
+| 同級別 | 配息事件結構僅 `[{date, amount, yield_pct}]`（`repositories/fund/fund_orchestration.py:1324` docstring；`services/fund_service.py:286` `_total_return_nav` 只讀 `date`、`amount`） | **無級別欄**：事件是否屬該 NAV 序列的同一級別無法在計算層核（NV；取決於來源頁是否逐級別） |
+| 幣別 | 事件無幣別欄（同上）；基金層另有 `currency`（`fund_orchestration.py:1322`） | 事件幣別與 NAV 計價幣別是否一致＝**無法核**；兩者不一致時還原會混幣（缺口） |
+| 事件日 | `date` 斜線正規化後以日期 left-join 到淨值日；**落在非淨值日者不被加回**（`fund_service.py:306-309` docstring）；不區分除息日／基準日／發放日 | 事件日語意（哪一種日期）未標；落非淨值日的事件被丟、無對外旗標（只有 `_info["restored_div_dates"]` 內部計數） |
+| 金額 | `amount<=0` 不還原；金額／日期無法解析者略過並印 stderr 計數（`fund_service.py:323-338`，D10） | 略過筆數不進回傳值，下游看不到「有 N 筆事件沒納入」 |
+| 拆併／重複 | 同日重複配息使 left-merge 膨脹 → **回退原始 `s`**（`fund_service.py:314-315`） | 回退只印 stderr，**無旗標**表示「此指標是原始 NAV 基準、非總報酬基準」 |
+| **缺事件不假補** | `divs` 空／全 ≤0／不可解析 → 「無配息事件 → 逐點等於 `s`」（`fund_service.py:312-313`）；fetch 層已有 `dividends_fetch_outcome`：`rows`／`none_confirmed`／`failed`／`undetermined`（`fund_orchestration.py:505-510`） | **`calc_metrics` 不讀 outcome**（`services/fund_service.py` 無 `dividends_fetch_outcome` 引用）：`failed`／`undetermined`（未取得配息）與 `none_confirmed`（確證無配息）在風險計算被同樣當成「無配息」，**配息型基金會以未還原 NAV 算 σ／MaxDD 而無標記**——與 GPT「缺事件不假補、共同指標未評」直接衝突（B 線差額；**不改碼，列為待 P1 契約／A1 共用 domain 承接**） |
+| 窗口 | σ：≥20 報酬筆；3Y／5Y 窗不足不給值；1Y／2Y 短資料以全序列計並另揭露（`fund_service.py:445-452` 註解） | 與 GPT「資料不足不冒完整窗口」一致處：3Y／5Y；**1Y／2Y 以全序列計**與該句張力＝待 P1 對拍（B 不改） |
+| 來源權利 | 配息／NAV 來源瀑布含 MoneyDJ 等；登記簿 `moneydj:*`＝tos_restricted、`yahoo_finance:nav`＝tos_restricted、`morningstar:nav`＝unknown；FundClear／TDCC／Cnyes 無登記（G c7478810655 §1：未評估）；wb07（MoneyDJ 風險表）屬未核權利覆寫（GPT：不作正式來源） | 能提供「同級別、事件日、金額、幣別」逐欄的**合法**來源＝**目前沒有已核者**（缺口，不縮分母、不接 caller）；TDCC 開放資料專區列有境外基金「配息資訊」「淨值」資料集但頁面未載頻率／格式／授權（§1.5-13，NV） |
+
+**B1 結論**：①事件資料契約缺「級別、幣別、事件類型、拆併」欄＋回退／略過無對外旗標＋`calc_metrics` 不消費 outcome，三者使「同級別、缺事件不假補」目前**無法由 repo 證明成立**；②合法事件來源無已核者；③以上不構成算法／門檻核准，正式金融算法／Copy／真 caller 仍依原本人 Gate；建議 P1 契約對拍時以 `none_confirmed` vs `failed／undetermined` 為必要案例，C1 在 49 §9 記為現況差額（B 不直接改現行公式）。
+
 ## 2. 可立即解阻／缺證／本人裁示（供 GPT 整理；B 不代裁）
 
 | 類 | 項目 | 說明 |
