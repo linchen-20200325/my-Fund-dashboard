@@ -25,32 +25,47 @@ def _clean_backoff():
     SB.reset_all()
 
 
-def test_control_group_fetch_url_path_skips_second_call_after_403(monkeypatch):
-    """對照組：經 `infra.proxy.fetch_url` 的路徑，403 後同 host 進入冷卻，第二次不發請求。"""
-    import infra.proxy as P
-    calls = []
-
+def _fake_session(calls):
     class _Sess:
-        def get(self, *a, **k):
-            calls.append(a[0] if a else k.get("url"))
+        headers = {}
+
+        def get(self, url, *a, **k):
+            calls.append(url)
             return _R403()
 
         def close(self):
             pass
 
-        headers = {}
-
         def mount(self, *a, **k):
             pass
 
-    try:
-        monkeypatch.setattr(P, "_build_session", lambda *a, **k: _Sess(), raising=False)
-    except Exception:
-        pytest.skip("infra.proxy 內部 session 建構點與預期不同；對照組不適用")
-    SB.record_failure(SB.source_key("https://example-cooldown.test/x"), "blocked")
-    assert SB.should_skip(SB.source_key("https://example-cooldown.test/x"))[0] is True
-    assert P.fetch_url("https://example-cooldown.test/x", retries=1) is None
-    assert calls == []          # 冷卻中一個封包都不發
+    return _Sess()
+
+
+def test_control_group_fetch_url_path_skips_when_host_in_cooldown(monkeypatch):
+    """對照組：經 `infra.proxy.fetch_url` 的路徑，host 在冷卻 → 一個封包都不發。
+    注入點是 fetch_url 真正送出的 `_get_thread_session().get`（raising=True，符號不存在會直接報錯，
+    不會空轉）；下一個測試用 bypass_backoff=True 證明注入確實會被呼叫到。"""
+    import infra.proxy as P
+    calls = []
+    monkeypatch.setattr(P, "_get_thread_session", lambda: _fake_session(calls), raising=True)
+    url = "https://example-cooldown.test/x"
+    SB.record_failure(SB.source_key(url), "blocked")
+    assert SB.should_skip(SB.source_key(url))[0] is True
+    assert P.fetch_url(url, retries=1) is None
+    assert calls == []
+
+
+def test_control_group_injection_is_effective_when_cooldown_bypassed(monkeypatch):
+    """防空轉：同一注入點，bypass_backoff=True（等同「fetch_url 忽略冷卻」突變）→ 假 session 被呼叫，
+    所以上一條的 calls==[] 真的是冷卻造成，不是注入無效。全程假 session，0 連線。"""
+    import infra.proxy as P
+    calls = []
+    monkeypatch.setattr(P, "_get_thread_session", lambda: _fake_session(calls), raising=True)
+    url = "https://example-cooldown.test/x"
+    SB.record_failure(SB.source_key(url), "blocked")
+    P.fetch_url(url, retries=1, bypass_backoff=True)
+    assert len(calls) >= 1
 
 
 def _count_cnyes_calls(monkeypatch):
