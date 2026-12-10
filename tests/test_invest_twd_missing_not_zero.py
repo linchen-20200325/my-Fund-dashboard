@@ -57,6 +57,16 @@ def test_v1_sync_aggregates_none_not_zero():
     assert by["BBB"]["invest_twd"] == 500 and by["BBB"]["invest_twd_missing"] is False
 
 
+def test_v1_sync_both_rows_missing_stays_none():
+    """N-2：同 policy＋code 兩列皆缺 → 聚合仍為 None（不變 0），且 invest_twd_missing=True。"""
+    from repositories.policy.v1 import sync_policies_to_portfolio_funds
+    row = {"policy_id": "P1", "policy_name": "n", "fund_url": "http://x/a.djhtm?a=AAA", "invest_twd": None,
+           "invest_date": "", "currency": "USD", "fx_at_buy": "31", "notes": "", "policy_tier": ""}
+    funds, _ = sync_policies_to_portfolio_funds(pd.DataFrame([dict(row), dict(row)]), [])
+    assert len(funds) == 1
+    assert funds[0]["invest_twd"] is None and funds[0]["invest_twd_missing"] is True
+
+
 def test_policy_advisor_excludes_missing_and_discloses():
     funds = [{"invest_twd": 100, "is_core": True}, {"invest_twd": None, "is_core": False},
              {"invest_twd": float("nan"), "is_core": True}]
@@ -67,6 +77,9 @@ def test_policy_advisor_excludes_missing_and_discloses():
 def test_policy_advisor_all_missing_is_empty_not_crash():
     r = recommend_policy([{"invest_twd": None}, {}], target_core_pct=75.0)
     assert r["code"] == "POLICY_EMPTY"
+    # N-1：全缺時寫出缺幾檔，且提示補「投入金額」而非「單位數」
+    assert "共 2 檔，其中 2 檔未填投入金額" in r["text"]
+    assert "投入金額" in r["text"] and "填入單位數" not in r["text"]
 
 
 def test_ai_service_none_not_crash_and_disclosed(monkeypatch):

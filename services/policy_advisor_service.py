@@ -181,7 +181,9 @@ def recommend_policy(
 
     if total_amt <= 0:
         return {
-            "text": "保單內無有效投入金額；先在 T7「📝 編輯初始持倉」填入單位數。",
+            "text": ("保單內無有效投入金額"
+                     + (f"（共 {len(funds)} 檔，其中 {_n_amt_missing} 檔未填投入金額）" if _n_amt_missing else "")
+                     + "；先在 T7「📝 編輯初始持倉」補填各基金的投入金額。"),
             "code": POLICY_EMPTY,
             "color": "grey",
         }
