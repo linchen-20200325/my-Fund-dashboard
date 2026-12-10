@@ -83,3 +83,13 @@ def test_pool_map_or_empty_log_masks_sheet_id(monkeypatch, capsys):
     out = capsys.readouterr()
     assert "選股池不可用" in out.out + out.err
     assert SID not in out.out + out.err
+
+
+def test_gspread_retry_forwarders_mask_output():
+    """O N-1：services 層走的薄轉發 `infra.gspread_retry.mask_key／mask_text` 輸出不得含原 sheet id（轉發改 return 原值必紅）。"""
+    from infra import gspread_retry as G
+    assert SID not in G.mask_key(f"gspread:sheet:actor:{SID}")
+    assert G.mask_key(f"gspread:sheet:actor:{SID}") == sb.mask_key(f"gspread:sheet:actor:{SID}")
+    assert SID not in G.mask_text(URL)
+    assert SID not in G.mask_text(f"bare {SID}", (SID,))
+    assert G.mask_key("obs.example") == "obs.example"
