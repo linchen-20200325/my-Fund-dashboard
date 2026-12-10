@@ -178,3 +178,38 @@ def test_long_and_short_fragments_coexist_longest_wins(monkeypatch):
     assert "3128" not in out and "gateway.corp.example.com" not in out.lower(), out
     out2 = sb.mask_text("via acct12345:pw-Secret99@gateway.corp.example.com:3128")
     assert "3128" not in out2 and "acct12345" not in out2 and "pw-Secret99" not in out2, out2
+
+
+# ───────────── ③ URL query 機密參數值（O1 #1610 c7597518428）─────────────
+
+_QNAMES = ("token", "key", "secret", "password", "sig", "code", "auth", "X-Goog-Signature", "sid", "pw", "credential", "TOKEN", "Sig")
+
+
+@pytest.mark.parametrize("name", _QNAMES)
+def test_query_secret_value_masked_when_bare(monkeypatch, name):
+    sec = "Zq9xKd2LmN7pR4"
+    monkeypatch.setenv("WATCH_CSV_URL", f"https://example.org/feed.csv?a=1&{name}={sec}&b=2")
+    out = sb.mask_text(f"upstream said {sec} was rejected")          # 裸值（無 name= 前綴）
+    assert sec not in out
+
+
+def test_query_nonsecret_param_not_overmasked(monkeypatch):
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.org/feed.csv?format=csvvalue&token=Zq9xKd2LmN7pR4")
+    assert "csvvalue" in sb.mask_text("format csvvalue ok")
+
+
+def test_query_secret_url_encoded_value_masked(monkeypatch):
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.org/f?token=ab%2Bcd%2Fef12345")
+    assert "ab+cd/ef12345" not in sb.mask_text("bad ab+cd/ef12345")
+
+
+def test_query_secret_case_is_exact_known_tradeoff(monkeypatch):
+    """已知取捨（AI2 裁定）：值採精確（區分大小寫）比對，不擴大誤遮；僅標註、不視為缺陷。"""
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.org/f?token=Zq9xKd2LmN7pR4")
+    assert "zq9xkd2lmn7pr4" in sb.mask_text("zq9xkd2lmn7pr4")
+
+
+def test_query_param_parsing_removed_mutant_turns_red(monkeypatch):
+    monkeypatch.setattr(sb, "_SECRET_QUERY_PARAMS", frozenset())      # 突變：拿掉 query 解析
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.org/f?token=Zq9xKd2LmN7pR4")
+    assert "Zq9xKd2LmN7pR4" in sb.mask_text("x Zq9xKd2LmN7pR4 y")      # 突變下裸值外洩＝證明上列測試有咬合

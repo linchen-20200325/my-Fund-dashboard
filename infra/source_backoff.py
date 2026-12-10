@@ -161,6 +161,13 @@ _ENV_CREDENTIAL_NAMES = (
 ) + tuple(f"GEMINI_API_KEY_{i}" for i in range(1, 11))
 
 
+# URL query 中視為機密的參數名（小寫比對）；已知取捨：密碼大小寫採精確比對（AI2 裁定，不擴大誤遮）。
+_SECRET_QUERY_PARAMS = frozenset({
+    "token", "key", "secret", "password", "sig", "signature", "code", "auth", "x-goog-signature", "sid", "pw",
+    "credential", "x-goog-credential", "api_key", "apikey", "access_token", "client_secret", "passwd", "pwd",
+})
+
+
 def _configured_values(names) -> tuple:
     """env＋`infra.config.get_secret`（st.secrets 優先、env 後備）已設定的字串值；任何失敗都當作沒有（遮罩絕不 raise）。"""
     import os
@@ -221,6 +228,14 @@ def _decompose_credential(v: str) -> tuple:
                 _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
                 if host and _port.isdigit():
                     ci.append(f"{host}:{_port}")
+            # BL-0600（O1 #1610 c7597518428 實測）：URL 的 query 參數值（`?token=X`、`&sig=X`…）本身就是機密，
+            # 裸 X 單獨出現時（無 `token=` 前綴）不得殘留。參數名不分大小寫；值取原樣與 URL 解碼形（區分大小寫、≥6 碼）。
+            if "?" in v:
+                from urllib.parse import parse_qsl
+                _q = v.split("?", 1)[1].split("#", 1)[0]
+                for _k, _val in parse_qsl(_q, keep_blank_values=False):
+                    if _k.strip().lower() in _SECRET_QUERY_PARAMS:
+                        cs += [x for x in (_val, _val.strip()) if len(x) >= 6]
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)
