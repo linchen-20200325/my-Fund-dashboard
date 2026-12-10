@@ -1360,9 +1360,10 @@ def test_D6_沒有證據時任何數字都是捏造():
 
 def test_D6_bool與NaN不當數字證據():
     ref = {"metric": "m", "flag": True, "x": float("nan")}
-    view = (ei.ApprovedEvidence(card_id="V", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
-                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
-                                credibility_boundary={}, card_status="partial"),)
+    mk = lambda cid: ei.ApprovedEvidence(card_id=cid, lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                                         contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                         credibility_boundary={}, card_status="partial")
+    view = (mk("V1"), mk("V2"))   # 兩卡：彙總的卡數＝2，所以「1」只可能來自 bool True（不得當數字）
     assert ei._clean_ai_text("數值 1", view) == ""
 
 
@@ -1433,3 +1434,50 @@ def test_支持證據不可用時_結論證據不足_並帶固定缺口碼_可�
     assert ok.conclusion == ei.CONCLUSION_PARTIAL and not any(g.endswith(":support_unusable") for g in ok.data_gaps)
     nosup = ei.brief_for_lens(_d_admit(_d_card("N", support=(), status="insufficient")), ei.LENS_RISK)
     assert not any(g.endswith(":support_unusable") for g in nosup.data_gaps)   # 根本沒支持項：沒有「不可用」可言
+
+
+# ═════════ D13：可信邊界的「來源數」＝本主題證據項實際出現的相異來源數（不再把各卡宣告值加總）═════════
+def _src_card(card_id, sources, *, declared=1, counter=()):
+    return ei.AdmittedCard(
+        card_id=card_id, lens=(ei.LENS_RISK,),
+        support_refs=tuple({"metric": f"m{i}", "source": s, "as_of": "2026-12-01"} for i, s in enumerate(sources)),
+        contradicting_evidence_refs=tuple({"metric": "c", "source": s, "as_of": "2026-12-01"} for s in counter),
+        contradiction_search="found" if counter else "not_searched", data_gaps=(),
+        credibility_boundary={"n_sources": declared, "window_hours": 24}, rights=grants(), card_status="partial")
+
+
+def _n_sources(cards):
+    return ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK).credibility_boundary["n_sources"]
+
+
+def test_D13_同一來源被多張卡引用只算一次():
+    assert _n_sources([_src_card("A", ["MoneyDJ", "FRED"], declared=2), _src_card("B", ["MoneyDJ", "FRED"], declared=2)]) == 2   # 舊：加總＝4
+
+
+def test_D13_相異來源逐一計入且包含反證項的來源():
+    assert _n_sources([_src_card("A", ["MoneyDJ"]), _src_card("B", ["FRED"], counter=["TWSE"])]) == 3
+
+
+def test_D13_卡自己宣告的n_sources不影響彙總():
+    assert _n_sources([_src_card("A", ["MoneyDJ"], declared=99)]) == 1
+
+
+def test_D13_缺有效來源的證據項不計入_不補不猜():
+    card = ei.AdmittedCard(card_id="A", lens=(ei.LENS_RISK,), support_refs=({"metric": "m", "as_of": "2026-12-01"}, {"metric": "m", "source": "", "as_of": "2026-12-01"}),
+                           contradiction_search="not_searched", data_gaps=(), credibility_boundary={"n_sources": 5, "window_hours": 24},
+                           rights=grants(), card_status="partial")
+    assert _n_sources([card]) == 0
+
+
+def test_D13_與卡順序無關():
+    a, b = _src_card("A", ["MoneyDJ", "FRED"]), _src_card("B", ["FRED", "TWSE"])
+    assert _n_sources([a, b]) == _n_sources([b, a]) == 3
+
+
+def test_D13_AI文字數字檢查納入彙總後的來源數():
+    """彙總出來顯示的數字（相異來源數、卡數）也算獲准證據的數字：AI 文字引用它們不會被當成自己生成的數字。"""
+    cards = [_src_card("A", ["MoneyDJ", "FRED", "TWSE"], declared=1), _src_card("B", ["MoneyDJ"], declared=1)]
+    br = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 3 個、卡片 2 張"), enabled=True)
+    assert br.credibility_boundary["n_sources"] == 3 and br.ai_status == "ok"
+    br2 = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 9 個"), enabled=True)
+    assert br2.ai_status == "text_rejected"      # 9 不在任何證據或彙總裡＝AI 自己生成

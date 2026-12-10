@@ -503,18 +503,23 @@ def bundle_canonical_form(bundle: EvidenceBundle) -> str:
 
 
 def _boundary_summary(view: tuple) -> dict:
-    """可信邊界彙總：只彙總不改寫；`not_forecast` 恆為 True，不可被輸入覆寫。"""
+    """可信邊界彙總：只彙總不改寫；`not_forecast` 恆為 True，不可被輸入覆寫。
+
+    D13：`n_sources`＝本主題證據項（支持＋反證）**實際出現的相異有效來源數**。舊版把各卡自己宣告的 `n_sources` 加總，
+    同一來源被多張卡引用會重複計入（兩卡各 2 個來源＝4，無法得知是否同源）。卡自己宣告的值不參與（不信任、不加總）；
+    缺有效 `source` 的證據項不計入（不補、不猜）。與卡順序無關（集合）。
+    """
     windows = []
-    n_sources = 0
+    sources: set = set()
     for a in view:
         b = a.credibility_boundary if isinstance(a.credibility_boundary, dict) else {}
         w = b.get("window_hours")
         if type(w) is int:
             windows.append(w)
-        ns = b.get("n_sources")
-        if type(ns) is int:
-            n_sources += ns
-    return {"n_cards": len(view), "n_sources": n_sources,
+        for ref in a.support_refs + a.contradicting_evidence_refs:
+            if isinstance(ref, Mapping) and _valid_source(ref.get("source")):
+                sources.add(ref.get("source"))
+    return {"n_cards": len(view), "n_sources": len(sources),
             "window_hours": (min(windows) if windows else None), "not_forecast": True}
 
 
@@ -586,6 +591,7 @@ def _evidence_numbers(view: tuple) -> set:
         collect(a.support_refs)
         collect(a.contradicting_evidence_refs)
         collect(a.credibility_boundary)
+    collect(_boundary_summary(view))   # 畫面上顯示的彙總數字（卡數、相異來源數）也是獲准的證據數字
     return nums
 
 
