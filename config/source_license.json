@@ -184,6 +184,20 @@
       "decided": "2026-12-10"
     },
     {
+      "unit": "fred_macro:T10Y2Y",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 term_spread_pct 來源 FRED T10Y2Y；AI2 一級安全止血（G1 判定市場頁即時取 FRED 且不查登記簿）。逐 series 明列，不借 FRED 萬用",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fred_macro:FEDFUNDS",
+      "source": "fred",
+      "class": "tos_restricted",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 policy_rate_pct 來源 FRED FEDFUNDS；AI2 一級安全止血（G1 判定市場頁即時取 FRED 且不查登記簿）。逐 series 明列，不借 FRED 萬用",
+      "decided": "2026-12-10"
+    },
+    {
       "unit": "fred_macro:DEXJPUS",
       "source": "fred(FX JPY/USD)",
       "class": "tos_restricted",

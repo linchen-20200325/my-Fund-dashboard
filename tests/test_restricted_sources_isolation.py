@@ -43,7 +43,7 @@ def test_registry_covers_every_series_declared_by_update_script():
 
 
 # ── FRED ──────────────────────────────────────────────────────────────────
-@pytest.mark.parametrize("sid", ["DGS10", "BAMLH0A0HYM2", "PPIACO", "dgs2"])
+@pytest.mark.parametrize("sid", ["DGS10", "BAMLH0A0HYM2", "PPIACO", "dgs2", "T10Y2Y", "FEDFUNDS"])   # T10Y2Y／FEDFUNDS：市場頁即時取數止血（2026-12-10）
 def test_fetch_fred_restricted_series_is_isolated(monkeypatch, sid):
     import repositories.macro.fred as F
     monkeypatch.setattr(F, "fetch_url", _boom)
@@ -57,7 +57,7 @@ def test_fetch_fred_unrestricted_series_still_fetches(monkeypatch):
     calls = []
     monkeypatch.setattr(F, "fetch_url", lambda *a, **k: calls.append(1))
     F.fetch_fred.cache_clear()
-    F.fetch_fred("T10Y2Y", "KEY", 10)                  # 不在隔離集合 → 照舊出門（範圍不過寬）
+    F.fetch_fred("PAYEMS", "KEY", 10)                  # 不在隔離集合（登記簿未列）→ 照舊出門（範圍不過寬）
     assert calls
 
 
