@@ -260,9 +260,9 @@ _INVEST_TWD_ERR_CAP = 200
 def parse_invest_twd(v: Any) -> tuple[Optional[int], Optional[str]]:
     """解析保單投入本金欄 → `(值, 失敗原因)`。
 
-    - `None` / 空字串 / 純空白 / NaN → `(0, None)`：業務語意是「這列沒填本金」，
-      **不是**解析失敗（NaN 幾乎都來自 pandas 對空儲存格的表示，報成錯誤會製造
-      大量假警報，反而讓真正的格式錯誤被淹沒）
+    - `None` / 空字串 / 純空白 / NaN → `(None, None)`：這列沒填本金＝**缺值**（2026-12-10：
+      不再回 0——0 會被當成「本金為零」；附錄 A §1 missing≠0），但**不是**解析失敗（NaN 幾乎都來自
+      pandas 對空儲存格的表示，報成錯誤會製造大量假警報，反而讓真正的格式錯誤被淹沒）
     - 可解析 → `(int, None)`；⚠️ 小數**無條件捨去**（1000.9 → 1000，沿用既有行為）
     - 無法解析（含 ±inf、`NT$1,000`、`1000元`、中文數字）→ `(None, 原因字串)`：
       呼叫端**必須**顯式決定 fallback 並向使用者揭露，禁止當成 0 靜默吞掉（§1）
@@ -270,18 +270,18 @@ def parse_invest_twd(v: Any) -> tuple[Optional[int], Optional[str]]:
     單位：TWD 整數（`amount_twd`），非百分比、非原幣。
     """
     if v is None or v == "":
-        return 0, None
+        return None, None
     raw = v
     if isinstance(v, str):
         v = v.replace(",", "").strip()
         if not v:
-            return 0, None
+            return None, None
     try:
         f = float(v)
     except (ValueError, TypeError):
         return None, f"非數值（原始值：{str(raw)[:40]}）"
     if math.isnan(f):
-        return 0, None          # 空儲存格
+        return None, None       # 空儲存格＝缺值
     if math.isinf(f):
         return None, f"數值無界（原始值：{str(raw)[:40]}）"
     return int(f), None
@@ -318,6 +318,20 @@ def _normalize_invest_twd(v: Any) -> int:
     return val or 0
 
 
+def _normalize_invest_twd_or_none(v: Any) -> Optional[int]:
+    """讀取端用：空白／無法解析 → `None`（缺值，不以 0 冒充）；可解析 → int。
+
+    無法解析時仍寫 stderr＋registry（同 `_normalize_invest_twd`）。**寫入 Sheet 的路徑不要用本函式**
+    （Sheet 寫入端 0 哨兵待 GPT c7573592554，維持 `_normalize_invest_twd`）。
+    """
+    val, err = parse_invest_twd(v)
+    if err is not None:
+        print(f"[policy/_helpers] invest_twd 解析失敗 → 缺值(None)：{err}", file=sys.stderr)
+        _record_invest_twd_parse_error({"raw": str(v)[:40], "reason": err})
+        return None
+    return val
+
+
 def normalize_invest_twd_column(
     df: pd.DataFrame,
     *,
@@ -328,8 +342,8 @@ def normalize_invest_twd_column(
 
     - 逐列（非 `.map`）是為了取得**列號與主鍵**，讓使用者知道要去 Sheet 改哪一格
     - `row` 為 Google Sheet 的實際列號（header 佔第 1 列 → DataFrame index 0 = 第 2 列）
-    - 失敗列仍以 0 記錄（維持既有下游算式不炸），但同時寫入
-      `df.attrs['invest_twd_parse_errors']` 與 module registry
+    - 失敗列與空白列以 `None`（缺值）記錄、**不再寫 0**（欄為 object dtype；不用 NaN——NaN 為 truthy，
+      下游 `int(x or 0)` 會丟 ValueError）；失敗另同時寫入 `df.attrs['invest_twd_parse_errors']` 與 module registry
 
     回傳：失敗清單（空 list = 全部可解析）。
     """
@@ -352,10 +366,10 @@ def normalize_invest_twd_column(
             bad.append(rec)
             _record_invest_twd_parse_error(rec)
             print(f"[policy/{source or 'sheet'}] invest_twd 第 {rec['row']} 列"
-                  f"無法解析 → 以 0 計：{_err}", file=sys.stderr)
-            _v = 0
-        vals.append(_v or 0)
-    df["invest_twd"] = vals
+                  f"無法解析 → 缺值(None)：{_err}", file=sys.stderr)
+            _v = None
+        vals.append(_v)
+    df["invest_twd"] = pd.Series(vals, index=df.index, dtype=object)
     df.attrs["invest_twd_parse_errors"] = bad
     return bad
 

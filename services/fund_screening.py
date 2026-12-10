@@ -30,6 +30,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pandas as pd
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 if TYPE_CHECKING:
     pass
@@ -50,7 +51,7 @@ def fund_inception_years(inception_date, series=None) -> "float | None":
     if inception_date:
         try:
             _inc = _dt.date.fromisoformat(str(inception_date)[:10])
-            return (_dt.date.today() - _inc).days / 365.25
+            return (_taipei_today() - _inc).days / 365.25
         except Exception:
             pass  # 成立日格式異常 → 落到序列 fallback
     # 2) fallback：NAV 序列最早日

@@ -1290,8 +1290,8 @@ def copy_sheet_as_backup(
         src_title = get_sheet_title(client, src_sheet_id) or "Fund Dashboard"
     except Exception:
         src_title = "Fund Dashboard"
-    import datetime as _dt
-    backup_title = f"{src_title}{backup_suffix} {_dt.datetime.now().strftime('%Y%m%d_%H%M')}"
+    from shared.tw_time import taipei_now   # 備份標題的時間標記用台北時間（SSOT）
+    backup_title = f"{src_title}{backup_suffix} {taipei_now().strftime('%Y%m%d_%H%M')}"
     try:
         new_sh = client.copy(src_sheet_id, title=backup_title, copy_permissions=False)
     except Exception as e:
