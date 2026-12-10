@@ -340,7 +340,7 @@ def test_real_registry_fund_universe_split_matches_g_conclusion():
 
 
 def test_third_party_identifier_nv_not_in_isolated_classes_local_unaffected():
-    """本更正不改本機行為（亦不創設本機權利例外）：NV 類不被登記進隔離類別，維持更正前現況。"""
+    """NV 類不被登記進隔離類別（isolated_classes）；本機亦 fail-closed 由 #1531 的 status_quo 清單排除 *_nv 達成，不創設本機權利例外。"""
     reg = SL.load_registry()
     iso = set(reg.get("isolation", {}).get("isolated_classes", []))
     assert "third_party_identifier_nv" not in iso
@@ -358,12 +358,18 @@ def test_fund_universe_public_is_empty_by_license_not_zero_funds(tmp_path):
     conn.close()
 
 
-def test_fund_universe_local_scope_unchanged(tmp_path):
+def test_fund_universe_local_is_also_fail_closed_with_explicit_empty(tmp_path):
+    """#1531 後：fund_universe（NV）在 local 亦零列，且以 empty_by_license 明示（缺≠0，不推定無基金）。"""
     db, res = _export(tmp_path, "local")
-    assert res["fund_universe"] > 0                                  # 本機行為不改（不宣稱合法，NV 風險）
+    assert res["fund_universe"] == 0
     conn = sqlite3.connect(str(db))
-    assert conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0] == res["fund_universe"]
+    assert conn.execute("SELECT COUNT(*) FROM fund_universe").fetchone()[0] == 0
+    assert [(r[1], r[2]) for r in conn.execute("PRAGMA table_info(fund_universe)")] == [("code", "TEXT"), ("name", "TEXT")]
+    meta = {k: json.loads(v) for k, v in conn.execute("SELECT key,value FROM export_meta")}
     conn.close()
+    assert meta["scope"] == "local" and "fund_universe" in meta["empty_by_license"]
+    ex = [e for e in meta["excluded_by_license"] if e["unit"] == "fund_universe:*"]
+    assert ex and ex[0]["class"] == "third_party_identifier_nv" and ex[0]["rows_excluded"] > 0
 
 
 def test_public_projection_drops_unlisted_columns_and_records_them():
@@ -672,3 +678,15 @@ def test_mutant_fred_allowed_branch_full_read_is_detected(tmp_path, monkeypatch)
     monkeypatch.setattr(E.pd, "read_parquet", spy)
     E.export_all(tmp_path / "g.db", live=False, scope="public", registry=reg)
     assert calls[1][1] != [("series_id", "in", ["UNRATE"])]
+
+
+@pytest.mark.parametrize("scope", ["public", "local"])
+def test_real_registry_main_exits_3_all_core_empty_both_scopes(tmp_path, scope, capsys):
+    """真登記簿（#1530＋#1531 後）：local／public 三核心表皆零列 → exit 3＋明示 summary（預期 Fail Loud）。"""
+    out = tmp_path / f"{scope}.db"
+    rc = E.main(["--no-live", "--scope", scope, "--output", str(out)])
+    assert rc == E.EXIT_ALL_EMPTY
+    meta = json.loads(E._meta_path(out).read_text(encoding="utf-8"))
+    assert meta["scope"] == scope and meta["all_core_tables_empty"] is True
+    assert sorted(meta["empty_by_license"]) == ["fred_macro", "fund_universe", "global_index"]
+    assert "全部核心表" in capsys.readouterr().out
