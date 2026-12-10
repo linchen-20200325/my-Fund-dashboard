@@ -280,7 +280,7 @@ def replacement_candidate_ex(sell_category, candidates) -> dict:
 
     P1 PR-4c(2026-12-10)：排名三因子（Sharpe 1Y／1Y 含息 %／Sortino）**任一缺值 → 該候選排除出排名**，不再以 0 參與
     （舊式 `(x or 0.0)` 讓缺 Sortino 的候選拿 0 分、與「真 Sortino＝0」無法區分）。被排除者代號列在 `excluded_missing`，
-    供呼叫端原位揭露「有 k 檔因資料不足未列入排名」。全被排除 → `candidate=None`（§1 不硬湊）。真 0 照常參與。
+    供呼叫端用 `excluded_missing_text` 揭露「資料不足、未排名」（GPT #1296 c7574517829：不得寫成「無健康標的」）。全被排除 → `candidate=None`（§1 不硬湊）。真 0 照常參與。
     """
     _cat = str(sell_category or "").strip()
     out: dict = {"candidate": None, "excluded_missing": [], "eligible": 0}
@@ -308,6 +308,22 @@ def replacement_candidate_ex(sell_category, candidates) -> dict:
 
     out["candidate"] = max(_rankable, key=_rank)[0]
     return out
+
+
+#: 排名因子缺值而被排除者的揭露字樣（services／New UI 共用；字樣交 GPT 最終驗收，可原位改字）。
+#: ⚠️ 語意是「這幾檔**資料不足、沒有排名**」，**不是**「沒有健康標的」——被排除者可能完全健康，只是缺排名輸入。
+EXCLUDED_MISSING_TEXT = "資料不足、未排名"
+
+
+def excluded_missing_text(result: dict) -> "str | None":
+    """`replacement_candidate_ex` 的結果 → 揭露句；沒有被排除者回 None（不憑空寫一句）。
+
+    例：`2 檔資料不足、未排名（A、B）`。代號為空字串者不列。"""
+    _codes = [c for c in ((result or {}).get("excluded_missing") or []) if str(c or "").strip()]
+    _n = len((result or {}).get("excluded_missing") or [])
+    if not _n:
+        return None
+    return f"{_n} 檔{EXCLUDED_MISSING_TEXT}" + (f"（{'、'.join(_codes)}）" if _codes else "")
 
 
 def replacement_candidate(sell_category, candidates) -> "dict | None":

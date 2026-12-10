@@ -366,3 +366,26 @@ def test_replacement_real_zero_sortino_still_ranks():
     from services.switch_strategy import replacement_candidate_ex
     r = replacement_candidate_ex("股票型", [_cand("Z", "股票型", 1.0, 8.0, 0.0)])
     assert r["candidate"]["code"] == "Z" and r["excluded_missing"] == []
+
+
+# ── GPT #1296 c7574517829：excluded_missing 揭露字樣＝「資料不足、未排名」，不得寫成「無健康標的」──
+def test_excluded_missing_disclosure_wording_is_not_ranked_due_to_insufficient_data():
+    from services.switch_strategy import EXCLUDED_MISSING_TEXT, excluded_missing_text, replacement_candidate_ex
+    r = replacement_candidate_ex("股票型", [_cand("A", "股票型", 1.0, 8.0, None), _cand("B", "股票型", 1.2, 9.0, float("nan"))])
+    t = excluded_missing_text(r)
+    assert t == "2 檔資料不足、未排名（A、B）" or t == "2 檔資料不足、未排名（B、A）"
+    assert EXCLUDED_MISSING_TEXT == "資料不足、未排名"
+    assert "無健康標的" not in t and "沒有健康" not in t and "無標的" not in t        # 被排除者可能完全健康，只是缺排名輸入
+
+
+def test_excluded_missing_disclosure_absent_when_nothing_excluded():
+    from services.switch_strategy import excluded_missing_text, replacement_candidate_ex
+    r = replacement_candidate_ex("股票型", [_cand("Z", "股票型", 1.0, 8.0, 0.0)])
+    assert excluded_missing_text(r) is None and excluded_missing_text({}) is None and excluded_missing_text(None) is None
+
+
+def test_no_unhealthy_wording_anywhere_in_switch_strategy_source():
+    import pathlib
+    import services.switch_strategy as ss
+    src = pathlib.Path(ss.__file__).read_text(encoding="utf-8")
+    assert "無健康標的" not in src.replace("不得寫成「無健康標的」", "")
