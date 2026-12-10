@@ -156,7 +156,7 @@ def _fetch_url_via_proxy(url: str, params: dict | None = None,
         return requests.get(url, params=params, timeout=timeout,
                             headers={"User-Agent": "Mozilla/5.0"})
     except Exception as e:
-        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_scrub_exc(e)}")
+        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -190,7 +190,7 @@ def _fred_get_single(series_id: str, start: _dt.date, end: _dt.date,
         try:
             r = requests.get(FRED_URL, params=params, timeout=30, headers=headers)
         except Exception as e:
-            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_scrub_exc(e)}")
+            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
             return pd.DataFrame()
         if r.status_code == 429:
             continue  # 重試

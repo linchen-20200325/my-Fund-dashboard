@@ -120,7 +120,7 @@ _WORKFLOW_SCRIPTS = (
     "weekly_switch_notify", "weekly_nav_backfill", "dividend_calendar_notify", "export_fund_db", "fill_pool_currency",
     "fetch_nav_cache", "update_macro_history", "notify_workflow_failure", "watchlist_push",
 )
-_SAFE_WRAPPERS = {"mask_text", "_mask_text", "_mask", "_scrub_exc", "_exc_msg", "_safe_traceback"}
+_SAFE_WRAPPERS = {"mask_text", "_mask_text", "_mask", "_exc_msg", "_safe_traceback"}
 
 
 def _parse(name):
@@ -253,3 +253,12 @@ def test_o1_id_param_over_masking_is_kept_safe_direction():
     """?id=<≥20 碼任意值> 也會被遮：過度遮罩屬安全方向，維持（PR 說明註明）。"""
     other = "x" * 25
     assert other not in sb.mask_text(f"https://x/y?id={other}")
+
+
+def test_guard_scrub_exc_alone_is_not_a_safe_wrapper():
+    """G1：`_scrub_exc` 只遮金鑰、不遮試算表 ID；單用它必須被守衛報出，外層要有 mask_text 才放行。"""
+    import ast
+    only = ast.parse("try:\n    1\nexcept Exception as e:\n    print(f'x {_scrub_exc(e)}')\n")
+    assert unmasked_exception_prints(only) == [4]
+    wrapped = ast.parse("try:\n    1\nexcept Exception as e:\n    print(f'x {_mask_text(_scrub_exc(e))}')\n")
+    assert unmasked_exception_prints(wrapped) == []
