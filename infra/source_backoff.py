@@ -356,7 +356,8 @@ class _BackoffRegistryProxy:
 
     @staticmethod
     def cache_info() -> dict:
-        _live = get_backoff_state()
+        # F-1：cache_info 會進入診斷頁（對外呈現）→ 必須用遮罩後的來源名
+        _live = get_backoff_state(mask=True)
         return {
             "name": "_SOURCE_BACKOFF",
             # 2026-08-31 欄位契約(infra.cache.CACHE_INFO_REQUIRED_KEYS):
