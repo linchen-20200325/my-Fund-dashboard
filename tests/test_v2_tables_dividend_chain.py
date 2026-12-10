@@ -126,9 +126,9 @@ def test_FundClear_記下日期與幣別取自哪個欄名_取值不變(monkeypa
     divs = _quiet(S._src_fundclear_div, "ZZ01")
     assert _strip_prov(divs) == [
         {"date": "2026-09-01", "ex_date": "2026-09-01", "pay_date": "2026-09-01", "amount": 0.05,
-         "yield_pct": 0, "currency": "USD"},
+         "yield_pct": None, "currency": "USD"},
         {"date": "2026-08-01", "ex_date": "2026-08-01", "pay_date": "2026-08-01", "amount": 0.06,
-         "yield_pct": 0, "currency": ""},
+         "yield_pct": None, "currency": ""},
     ]
     assert [d[S.DIV_PROVENANCE_KEY]["date_field"] for d in divs] == ["ExDividendDate", "Date"]
     assert [d[S.DIV_PROVENANCE_KEY]["currency_field"] for d in divs] == ["Currency", ""]
@@ -914,7 +914,7 @@ def test_稽核B_8格表頭_資料列首格th加7個td_合計8對8_仍pending_0�
     divs = _quiet(S._src_tcb_div, "TLZF9")
     # A 鏈回傳值不變：取值只讀 td → 整排左移一格（金額拿到年化配息率、除息日拿到發放日）
     assert _strip_prov(divs) == [{"date": "2026/09/03", "ex_date": "2026/09/10", "pay_date": "配息",
-                                  "amount": 6.1, "yield_pct": 0, "currency": "美元"}]
+                                  "amount": 6.1, "yield_pct": None, "currency": "美元"}]
     prov = divs[0][S.DIV_PROVENANCE_KEY]
     assert (prov["row_td_cells"], prov["row_th_cells"], prov["header_cells"]) == (7, 1, 8)
     code, tbl = _real_tcb_through_chain(monkeypatch, page)

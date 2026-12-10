@@ -57,7 +57,8 @@ _PRINCIPAL = 1_000_000.0     # process_one_fund 的名目本金(僅走管線,不
 
 
 def _log(msg: str) -> None:
-    print(f"[weekly_switch_notify] {msg}", file=sys.stderr)
+    from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
+    print(f"[weekly_switch_notify] {mask_text(msg)}", file=sys.stderr)
 
 
 # ───────────────────────── secrets / client ─────────────────────────

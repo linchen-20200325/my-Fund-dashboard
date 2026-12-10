@@ -17,6 +17,13 @@ def _clear_fx_cache():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _frozen_fx_today(monkeypatch):
+    """BL-0304 新鮮度上限：固定台灣今天，fixture 的 2026-05-29/30 報價日才不隨真實時間變 stale。"""
+    import datetime as _d
+    monkeypatch.setattr("repositories.fund.fx_and_main._fx_today", lambda: _d.date(2026, 6, 1))
+
+
 def test_yahoo_success_returns_yahoo_value(monkeypatch):
     """Yahoo 成功 → 直接回 Yahoo 值，不打 FRED。"""
     from repositories import fund as fund_repository

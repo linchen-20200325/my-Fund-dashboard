@@ -154,6 +154,69 @@
       "class": "third_party_identifier_nv",
       "basis": "G1 #1435 c7567873215 §2／§3：code＝通路／發行機構指派之識別碼、name＝發行機構命名，權利歸屬第三方，五權（取用／存放／再散布／衍生／顯名）無官方原文佐證＝NV 風險，不得記為已證／own。更正前登記「非第三方資料、非私人持倉」不成立（非私人≠自有）。公開出口 fail-closed：零列＋empty_by_license。本機匯出亦 fail-closed（#1531；零列＋empty_by_license 明示），不創設任何本機權利例外。識別碼之『事實性使用』適用法律與獨立合法識別途徑（候選：TDCC 資料集 11641／OGDL1，須另建對映）見 G1 #1435 c7568308049：結論仍為 NV，不宣稱合法。",
       "decided": "2026-12-09"
+    },
+    {
+      "unit": "yahoo_finance:nav",
+      "source": "yahoo_chart(NAV)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：與 Yahoo 家族同供應方；條款原句「未經明示事先許可，不得以任何自動化手段存取或蒐集資料」（c7552730138）＝公開不得、內部取數亦有疑義；端點無官方文件授權",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fx_rate:yahoo_chart",
+      "source": "yahoo_chart(<ISO>TWD=X／FX)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：供應方條款同 Yahoo 家族；**不得**因登記而視為 FX 已評估（FX 專屬裁示 NV、FX_OBS_DATE_RULE_VERIFIED=False；TWD 無已核替代）",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fred_macro:DEXJPUS",
+      "source": "fred(FX JPY/USD)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）＋FRED ToU c7552730138：禁 store/cache/archive FRED Content；逐 series 明列、不借 FRED 萬用；本序列頁版權標記 NV",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fred_macro:DEXSZUS",
+      "source": "fred(FX CHF/USD)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）＋FRED ToU c7552730138：禁 store/cache/archive FRED Content；逐 series 明列；本序列頁版權標記 NV",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fred_macro:DEXCHUS",
+      "source": "fred(FX CNY/USD，CNH 代理)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）＋FRED ToU c7552730138：禁 store/cache/archive FRED Content；逐 series 明列；本序列頁版權標記 NV",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fred_macro:DEXUSEU",
+      "source": "fred(FX USD/EUR，反向)",
+      "class": "tos_restricted",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）＋FRED ToU c7552730138：禁 store/cache/archive FRED Content；逐 series 明列；本序列頁版權標記 NV",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fx_rate:open.er-api",
+      "source": "open.er-api.com",
+      "class": "unknown",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：條款全缺（NV）——存取條件、歸屬、商用／再散布、速率限制皆未讀；無證據不登任何放行 class，**不得寫成已授權**",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "fx_rate:frankfurter",
+      "source": "api.frankfurter.app",
+      "class": "unknown",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：Frankfurter 服務條款 NV；ECB 免責聲明僅涵蓋直接取自 ECB 者，轉發資料是否涵蓋 NV；**不得寫成已授權**",
+      "decided": "2026-12-10"
+    },
+    {
+      "unit": "morningstar:nav",
+      "source": "morningstar(NAV step 4)",
+      "class": "unknown",
+      "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：c7478810655 §1 權利『未評估』、條款全缺（NV）；DEC-2026-10-29 另載 results[0] 採用行為未核准；**不得寫成已授權**",
+      "decided": "2026-12-10"
     }
   ]
 }
