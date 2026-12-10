@@ -400,6 +400,31 @@ def test_mutant_no_projection_is_caught(monkeypatch):
     assert "nav" in out.columns      # 證明拔掉後洩漏；真實作下 test_public_projection… 斷言其不存在
 
 
+# ── export 端 metadata（P 核：exported_at／各表最後資料日／schema_version bump）────
+def test_public_meta_has_exported_at_schema_version_and_last_data_dates(tmp_path):
+    db, _ = _export(tmp_path, "public")
+    meta = json.loads(E._meta_path(db).read_text(encoding="utf-8"))
+    assert meta["schema_version"] == E.SCHEMA_VERSION and E.SCHEMA_VERSION >= 2
+    from datetime import datetime
+    datetime.strptime(meta["exported_at"], "%Y-%m-%dT%H:%M:%SZ")
+    d = meta["tables_last_data_date"]
+    assert set(d) == {"global_index", "fred_macro", "us_market", "fx"}
+    # 公開閘下這些表被排除/零列 → 最後資料日為 None（缺≠0，不得補日期）
+    assert d["global_index"] is None and d["fred_macro"] is None
+    # export_meta 表同步（下游可從 DB 內讀）
+    conn = sqlite3.connect(str(db))
+    keys = {k for (k,) in conn.execute("SELECT key FROM export_meta")}
+    conn.close()
+    assert {"schema_version", "exported_at", "tables_last_data_date"} <= keys
+
+
+def test_last_data_dates_real_max_and_missing_is_none():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)", [("2026-12-01 00:00:00", 1.0), ("2026-12-08", 2.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")  # 零列
+    d = E._last_data_dates(conn)
+    assert d["fx"] == "2026-12-08" and d["fred_macro"] is None and d["us_market"] is None
 def test_multi_key_whitelists_use_intersection_not_union(monkeypatch):
     """兩個 key 單位白名單不同 → 取交集（保守）；聯集會外洩只被單一單位允許的欄（突變：&→| 必紅）。"""
     reg = _reg([{"unit": "t:a", **_OWN, "columns_allowed": ["k", "x"]},
@@ -408,6 +433,42 @@ def test_multi_key_whitelists_use_intersection_not_union(monkeypatch):
     df = pd.DataFrame({"k": ["a", "b"], "x": [1, 2], "y": [3, 4]})
     out = E._gate(df, "t", "k", "public", [])
     assert list(out.columns) == ["k"]
+
+
+@pytest.mark.parametrize("bad", ["NaT", "nat", "1970-01-01", "1970-01-01 00:00:00", "0", "", "abc",
+                                 "2026-13-40", "12/08/2026", None])
+def test_last_data_date_bad_values_are_null(bad):
+    assert E._iso_or_none(bad) is None
+
+
+@pytest.mark.parametrize("ok,exp", [("2026-12-08", "2026-12-08"), ("2026-12-08 00:00:00", "2026-12-08"),
+                                    ("2026-12-08T10:00:00", "2026-12-08")])
+def test_last_data_date_good_values(ok, exp):
+    assert E._iso_or_none(ok) == exp
+
+
+def test_last_data_dates_nat_epoch_rows_become_null():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)", [("NaT", 1.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")
+    conn.execute("INSERT INTO fred_macro VALUES('1970-01-01 00:00:00','x',1)")
+    d = E._last_data_dates(conn)
+    assert d["fx"] is None and d["fred_macro"] is None
+
+
+def test_last_data_dates_nat_does_not_mask_real_date_and_future_is_null():
+    from datetime import datetime, timezone
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE fx(date TEXT, close REAL)")
+    conn.executemany("INSERT INTO fx VALUES(?,?)",
+                     [("NaT", 1.0), ("2026-12-08", 1.0), ("2026-12-07", 1.0), ("2099-01-01", 9.0)])
+    conn.execute("CREATE TABLE fred_macro(date TEXT, series_id TEXT, value REAL)")
+    conn.execute("INSERT INTO fred_macro VALUES('2099-05-05','x',1)")        # 只有未來日 → null
+    now = datetime(2026, 12, 9, 8, 0, tzinfo=timezone.utc)
+    d = E._last_data_dates(conn, now)
+    assert d["fx"] == "2026-12-08"                        # 'NaT' 不遮蔽；未來日 2099 不採
+    assert d["fred_macro"] is None
 
 
 # ── review_by 到期前 30 天預警（O #1511 c7552905976 第 12 點(b)）──────────────────

@@ -41,6 +41,8 @@ summary 明示、**exit code 3**（不得靜默 exit 0）。
 from __future__ import annotations
 
 import argparse
+import re
+from datetime import date, datetime, timezone
 import json
 import os
 import sqlite3
@@ -320,6 +322,44 @@ def _attributions(conn: sqlite3.Connection, reg: dict) -> list[dict]:
     return out
 
 
+# fund.db 對外 schema 版本（下游讀取端契約）。v1＝無 export_meta／metadata 側檔的舊版；
+# v2＝新增 exported_at、tables_last_data_date、schema_version（本次 bump；欄名／表結構本身未改）。
+SCHEMA_VERSION = 2
+_DATE_TABLES = ("global_index", "fred_macro", "us_market", "fx")
+
+
+def _iso_or_none(v) -> str | None:
+    """只接受 ISO `YYYY-MM-DD`（可帶時間尾）且年份合理者；NaT／epoch(1970)／非 ISO／空 → None（缺≠假日期）。"""
+    if v is None:
+        return None
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$", str(v).strip())
+    if not m:
+        return None
+    try:
+        d = date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+    return d.isoformat() if d.year > 1970 else None
+
+
+def _last_data_dates(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, str | None]:
+    """各含 date 欄之表的最後資料日（YYYY-MM-DD）；表不存在／零列／無有效日 → None（缺≠0，不補值）。
+
+    先逐值驗證再取最大：'NaT'／epoch／非 ISO 不得遮蔽真日期（字串 MAX 下 'NaT' > '2026-…'）；
+    晚於匯出時刻（UTC 當日）的未來日視為不可信 → 略過。"""
+    today = (now or datetime.now(timezone.utc)).date().isoformat()
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    out: dict[str, str | None] = {}
+    for t in _DATE_TABLES:
+        if t not in have:
+            out[t] = None
+            continue
+        valid = [d for (v,) in conn.execute(f"SELECT DISTINCT date FROM {t}")
+                 if (d := _iso_or_none(v)) is not None and d <= today]
+        out[t] = max(valid) if valid else None
+    return out
+
+
 def _expiring_soon() -> list[dict]:
     """review_by 30 天內到期的放行單位；有就大聲：log ⚠️ 並於 Actions 輸出 `::warning::`（不阻擋匯出）。"""
     items = expiring_soon(_ACTIVE_REG or load_registry())
@@ -352,6 +392,9 @@ def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dic
         "excluded_by_license": excluded,
         "attribution": _attributions(conn, _ACTIVE_REG or load_registry()),
         "registry": "config/source_license.json",
+        "schema_version": SCHEMA_VERSION,
+        "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "tables_last_data_date": _last_data_dates(conn),
         "review_by_expiring_soon": _expiring_soon(),
     }
     pd.DataFrame([{"key": k, "value": json.dumps(v, ensure_ascii=False)}
