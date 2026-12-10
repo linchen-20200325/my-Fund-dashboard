@@ -457,18 +457,27 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     if std_wb07_1y is not None:
         # 將各期 wb07 標準差填入 std_dict（只填轉換成功的數值）
         _wb07_vals = set()
+        _wb07_n_periods = 0
         _std_src = "wb07"
         for period_key, period_name in [("六個月","6M"),("一年","1Y"),("三年","3Y"),("五年","5Y")]:
             raw_v = risk_tbl.get(period_key, {}).get("標準差")
             v = safe_float(raw_v)          # N/A / -- → None，不爆掉
             if v is not None:
                 _wb07_vals.add(v)
+                _wb07_n_periods += 1
                 std_dict[period_name] = v
         # 若 wb07 所有期間 std 完全相同（資料品質差），補用 nav 計算值
+        # 2026-12-10 D1 退修：「多期且全相同」＝可疑值（wb07_all_same）→ **不採用 wb07 值**，只留自算；
+        # 自算窗口不足（含 3Y／5Y）就缺（None），不得讓可疑 wb07 值經 std_2y／std_dict 回流。
+        _wb07_all_same = _wb07_n_periods >= 2 and len(_wb07_vals) == 1
+        if _wb07_all_same:
+            _std_src = "nav"       # 可疑 wb07 值不採用 → 來源不是 wb07
+            for _pn in ("6M", "1Y", "3Y", "5Y"):
+                std_dict.pop(_pn, None)
         if len(_wb07_vals) <= 1:
             for yrs, lb in [(1,"1Y"),(2,"2Y"),(3,"3Y"),(5,"5Y")]:
                 n = yrs * TRADING_DAYS_PER_YEAR
-                if yrs >= 3 and len(log_ret) < n:      # 同上：3Y／5Y 窗口不足不補值（保留 wb07 官方值或缺）
+                if yrs >= 3 and len(log_ret) < n:      # 同上：3Y／5Y 窗口不足不補值
                     continue
                 base = log_ret.tail(n) if len(log_ret) >= n else log_ret
                 if len(base) >= 20:
@@ -476,8 +485,11 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                     std_dict[lb] = _nav_std  # 覆蓋為各期真實計算值
                     if lb == "1Y":
                         _std_src = "nav"   # 一年值已被 NAV 自算覆蓋 → 來源標 nav（D2）
-        std_2y = std_dict.get("3Y", std_dict.get("2Y", std_wb07_1y))
-        std_1y = std_dict.get("1Y", std_wb07_1y)
+        _wb07_fallback = None if _wb07_all_same else std_wb07_1y
+        std_2y = std_dict.get("3Y", std_dict.get("2Y", _wb07_fallback))
+        std_1y = std_dict.get("1Y", _wb07_fallback)
+        if _wb07_all_same and std_1y is None:
+            _std_reason = (f"wb07 各期標準差完全相同（可疑，未採用），且 NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算")
         print(f"[calc_metrics] 使用 wb07 標準差: 1Y={std_1y}% 3Y={std_2y}%")
     else:
         # 2026-12-10 D1（附錄 A §1；docstring「禁止靜默回 0」）：無 wb07 且 NAV 報酬 <20 筆 → 年化標準差為缺值(None)，

@@ -39,12 +39,31 @@ def test_3y_value_is_window_not_full_series():
     assert m["std_multi_cn"]["3年"] == want
 
 
-def test_wb07_short_history_keeps_official_3y_only():
+def test_wb07_all_same_values_are_not_adopted_self_calc_only():
+    """wb07 多期且全相同＝可疑值：不採用；std_2y／std_dict 只用自算，窗口不足（3Y／5Y）就缺，不得回流 wb07 值。"""
     rt = {"risk_table": {"一年": {"標準差": "9.9"}, "三年": {"標準差": "9.9"}, "五年": {"標準差": "9.9"}}}
-    m = calc_metrics(_s(_TD), [], risk_override=rt)      # wb07 各期相同(9.9) → 觸發「補用 nav 計算值」覆蓋分支
-    # 覆蓋分支不得以 1 年資料算出 3Y／5Y 值覆蓋官方值（保留 wb07 官方值）
-    assert m["std_multi"].get("3Y") == 9.9
-    assert m["std_multi"].get("5Y") == 9.9
+    s = _s(_TD)
+    m = calc_metrics(s, [], risk_override=rt)
+    lr = np.log(s / s.shift(1)).dropna()
+    self_calc = round(lr.std() * np.sqrt(_TD) * 100, 2)          # 252 筆 → 窗口＝全序列（1Y／2Y 維持既有行為）
+    assert m["std_2y"] == self_calc and m["std_2y"] != 9.9
+    assert m["std_1y"] == self_calc
+    assert "3Y" not in m["std_multi"] and "5Y" not in m["std_multi"]
+    assert m["std_multi_cn"]["3年"] is None and m["std_multi_cn"]["5年"] is None
+    assert m["std_source"] == "nav"
+
+
+def test_wb07_all_same_and_nav_too_short_is_none_with_reason():
+    rt = {"risk_table": {"一年": {"標準差": "9.9"}, "三年": {"標準差": "9.9"}}}
+    m = calc_metrics(_s(10), [], risk_override=rt)
+    assert m["std_1y"] is None and m["std_2y"] is None
+    assert m["std_source"] == "nav" and "可疑" in (m["std_reason"] or "")
+
+
+def test_wb07_distinct_values_keep_official_3y_5y():
+    rt = {"risk_table": {"一年": {"標準差": "9.9"}, "三年": {"標準差": "12.3"}, "五年": {"標準差": "14.1"}}}
+    m = calc_metrics(_s(_TD), [], risk_override=rt)
+    assert m["std_multi"]["3Y"] == 12.3 and m["std_multi"]["5Y"] == 14.1 and m["std_source"] == "wb07"
 
 
 def test_3y_missing_does_not_fall_back_to_std_2y_in_wb07_path():
