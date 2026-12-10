@@ -359,6 +359,7 @@ Prompt change 是否需要 cache invalidation 由 fingerprint contract 決定。
 - 服從 `docs/v2/67` 既有行動語意；
 - 服從 44 / Risk Cap / deterministic rules；
 - 不自行創造投資狀態、UI 詞彙、confidence 等級；
+- `evidence`／`contradictions` 引用 `docs/v2/67` §8.6 Audit 群之同一合格證據 ID（唯一可追溯 ID、版本、來源、權利狀態），不自造來源、不暴露私人鍵；元素 schema 與反證範圍依 BL-0527 及原 Gate；
 - 如需新增 domain vocabulary → **Decision Gate**。
 
 示意 `confidence` 不作正式欄位（保留 67 禁令），未有正式定義不能因為 schema 示意而上 production。
