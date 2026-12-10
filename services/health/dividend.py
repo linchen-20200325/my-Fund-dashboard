@@ -65,6 +65,7 @@ class EatingPrincipalCore:
 
 # v19.222 P1-1:_safe_float 收口至 shared/converters.py SSOT
 from shared.converters import safe_float as _safe_float  # noqa: E402
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 
@@ -405,7 +406,8 @@ def resolve_dividend_rate_12m(fund: dict) -> dict:
     except (ValueError, TypeError):
         _anchor = None
     if _anchor is None:
-        _anchor = _dt.datetime.now()
+        from shared.tw_time import taipei_now   # 無錨點退回台北現在（naive，與上面 strptime 的 naive 錨點同型）
+        _anchor = taipei_now().replace(tzinfo=None)
     _window_end = _anchor.date().isoformat()
     _cutoff = _anchor - _dt.timedelta(days=365)
     _sum = 0.0
@@ -661,7 +663,7 @@ def derive_years_for_333(inception_iso, nav_first_iso, *, today=None):
     已套 H3 clamp:proxy < 3 年 → None)。today 可注入(測試 / 重現)。
     """
     import datetime as _dt333
-    _today = today or _dt333.date.today()
+    _today = today or _taipei_today()
     if inception_iso:
         try:
             _d = _dt333.date.fromisoformat(str(inception_iso)[:10])

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import requests
+from infra import guarded_http as _guarded_http   # BL-0298：直呼來源也走主機冷卻
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -47,6 +48,7 @@ from repositories.fund.sources import *  # noqa: F401, F403 — 所有 _src_* re
 from repositories.fund.nav_metrics import (
     fetch_holdings, fetch_nav, fetch_performance_wb01, fetch_risk_metrics,
 )
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 def _nav_span_days(_s) -> int:
@@ -711,7 +713,7 @@ def _fetch_fund_single(code: str, force_refresh: bool = False,
             import datetime as _dt2
             import re as _re4
             base_www = "https://www.moneydj.com/funddj"
-            today2 = _dt2.date.today()
+            today2 = _taipei_today()
             # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
             # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
             st2 = today2 - _dt2.timedelta(days=2000)
@@ -1746,7 +1748,8 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
             #       同一個 bug 抽出的純函式,legacy 這份卻自己 inline 重寫一遍。
             # v19.333 F5 當時只修了安聯路徑,`_src_nav_30day` 於 2026-08-11 補修,
             # **legacy 這份是第三份、也是最後一份** —— 而 user 的持倉現在全部走 legacy。
-            today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date()
+            from shared.tw_time import taipei_today as _taipei_today
+            today = _taipei_today()
             parsed = {}
             for mmdd, v in nav_rows.items():
                 try:
@@ -2059,7 +2062,7 @@ def search_fundclear(keyword: str) -> list:
             "agentCode": "all", "orgCode": "all",
             "pageNum": 1, "pageSize": 20,
         }
-        r = requests.post(
+        r = _guarded_http.guarded_post(
             "https://www.fundclear.com.tw/api/offshore/fund-info/fund-search/query",
             json=body, headers=HDR_JSON, timeout=20, proxies=_proxies(), verify=_ssl_verify()
         )
@@ -2106,7 +2109,7 @@ def search_moneydj_by_name(keyword: str) -> list:
         ("chubb",   "https://chubb.moneydj.com/fund-page.html?sUrl=$W$HTML$SELECT]DJHTM"),
     ]:
         try:
-            r = requests.get(url, headers=HDR, timeout=20, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(url, headers=HDR, timeout=20, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code != 200: continue
             # v13.3: 同時支援 TLZF9 / ACTI98（無 dash）和 ABC-XYZ123（有 dash）
             for val, text in re.findall(
@@ -2128,7 +2131,7 @@ def search_moneydj_by_name(keyword: str) -> list:
     if not results:
         try:
             url = f"https://www.moneydj.com/funddjx/fundsearch.xdjhtm?keyword={requests.utils.quote(kw)}"
-            r = requests.get(url, headers=HDR, timeout=15, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(url, headers=HDR, timeout=15, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, "lxml")
                 for tbl in soup.find_all("table"):

@@ -14,6 +14,7 @@ P1-5 拆檔後 `fund_orchestration.py:32` 的 `from sources import *` 無法載�
 from __future__ import annotations
 
 import requests
+from infra import guarded_http as _guarded_http   # BL-0298：直呼來源也走主機冷卻
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -31,6 +32,7 @@ from fund_fetcher import (  # noqa: F401
     normalize_result_state, merge_non_empty, classify_fetch_status,
 )
 from infra.proxy import _proxies, _ssl_verify  # noqa: F401
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 
 # v19.248 R17 SSOT bug fix:`from X import *` 規則不引入底線開頭名(`_src_*` 全壞)。
@@ -165,7 +167,7 @@ def _src_fundclear_nav(code: str) -> pd.Series:
     """
     try:
         import datetime as _dt
-        end_d = _dt.date.today()
+        end_d = _taipei_today()
         # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
         # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
         start_d = end_d - _dt.timedelta(days=2000)
@@ -371,14 +373,24 @@ _ALLIANZ_NAV_API = "https://tw.allianzgi.com/api/sitecore/fund/GetFundNav"
 
 
 def _infer_year_for_mmdd(mo: int, da: int, today) -> int:
-    """「近30日」頁 MM/DD 條目補年份:MM/DD ≤ 今日 → 今年,否則 → 去年。
+    """「近30日」頁 MM/DD 條目補年份:取離 `today` 最近的候選年(去年／今年／明年),**晚於今天一律拒收**。
 
-    v19.333 review F5 抽出成純函式(可測)。`today` 必須是 **TW 時區**的
-    date(§4.5 慣例) — 用 UTC today 會在「TW 已跨日、UTC 未跨日」的 8 小時窗
-    把當日條目錯置到去年(≈365 天位移)。跨年語意本身正確:1 月讀到 12/28
-    → 去年 12/28(近30日窗內最近的一個 12/28)。
+    與 `nav_metrics._parse_nav_html` 共用同一個純函式 `_mmdd_nearest_candidate`(SSOT,2026-12-10 D7 收斂)。
+    `today` 必須是 **TW 時區**的 date(§4.5 慣例) — 用 UTC today 會在「TW 已跨日、UTC 未跨日」的 8 小時窗
+    把當日條目錯置到去年(≈365 天位移)。
+
+    回傳年份;**無法補出合法且不晚於今天的日期 → raise ValueError**(兩個 caller 已有 `except Exception` ＋ 留痕,
+    等於「該筆不寫」,不造假)。舊規則「晚於今天就推回去年」會把未來日期變成一筆合理的去年假歷史
+    (今天 7/10 讀到 7/11 → 去年 7/11),且 12/30 讀到 01/02 會補成今年 01/02(約一年前);改後兩者皆拒收。
+    跨年語意照舊:1 月讀到 12/28 → 去年 12/28。已知代價:距今天約半年以上的 MM/DD 條目會被拒收(近30日窗不受影響)。
     """
-    return today.year if (mo, da) <= (today.month, today.day) else today.year - 1
+    from repositories.fund.nav_metrics import _mmdd_nearest_candidate   # 延遲 import:nav_metrics 頂層 import 本模組
+    cand = _mmdd_nearest_candidate(mo, da, today)
+    if cand is None:
+        raise ValueError(f"MM/DD {mo:02d}/{da:02d} 在 {today.year - 1}～{today.year + 1} 皆無此日期")
+    if cand > today:
+        raise ValueError(f"MM/DD {mo:02d}/{da:02d} 最近候選 {cand} 晚於今天 {today}(頁面不應有未來日期)")
+    return cand.year
 
 
 def _src_allianzgi_nav(code: str) -> pd.Series:
@@ -415,7 +427,7 @@ def _src_allianzgi_nav(code: str) -> pd.Series:
     """
     import datetime as _dt_az
     import re as _re2
-    _today_az = _dt_az.date.today()
+    _today_az = _taipei_today()
     _start_az = (_today_az - _dt_az.timedelta(days=2000)).strftime("%Y%m%d")
     # 每段各自獨立的容器 —— 刻意**不共用**，理由見 docstring (a)。
     _rows_api: dict = {}
@@ -429,7 +441,7 @@ def _src_allianzgi_nav(code: str) -> pd.Series:
         {"FundCode": code, "Period": "MAX"},
     ]:
         try:
-            _api_resp = requests.post(
+            _api_resp = _guarded_http.guarded_post(
                 _ALLIANZ_NAV_API,
                 json=_body,
                 headers={**HDR_JSON, "Referer": "https://tw.allianzgi.com/"},
@@ -711,7 +723,7 @@ def _cnyes_resolve_code(moneydj_code: str) -> list:
         try:
             url = (f"{_CNYES_FUND_API}/search"
                    f"?key={_uquote(key)}&limit={limit}")
-            r = requests.get(url, headers=_hdrs, timeout=10, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(url, headers=_hdrs, timeout=10, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code == 200:
                 data = r.json()
                 # v19.337 review D:API 回 "data": null 時 .get("data", {}) 回 None
@@ -764,7 +776,7 @@ def fetch_nav_cnyes(code: str) -> pd.Series:
     """
     import datetime as _dt2
     import time as _time2
-    end_d    = _dt2.date.today()
+    end_d    = _taipei_today()
     # v19.281:400d(~13 月)→ 2000d(~5.5 年),讓 3Y/5Y 指標可算(user 反饋
     # MoneyDJ 有 3-5 年但本站只顯示 <1 年)。cnyes API 支援任意起訖日。
     start_d  = end_d - _dt2.timedelta(days=2000)
@@ -783,7 +795,7 @@ def fetch_nav_cnyes(code: str) -> pd.Series:
         _url = (f"{_CNYES_FUND_API}/{_cand}"
                 f"/nav?start={start_ms}&end={end_ms}")
         try:
-            r = requests.get(_url, headers=_hdrs, timeout=15, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(_url, headers=_hdrs, timeout=15, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code != 200:
                 continue
             data = r.json()
@@ -823,7 +835,7 @@ def fetch_div_cnyes(code: str) -> list:
     _dropped = {"filtered": None}   # 2026-10-13 稽核必修 1（只記錄）；例外 → 算不出來
     try:
         url = f"{_CNYES_FUND_API}/{_code}/dividend"
-        r = requests.get(url, headers={
+        r = _guarded_http.guarded_get(url, headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
             "Accept": "application/json",
             "Referer": "https://fund.cnyes.com/",
@@ -1018,7 +1030,7 @@ def fetch_holdings_cnyes(code: str, diag: "list | None" = None) -> dict:
         for _res in _resources:
             _url = f"{_CNYES_FUND_API}/{_cand}/{_res}"
             try:
-                r = requests.get(_url, headers=_hdrs, timeout=15,
+                r = _guarded_http.guarded_get(_url, headers=_hdrs, timeout=15,
                                  proxies=_proxies(), verify=_ssl_verify())
                 if r.status_code != 200:
                     if r.status_code != 404:
@@ -1263,7 +1275,7 @@ def fetch_holdings_morningstar(code: str, diag: "list | None" = None) -> dict:
                 f"{sec_id}?viewId={_view}&idtype=Morningstar"
                 f"&responseViewFormat=json&languageId=en-GB")
         try:
-            r = requests.get(_url, headers=_hdrs, timeout=15,
+            r = _guarded_http.guarded_get(_url, headers=_hdrs, timeout=15,
                              proxies=_proxies(), verify=_ssl_verify())
             if r.status_code != 200:
                 _d(f"{_view} HTTP {r.status_code}")
@@ -1465,7 +1477,7 @@ def _src_bank_platform_nav(base_code: str) -> "pd.Series":
     if not platforms:
         return pd.Series(dtype=float)
 
-    end_d   = _dt_bp.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt_bp.timedelta(days=2000)
@@ -1485,7 +1497,7 @@ def _src_bank_platform_nav(base_code: str) -> "pd.Series":
                 url = f"{base_url}/mobile/b1.aspx?a={full_code}"
                 _hdrs_bp["Referer"] = f"https://{domain}/"
                 req = _ur_bp.Request(url, headers=_hdrs_bp)
-                with _ur_bp.urlopen(req, timeout=10) as resp:
+                with _guarded_http.guarded_urlopen(req, timeout=10) as resp:
                     raw = resp.read()
                 html = raw.decode("utf-8", errors="replace")
                 soup = BeautifulSoup(html, "lxml")
@@ -1669,7 +1681,7 @@ def _morningstar_search_secid(query: str, currency: str = "TWD") -> str:
             "Origin": "https://www.morningstar.com",
         }
         req = _ur.Request(url, headers=hdrs)
-        with _ur.urlopen(req, timeout=10) as resp:
+        with _guarded_http.guarded_urlopen(req, timeout=10) as resp:
             data = _j.loads(resp.read())
         results = data if isinstance(data, list) else data.get("r", [])
         if results:
@@ -1807,7 +1819,7 @@ def _morningstar_screener_secid(isin: str, currency: str = "") -> str:
             )
             try:
                 req = _ur.Request(url, headers=_hdrs)
-                with _ur.urlopen(req, timeout=12) as resp:
+                with _guarded_http.guarded_urlopen(req, timeout=12) as resp:
                     data = _j.loads(resp.read())
             except _uerr.HTTPError as _e:       # 有回應但狀態壞(可能 universe-specific)→ 試下個宇宙
                 print(f"[ms_screener] {_isin} @ {_hlabel}/{_uni}: HTTP {_e.code}")
@@ -2052,7 +2064,7 @@ def _src_morningstar_nav(code: str, fund_name: str = "",
         print(f"[src_morningstar] ⛔ {_code}: 幣別未知 → 不以 USD 猜測向晨星要淨值(fail closed)")
         return pd.Series(dtype=float)
 
-    end_d   = _dt2.date.today()
+    end_d   = _taipei_today()
     # v19.281:400d → 2000d(~5.5 年),讓 3Y/5Y 指標可算(保單代碼如 TLZF9
     # 走 Morningstar 時原僅 ~13 月 → 補足多年歷史)。tools.morningstar.co.uk
     # timeseries_price 支援任意起訖日。
@@ -2092,7 +2104,7 @@ def _src_morningstar_nav(code: str, fund_name: str = "",
     )
     try:
         req2 = _ur2.Request(url_uk, headers=_hdrs_ms)
-        with _ur2.urlopen(req2, timeout=15) as resp2:
+        with _guarded_http.guarded_urlopen(req2, timeout=15) as resp2:
             data2 = _j2.loads(resp2.read())
         rows = _parse_ms_compactjson(data2)
         if rows:
@@ -2125,7 +2137,7 @@ def _src_morningstar_nav(code: str, fund_name: str = "",
         try:
             _hdrs_lt = {**_hdrs_ms, "Referer": "https://lt.morningstar.com/"}
             req3 = _ur2.Request(url_lt, headers=_hdrs_lt)
-            with _ur2.urlopen(req3, timeout=12) as resp3:
+            with _guarded_http.guarded_urlopen(req3, timeout=12) as resp3:
                 data3 = _j2.loads(resp3.read())
             rows = _parse_ms_compactjson(data3)
             if rows:
@@ -2175,7 +2187,7 @@ def _yahoo_search_secid_by_isin(isin: str) -> str:
             "Accept": "application/json",
         }
         req = _us.Request(url, headers=hdrs)
-        with _us.urlopen(req, timeout=12) as resp:
+        with _guarded_http.guarded_urlopen(req, timeout=12) as resp:
             data = _js.loads(resp.read())
         for _q in (data.get("quotes") or []):
             _sym = str(_q.get("symbol") or "").strip()
@@ -2256,7 +2268,7 @@ def _src_yahoo_finance_nav(code: str) -> "pd.Series":
     }
     try:
         req = _ury.Request(url, headers=hdrs)
-        with _ury.urlopen(req, timeout=15) as resp:
+        with _guarded_http.guarded_urlopen(req, timeout=15) as resp:
             data = _jy.loads(resp.read())
         result = data.get("chart", {}).get("result", [])
         if not result:
@@ -2341,7 +2353,7 @@ def _src_alphavantage_nav(code: str) -> "pd.Series":
         )
         try:
             req = _ura.Request(url, headers=_hdrs_av)
-            with _ura.urlopen(req, timeout=20) as resp:
+            with _guarded_http.guarded_urlopen(req, timeout=20) as resp:
                 data = _ja.loads(resp.read())
             ts = data.get("Time Series (Daily)", {})
             if not ts:
@@ -2414,7 +2426,7 @@ def _src_morningstar_meta(code: str, fund_name: str = "") -> dict:
             "Referer": "https://www.morningstar.com/",
         }
         req3 = _ur3.Request(url3, headers=hdrs3)
-        with _ur3.urlopen(req3, timeout=10) as resp3:
+        with _guarded_http.guarded_urlopen(req3, timeout=10) as resp3:
             data3 = _j3.loads(resp3.read())
         results3 = data3 if isinstance(data3, list) else data3.get("r", [])
         if results3:
@@ -2481,7 +2493,7 @@ def probe_insurance_urls(code: str = "TLZF9") -> dict:
         t0 = _tm.time()
         try:
             req = _ur.Request(url, headers=hdrs)
-            with _ur.urlopen(req, timeout=6) as resp:
+            with _guarded_http.guarded_urlopen(req, timeout=6) as resp:
                 status = resp.getcode()
                 body_len = len(resp.read(500))
             ms = int((_tm.time() - t0) * 1000)
@@ -2504,7 +2516,7 @@ def _src_taiwanlife_nav(code: str) -> "pd.Series":
     import datetime as _dt_tl
     rows = {}
     _code = code.upper().strip()
-    end_d   = _dt_tl.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt_tl.timedelta(days=2000)
@@ -2529,7 +2541,7 @@ def _src_taiwanlife_nav(code: str) -> "pd.Series":
     for _url in _api_urls:
         try:
             req = _ur_tl.Request(_url, headers=_hdrs_tl)
-            with _ur_tl.urlopen(req, timeout=8) as resp:
+            with _guarded_http.guarded_urlopen(req, timeout=8) as resp:
                 raw = resp.read()
             # 先試 JSON 解析
             try:
@@ -2629,7 +2641,7 @@ def _src_franklin_nav(code: str) -> "pd.Series":
                 "Accept": "application/json, */*",
                 "Referer": "https://www.franklintempleton.com.tw/",
             })
-            with _ur.urlopen(req_s, timeout=8) as resp_s:
+            with _guarded_http.guarded_urlopen(req_s, timeout=8) as resp_s:
                 d_s = _j.loads(resp_s.read())
             # 嘗試從搜尋結果取 ISIN
             items = d_s if isinstance(d_s, list) else (d_s.get("funds") or d_s.get("data") or [])
@@ -2652,7 +2664,7 @@ def _src_franklin_nav(code: str) -> "pd.Series":
             return _ms_s
 
     # Step 3: Franklin TW nav endpoint（備用，部分基金有效）
-    end_d   = _dt.date.today()
+    end_d   = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start_d = end_d - _dt.timedelta(days=2000)
@@ -2667,7 +2679,7 @@ def _src_franklin_nav(code: str) -> "pd.Series":
                 "Accept": "application/json",
                 "Referer": "https://www.franklintempleton.com.tw/",
             })
-            with _ur.urlopen(req_n, timeout=10) as resp_n:
+            with _guarded_http.guarded_urlopen(req_n, timeout=10) as resp_n:
                 d_n = _j.loads(resp_n.read())
             nav_list = d_n if isinstance(d_n, list) else (d_n.get("data") or d_n.get("navs") or [])
             for item in (nav_list or []):
@@ -2714,7 +2726,7 @@ def _src_jpmorgan_nav(code: str) -> "pd.Series":
                 "Accept": "application/json, */*",
                 "Referer": "https://am.jpmorgan.com/tw/",
             })
-            with _ur2.urlopen(req_j, timeout=10) as resp_j:
+            with _guarded_http.guarded_urlopen(req_j, timeout=10) as resp_j:
                 d_j = _j2.loads(resp_j.read())
             # 嘗試直接取 NAV 序列
             # v19.336 review M6:d_j 可能是 list — 原寫法第一個 d_j.get() 先炸
@@ -3132,8 +3144,8 @@ def _src_nav_30day(code: str, page_type: str = "") -> pd.Series:
                 # 這條路徑漏掉 —— 而 user 8 檔持倉現在**全部**走這條。
                 # 年份推斷收 SSOT 純函式 `_infer_year_for_mmdd`(v19.333 抽出,
                 # 由 tests/test_review_fixes_v19_333.py 守)。
-                _today = _dtt.datetime.now(
-                    _dtt.timezone(_dtt.timedelta(hours=8))).date()
+                from shared.tw_time import taipei_today as _taipei_today
+                _today = _taipei_today()
                 _tmp = {}
                 for tbl in soup.find_all("table"):
                     for row in tbl.find_all("tr"):
@@ -3191,7 +3203,7 @@ def _src_tcb_nav(code: str) -> pd.Series:
     import re as _re2
     # v19.339(Bug 4):同 _src_bank_platform_nav — lazy import 解 NameError 潛伏
     from repositories.fund.nav_metrics import _parse_nav_html
-    today = _dt.date.today()
+    today = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start = today - _dt.timedelta(days=2000)
@@ -3648,7 +3660,7 @@ def _src_sitca_nav(code: str) -> pd.Series:
     import re as _re3
     try:
         import datetime as _dt
-        today = _dt.date.today()
+        today = _taipei_today()
         # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
         # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
         start = today - _dt.timedelta(days=2000)
@@ -3724,7 +3736,7 @@ def _tdcc_get(ep: str, *, error_out: "dict | None" = None) -> list:
         }
         import urllib.request as _ur, json as _j
         req  = _ur.Request(url, headers=hdrs)
-        with _ur.urlopen(req, timeout=8) as r:
+        with _guarded_http.guarded_urlopen(req, timeout=8) as r:
             data = _j.loads(r.read())
         with _tdcc_lock:
             _tdcc_cache[ep] = data if isinstance(data, list) else []
@@ -3899,7 +3911,7 @@ def tdcc_search_fund_with_error(keyword: str) -> "tuple[list, str | None]":
                 "Referer": "https://www.fundclear.com.tw/",
             }
             req2 = _ur2.Request(fc_url, headers=hdrs2)
-            with _ur2.urlopen(req2, timeout=8) as resp:
+            with _guarded_http.guarded_urlopen(req2, timeout=8) as resp:
                 fc_data = _j2.loads(resp.read())
             # fundclear returns: [{fundName, fundCode, nav, navDate, ...}]
             items = fc_data if isinstance(fc_data, list) else fc_data.get("list", [])
@@ -4083,7 +4095,7 @@ def _src_insurance_subdomain_nav(code: str) -> pd.Series:
     import datetime as _dt
     # v19.339(Bug 4):同 _src_bank_platform_nav — lazy import 解 NameError 潛伏
     from repositories.fund.nav_metrics import _parse_nav_html
-    today = _dt.date.today()
+    today = _taipei_today()
     # v19.291:400d(~13 月)→ 2000d(~5.5 年),對齊 v19.281 cnyes/Morningstar 已做的窗口延伸
     # ——本函式先前漏做,是保單代碼(如 JFZN3) 3-3-3「成立 0.1 年」誤判的根因之一
     start = today - _dt.timedelta(days=2000)

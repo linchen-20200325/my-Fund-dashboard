@@ -263,7 +263,14 @@ def calculate_fund_total_return(nav_df: pd.DataFrame, div_df: pd.DataFrame) -> p
     # 除以零防護：NAV<=0 或 NaN → Factor=1（該日不貢獻再投資）
     # W5-1 §1 註明:此 fillna(0) 對應 _safe_nav 為 NaN 的退化情境,Factor=1 為業務正確(顯式說明)
     _safe_nav = df["NAV"].where(df["NAV"] > 0, np.nan)
-    div_ratio = (df["Dividend"] / _safe_nav).fillna(0)
+    _div_raw = df["Dividend"] / _safe_nav
+    # 2026-12-10（L2131）：NAV 無效日的配息仍不計入再投入因子（數字不變），但**計數＋log**，不再沉默
+    _n_div_skipped = int(((df["Dividend"] > 0) & _div_raw.isna()).sum())
+    if _n_div_skipped:
+        import sys as _sys_dv
+        print(f"[fund_service] {_n_div_skipped} 筆有配息但 NAV 無效而未計入再投入因子", file=_sys_dv.stderr)
+    div_ratio = _div_raw.fillna(0)
+    df.attrs["n_div_skipped"] = _n_div_skipped      # 供呼叫端標示「有 N 筆配息因 NAV 無效未計入」
     df["Factor"] = 1.0 + div_ratio
     df["Cum_Factor"] = df["Factor"].cumprod()
     df["Adj_NAV"] = df["NAV"] * df["Cum_Factor"]
@@ -1630,6 +1637,9 @@ def get_latest_vix() -> "float | None":
         return None
 
 
+_FX_FFILL_LIMIT_DAYS = 5   # 週末＋連假；超過視為來源缺口，不填（走 spot provenance）
+
+
 def get_fx_rate_by_date(currency: str) -> dict:
     """v19.449 稽核 M6:某幣別對 TWD 的**歷史**匯率日對照 {YYYY-MM-DD: rate}。
 
@@ -1637,7 +1647,7 @@ def get_fx_rate_by_date(currency: str) -> dict:
     取代原本一律用「今日 spot」→ 早年買的美元基金,本金/累積配息 TWD 金額會偏差(FX 30→32
     差 ~7%)。TWD → {}(免換匯);其餘走 L1 fetch_yf_close("{ccy}TWD=X", 5y)。
 
-    密集日對照:reindex 每日 + **ffill**(FX 週末/假日沿用前一交易日 = on-or-before,無 lookahead),
+    密集日對照:reindex 每日 + **ffill(limit=5)**(FX 週末/假日沿用前一交易日 = on-or-before,無 lookahead;缺口>5 天不填),
     讓 _pick_fx_for_date 的 exact-date 查找能命中落在週末的除息日。抓不到 → {}(呼叫端退 spot,§1)。
     thin L2 facade,快取由 L1 fetch_yf_close 集中。
     """
@@ -1654,7 +1664,17 @@ def get_fx_rate_by_date(currency: str) -> dict:
             return {}
         _s = _s[_s > 0].sort_index()
         _s.index = _pd.to_datetime(_s.index)
-        _daily = _s.reindex(_pd.date_range(_s.index.min(), _s.index.max(), freq="D")).ffill()
+        _cal = _pd.date_range(_s.index.min(), _s.index.max(), freq="D")
+        _raw = _s.reindex(_cal)
+        # 2026-12-10（附錄 A L1989／§1）：ffill 加界 limit=5（週末＋連假）並記 log；缺口 >5 天的日子不填，
+        # 該日不入表 → 下游 `_pick_fx_for_date` 走既有 spot provenance 旗標，不把長缺口偽裝成歷史觀測。
+        _daily = _raw.ffill(limit=_FX_FFILL_LIMIT_DAYS)
+        _n_filled = int(_raw.isna().sum() - _daily.isna().sum())
+        _n_unfilled = int(_daily.isna().sum())
+        if _n_filled or _n_unfilled:
+            import sys as _sys_fxf
+            print(f"[get_fx_rate_by_date] {_c}TWD ffill 補 {_n_filled} 日(limit={_FX_FFILL_LIMIT_DAYS})，"
+                  f"超界未補 {_n_unfilled} 日", file=_sys_fxf.stderr)
         return {str(idx)[:10]: float(v) for idx, v in _daily.items() if v == v and v > 0}
     except Exception as _e_fx:  # noqa: BLE001 — 歷史匯率抓不到 → 回 {},呼叫端退 spot,不 raise
         import sys as _sys_fx

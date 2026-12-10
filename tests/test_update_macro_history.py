@@ -167,12 +167,19 @@ def test_fred_series_ids_match_score_rules():
     assert set(umh.FRED_SERIES_IDS) >= expected
 
 
+def _license_open(monkeypatch, umh):
+    """本檔測的是增量更新邏輯，不是權利閘：注入「全放行」判定（權利閘本身見 test_license_gate_scripts.py）。"""
+    monkeypatch.setattr(umh._LC, "check_units",
+                        lambda units, reg=None: {u: (True, "test") for u in units})
+
+
 # ════════════════════════════════════════════════════════════════
 # update_one — 已是最新 / 缺 key
 # ════════════════════════════════════════════════════════════════
 def test_update_one_skips_when_up_to_date(monkeypatch):
     """existing 最後日期 ≥ today → 跳過抓取（不打 API）。"""
     import scripts.update_macro_history as umh
+    _license_open(monkeypatch, umh)
     with tempfile.TemporaryDirectory() as tmpdir:
         umh.CACHE_DIR = Path(tmpdir)
         today = dt.date.today()
@@ -207,6 +214,7 @@ def test_update_one_missing_fred_key():
 def test_update_one_fetch_returns_empty(monkeypatch):
     """fetcher 回空 + 有 existing → 保留 existing、報 error 但不刪檔."""
     import scripts.update_macro_history as umh
+    _license_open(monkeypatch, umh)
     with tempfile.TemporaryDirectory() as tmpdir:
         umh.CACHE_DIR = Path(tmpdir)
         today = dt.date.today()
