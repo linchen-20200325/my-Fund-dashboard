@@ -28,13 +28,16 @@ def test_sidebar_all_ok_still_states_scope_next_to_counts():
     side = chrome.sidebar_status_html(status())
     t = text(side)
     assert "5／5 項已取得" in t
-    assert "涵蓋範圍：5 條主要序列" in t and "B 線利率" in t and "不在計數內" in t
-    assert 'data-shell="side-status-scope"' in side
+    assert "（5 條主要序列；B 線利率與其他未備資料不在計數內）" in t and "B 線利率" in t
+    assert "side-status-scope" not in side                      # 原位接字：不新增 data-shell 列
+    assert side.count('class="uv3-row"') == 2                    # 資料狀態列＋更新時間列，與改動前相同（不新增 row）
+    row = side.split('class="uv3-row"')[1]
+    assert "已取得" in row and "B 線利率" in row                 # 範圍字與計數在同一列
     assert chrome.status_phrase_html(status()) == ""          # Status Bar 不因此多出句子
 
 
 def test_sidebar_scope_total_follows_status_total_not_hardcoded():
-    assert "涵蓋範圍：3 條主要序列" in text(chrome.sidebar_status_html(status(ok=2, total=3, level="partial")))
+    assert "（3 條主要序列" in text(chrome.sidebar_status_html(status(ok=2, total=3, level="partial")))
 
 
 def test_sidebar_scope_dropped_is_caught_negative_control(monkeypatch):
