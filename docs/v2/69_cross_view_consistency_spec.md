@@ -49,7 +49,7 @@
 | Return 1M／3M | 舊版健診表優先用 MoneyDJ wb01 公告值，缺值才退回自算（列數窗） | 衛星戰情室 `mk_dashboard` 只用自算（22／65 列）；vNext hld 用使用者自選日曆窗價格報酬 | vNext alo 不輸出報酬 | tab2 快照讀原始 `ret_1m`／`ret_3m` | wb01 scrape｜自算列數窗｜vNext 日曆窗 | 窗口語意三種 | 原幣（vNext）｜原幣（舊版） | 🔴 不一致（機制：同名「近 1M」存在三套定義，FACT；數值落差未驗）｜**BL-0520 實測：機制已證實（欄位選擇：健診 wb01 優先 vs 衛星戰情室只用自算；9.99 vs 1.64 為 stub 輸入，非同輸入證據）；週頻序列 22 列窗＝22 週（同輸入證據）**（附錄 B C6）；vNext 日曆窗未與前兩者同輸入比較 | G-RET-1、G-RET-2；公式統一須 Decision Gate（formula） |
 | Return 1Y | tab2 KPI：含息 SSOT（`resolve_1y_total_return`，窗口 ≥350 天才有值） | tab3 表欄「1Y含息%」直接讀原始 `ret_1y_total`，未過 SSOT 門檻；vNext hld 為價格報酬 | vNext alo 不輸出 | tab2 快照與 tab3 AI 摘要讀原始值；`ai_service`／健診報告走 SSOT | 還原淨值（reinvest）｜自算列數窗｜wb01｜vNext 價格報酬｜持有期簡單加總 | 252 列 vs 日曆窗 vs 買入日起 | 原幣｜TWD（帳本） | 🔴 不一致（機制：至少四種不同數學的「1Y／含息」，且 AI 與畫面可讀不同門檻，FACT；數值落差未驗）｜**BL-0520 實測：已證實不一致**（同一週頻序列：`ret_1y`＝None、`ret_1y_total`＝74.5%（窗口 1043 天）、vNext `fund_metrics` 測試選定日曆窗 17.5%；短窗序列原始值有值而 SSOT 閘門回 `window_short`；附錄 B C6） | G-RET-2～G-RET-5；需 Decision Gate（formula） |
 | Benchmark | tab2／健診：`services/capture_ratio.py::benchmark_for_currency`（TWD→token `"TWII"`、USD→token `"SPX"`，其餘幣別→`None`；token 對應到 Yahoo 符號 ^TWII／^GSPC 的映射為審計 B 所述、本輪未追，UNVERIFIED；365 天共同日期） | 衛星戰情室：使用者選 SPY／QQQ，9 個月窗，不分基金幣別 | vNext 無逐基金 benchmark | 依各頁 | Yahoo 指數｜Yahoo ETF | 365 天 vs 9 個月 | 指數原幣 | 🔴 不一致（機制：同基金在兩頁對應不同 benchmark 與窗口，FACT） | G-BM-1；benchmark 登記表與口徑須 Decision Gate |
-| Fund code | tab2：`canonicalize_moneydj_url`＋`parse_moneydj_input`（平台後綴被剝除或保留視輸入形式） | 舊版持股：`_extract_code_from_url`（原樣）；vNext：`fund_keys`（保留平台後綴） | 同 vNext | n/a | Sheet 使用者輸入字串 | n/a | n/a | 🔴 不一致（機制：至少六種金鑰推導規則，且「平台後綴代表不同 NAV 序列」為**斷言（僅註解），未經證據**；見 DG-2 例外路徑（`docs/v2/70` 第 12 節；`DEC-2026-10-28-05`，決策者：客戶）；是否已實際誤配未驗）｜**BL-0520 實測：一般輸入下 parse／canonicalize／fund_keys 一致；已證實 policy 抽取器對含 `#fragment` 或 `area=` 參數的網址與其餘推導不一致**（人工構造輸入；真實政策列是否出現未驗；附錄 B C5b） | G-ID-1；canonical identity 須 Decision Gate |
+| Fund code | tab2：`canonicalize_moneydj_url`＋`parse_moneydj_input`（平台後綴被剝除或保留視輸入形式） | 舊版持股：`_extract_code_from_url`（原樣）；vNext：`fund_keys`（保留平台後綴） | 同 vNext | n/a | Sheet 使用者輸入字串 | n/a | n/a | 🔴 不一致（機制：至少六種金鑰推導規則，且「平台後綴代表不同 NAV 序列」為**斷言（僅註解），未經證據**；見 69-DG-2 例外路徑（`docs/v2/70` 第 12 節；`DEC-2026-10-28-05`，決策者：客戶）；是否已實際誤配未驗）｜**BL-0520 實測：一般輸入下 parse／canonicalize／fund_keys 一致；已證實 policy 抽取器對含 `#fragment` 或 `area=` 參數的網址與其餘推導不一致**（人工構造輸入；真實政策列是否出現未驗；附錄 B C5b） | G-ID-1；canonical identity 須 Decision Gate |
 | ISIN／canonical identity | 無 canonical identity 物件；ISIN 只是選填的選股池欄位，供 NAV 回補查詢 | 保單 Sheet 無 ISIN 欄 | 同左 | 快照不帶 canonical id | 使用者輸入 | n/a | n/a | ⬜ 無法判定（不存在可比較的鍵） | G-ID-2；須先定義 canonical contract（Decision Gate） |
 | Share class | 程式碼中沒有 share class 欄位 | 同左 | 同左 | 同左 | 僅 `docs/v2/54` 的未核准設計備忘 | n/a | n/a | ⬜ 無法判定 | G-ID-3；須 Decision Gate |
 | Source | tab2：`source_trace` 記錄；series 屬性 `source` | `finalize_fund_metrics` 不把 series 屬性複製進 `metrics`，舊版下游失去血緣 | vNext：`provenance[code]`（source、cache_fallback、stale、ccy_source、latest_from） | 快照不帶逐數字來源 | 見 6.1 | n/a | n/a | 🔴 不一致（機制：vNext 有逐列血緣，舊版 downstream 沒有）｜**BL-0520 實測：vNext 內部 B 線列亦無來源標籤、🌍 view 有**（附錄 B C1） | G-PROV-1 |
@@ -113,7 +113,7 @@
 
 | ID | 內容 | 標籤 | DG |
 |---|---|---|---|
-| G-ID-1（C-F9.3） | 基金代碼推導：`parse_moneydj_input`、`canonicalize_moneydj_url`、`fetch_fund_from_moneydj_url` 內 fallback regex、policy `_extract_code_from_url`、cache key 正規化、`fund_keys` 至少六種規則；`fund_keys` 檔頭自陳其他輸入「本組沒有逐一比對」（已重驗）；「平台後綴＝不同 NAV 序列」為斷言（僅註解），未經證據；見 DG-2 例外路徑（`docs/v2/70` 第 12 節，`DEC-2026-10-28-05`） | F／高風險 I | 是（canonical identity） |
+| G-ID-1（C-F9.3） | 基金代碼推導：`parse_moneydj_input`、`canonicalize_moneydj_url`、`fetch_fund_from_moneydj_url` 內 fallback regex、policy `_extract_code_from_url`、cache key 正規化、`fund_keys` 至少六種規則；`fund_keys` 檔頭自陳其他輸入「本組沒有逐一比對」（已重驗）；「平台後綴＝不同 NAV 序列」為斷言（僅註解），未經證據；見 69-DG-2 例外路徑（`docs/v2/70` 第 12 節，`DEC-2026-10-28-05`） | F／高風險 I | 是（canonical identity） |
 | G-ID-2（C-F9.1／F9.2） | 沒有 canonical instrument 物件；ISIN 為選填、手填，持股 Sheet 無 ISIN 欄（`share_class`、`canonical_id` 在 `*.py` 已重驗 0 命中） | F | 是 |
 | G-ID-3（C-F9.5） | `_morningstar_search_secid` 取 `results[0]` 且不驗 ISIN／名稱／幣別／級別，結果會被快取並回存選股池（`results[0]` 已重驗；回存引用自審計 C） | F／高風險 I | 是 |
 | G-ID-4（C-F9.4） | 鍵形態：裸代碼、(policy_id, code)、holding_id；`alo_holdings` 比對不改大小寫、無補零 | F（引用）／U | 是 |
@@ -194,28 +194,27 @@
 
 審計 D 另列現有可借鑑的測試：`tests/test_mk_ssot_unification.py`（同 fund dict 跨 caller 同 verdict）、`tests/test_ssot_2c_fund_position.py`（AST 守衛）、`tests/test_cross_site_cutoffs.py`（VIX 22／30 門檻）、`tests/test_reconcile.py`、golden 檔 `tests/test_nav_table_golden_c3a.py`（引用自審計 D，未重驗）。
 
-## 9. Decision Gate 清單（客戶 2026-10-28：下列任一項需變更時，走 Decision Gate）
+## 9. Decision Gate 清單（DG 編號一律帶來源前綴 69-DG-n，避免與 BL-0428／BL-0438 的 DG 編號混用；客戶 2026-10-28：下列任一項需變更時，走 Decision Gate）
 
 | Gate | 內容 | 本輪是否變更 |
 |---|---|---|
-| DG-1 source precedence | 基金 NAV 的 primary／fallback 次序；`get_latest_nav` 是否併入 A 鏈；TDCC 角色；文件與程式次序對齊 | 否 |
-| DG-2 canonical identity | canonical 基金識別（代碼、ISIN、share class、幣別、平台後綴）與推導單一實作 | 否 |
-| DG-3 valuation methodology | units×NAV×FX 單一實作、成本 vs 市值、護欄 | 否 |
-| DG-4 FX cutoff | FX 日期規則（最新價｜前一週日｜≤NAV 日）、`FX_OBS_DATE_RULE_VERIFIED` 開閘條件 | 否 |
-| DG-5 formula | 報酬窗口（列數｜日曆）、含息｜價格、年化口徑、benchmark 對應 | 否 |
-| DG-6（延伸） | freshness 門檻統一（警示｜扣留）、as-of／收盤規則、source conflict 容差 | 否 |
+| 69-DG-1 source precedence | 基金 NAV 的 primary／fallback 次序；`get_latest_nav` 是否併入 A 鏈；TDCC 角色；文件與程式次序對齊 | 否 |
+| 69-DG-2 canonical identity | canonical 基金識別（代碼、ISIN、share class、幣別、平台後綴）與推導單一實作 | 否 |
+| 69-DG-3 valuation methodology | units×NAV×FX 單一實作、成本 vs 市值、護欄 | 否 |
+| 69-DG-4 FX cutoff | FX 日期規則（最新價｜前一週日｜≤NAV 日）、`FX_OBS_DATE_RULE_VERIFIED` 開閘條件 | 否 |
+| 69-DG-5 formula | 報酬窗口（列數｜日曆）、含息｜價格、年化口徑、benchmark 對應 | 否 |
+| 69-DG-6（延伸） | freshness 門檻統一（警示｜扣留）、as-of／收盤規則、source conflict 容差 | 否 |
 
-> 2026-12-10 編號釐清（原表不改）：本表 DG-1～DG-6 引用時一律帶來源前綴（如 69-DG-3、69-DG-4），避免與 BL-0428（`DEC-2026-10-23-11`）、BL-0438（`DEC-2026-10-24-01`）的 DG 編號混用；69 版 DG-3／DG-4 未見已裁示（NV：P1 單組搜尋，#1435 c7572464715）。
 
 **第一個排序步驟的選項（以下只是總管 RECOMMENDATION，不是已決定、不是核准）**
 
 | 方案 | 內容 | 優點 | 缺點 | 風險 |
 |---|---|---|---|---|
-| A | 先定 canonical identity contract（DG-2）：單一 `resolve_instrument` 推導 + 級別／幣別欄位，其餘稍後 | 其他 Gate（NAV precedence、估值、AI）都要靠它當鍵；缺它則任何一致性測試沒有可比較的鍵 | 範圍動到持股 Sheet 欄位與 `fund_keys`、舊版金鑰推導，波及面最大 | 平台後綴語意（不同 NAV 序列）處理錯誤會讓現有持股對錯序列 |
+| A | 先定 canonical identity contract（69-DG-2）：單一 `resolve_instrument` 推導 + 級別／幣別欄位，其餘稍後 | 其他 Gate（NAV precedence、估值、AI）都要靠它當鍵；缺它則任何一致性測試沒有可比較的鍵 | 範圍動到持股 Sheet 欄位與 `fund_keys`、舊版金鑰推導，波及面最大 | 平台後綴語意（不同 NAV 序列）處理錯誤會讓現有持股對錯序列 |
 | B | 先做 characterization 測試（BL-0520 的 C1～C9）固定現況，不動行為 | 零行為變更；讓分歧變成會紅燈的紀錄；可平行於 BL-0509 | 不能解決任何不一致，只是量測 | 測試固定了「錯但穩定」的行為，後人可能誤當規格 |
-| C | 先收斂單點：`get_latest_nav` 併入 A 鏈（DG-1／DG-3） | 去掉一條獨立 NAV 路徑，影響 T7 市值與費用扣除 | 改變 T7 估值數字；舊版 Yahoo 優先的行為會變 | 數字改變須客戶確認，且 precedence 變更屬 Gate |
+| C | 先收斂單點：`get_latest_nav` 併入 A 鏈（69-DG-1／69-DG-3） | 去掉一條獨立 NAV 路徑，影響 T7 市值與費用扣除 | 改變 T7 估值數字；舊版 Yahoo 優先的行為會變 | 數字改變須客戶確認，且 precedence 變更屬 Gate |
 
-**總管推薦（RECOMMENDATION，可被客戶推翻）：先做方案 B**（characterization 測試），再依其結果請客戶就方案 A 簽 DG-2。理由：不改任何 precedence／identity／formula，符合本輪範圍；測試能把本文「機制層級」的 INFERENCE 轉成可重跑的證據，讓客戶簽 Gate 時有據。canonical contract 實作啟動時，依 Model Gate 評估升 Opus（客戶原文：「若進入 canonical data contract／source precedence 實作，再依 Model Gate 評估升 Opus」）。
+**總管推薦（RECOMMENDATION，可被客戶推翻）：先做方案 B**（characterization 測試），再依其結果請客戶就方案 A 簽 69-DG-2。理由：不改任何 precedence／identity／formula，符合本輪範圍；測試能把本文「機制層級」的 INFERENCE 轉成可重跑的證據，讓客戶簽 Gate 時有據。canonical contract 實作啟動時，依 Model Gate 評估升 Opus（客戶原文：「若進入 canonical data contract／source precedence 實作，再依 Model Gate 評估升 Opus」）。
 
 ## 10. 揭露：這份文件是怎麼來的、哪裡沒有驗
 

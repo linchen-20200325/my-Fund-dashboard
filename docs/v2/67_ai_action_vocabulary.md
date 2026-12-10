@@ -355,14 +355,12 @@ r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／�
 | Identity | canonical identifier、類別、identity resolution 狀態（resolved／unresolved） |
 | Value | value、unit、currency／share class |
 | Time | as_of、release_date、retrieved_at、frequency |
-| Source | source（具體名）、source_tier、provenance、fallback 是否發生 |
+| Source | source（具體名）、source_tier、provenance、fallback 是否發生、權利狀態（依 BL-0540／r06 §6，不另增欄） |
 | Health | freshness_state、stale、missing、unavailable、error、reason_code |
 | Domain | domain calculation 結果與其輸入參照 |
 | Rule | rule result、Rule ID、rule_version、threshold 引用 |
 | Risk | Risk Cap 輸入／輸出（目前只能「未定義」）、System Action State |
 | Audit | digest id、schema version、fingerprint、policy version、建立時間 |
-
-> 2026-12-10 承接（只引用，不新增欄名）：每個證據的「權利狀態」依 BL-0540／r06 §6 承接，不在本表另增欄位。
 
 confidence：**不納入**（本檔第 5.3 節，條件不成立；C-2）。
 
