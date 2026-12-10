@@ -194,3 +194,42 @@ def test_fx_freshness_uses_ffill_bounds_daily_constant(monkeypatch):
     monkeypatch.setitem(FB.FREQ_TOLERANCE_DAYS, "daily", 1)   # 常數單一來源：改它即連動
     _yahoo_last(monkeypatch, "2026-12-08")                    # 距今 2 天 > 1
     assert RF.get_latest_fx_with_meta("USDTWD=X")[0] is None
+
+
+def test_fx_stale_high_priority_source_falls_through_to_fresher_source(monkeypatch):
+    """Yahoo 6 天前（stale）→ 不直接回 None，續試 FRED（新鮮）→ 回 FRED 值。"""
+    _yahoo_last(monkeypatch, "2026-12-04")
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-09"], "value": [150.0]}))
+    v, a, s = RF.get_latest_fx_with_meta("JPYUSD=X", "k")
+    assert v == pytest.approx(150.0) and a == "2026-12-09" and s.startswith("fred:")
+
+
+def test_fx_stale_fred_then_fresh_erapi(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-02"], "value": [150.0]}))
+    good = {"result": "success", "rates": {"USD": 0.0066}, "time_last_update_utc": "Wed, 09 Dec 2026 00:00:01 +0000"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(good))
+    v, a, s = RF.get_latest_fx_with_meta("JPYUSD=X", "k")
+    assert v == pytest.approx(0.0066) and s == "open.er-api" and a == "2026-12-09"
+
+
+def test_fx_all_candidates_stale_returns_latest_stale_meta_none_rate_not_cached(monkeypatch):
+    _yahoo_last(monkeypatch, "2026-12-01")
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-02"], "value": [150.0]}))
+    old = {"result": "success", "rates": {"USD": 0.0066}, "date": "2026-11-30", "time_last_update_utc": "Mon, 30 Nov 2026 00:00:01 +0000"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(old))
+    v, a, src = RF.get_latest_fx_with_meta("JPYUSD=X", "k")
+    assert v is None and a == "2026-12-02" and src.startswith("fred:")   # 最新的 stale 報價日
+    assert not FM._FX_CACHE                                  # stale 不入快取
+
+
+def test_fx_future_asof_keeps_value(monkeypatch):
+    _yahoo_last(monkeypatch, "2026-12-12")                   # 報價日在未來（時區／來源宣告差異）→ 不視為過期
+    assert RF.get_latest_fx_with_meta("USDTWD=X")[0] == pytest.approx(32.1)
+
+
+def test_fx_unparseable_nonempty_asof_keeps_value():
+    assert FM._apply_fx_freshness_cap(31.5, "垃圾", "x") == (31.5, "垃圾", "x")

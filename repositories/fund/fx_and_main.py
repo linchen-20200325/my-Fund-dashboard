@@ -272,9 +272,16 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
     _ccy_quote = _stripped[3:] if len(_stripped) >= 6 else ""
     _is_twd = "TWD" in (_ccy_base, _ccy_quote)
 
+    _stale: list = []   # BL-0304：被新鮮度上限擋下的候選 (as_of, source)；鏈上有更新的來源仍會往下試
+
     def _store(rate: float, as_of: "str | None" = None, source: "str | None" = None):
+        """逐候選套新鮮度上限：新鮮 → 入快取並回 (rate, as_of, source)；stale → 記下並回 None（呼叫端續試下一來源）。"""
+        _r = _apply_fx_freshness_cap(rate, as_of, source)
+        if _r[0] is None:
+            _stale.append((as_of, source))
+            return None
         _FX_CACHE[_cache_key] = (_t_fx.time(), rate, as_of, source)
-        return _apply_fx_freshness_cap(rate, as_of, source)   # BL-0304：快取存原值，回傳時套新鮮度上限
+        return _r
 
     # 1. Yahoo Chart API (走 NAS proxy via fetch_yf_close 既有路徑)
     try:
@@ -283,7 +290,9 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
         if _s is not None and not _s.empty:
             v = float(_s.dropna().iloc[-1])
             if v > 0:
-                return _store(v, _series_last_date(_s), "yahoo_chart")
+                _fresh = _store(v, _series_last_date(_s), "yahoo_chart")
+                if _fresh:
+                    return _fresh
     except Exception as _e:
         print(f"[get_latest_fx] Yahoo {pair}: {_e}")
 
@@ -307,8 +316,11 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
                     if _val > 0:
                         _fred_asof = _iso_date(_df.iloc[-1].get("date")) if hasattr(_df.iloc[-1], "get") else None
                         if _mode == "inv":
-                            return _store(1.0 / _val, _fred_asof, f"fred:{_series_id}")
-                        return _store(_val, _fred_asof, f"fred:{_series_id}")
+                            _fresh = _store(1.0 / _val, _fred_asof, f"fred:{_series_id}")
+                        else:
+                            _fresh = _store(_val, _fred_asof, f"fred:{_series_id}")
+                        if _fresh:
+                            return _fresh
             except Exception as _e:
                 print(f"[get_latest_fx] FRED {_series_id}: {_e}")
 
@@ -342,7 +354,9 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
                     _v = float(_d.get("rates", {}).get(_ccy_quote, 0) or 0)
                     if _v > 0:
                         _sb_fx.record_success(_erapi_key)
-                        return _store(_v, _erapi_asof(_d), "open.er-api")
+                        _fresh = _store(_v, _erapi_asof(_d), "open.er-api")
+                        if _fresh:
+                            return _fresh
                 # HTTP 200 但 payload 不可用 → 來源活著,不是來源的錯,**不退避**
                 # (同 404 的道理:再打一次可能就好了,退避只會把資料藏起來)
             else:
@@ -368,13 +382,18 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
                 _v = float(_d.get("rates", {}).get(_ccy_quote, 0) or 0)
                 if _v > 0:
                     _sb_fx.record_success(_frank_key)
-                    return _store(_v, _iso_date(_d.get("date")), "frankfurter")
+                    _fresh = _store(_v, _iso_date(_d.get("date")), "frankfurter")
+                    if _fresh:
+                        return _fresh
             else:
                 _sb_fx.record_failure(_frank_key,
                                       _sb_fx.kind_for_status(_r.status_code))
         except Exception as _e:
             print(f"[get_latest_fx] Frankfurter {_ccy_base}/{_ccy_quote}: {_e}")
             _sb_fx.record_failure(_frank_key, "unreachable")
+    if _stale:   # 全部候選皆 stale：回最新的 stale 報價日／來源，rate=None（不當現值、不入快取）
+        _best = max(_stale, key=lambda t: t[0] or "")
+        return (None, _best[0], _best[1])
     # 注意：None 不入 cache → 下次仍會 retry（v18.275 positive-only，未被退避推翻：
     # 退避不存值，chain 全敗仍是誠實的 None，§1 Fail Loud 不變）
     return _NONE
