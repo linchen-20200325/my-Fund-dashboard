@@ -128,3 +128,85 @@ def test_support_obtained_counts_only_keys_with_valid_scores():
 def test_indicator_keys_single_judgement_matches_valid_score_and_composite_coverage():
     ind = {"PMI": {"score": 0.0}, "VIX": {"score": None}, "DXY": {"score": float("nan")}, "LEI": {}, "_meta": {"score": 1}, "X": 3}
     assert ev.indicator_keys(ind) == ("PMI",)                       # 真 0 算有值；缺／NaN／meta／非 dict 不算
+
+
+# ── GPT 4A 對照（AI2 派工 (3)）：0.5 只是候選；悲觀警報由已證負面觸發證據作證，缺值不得讓警報消失 ──
+def test_min_coverage_ratio_is_candidate_with_no_formal_basis_on_record():
+    from services.macro import evidence as ev
+    assert ev.MIN_COVERAGE_RATIO == 0.5 and "候選" in ev.MIN_COVERAGE_RATIO_BASIS and "無既有正式依據" in ev.MIN_COVERAGE_RATIO_BASIS
+
+
+def _full(score):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    return {k: {"score": score, "weight": W[k]} for k in W}
+
+
+def test_alarm_is_witnessed_by_proven_negative_observations_only():
+    """悲觀警報成立時，必有至少一個「有效 score 為負」的已證觀測；沒有任何有效觀測（n==0）不出警報（⬜）。"""
+    from services.macro.composite_score import calculate_composite_score, valid_score
+    from services.macro.evidence import COMPOSITE_ALARM_LEVELS, composite_covered_verdict
+    ind = {"VIX": {"score": -2, "weight": 5.0}, "PMI": {"score": 0, "weight": 1.0}}
+    total = calculate_composite_score(ind)
+    cov = composite_covered_verdict(ind, total)
+    assert cov["level"] in COMPOSITE_ALARM_LEVELS
+    assert any((valid_score(v["score"]) or 0) < 0 for v in ind.values())
+    none = composite_covered_verdict({"VIX": {"weight": 5.0}}, 0.0)          # 沒有有效 score
+    assert none["undetermined"] is True and none["level"] == "無法判定"
+
+
+def test_missing_data_never_dissolves_an_alarm_and_never_creates_one():
+    """缺值（key 缺席／有 key 無 score）不得把警報變中性／⬜（不當風險解除），也不得憑空造出警報（不當 0 以外的值）。"""
+    from services.macro.composite_score import calculate_composite_score
+    from services.macro.evidence import composite_covered_verdict
+    alarm = {"VIX": {"score": -2, "weight": 5.0}}                              # 稀疏但為負、達悲觀
+    base = composite_covered_verdict(alarm, calculate_composite_score(alarm))
+    padded = {**alarm, **{k: {"weight": 1.0} for k in ("PMI", "CPI", "DXY", "ADL")}}   # 一堆有 key 無 score
+    after = composite_covered_verdict(padded, calculate_composite_score(padded))
+    assert base["level"] == after["level"] and base["undetermined"] is False and after["undetermined"] is False
+    neutral = {"VIX": {"score": 0, "weight": 5.0}}
+    nv = composite_covered_verdict({**neutral, **{k: {"weight": 1.0} for k in ("PMI", "CPI")}}, 0.0)
+    assert nv["level"] != "悲觀" and nv["icon"] == "⬜" and nv["undetermined"] is True    # 缺值不造警報；覆蓋不足的中性 → ⬜
+
+
+def test_coverage_at_or_above_threshold_still_discloses_n_over_m_not_a_formal_conclusion():
+    from services.macro.evidence import composite_covered_verdict
+    cov = composite_covered_verdict(_full(1), 10.0)
+    assert cov["n"] == cov["m"] and cov["undetermined"] is False
+    assert cov["coverage_text"].startswith("僅含") and f"{cov['n']}／{cov['m']}" in cov["coverage_text"]   # 達門檻也帶 N／M，不是無條件正式結論
+
+
+# ── D1 覆驗缺口（2026-12-10）：n==0 ＋ 極端負 total、警報必須有已證負分觀測 ──────────────
+def test_n_zero_with_extreme_negative_total_is_undetermined_not_alarm():
+    """沒有任何有效 score（n==0）時，即使外部給了極端負 total 也不出警報：total 不是證據（拿掉 `n == 0` 判斷必紅）。"""
+    for total in (-16.0, -35.0, -1e9):
+        v = ev.composite_covered_verdict({}, total)
+        assert v["undetermined"] is True and v["level"] == "無法判定" and v["icon"] == "⬜", total
+        assert v["would_be"] in ev.COMPOSITE_ALARM_LEVELS, total          # 前提：未遮蔽時原結論確為警報（否則此測不成立）
+    v2 = ev.composite_covered_verdict({"VIX": {"weight": 5.0}, "PMI": {"score": float("nan"), "weight": 1.0}}, -20.0)
+    assert v2["undetermined"] is True and v2["n"] == 0
+
+
+def test_alarm_requires_explicit_proven_negative_observation_even_with_coverage():
+    """有覆蓋（n>0）但全是非負 score，而 total 被外部給成負：沒有已證負分觀測 → 不得出警報（明確檢查，不靠 total 建構方式）。"""
+    ind = mk(_first(20), 1.0)                                                # 20／27 皆 +1，無任何負分
+    assert not ev.has_proven_negative_observation(ind)
+    v = ev.composite_covered_verdict(ind, -20.0)
+    assert v["would_be"] in ev.COMPOSITE_ALARM_LEVELS and v["undetermined"] is True and v["level"] == "無法判定"
+    witnessed = {**ind, "VIX": {"score": -2, "weight": 5.0}}
+    assert ev.has_proven_negative_observation(witnessed)
+    assert ev.composite_covered_verdict(witnessed, -20.0)["undetermined"] is False
+
+
+def test_proven_negative_observation_rejects_missing_like_and_zero():
+    for bad in (None, float("nan"), float("-inf"), True, "abc", 0, 0.0):
+        assert not ev.has_proven_negative_observation({"VIX": {"score": bad, "weight": 1.0}}), bad
+    assert not ev.has_proven_negative_observation(None) and not ev.has_proven_negative_observation({"VIX": 3})
+    assert ev.has_proven_negative_observation({"VIX": {"score": "-1", "weight": 1.0}})
+
+
+def test_n_zero_guard_is_independent_of_witness_check_off_table_negative_key():
+    """不在權重表的 key 有負分（witness 為真）但覆蓋 n==0：仍不得出警報（`n == 0` 判斷自成一道，拿掉必紅）。"""
+    ind = {"ZZ_NOT_IN_TABLE": {"score": -9, "weight": 1.0}}
+    assert ev.has_proven_negative_observation(ind) and ev.composite_coverage(ind)[0] == 0
+    v = ev.composite_covered_verdict(ind, -16.0)
+    assert v["undetermined"] is True and v["level"] == "無法判定" and v["would_be"] in ev.COMPOSITE_ALARM_LEVELS
