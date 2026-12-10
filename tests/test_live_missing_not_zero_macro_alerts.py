@@ -9,6 +9,9 @@ import pytest
 
 from services.macro.us_indicators import calc_macro_phase
 
+# 輸入鍵 → 其缺值時記入 alerts_unevaluated 的名稱（逐鍵斷言用；10Y3M 缺 → 衰退機率 REC_PROB 未評）
+_MISSING_NAME = {"YIELD_10Y2Y": "YIELD_10Y2Y", "YIELD_10Y3M": "REC_PROB", "HY_SPREAD": "HY_SPREAD",
+                 "PMI": "PMI", "VIX": "VIX", "CPI": "CPI", "M2": "M2"}
 _KEYS = ["YIELD_10Y2Y", "HY_SPREAD", "PMI", "VIX", "CPI", "M2", "ADL", "REC_PROB"]
 
 
@@ -121,10 +124,9 @@ def test_non_numeric_input_is_missing_not_crash(key, bad):
     ind[key] = {"value": bad, "prev": bad}
     out = calc_macro_phase(ind)                                          # 舊碼：字串進 `<` 比較 → TypeError
     assert isinstance(out, dict)
-    if key in _KEYS:
-        assert key in out["alerts_unevaluated"] or key == "YIELD_10Y3M"
+    assert _MISSING_NAME[key] in out["alerts_unevaluated"]                # 逐鍵明確斷言：該項記入未評（Missing），不被當有效值
     if key == "YIELD_10Y3M":
-        assert out["rec_prob"] is None and "REC_PROB" in out["alerts_unevaluated"]
+        assert out["rec_prob"] is None                                    # 10Y-3M 非數值 → 衰退機率不給值（非 0）
 
 
 def test_numpy_scalars_are_valid_numbers_not_missing():
