@@ -130,7 +130,8 @@ def aggregate_score(scored: dict[str, tuple[float, float]]) -> tuple[float, str]
     total_w = sum(w for w, _ in scored.values())
     earned_w = sum(s for _, s in scored.values())
     if total_w <= 0:
-        norm = 5.0
+        # 權重總和≤0＝無有效權重可聚合 → Missing（與空集合一致），不得回中性 5.0（BL-0546 同根因）
+        return float("nan"), "資料不足"
     else:
         # 每個指標 score 已 clip 到 [-w, +w]（由 SCORE_RULES 保證），此處不再 clip
         norm = (earned_w + total_w) / (2 * total_w) * 10

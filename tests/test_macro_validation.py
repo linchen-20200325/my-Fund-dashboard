@@ -97,6 +97,14 @@ def test_aggregate_score_empty_dict():
     assert math.isnan(score) and phase == "資料不足"
 
 
+def test_aggregate_score_zero_total_weight_is_missing_not_neutral():
+    """total_w≤0（無有效權重）→ NaN／資料不足，與空集合一致；不得回中性 5.0（BL-0546 同根因）。"""
+    import math
+    for scored in ({"A": (0.0, 0.0)}, {"A": (-1.0, 0.0)}):
+        score, phase = aggregate_score(scored)
+        assert math.isnan(score) and phase == "資料不足"
+
+
 def test_series_excludes_days_without_any_indicator_and_discloses():
     """無任何指標涵蓋的日期：不進序列（不混入 5.0 中性），並於 attrs 揭露天數。"""
     import math

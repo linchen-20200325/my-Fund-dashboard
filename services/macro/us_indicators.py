@@ -1698,7 +1698,8 @@ def calc_macro_phase(indicators: dict) -> dict:
     # 衰退機率
     sp3m = indicators.get("YIELD_10Y3M", {}).get("value")
     rec_prob = None
-    if sp3m is not None:
+    # 缺／非數值（含 bool、NaN、inf）→ rec_prob 維持 None（Missing），不以 NaN 靜默通過 `> 60` 比較
+    if isinstance(sp3m, (int, float)) and not isinstance(sp3m, bool) and sp3m == sp3m and sp3m not in (float("inf"), float("-inf")):
         import math
         logit = RECESSION_LOGIT_COEF_SPREAD * sp3m + RECESSION_LOGIT_COEF_INTERCEPT
         rec_prob = round(1 / (1 + math.exp(-logit)) * 100, 1)
@@ -1750,7 +1751,9 @@ def calc_macro_phase(indicators: dict) -> dict:
         alerts_unevaluated.append("ADL")
     elif _adl < -1:
         alerts.append("⚠️ 市場廣度惡化 — 僅少數股支撐指數")
-    if rec_prob and rec_prob > 60:
+    if rec_prob is None:
+        alerts_unevaluated.append("REC_PROB")      # 缺 10Y-3M 利差 → 衰退機率未評（不等於「無警示」）
+    elif rec_prob > 60:
         alerts.append(f"🔴 衰退機率 {rec_prob:.0f}% — 高度警戒")
 
     # 拐點偵測

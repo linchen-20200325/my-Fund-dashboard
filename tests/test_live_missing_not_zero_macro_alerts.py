@@ -9,12 +9,13 @@ import pytest
 
 from services.macro.us_indicators import calc_macro_phase
 
-_KEYS = ["YIELD_10Y2Y", "HY_SPREAD", "PMI", "VIX", "CPI", "M2", "ADL"]
+_KEYS = ["YIELD_10Y2Y", "HY_SPREAD", "PMI", "VIX", "CPI", "M2", "ADL", "REC_PROB"]
 
 
 def _benign() -> dict:
     return {"YIELD_10Y2Y": {"value": 0.5}, "HY_SPREAD": {"value": 3.0}, "PMI": {"value": 52.0},
-            "VIX": {"value": 15.0}, "CPI": {"value": 2.0}, "M2": {"value": 3.0}, "ADL": {"prev": 0.0}}
+            "VIX": {"value": 15.0}, "CPI": {"value": 2.0}, "M2": {"value": 3.0}, "ADL": {"prev": 0.0},
+            "YIELD_10Y3M": {"value": 0.5}}
 
 
 def test_all_inputs_present_and_benign_has_no_alert_and_nothing_unevaluated():
@@ -25,7 +26,7 @@ def test_all_inputs_present_and_benign_has_no_alert_and_nothing_unevaluated():
 def test_empty_indicators_are_unevaluated_not_silently_clear():
     out = calc_macro_phase({})
     assert out["alerts"] == []
-    assert sorted(out["alerts_unevaluated"]) == sorted(_KEYS)           # 7 項全標「未評」
+    assert sorted(out["alerts_unevaluated"]) == sorted(_KEYS)           # 8 項（含衰退機率）全標「未評」
 
 
 @pytest.mark.parametrize("key,bad", [("VIX", None), ("PMI", float("nan")), ("CPI", None), ("M2", True),
@@ -93,3 +94,20 @@ def test_weekly_with_macro_real_composite_is_kept_including_true_zero(monkeypatc
     assert v == 0.0 and v is not None                                    # 有量測且恰為 0 → 保留 0.0
     _patch_weekly(monkeypatch, {"A": {"score": 2.0, "weight": 1.5}})
     assert W._macro_composite() == 3.0
+
+
+@pytest.mark.parametrize("bad", [None, float("nan"), float("inf"), True])
+def test_recession_probability_missing_is_unevaluated_not_silent(bad):
+    """③ rec_prob：缺／非有限／bool／字串的 10Y-3M 利差 → rec_prob=None 並記 REC_PROB；不得 NaN 靜默通過 `> 60`。"""
+    ind = _benign()
+    ind["YIELD_10Y3M"] = {"value": bad}
+    out = calc_macro_phase(ind)
+    assert out["rec_prob"] is None and out["alerts_unevaluated"] == ["REC_PROB"]
+
+
+def test_recession_probability_present_is_evaluated_and_threshold_unchanged():
+    ind = _benign()
+    ind["YIELD_10Y3M"] = {"value": -3.0}                                # 深倒掛 → 高機率
+    out = calc_macro_phase(ind)
+    assert out["rec_prob"] is not None and out["alerts_unevaluated"] == []
+    assert out["rec_prob"] > 60 and any("衰退機率" in a for a in out["alerts"])

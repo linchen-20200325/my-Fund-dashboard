@@ -424,3 +424,15 @@ def test_macro_validation_loader_corrupt_json_graceful(tmp_path: Path):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_calibrate_series_excludes_days_without_any_indicator_and_discloses():
+    """R1：無任何可評指標的日期 → 不進序列（不以中性 5.0 混入校準），attrs 揭露天數；有指標者照常評分。"""
+    from scripts.calibrate_macro_score import compute_score_series_with_overrides as f
+    empty = f({}, 30.0, 20.0, years=2, freq="ME")
+    assert empty.empty and empty.attrs["n_days_no_indicator"] > 0
+    ind = _make_synthetic_indicators(n_months=40)
+    df = f(ind, 30.0, 20.0, years=2, freq="ME")
+    assert not df.empty and not df["score"].isna().any()
+    assert (df["n_indicators"] >= 1).all()
+    assert df.attrs["n_days_no_indicator"] + len(df) > 0
