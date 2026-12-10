@@ -161,6 +161,39 @@ _ENV_CREDENTIAL_NAMES = (
 ) + tuple(f"GEMINI_API_KEY_{i}" for i in range(1, 11))
 
 
+# URL query／fragment 中視為機密的參數名（小寫比對）；已知取捨：機密值採精確大小寫比對（AI2 裁定，不擴大誤遮）、
+# <6 碼不遮（門檻防誤殺）、重疊片段殘留 3 字元尾巴、`&amp;` 實體寫法不處理（真 env 不出現）。
+_SECRET_QUERY_PARAMS = frozenset({
+    "token", "key", "secret", "password", "sig", "signature", "code", "auth", "x-goog-signature", "sid", "pw",
+    "credential", "x-goog-credential", "api_key", "apikey", "access_token", "client_secret", "passwd", "pwd",
+    "x-amz-signature", "x-amz-credential", "refresh_token", "id_token", "private_key", "bearer",
+})
+_SECRET_QUERY_MIN_LEN = 6
+
+
+def _query_secret_values(v: str) -> list:
+    """BL-0600：從 URL 的 query、fragment（`?`／`#` 之後）取出機密參數的值，作為遮罩片段（區分大小寫）。
+    參數以 `&` 或 `;` 分隔（fragment 內亦同）；參數名不分大小寫（含百分比編碼名）；
+    每個值同時收「原樣」「unquote」「unquote_plus」及再解一層（雙重編碼）各形。解析失敗回空（遮罩絕不 raise）。"""
+    out: list = []
+    try:
+        from urllib.parse import unquote, unquote_plus
+        import re as _re
+        idx = [i for i in (v.find("?"), v.find("#")) if i >= 0]
+        if not idx:
+            return out
+        tail = v[min(idx) + 1:]
+        for part in _re.split(r"[&;?#]", tail):
+            k, eq, val = part.partition("=")
+            if not eq or unquote_plus(k).strip().lower() not in _SECRET_QUERY_PARAMS:
+                continue
+            forms = {val, unquote(val), unquote_plus(val), unquote(unquote(val)), unquote_plus(unquote(val))}
+            out += [x.strip() for x in forms if len(x.strip()) >= _SECRET_QUERY_MIN_LEN]
+    except Exception:  # noqa: BLE001 — 解析失敗＝沒有（遮罩絕不 raise）
+        return []
+    return out
+
+
 def _configured_values(names) -> tuple:
     """env＋`infra.config.get_secret`（st.secrets 優先、env 後備）已設定的字串值；任何失敗都當作沒有（遮罩絕不 raise）。"""
     import os
@@ -221,6 +254,7 @@ def _decompose_credential(v: str) -> tuple:
                 _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
                 if host and _port.isdigit():
                     ci.append(f"{host}:{_port}")
+            cs += _query_secret_values(v)
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)
