@@ -890,11 +890,15 @@ def _row_order(targets, bucket_names, values):
 
 
 def alo2_tail_lines(block: dict) -> list:
-    """ALO-2 卡尾的**顯示用**行：有類別缺值、其餘有值（部分缺）時，在「合計未涵蓋 …」那一行補揭露
-    「僅含已確認 N／M 類，占比不代表全部；其餘金額無法計算（不是 0）」（GPT 2026-12-10 第 1 點：未證分母不得讓部分歸一的占比看起來像全體）。
+    """ALO-2 卡尾的**顯示用**行：占比只涵蓋「已確認」的部分時，補揭露句，使用者不會把部分歸一的占比讀成全體。
+    - (a) 已識別類別裡有缺值（部分缺，0＜N＜M）：已識別母集 → 接在「合計未涵蓋 …」行後「；僅含已確認 N／M 類，占比不代表全部；其餘金額無法計算（不是 0）」；
+    - (b) 母集未知（持倉列被略過／保單分頁被略過）且 N＞0：不給 N／M，改句「僅含已確認的類別，占比不代表全部（部分持倉未納入，總類別數未知）；其餘金額無法計算（不是 0）」，
+      **不論已識別類別是否全有值**（N＝M 也要揭露）；
+    - 沒有「合計未涵蓋 …」行可接時（例：已識別類別全有值、母集未知），揭露句另成一行放在卡尾行區最後（同一個卡尾機制，不是新元件）；
+    - N＝0（沒有任何已確認值）、全缺／無分母／整塊空狀態、真完整（N＝M 且母集已知）→ 回原樣，不聲稱有確認值、不加揭露。
 
-    只讀 block（`_values`、`_no_denominator`、`placeholder`），**不回寫、不改 `build_page_model` 的輸出**（黃金檔不動）；
-    有值列的占比、差額、容許帶內外一字不改。全缺（沒有分母／整塊空狀態）或全有值時回原樣。
+    只讀 block（`_values`、`_no_denominator`、`placeholder`、`_omitted_rows`、`_skipped_tabs`），**不回寫、不改 `build_page_model` 的輸出**（黃金檔不動）；
+    有值列的占比、差額、容許帶內外一字不改。
     """
     lines = list(block.get("tail_lines") or ())
     values = block.get("_values") or {}
@@ -902,12 +906,19 @@ def alo2_tail_lines(block: dict) -> list:
         return lines
     n = sum(1 for v in values.values() if v.get("value") is not None)   # 完整合格值（含確證 0）；部分金額的類別 value 為 None，不計入
     m = len(values)
-    if not 0 < n < m:
-        return lines
     # 母集未知（持倉列被略過／保單分頁被略過）→ m 只是「已識別」類別數、不是全部 → 不給 N／M
     unknown_base = bool(block.get("_omitted_rows")) or bool(block.get("_skipped_tabs"))
-    tail = PARTIAL_DISCLOSURE_UNKNOWN_BASE if unknown_base else PARTIAL_DISCLOSURE.format(n=n, m=m)
-    return [line + tail if line.startswith("合計未涵蓋") else line for line in lines]
+    partial = 0 < n < m
+    # 要揭露的兩種情形：(a) 已識別類別裡有缺值（部分缺）；(b) 已識別類別全有值、但母集未知（有持倉沒納入）—— 占比仍只涵蓋已識別的部分。
+    # n＝0（沒有任何已確認值）不揭露：沒有可歸一的占比，也不能聲稱有確認值（全缺另走整塊空狀態／逐類別理由）。
+    if not (partial or (unknown_base and n > 0)):
+        return lines
+    sentence = PARTIAL_DISCLOSURE_UNKNOWN_BASE if unknown_base else PARTIAL_DISCLOSURE.format(n=n, m=m)
+    if any(line.startswith("合計未涵蓋") for line in lines):
+        return [line + sentence if line.startswith("合計未涵蓋") else line for line in lines]
+    # 沒有「合計未涵蓋 …」行可接（例：已識別類別全有值、母集未知）→ 揭露句不依賴那一行存在：以同一句（去掉接在別句後面用的
+    # 開頭分號）另成一行，放在既有卡尾行區的最後；同一個卡尾機制（與「未分類」「合計未涵蓋」行相同），不是新元件、不動版面。
+    return lines + [sentence.removeprefix("；")]
 
 
 def _build_alo2(dataset) -> dict:
