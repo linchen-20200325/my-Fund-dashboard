@@ -664,3 +664,26 @@ def test_silent_fixed_line_single_authority_and_sec17_with_negative_controls():
     assert mutant != rules and section17_chat_output_problems(mutant)
     mutant2 = rules.replace("6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配", "6. 總管每輪必列**立即／條件式／暫不接續**角色；固定極簡回報格式（首行燈號＋讀取版本＋`main` SHA；①～⑤＋接續通知）；角色分配")
     assert mutant2 != rules and section17_chat_output_problems(mutant2)
+
+
+# ---------------------------------------------------------------- 2026-12-10 反證兩義分名（GPT c7579910103；docs/v2/75 §10）
+_FALSIFICATION_REQUIRED = (
+    "「最大反證／失效條件」＝未來何種可觀測事實會推翻本判讀",
+    "「窗內反面證據」＝已核搜索窗內是否找到與判讀相反的證據",
+    "不可替代前者",
+    "找不到不等於沒有、不代表有效",
+    "未搜索、窗不明或證據不足不可稱「未找到」",
+    "`docs/v2/67` §8.7",
+)
+
+
+def falsification_two_senses_problems(text: str) -> list[str]:
+    return [s for s in _FALSIFICATION_REQUIRED if s not in text]
+
+
+def test_onebrain_falsification_two_senses_named_and_mutation_red():
+    doc = _read("docs/v2/75_onebrain_ai_architecture.md")
+    assert falsification_two_senses_problems(doc) == []
+    for needle in _FALSIFICATION_REQUIRED:      # 刪任一句／任一關鍵片段都必須轉紅
+        assert falsification_two_senses_problems(doc.replace(needle, "", 1)), needle
+    assert falsification_two_senses_problems(doc.replace("不可替代前者", "可替代前者"))
