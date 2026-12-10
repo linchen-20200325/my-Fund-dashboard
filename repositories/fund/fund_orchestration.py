@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import requests
+from infra import guarded_http as _guarded_http   # BL-0298：直呼來源也走主機冷卻
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -2060,7 +2061,7 @@ def search_fundclear(keyword: str) -> list:
             "agentCode": "all", "orgCode": "all",
             "pageNum": 1, "pageSize": 20,
         }
-        r = requests.post(
+        r = _guarded_http.guarded_post(
             "https://www.fundclear.com.tw/api/offshore/fund-info/fund-search/query",
             json=body, headers=HDR_JSON, timeout=20, proxies=_proxies(), verify=_ssl_verify()
         )
@@ -2107,7 +2108,7 @@ def search_moneydj_by_name(keyword: str) -> list:
         ("chubb",   "https://chubb.moneydj.com/fund-page.html?sUrl=$W$HTML$SELECT]DJHTM"),
     ]:
         try:
-            r = requests.get(url, headers=HDR, timeout=20, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(url, headers=HDR, timeout=20, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code != 200: continue
             # v13.3: 同時支援 TLZF9 / ACTI98（無 dash）和 ABC-XYZ123（有 dash）
             for val, text in re.findall(
@@ -2129,7 +2130,7 @@ def search_moneydj_by_name(keyword: str) -> list:
     if not results:
         try:
             url = f"https://www.moneydj.com/funddjx/fundsearch.xdjhtm?keyword={requests.utils.quote(kw)}"
-            r = requests.get(url, headers=HDR, timeout=15, proxies=_proxies(), verify=_ssl_verify())
+            r = _guarded_http.guarded_get(url, headers=HDR, timeout=15, proxies=_proxies(), verify=_ssl_verify())
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, "lxml")
                 for tbl in soup.find_all("table"):

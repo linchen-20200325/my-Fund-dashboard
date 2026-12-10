@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import datetime as _dt_mod
 import requests
+from infra import guarded_http as _guarded_http   # BL-0298：直呼來源也走主機冷卻
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -429,7 +430,7 @@ def _fetch_nav_cnyes(code: str) -> "pd.Series | None":
     ]
     for url in api_urls:
         try:
-            r = requests.get(url, headers=_hdr_json, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr_json, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_cnyes] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -449,7 +450,7 @@ def _fetch_nav_cnyes(code: str) -> "pd.Series | None":
     try:
         html_url = f"https://fund.cnyes.com/detail/{code}/Nav"
         _hdr_html = {**HDR, "Referer": "https://fund.cnyes.com/"}
-        r = requests.get(html_url, headers=_hdr_html, timeout=20,
+        r = _guarded_http.guarded_get(html_url, headers=_hdr_html, timeout=20,
                          proxies=_proxies(), verify=_ssl_verify())
         print(f"[_fetch_nav_cnyes] HTML {html_url[:80]} → {r.status_code}")
         if r.status_code != 200:
@@ -497,7 +498,7 @@ def _fetch_nav_moneydj_history(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_moneydj_history] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -530,7 +531,7 @@ def _fetch_nav_fundrich(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_fundrich] {url[:80]} → {r.status_code}")
             if r.status_code != 200:
@@ -563,7 +564,7 @@ def _fetch_nav_fundclear(code: str) -> "pd.Series | None":
     ]
     for url in urls:
         try:
-            r = requests.get(url, headers=_hdr, timeout=20,
+            r = _guarded_http.guarded_get(url, headers=_hdr, timeout=20,
                              proxies=_proxies(), verify=_ssl_verify())
             print(f"[_fetch_nav_fundclear] {url[:80]} → {r.status_code}")
             if r.status_code != 200:

@@ -574,6 +574,9 @@ _IO_MODULES = frozenset({
 })
 _IO_CALL_PRIMITIVES = frozenset({
     "fetch_url", "fetch_url_with_retry", "urlopen", "urlretrieve",
+    # BL-0298：`infra/guarded_http.py` 的三個薄包裝＝裸 requests.get／post／urlopen 的等價 I/O 原語
+    # （改走主機冷卻，不改「它是 I/O」這件事）；沿用唯一不撞名的命名，不收通名 get／post。
+    "guarded_get", "guarded_post", "guarded_urlopen",
     "read_csv", "read_html", "read_parquet", "read_excel", "to_parquet",
     "open_by_key", "open_by_url", "get_all_records", "get_all_values",
     "append_row", "append_rows", "service_account", "from_service_account_info",
