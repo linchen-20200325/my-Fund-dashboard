@@ -200,7 +200,8 @@ def _decompose_credential(v: str) -> tuple:
             for rest in rests:
                 userinfo, _at, after = rest.rpartition("@")
                 tail = after.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0] if _at else ""
-                netloc = tail if _at else rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+                # netloc 含 userinfo（`user:pass@host:port`）：整段候選，極短憑證（如 `ab:cd`）也不得退為 `ab:cd@‹已遮蔽›`
+                netloc = f"{userinfo}@{tail}" if _at else rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
                 if not _at:
                     tail = netloc
                 user, _c, pw = userinfo.partition(":") if _at else ("", "", "")

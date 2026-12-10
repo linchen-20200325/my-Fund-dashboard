@@ -149,3 +149,16 @@ def test_proxy_url_residual_forms_fully_masked(monkeypatch, proxy, leaks):
 def test_non_credential_text_with_at_sign_not_overmasked(monkeypatch):
     monkeypatch.setenv("PROXY_URL", "http://px.corp.example.com:3128")        # 無 userinfo：不得因 `@` 啟動保守拆法
     assert sb.mask_text("mail me at someone@example.org about it") == "mail me at someone@example.org about it"
+
+
+# ───────────── O1 S-1：極短憑證不得退為 `ab:cd@‹已遮蔽›`（整段 userinfo@host 候選） ─────────────
+
+@pytest.mark.parametrize("proxy,text", [
+    ("http://ab:cd@gateway.corp.example.com:3128", "via ab:cd@gateway.corp.example.com:3128 failed"),
+    ("ab:cd@gateway.corp.example.com:3128", "via ab:cd@gateway.corp.example.com:3128 failed"),
+    ("http://ab:cd@gateway.corp.example.com:3128", "via ab:cd@GATEWAY.corp.example.com:3128 failed"),
+])
+def test_short_credentials_not_left_beside_masked_host(monkeypatch, proxy, text):
+    monkeypatch.setenv("PROXY_URL", proxy)
+    out = sb.mask_text(text)
+    assert "ab:cd" not in out and "gateway.corp.example.com" not in out.lower(), out
