@@ -1154,7 +1154,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | OB-06 | 反證／最大反證，不因 Token 省略 | 無來源→`contradiction_search`、`contradicting_evidence_refs` | 無（反證覆蓋無分母） | 無 | `services/onebrain/evidence_input.py:38,639-670` | 無來源 | 無 | 「最大反證」定義未裁（D5）；無生產者 |
 | OB-07 | 每結論追溯 ID／版本／日期／限制；來源／觀測／取得日投影 | 無來源→`EvidenceProvenance{ref_index,metric,source,as_of,fetched_at,missing,invalid}` | 每主題證據項數 | 無 | `services/onebrain/evidence_input.py:749-763,785,792`；`ui_v3/pages/ai.py:57-95` | 無來源 | 無 | 無結論→證據ID對映、無規則版本／Rule ID |
 | OB-08 | 狀態碼 PARTIAL／NV／證據不足／拒收 | 不適用→`CARD_STATUSES`、`ExplainStatus`、`VIEW_STATES` | 無 | 無 | `services/onebrain/evidence_input.py:39,349-355`；`ui_v3/viewmodels/ai_demo.py:12-16` | 不適用 | 無（與 L0～L4 無對映） | 無「完整」狀態；PARTIAL／NV 與 partial／insufficient 未對映 |
-| OB-09 | 版本、規則版本、模型與輸出版本、有效期 | 無來源→`FINGERPRINT_VERSION="ob-fp-1"`、`REAL_VERSION="none"` | 不適用 | 無 | `services/onebrain/evidence_input.py:467`；`ui_v3/adapters/onebrain_bundle.py:26` | 無來源 | 無 | 規則／模型／輸出版本、有效期皆無 |
+| OB-09 | 版本、規則版本、模型與輸出版本、有效期 | 無來源→`services/onebrain/evidence_input.py::FINGERPRINT_VERSION`（引常數名，不寫字面）、`REAL_VERSION="none"` | 不適用 | 無 | `services/onebrain/evidence_input.py:467`；`ui_v3/adapters/onebrain_bundle.py:26` | 無來源 | 無 | 規則／模型／輸出版本、有效期皆無 |
 | OB-10 | 分批／續接（PARTIAL／NV、已完成與未完成範圍、不靜默截斷） | 無來源→無欄位 | 未定義 | 無 | 無（BL-0581 待原 Gate） | 無來源 | 不適用 | 完全未實作；依賴 BL-0527 |
 | OB-11 | 分批／快取／增量（依版本指紋、身分隔離、失效明示） | 無來源→無欄位 | 不適用 | 無分析快取；僅 session 單筆 `SessionBundle` | `ui_v3/adapters/onebrain_bundle.py:30-37,68-77` | 無來源 | 無 | 無跨 session、TTL、身分鍵、增量 |
 | OB-12 | 統一跨域核對 | 無來源→無欄位 | 未定義 | 無 | 無；僅單卡 `_inconsistent` `services/onebrain/evidence_input.py:225` | 無來源 | 無 | 跨域核對完全未實作 |
