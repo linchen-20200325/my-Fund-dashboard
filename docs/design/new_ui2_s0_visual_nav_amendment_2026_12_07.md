@@ -24,9 +24,9 @@
 | 7 | 標的 T0–T5 | 基金查詢／篩選／並排比較採 G2 最小片，沿既有骨架與位置，不含真查詢 | T1 真查詢（BL-0555）、T4 個股、T5 精選／同類不可畫內容；EXP-5 不啟用；Gate-M 不解除 | T0–T5 區名 |
 | 8 | 市場 MX | 資產類別／景氣前瞻僅草稿位置，預設收合 | D2 條件式 HOLD；不施工、不顯示假情境；無來源、圖、燈、分數；MX 來源權利「未評估」；趨勢／需求指標與門檻為新規則 Gate | MX 區名 |
 
-**現況槽位置**：市場槽在 8:4 兩欄之後的頁底；持有槽位於 Preview unwired 分支（`ui_v3/app_preview.py::_render_ast_unwired()`，非已接線、非 Phase 7 啟用）；標的槽在 `ui_v3/pages/exp_lookup.py::render_card`，只在查詢結果（RESULT）狀態出現，位置在「依條件篩選」區之前，尚未對齊頁底，待實作批對齊。
+**現況槽位置**：市場槽在 8:4 兩欄之後的頁底；持有槽位於 Preview unwired 分支（`ui_v3/app_preview.py::_render_ast_unwired()`，非已接線、非 Phase 7 啟用）；標的槽在 `ui_v3/pages/exp_lookup.py::render_card`，只在查詢結果（RESULT）狀態出現，位置已在「依條件篩選」區之後（頁底最後區塊；`tests/ui_v3` 頁底鎖定測試）；但只在 RESULT 且有 nav 時渲染，掛載中的 unwired 頁尚不渲染。
 
-**8:4 適用條件**：只在該頁有主圖／側重點時適用，無則不強加（客戶 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034) A2）。現況：市場頁已實作 8:4（主圖 8 欄＋依據卡 4 欄、頁底全寬單一 OneBrain 槽；Cloud／視覺未驗）；標的、持有無主圖，8:4 不適用，待出現真主圖再評（此為 AI2 讀法，可被客戶推翻）。
+**8:4 適用條件**：只在該頁有主圖／側重點時適用，無則不強加（客戶 [`7480646034`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7480646034) A2）。現況：市場頁已實作 8:4（主圖 8 欄＋依據卡 4 欄、頁底全寬單一 OneBrain 槽；Cloud／視覺未驗）；標的無主圖時 8:4 不適用；持有主圖目標為配置／曝險及報酬（r06 §2），主圖實作後適用 8:4（現況持有頁尚無主圖，8:4 待主圖出現再套用）。
 
 ## 3. 共同導覽文案（客戶逐字核准）
 
