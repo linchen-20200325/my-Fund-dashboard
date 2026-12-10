@@ -12,7 +12,7 @@ Yahoo / 晨星從**美國 IP** 可達(台灣 IP 被擋)。LU 檔要靠 `ISIN→s
 
 ── 前置(env / GitHub repo secrets;infra.config env fallback)────
     google_service_account = Service Account 完整 JSON 字串(須為 nav / pool Sheet 編輯者)
-    NAV_SHEET_ID           = (選填)nav_history 目標 Sheet;未設走 baked 預設
+    NAV_SHEET_ID           = **必填**:nav_history 目標 Sheet(2026-12-10 起無 baked 預設;未設 → 雲端 nav_history 未啟用、exit 2)
     POLICY_SHEET_ID        = 持倉 Sheet ID(讀持倉代碼;未設 → 退 macro_weights_sheet_id)
     macro_weights_sheet_id = (fallback)持倉 / 內部表 Sheet ID
 cron:.github/workflows/weekly_nav_backfill.yml(**每天** 20:00 台灣;NAV 多 T+1 傍晚已確定;

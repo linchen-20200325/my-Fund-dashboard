@@ -100,23 +100,22 @@ _WS_NAV = "nav_history"
 _NAV_HEADERS = ["code", "date", "nav", "fund_name", "source", "recorded_at",
                 "currency"]
 # v19.472:NAV 淨值存進**獨立一本** Google Sheet(user 2026-08-18 指定「基金淨值存取」那本)。
-#   目標本 = `NAV_SHEET_ID` secret → baked 預設(**僅此兩層,無自動回退**;v19.506 更正:
-#   原註寫「回退舊 macro_weights_sheet_id」是**誤導**,`_nav_sheet_id()` 從未做此回退。
-#   若既有累積在別本,須自行把 `NAV_SHEET_ID` secret 指過去)。
-#   baked 讓 Cloud 重開不掉;⚠️ Service Account 信箱須被加為**該本**的「編輯者」讀寫才成功。
-_NAV_SHEET_ID_DEFAULT = "1b92nXxjGLJOOLP_Srvz2Cf69Y443Sdldp1_dWQzZncQ"
+#   目標本 = `NAV_SHEET_ID` secret(**唯一來源,無內建預設、無自動回退**)。
+#   2026-12-10(BL-0600 掃描、AI2 核定)：原寫死於原始碼的預設 Sheet ID 已移除——試算表 ID 不該進公開 repo；
+#   **未設 `NAV_SHEET_ID` → 明示缺少設定(Fail Loud，訊息只列 secret 名稱)**，不再悄悄連到內建的一本。
+#   v19.506 更正:原註寫「回退舊 macro_weights_sheet_id」是**誤導**,從未做此回退。
+#   若既有累積在別本,須自行把 `NAV_SHEET_ID` secret 指過去。⚠️ Service Account 信箱須被加為**該本**的「編輯者」讀寫才成功。
 
 
 def _nav_sheet_id() -> str:
-    """nav_history 目標 Sheet ID:`NAV_SHEET_ID` secret → baked `_NAV_SHEET_ID_DEFAULT`。
+    """nav_history 目標 Sheet ID:取自 `NAV_SHEET_ID` secret；**未設 → 空字串**(呼叫端須視為「未啟用／缺設定」)。
 
-    v19.472(user 2026-08-18「基金淨值存另一本」):NAV 改存**獨立一本**(見 `_NAV_SHEET_ID_DEFAULT`),
-    不再與總經權重(`macro_weights_sheet_id`)那本混。baked 讓 Cloud 重開不掉 + SA 齊備即啟用
-    (§1 主後端明確);要換本(或指回舊 macro_weights 那本以續讀既有累積)→ 設 `NAV_SHEET_ID` secret。
+    v19.472(user 2026-08-18「基金淨值存另一本」):NAV 改存**獨立一本**,不再與總經權重
+    (`macro_weights_sheet_id`)那本混。2026-12-10 起不再有 baked 預設(見上方註解)；
+    要換本(或指回舊 macro_weights 那本以續讀既有累積)→ 設 `NAV_SHEET_ID` secret。
     """
     from infra.config import get_secret
-    return (str(get_secret("NAV_SHEET_ID") or "").strip()
-            or _NAV_SHEET_ID_DEFAULT)
+    return str(get_secret("NAV_SHEET_ID") or "").strip()
 
 
 class NavHistoryError(Exception):
@@ -190,7 +189,7 @@ def status() -> dict:
                 diag["google_service_account"] = "no_client_email"
             else:
                 diag["google_service_account"] = "ok"
-        if not _nav_sheet_id():                       # v19.472:baked 預設非空 → 恆 ok(SA 為唯一 gate)
+        if not _nav_sheet_id():                       # 無 baked 預設(2026-12-10)：未設 NAV_SHEET_ID → 缺
             missing.append("NAV_SHEET_ID")
             diag["nav_sheet_id"] = "absent"
         else:
@@ -319,10 +318,13 @@ def _get_sheet(oauth_client: Any = None):
       2. SA 缺、或 SA 開不了此本(未分享 403/404)→ **注入的使用者 OAuth client**
          (手機免設 SA:用登入者身分讀寫他自己有權限的那本)。
     ⚠️ 429/配額 = 暫時性 → **不降級**(§1 往上拋,不誤判 SA 壞)。兩者皆無 → raise。
-    v19.472:目標 Sheet = `_nav_sheet_id()`(NAV_SHEET_ID secret → baked `_NAV_SHEET_ID_DEFAULT`)。
+    v19.472:目標 Sheet = `_nav_sheet_id()`(僅 NAV_SHEET_ID secret；未設 → raise NavHistoryError，不用內建預設)。
     """
     from infra.config import get_secret
     sheet_id = _nav_sheet_id()
+    if not sheet_id:
+        # Fail Loud（2026-12-10）：不再回退寫死的預設本；訊息只列缺哪個 secret 名稱，不含任何 ID。
+        raise NavHistoryError("缺少必要設定：NAV_SHEET_ID（nav_history 目標試算表）未設定；請於 secrets／環境變數設定")
     # ── 1) Service Account 優先(不變:env JSON 字串 / st.secrets dict 皆吃)──
     #    用 get_secret(非 require_secret):SA 缺時不預先 raise,好落到 OAuth 分支。
     creds = _sa_to_dict(get_secret("google_service_account"))
@@ -681,10 +683,13 @@ def _nav_backoff_ident(oauth_client: Any = None) -> "tuple[str, str]":
     `infra/gspread_retry.py` 檔尾「跨呼叫『來源冷卻』—— gspread 版」。
     """
     try:
+        _sid = _nav_sheet_id()
+        if not _sid:                                  # 未設 NAV_SHEET_ID：沒有可退避的目標本
+            return ("", "")
         if is_enabled():
-            return ("sa", _nav_sheet_id())
+            return ("sa", _sid)
         if oauth_client is not None:
-            return ("oauth", _nav_sheet_id())
+            return ("oauth", _sid)
     except Exception:  # noqa: BLE001 — 偵測失敗 = 當作沒有憑證(不退避,行為最保守)
         pass
     return ("", "")

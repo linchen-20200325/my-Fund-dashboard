@@ -102,7 +102,7 @@ def test_status_enabled_with_env_string_sa(monkeypatch):
     """NAS env fallback:SA 為 JSON 字串 → status()/is_enabled 都應視為啟用。"""
     import infra.config as _cfg
     _fake = {"google_service_account": json.dumps({"client_email": "sa@x.iam"}),
-             "macro_weights_sheet_id": "sheet123"}
+             "macro_weights_sheet_id": "sheet123", "NAV_SHEET_ID": "FAKE_NAV_BOOK"}
     monkeypatch.setattr(_cfg, "get_secret", lambda k, default=None: _fake.get(k, default))
     assert GS.status()["enabled"] is True
     assert GS.is_enabled() is True                                 # SSOT 同向

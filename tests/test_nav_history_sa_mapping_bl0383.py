@@ -24,6 +24,7 @@ _FAKE_EMAIL = "fake-sa@example.iam.gserviceaccount.com"
 
 _TOML = f'''
 FRED_API_KEY = "FAKE"
+NAV_SHEET_ID = "FAKE_NAV_BOOK"
 
 [google_service_account]
 type = "service_account"

@@ -271,7 +271,7 @@ def test_status_enabled_when_secrets_present(monkeypatch):
     """secrets 齊備 → enabled=True、missing 空。"""
     import infra.config as _cfg
     _fake = {"google_service_account": {"client_email": "sa@x.iam"},
-             "macro_weights_sheet_id": "sheet123"}
+             "macro_weights_sheet_id": "sheet123", "NAV_SHEET_ID": "FAKE_NAV_BOOK"}
     monkeypatch.setattr(_cfg, "get_secret", lambda k, default=None: _fake.get(k, default))
     st = M.status()
     assert st["enabled"] is True and st["missing"] == []
