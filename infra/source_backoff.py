@@ -199,7 +199,7 @@ def _decompose_credential(v: str) -> tuple:
             userinfo, _at, tail = netloc.rpartition("@")             # tail 原樣保留大小寫；比對時不分大小寫
             user, _c, pw = userinfo.partition(":") if _at else ("", "", "")
             host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
-            pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
+            pw_forms = [pw, unquote(pw)] + [seg for seg in pw.split(":") if seg and seg != pw]   # 密碼含 `:` 時各段也單獨遮（只洩漏後半段同樣等於洩漏）                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
             user_forms = [user, unquote(user)]
             cs += [x for x in pw_forms if len(x) >= 6]
             ci += [x for x in user_forms if len(x) >= 8]
