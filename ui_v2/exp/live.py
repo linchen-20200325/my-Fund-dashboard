@@ -565,11 +565,13 @@ def _as_date(value, where: str) -> date:
 
 
 def window_start(nav_day: date) -> date:
-    """配息比窗口起點（不含）：最新淨值日往前 12 個月的同一天；2/29 往前一年沒有 2/29 → 2/28。"""
-    try:
-        return nav_day.replace(year=nav_day.year - 1)
-    except ValueError:
-        return nav_day.replace(year=nav_day.year - 1, day=28)
+    """配息比窗口起點（不含），候選 D（本人 69-DG-5 裁示）：最新淨值日不是月底 → 12 個月前同一天；
+    是月底 → 12 個月前同月最後一日（2025-02-28 → 2024-02-29；2025-03-31 → 2024-03-31）。鏡像 `shared/dividend_window.py`。"""
+    y = nav_day.year - 1
+    if (nav_day + timedelta(days=1)).day == 1:
+        nxt = date(y + (nav_day.month == 12), (nav_day.month % 12) + 1, 1)
+        return nxt - timedelta(days=1)
+    return nav_day.replace(year=y)
 
 
 def in_ratio_window(day: date, nav_day: date) -> bool:

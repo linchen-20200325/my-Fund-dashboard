@@ -13,8 +13,15 @@ from shared.dividend_window import in_window, window_start
 @pytest.mark.parametrize("anchor,start", [
     (dt.date(2024, 12, 10), dt.date(2023, 12, 10)),     # 窗內有 2/29：12 個月起點仍是同一天
     (dt.date(2025, 12, 10), dt.date(2024, 12, 10)),
-    (dt.date(2024, 2, 29), dt.date(2023, 2, 28)),       # 錨為閏日 → 前一年 2/28
-    (dt.date(2025, 2, 28), dt.date(2024, 2, 28)),
+    (dt.date(2024, 2, 29), dt.date(2023, 2, 28)),       # 錨為閏日（2 月最後一日）→ 前一年 2 月最後一日
+    (dt.date(2025, 2, 28), dt.date(2024, 2, 29)),       # 候選 D：錨為月底 → 12 個月前同月最後一日（閏日）
+    (dt.date(2023, 2, 28), dt.date(2022, 2, 28)),
+    (dt.date(2025, 3, 31), dt.date(2024, 3, 31)),       # 31 日月底
+    (dt.date(2025, 4, 30), dt.date(2024, 4, 30)),       # 30 日月底
+    (dt.date(2024, 4, 30), dt.date(2023, 4, 30)),
+    (dt.date(2025, 12, 31), dt.date(2024, 12, 31)),     # 年底（month+1 進位）
+    (dt.date(2025, 2, 27), dt.date(2024, 2, 27)),       # 非月底：同日
+    (dt.date(2025, 3, 30), dt.date(2024, 3, 30)),
     (dt.date(2025, 3, 1), dt.date(2024, 3, 1)),
     (dt.date(2024, 12, 31), dt.date(2023, 12, 31)),
     (dt.date(2026, 1, 1), dt.date(2025, 1, 1)),
@@ -93,25 +100,60 @@ def test_d1_leap_day_anchor_two_day_difference():
     assert calc_metrics(nav, divs)["annual_div_rate"] == pytest.approx(1.0)
 
 
-def test_與舊365天窗口的起點差異_恆為1天_逐日實測():
-    """作者差額釘住：舊 (anchor−365d, anchor] 與新 (同日去年, anchor] 的起點，凡有差異恆差 1 天（不是 2 天）。"""
-    import datetime as dt
-    from shared.dividend_window import window_start
+def _payments(kind: str, y0=2018, y1=2031) -> "list[dt.date]":
+    import calendar
+    out = []
+    for y in range(y0, y1):
+        for m in range(1, 13):
+            last = calendar.monthrange(y, m)[1]
+            day = {"eom": last, "d28": 28, "d15": 15, "d30": min(30, last)}[kind]
+            out.append(dt.date(y, m, day))
+    return out
+
+
+@pytest.mark.parametrize("kind", ["eom", "d28", "d15", "d30"])
+def test_D_逐日掃描2920錨日_偏多0_偏少僅閏年2月28日(kind):
+    """69-DG-5 候選 D：月配基金窗內筆數不得 >12；<12 的錨日只能是「配息尚未發生」的閏年 2/28（月底型／30 日型）。"""
+    pays = _payments(kind)
+    over, under = [], []
+    a = dt.date(2020, 1, 1)
+    while a <= dt.date(2027, 12, 31):
+        n = sum(1 for p in pays if in_window(p, a) and p <= a)
+        if n > 12:
+            over.append(a)
+        elif n < 12:
+            under.append(a)
+        a += dt.timedelta(days=1)
+    assert over == []
+    expected_under = [dt.date(2020, 2, 28), dt.date(2024, 2, 28)] if kind in ("eom", "d30") else []
+    assert under == expected_under
+
+
+@pytest.mark.parametrize("anchor,counts", [
+    # (錨日) → 月底型／28 日型／15 日型／30 日型 的窗內筆數（P1 c7581208643 表；理想 12）
+    (dt.date(2025, 2, 28), (12, 12, 12, 12)),
+    (dt.date(2024, 2, 29), (12, 12, 12, 12)),
+    (dt.date(2028, 2, 29), (12, 12, 12, 12)),
+    (dt.date(2025, 3, 31), (12, 12, 12, 12)),
+    (dt.date(2025, 4, 30), (12, 12, 12, 12)),
+    (dt.date(2025, 1, 31), (12, 12, 12, 12)),
+    (dt.date(2025, 2, 27), (12, 12, 12, 12)),
+    (dt.date(2025, 2, 14), (12, 12, 12, 12)),
+])
+def test_D_P1表_各型錨日筆數(anchor, counts):
+    got = tuple(sum(1 for p in _payments(k) if in_window(p, anchor) and p <= anchor) for k in ("eom", "d28", "d15", "d30"))
+    assert got == counts
+
+
+def test_月底錨2025_02_28_新窗口不含2024_02_29的前一個月底_舊13筆問題已消除():
+    assert window_start(dt.date(2025, 2, 28)) == dt.date(2024, 2, 29)
+    assert not in_window(dt.date(2024, 2, 29), dt.date(2025, 2, 28))     # 起點當天不含
+    assert in_window(dt.date(2024, 3, 31), dt.date(2025, 2, 28))
+
+
+def test_D_相對舊365天窗口起點差只在正負1天內():
     diffs = set()
     for n in range(365 * 8):
         a = dt.date(2020, 1, 1) + dt.timedelta(n)
-        d = (a - dt.timedelta(365) - window_start(a)).days
-        diffs.add(d)
-    assert diffs == {0, 1}
-
-
-def test_月底型配息錨在閏年後2月28日_新窗口含13筆_已知副作用():
-    """已知副作用（待 GPT 確認邊界）：月底配息、錨 2025-02-28 → 新窗口含 2024-02-29 與 2025-02-28 共 13 筆；舊窗口 12 筆。"""
-    import calendar
-    import datetime as dt
-    from shared.dividend_window import in_window
-    ends = [dt.date(y, m, calendar.monthrange(y, m)[1]) for y in (2024, 2025) for m in range(1, 13)]
-    ends = [x for x in ends if dt.date(2024, 1, 1) <= x <= dt.date(2025, 2, 28)]
-    anchor = dt.date(2025, 2, 28)
-    assert sum(1 for x in ends if in_window(x, anchor)) == 13
-    assert sum(1 for x in ends if anchor - dt.timedelta(365) < x <= anchor) == 12
+        diffs.add((a - dt.timedelta(365) - window_start(a)).days)
+    assert diffs <= {-1, 0, 1} and 0 in diffs
