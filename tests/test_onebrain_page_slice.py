@@ -41,7 +41,7 @@ def card(card_id="C-1", lens=(ei.LENS_RISK,), rights=None, support=None, **kw):
     d = dict(
         card_id=card_id,
         lens=lens,
-        support_refs=({"metric": f"m_{card_id}", "status": "computed"},) if support is None else support,
+        support_refs=({"metric": f"m_{card_id}", "status": "computed", "source": "test_src", "as_of": "2026-12-01"},) if support is None else support,
         contradiction_search="not_found_in_window",
         data_gaps=("window_short",),
         credibility_boundary={"n_sources": 1, "window_hours": 24, "not_forecast": True},

@@ -55,7 +55,9 @@ def test_fii_one_sided_missing_is_not_zero(monkeypatch, capsys):
     rows = [_r("2025-01-01", 100, 50), _r("2025-01-02", None, 40), _r("2025-01-03", 200, 10)]
     r = _fii(monkeypatch, rows)
     assert r["n_net_incomplete"] == 1
-    assert r["today_net"] == 190 and r["consec_days"] == 1       # 缺值日中斷連買（舊版 net=-40 當真）
+    # 缺值日不是中斷、也不補 0：連買只數已知日（01-01、01-03 → 2），並揭露不完整（舊版 net=-40 當真、後又當中斷截短）
+    assert r["today_net"] == 190 and r["consec_days"] == 2
+    assert r["streak_incomplete"] is True and r["streak_gap_days"] == 1
     assert "net 視為缺值" in capsys.readouterr().out
 
 
@@ -94,3 +96,100 @@ def test_div_factor_clean_data_zero_skipped():
     div = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02"]), "Dividend": [0.5]})
     out = calculate_fund_total_return(nav, div)
     assert out.attrs["n_div_skipped"] == 0 and abs(out["Factor"].iloc[1] - 1.05) < 1e-12
+
+
+# ── 2b. 缺值日不是中斷（P1 c7578987548）：不截短、不補 0、揭露不完整 ─────────
+def _legacy_streaks(nets):
+    """改動前（無 NaN 時）的 consec／prev_streak 算法逐字參照，供無缺值資料的等價性驗證。"""
+    last_sign = 1 if nets[-1] > 0 else (-1 if nets[-1] < 0 else 0)
+    consec = 0
+    for v in reversed(nets):
+        sign = 1 if v > 0 else (-1 if v < 0 else 0)
+        if sign == last_sign and sign != 0:
+            consec += 1
+        else:
+            break
+    prev_streak = 0
+    if consec < len(nets):
+        before = nets[:len(nets) - consec]
+        if before:
+            prev_sign = 1 if before[-1] > 0 else (-1 if before[-1] < 0 else 0)
+            for v in reversed(before):
+                sign = 1 if v > 0 else (-1 if v < 0 else 0)
+                if sign == prev_sign and sign != 0:
+                    prev_streak += 1
+                else:
+                    break
+            prev_streak = prev_streak * prev_sign
+    return consec * last_sign, prev_streak
+
+
+def _rows_from_nets(nets):
+    out = []
+    for i, n in enumerate(nets):
+        d = f"2025-02-{i + 1:02d}"
+        out.append(_r(d, None, 0) if n is None else _r(d, max(n, 0) + 100, 100 - min(n, 0)))
+    return out
+
+
+def test_fii_no_missing_matches_legacy_algorithm_on_many_series(monkeypatch):
+    import itertools
+    import random
+    rng = random.Random(7)
+    series = [[rng.choice([-30, -1, 0, 1, 40]) for _ in range(rng.randint(2, 12))] for _ in range(300)]
+    series += [list(p) for p in itertools.product([-1, 0, 1], repeat=4)]
+    for nets in series:
+        # buy-sell 還原成 net：_rows_from_nets 讓 net==n
+        import types as _t
+        from repositories import macro_tw_local_repository as m
+        rows = _rows_from_nets(nets)
+        resp = _t.SimpleNamespace(json=lambda rows=rows: {"status": 200, "data": rows})
+        monkeypatch.setattr(m, "fetch_url", lambda *a, _resp=resp, **k: _resp)
+        r = m.fetch_foreign_consecutive_days.__wrapped__() if hasattr(m.fetch_foreign_consecutive_days, "__wrapped__") else m.fetch_foreign_consecutive_days()
+        assert r.get("error") is None
+        assert (r["consec_days"], r["prev_streak"]) == _legacy_streaks(nets), nets
+        assert r["streak_incomplete"] is False and r["streak_gap_days"] == 0
+
+
+def test_fii_mid_gap_does_not_truncate_streak_and_is_flagged(monkeypatch):
+    r = _fii(monkeypatch, _rows_from_nets([10, 10, 10, None, 10, 10]))
+    assert r["consec_days"] == 5                                   # 缺值日略過，連買 5 個已知日（不被截成 2）
+    assert r["streak_incomplete"] is True and r["streak_gap_days"] == 1
+    assert "不完整" in r["inflection"]
+
+
+def test_fii_gap_is_never_counted_as_zero_or_reverse(monkeypatch):
+    r = _fii(monkeypatch, _rows_from_nets([-5, -5, None, None, -5]))
+    assert r["consec_days"] == -3 and r["streak_gap_days"] == 2 and r["today_net"] == -5
+
+
+def test_fii_prev_streak_skips_gap_between_runs(monkeypatch):
+    # 前段連賣 3 日，中間有缺值日，再連買 2 日
+    r = _fii(monkeypatch, _rows_from_nets([-7, -7, -7, None, 9, 9]))
+    assert r["consec_days"] == 2 and r["prev_streak"] == -3
+    assert r["streak_incomplete"] is True
+
+
+def test_fii_real_zero_net_still_breaks_the_streak(monkeypatch):
+    r = _fii(monkeypatch, _rows_from_nets([10, 10, 0, 10, 10]))
+    assert r["consec_days"] == 2 and r["streak_incomplete"] is False       # 真實 0 淨額是中斷，不是缺值
+
+
+def test_div_factor_zero_dividend_on_invalid_nav_not_counted():
+    """Dividend=0（含該日無配息 → fillna(0)）且 NAV 無效：不是「配息被丟棄」，不得計入 n_div_skipped。
+    拿掉計數條件的 Dividend>0 會把 NAV 無效日全部算成漏配息 → 此測試轉紅。"""
+    from services.fund_service import calculate_fund_total_return
+    nav = pd.DataFrame({"Date": pd.to_datetime(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04"]),
+                        "NAV": [10.0, np.nan, 0.0, 10.0]})
+    div0 = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02"]), "Dividend": [0.0]})
+    assert calculate_fund_total_return(nav, div0).attrs["n_div_skipped"] == 0
+    assert calculate_fund_total_return(nav, None).attrs["n_div_skipped"] == 0   # 無配息表：NAV 無效日仍不計
+
+
+def test_div_factor_positive_dividend_on_invalid_nav_counted_zero_dividend_not():
+    from services.fund_service import calculate_fund_total_return
+    nav = pd.DataFrame({"Date": pd.to_datetime(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04"]),
+                        "NAV": [10.0, np.nan, 0.0, 10.0]})
+    div = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02", "2025-01-03"]), "Dividend": [0.5, 0.0]})
+    out = calculate_fund_total_return(nav, div)
+    assert out.attrs["n_div_skipped"] == 1             # 只有 Dividend>0 且 NAV 無效那一筆

@@ -22,7 +22,9 @@ from shared.evidence_support import (
     EvidenceSupport, all_of, combine, net_margin, summed_verdict, weighted_verdict,
     witnessed,
 )
-from services.macro.composite_score import coerce_weight, is_meta_key
+from services.macro.composite_score import (
+    COMPOSITE_ALARM_LEVELS, coerce_weight, composite_verdict, is_meta_key, valid_score,
+)
 
 # ══════════════════════════════════════════════════════════════════════
 # 1. 計分權重表 —— `fetch_all_indicators` 每個 key 的 `weight=` 字面值
@@ -201,11 +203,16 @@ INFLATION_AXIS_KEYS: tuple[str, ...] = ("CPI", "PPI", "FED_RATE")
 # 5. 共用小工具
 # ══════════════════════════════════════════════════════════════════════
 def indicator_keys(indicators) -> tuple[str, ...]:
-    """`indicators` 裡真正算得上「一個指標」的 key(排除 `_` 前綴 meta 與非 dict)。"""
+    """`indicators` 裡真正算得上「一個**有計分**的指標」的 key(排除 `_` 前綴 meta、非 dict、**score 缺／NaN／非數字者**)。
+
+    2026-12-10 P1 PR-4a 退修(D c7573896366)：舊式只看「key 存在且是 dict」，於是 28 個 key 全在但全無 score 時
+    `obtained`／`sufficient` 仍成立(分母為零的預設分數被當有證據)。現與 `calculate_composite_score`／`calc_macro_phase`
+    的「缺 score 不參與」**同一個判定**(`composite_score.valid_score`)——證據會計與計分永不分岔。
+    """
     if not isinstance(indicators, dict):
         return ()
     return tuple(k for k, v in indicators.items()
-                 if not is_meta_key(k) and isinstance(v, dict))
+                 if not is_meta_key(k) and isinstance(v, dict) and valid_score(v.get("score")) is not None)
 
 
 def scoring_weight(indicators) -> float:
@@ -506,3 +513,85 @@ def action_light_support(indicators, *, override_keys: Sequence[str],
         phase_support(indicators, phase_score),
         _light_band,
     )
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 綜合健康度的「覆蓋」揭露與樂觀／中性閘門（P1 PR-4a，2026-12-10；門檻交 GPT 最終驗收，可原位改）
+# ══════════════════════════════════════════════════════════════════════
+#: 覆蓋門檻：有值項數 n < ⌈M × 本值⌉ 時，**樂觀／中性**結論 ⬜ 不出燈。**單一常數、集中此處**（GPT 可改）。
+#: 悲觀側警報（`COMPOSITE_ALARM_LEVELS`）**不受此限**：沿用本模組既有政策——半套證據可以升警、不可把警報灰掉。
+MIN_COVERAGE_RATIO: float = 0.5
+#: 依據登記（2026-12-10，AI2／GPT 4A 要求照實寫）：0.5 **沒有既有正式依據**（全 repo 查無任何文件／規格／DEC 對綜合健康度覆蓋率訂過數值；
+#: 同 repo 另一處「過半數」是 `market_indicator` 收盤根自證的實作組判準，語意不同、不能借用）→ 僅為**候選值**。
+#: 低於門檻→無法判定（保守，維持）；達門檻**不等於**正式結論——畫面／報告仍須揭露 N／M（`coverage`），不得當成自動正式結論。
+MIN_COVERAGE_RATIO_BASIS: str = "候選：無既有正式依據（待 GPT 裁示）"
+
+#: M2 月頻／週頻是同一個經濟因子的主備兩源（`MACRO_CORRELATED_FAMILIES["M2"]`），覆蓋計數視為**一格**。
+_M2_FAMILY: tuple[str, str] = ("M2", "M2_WEEKLY")
+
+
+def composite_coverage(indicators) -> tuple[int, int]:
+    """綜合健康度的覆蓋 `(n, m)`：m＝期望計分格數（權重表 key 數，M2 主備併成一格）；n＝其中有**有效 score** 的格數。
+
+    不在權重表的 key（測試／外掛指標）不計入 n 也不計入 m；score 缺／NaN／非數字不算有值（缺≠0）。
+    """
+    if not isinstance(indicators, dict):
+        indicators = {}
+
+    def _valued(k) -> bool:
+        v = indicators.get(k)
+        return isinstance(v, dict) and valid_score(v.get("score")) is not None
+
+    slots = [k for k in MACRO_INDICATOR_SCORING_WEIGHTS if k not in _M2_FAMILY]
+    m = len(slots) + 1
+    n = sum(1 for k in slots if _valued(k)) + (1 if any(_valued(k) for k in _M2_FAMILY) else 0)
+    return n, m
+
+
+def has_proven_negative_observation(indicators) -> bool:
+    """是否存在至少一個「有效 score < 0」的已證觀測（缺／NaN／inf／bool／非數字不算；真 0 不算負）。
+
+    · meta key（`_meta` 等，`is_meta_key`）不是指標，其負分不算見證。
+    · 前提：**生產權重皆為正**（`MACRO_INDICATOR_SCORING_WEIGHTS` 全 > 0），故「有負 score」⇔「total 有負貢獻」；
+      若未來出現負權重，負 score × 負權重 = 正貢獻，本函式的語意須重審（D1 6000 組隨機差分僅負權重有差）。"""
+    if not isinstance(indicators, dict):
+        return False
+    for k, v in indicators.items():
+        if is_meta_key(k) or not isinstance(v, dict):
+            continue
+        sc = valid_score(v.get("score"))
+        if sc is not None and sc < 0:
+            return True
+    return False
+
+
+def coverage_sufficient(n: int, m: int) -> bool:
+    """n ≥ ⌈m × MIN_COVERAGE_RATIO⌉（m ≤ 0 或 n ≤ 0 → False）。整數運算避免浮點邊界。"""
+    if m <= 0 or n <= 0:
+        return False
+    need = -(-int(round(m * MIN_COVERAGE_RATIO * 1000)) // 1000)       # ⌈m×ratio⌉（先放大取整，避免 13.5000001 之類）
+    return n >= need
+
+
+def composite_covered_verdict(indicators, total: float) -> dict:
+    """`composite_verdict(total)` ＋ 覆蓋揭露。回傳 dict：icon／level／color／action_text／n／m／coverage_text／undetermined。
+
+    · n == 0 → ⬜ 無法判定（沒有任何可計分指標，不得用 total=0.0 造出「🟡 中性」）；
+    · 覆蓋不足且結論非警報 → ⬜ 無法判定（原結論保留在 `would_be`，供對帳）；
+    · 結論是警報（悲觀／極度悲觀）→ 照出，只附「僅含 N／M 項」。
+    """
+    from shared.colors import TRAFFIC_NEUTRAL
+
+    n, m = composite_coverage(indicators)
+    icon, level, color, action = composite_verdict(total)
+    text = f"僅含 {n}／{m} 項"
+    # 警報必須有「已證的負分觀測」見證：total 單獨為負不構成證據（沒有任何有效負 score → 不出警報，缺≠風險）。明確檢查，不靠 total 的建構方式剛好成立。
+    alarm_witnessed = level in COMPOSITE_ALARM_LEVELS and has_proven_negative_observation(indicators)
+    undetermined = n == 0 or (level in COMPOSITE_ALARM_LEVELS and not alarm_witnessed) or (
+        level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
+    out = {"icon": icon, "level": level, "color": color, "action_text": action,
+           "n": n, "m": m, "coverage_text": text, "undetermined": undetermined, "would_be": level}
+    if undetermined:
+        out.update(icon="⬜", level="無法判定", color=TRAFFIC_NEUTRAL,
+                   action_text=f"資料不足（{text}）：缺值不以 0 代入，不出燈號")
+    return out

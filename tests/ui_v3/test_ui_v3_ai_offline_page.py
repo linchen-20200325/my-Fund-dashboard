@@ -41,7 +41,7 @@ def _allowed():
 
 def _card(card_id, lens, notes=(), gaps=(), contra="not_found_in_window", rights=None):
     return ei.AdmittedCard(
-        card_id=card_id, lens=lens, support_refs=tuple({"metric": f"m_{i}", "note": n} for i, n in enumerate(notes)),
+        card_id=card_id, lens=lens, support_refs=tuple({"metric": f"m_{i}", "note": n, "source": "test_src", "as_of": "2026-12-01"} for i, n in enumerate(notes)),
         contradiction_search=contra, data_gaps=tuple(gaps), credibility_boundary={"window_hours": 24, "n_sources": 1},
         rights=_allowed() if rights is None else rights, card_status="partial" if notes else "insufficient")
 

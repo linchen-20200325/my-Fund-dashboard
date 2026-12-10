@@ -440,9 +440,9 @@ def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None) -> No
     import streamlit as st
 
     st.markdown(lookup_card_html(view, nav=nav), unsafe_allow_html=True)
-    if nav is not None and view.state is LookupState.RESULT:
-        st.markdown(onebrain_slot_html(), unsafe_allow_html=True)
     render_browse()   # 「依條件篩選」正式骨架（無假資料；來源未接線時為空態）
+    if nav is not None and view.state is LookupState.RESULT:   # GPT 核准線框：OneBrain 靜態槽移至頁底（只移位）
+        st.markdown(onebrain_slot_html(), unsafe_allow_html=True)
 
 
 # ───────────────────────────── 「依條件篩選」widgets（只暫存本次瀏覽的控件值；不取數、不讀檔、不寫持久層）─────────────────────────────

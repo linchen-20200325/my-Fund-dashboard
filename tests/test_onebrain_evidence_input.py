@@ -41,8 +41,8 @@ def card(card_id="C-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW), rights=None, **kw
     d = dict(
         card_id=card_id,
         lens=lens,
-        support_refs=({"metric": "check_333_principle", "status": "computed", "result": "not_met"},
-                      {"metric": "classify_eating_principal", "status": "no_dividend"}),
+        support_refs=({"metric": "check_333_principle", "status": "computed", "result": "not_met", "source": "test_src", "as_of": "2026-12-01"},
+                      {"metric": "classify_eating_principal", "status": "no_dividend", "source": "test_src", "as_of": "2026-12-01"}),
         contradicting_evidence_refs=({"type": "source", "idx": 1},),
         contradiction_search="found",
         rejected_metrics=({"metric": "x_metric", "reason_codes": ["RJ4:required_input_missing:a"]},),
@@ -240,7 +240,7 @@ def test_no_evidence_means_provider_not_called():
 
 
 def test_provider_only_receives_approved_evidence_never_refused_content():
-    good = card("GOOD", support_refs=({"metric": "m_good", "status": "computed"},))
+    good = card("GOOD", support_refs=({"metric": "m_good", "status": "computed", "source": "test_src", "as_of": "2026-12-01"},))
     bad = card("BAD", rights=grants(R4=BAD_GRANTS["deny"]), support_refs=({"metric": "m_bad", "status": "computed"},))
     spy = SpyProvider()
     ei.explain(admit_synthetic([good, bad]), ei.LENS_RISK, spy, enabled=True)
@@ -1226,3 +1226,91 @@ def test_briefing_provenance_rows_carry_their_own_lens_on_both_sides():
     for lens, (brief, sup, cnt) in _briefing(_consume_bundle()).items():
         assert brief.lens == lens
         assert all(r.lens == lens for r in sup + cnt)
+
+
+# ═════════ D4／D5：證據准入自洽與 partial 判定（OneBrain 離線缺陷修正） ═════════
+_D_OK = {"metric": "m", "source": "src", "as_of": "2026-12-01"}
+
+
+def _d_card(card_id="C", *, support=(_D_OK,), counter=(), search="not_searched", status="partial", lens=(ei.LENS_RISK,)):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=tuple(support),
+                           contradicting_evidence_refs=tuple(counter), contradiction_search=search,
+                           credibility_boundary={"n_sources": 1}, rights=grants(), card_status=status)
+
+
+def _d_admit(*cards):
+    return admit_synthetic(list(cards))
+
+
+# ───────── D4 ─────────
+def test_D4_not_found卻帶反證_拒收():
+    b = _d_admit(_d_card(search="not_found_in_window", counter=({"type": "source"},)))
+    assert b.approved == () and b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,)
+
+
+def test_D4_found卻無反證_拒收():
+    b = _d_admit(_d_card(search="found", counter=()))
+    assert b.approved == () and b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,)
+
+
+@pytest.mark.parametrize("search,counter", [("found", ({"type": "s"},)), ("not_found_in_window", ()),
+                                            ("not_evaluable", ()), ("not_searched", ())])
+def test_D4_自洽組合照常准入(search, counter):
+    assert len(_d_admit(_d_card(search=search, counter=counter)).approved) == 1
+
+
+# ───────── D5 ─────────
+@pytest.mark.parametrize("ref", [
+    {"metric": "m"},                                              # 都缺
+    {"metric": "m", "as_of": "2026-12-01"},                       # 缺 source
+    {"metric": "m", "source": "src"},                             # 缺 as_of
+    {"metric": "m", "source": "  ", "as_of": "2026-12-01"},       # source 空白
+    {"metric": "m", "source": "src", "as_of": "2026-13-40"},      # as_of 壞值
+])
+def test_D5_support缺或壞_source_as_of_不判partial(ref):
+    b = _d_admit(_d_card(support=(ref,)))
+    assert len(b.approved) == 1 and b.status == "insufficient"          # 證據原樣保留、只是不撐起 partial
+    brief = ei.brief_for_lens(b, ei.LENS_RISK)
+    assert brief.conclusion == ei.CONCLUSION_INSUFFICIENT and brief.evidence == (ref,)
+    from services.onebrain import page_slice
+    sl = page_slice.project_pages(b, {"C": (page_slice.PAGE_MARKET,)}).page(page_slice.PAGE_MARKET)
+    assert sl.status == "insufficient"                                    # 頁投影同口徑
+
+
+def test_D5_有效source與as_of_判partial():
+    b = _d_admit(_d_card())
+    assert b.status == "partial" and ei.brief_for_lens(b, ei.LENS_RISK).conclusion == ei.CONCLUSION_PARTIAL
+
+
+def test_D5_card_status_insufficient卻帶support_不判partial():
+    b = _d_admit(_d_card(status="insufficient"))
+    assert b.status == "insufficient"
+    assert ei.brief_for_lens(b, ei.LENS_RISK).conclusion == ei.CONCLUSION_INSUFFICIENT
+
+
+def test_D5_一筆有效即可_混合時判partial():
+    assert _d_admit(_d_card(support=({"metric": "x"}, _D_OK))).status == "partial"
+
+
+def test_D5_AI只在有可用證據時被呼叫():
+    class Spy:
+        calls = 0
+
+        def invoke(self, request):
+            Spy.calls += 1
+            raise RuntimeError
+
+    ei.explain(_d_admit(_d_card(support=({"metric": "x"},))), ei.LENS_RISK, Spy(), enabled=True)
+    assert Spy.calls == 0
+
+
+
+
+def test_D7_規範化字串決定性_納入版本與拒收卡_不含UI狀態():
+    base = _d_admit(_d_card())
+    form = ei.bundle_canonical_form(base)
+    assert form == ei.bundle_canonical_form(_d_admit(_d_card())) and form.startswith(ei.FINGERPRINT_VERSION)
+    assert ei.bundle_canonical_form(_d_admit(_d_card(lens=(ei.LENS_TREND,)))) != form
+    assert ei.bundle_canonical_form(_d_admit(_d_card(status="insufficient"))) != form
+    quiet = ei.RefusedEvidence(card_id="Q", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
+    assert ei.bundle_canonical_form(ei.EvidenceBundle(approved=base.approved, refused=(quiet,))) != form

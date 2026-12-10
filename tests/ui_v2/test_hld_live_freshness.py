@@ -365,6 +365,27 @@ def test_provenance形狀不對_raise(bad, exc):
         live.build_live_model(**args, today=TODAY, direct_policy_id=_DIRECT_ID, nav_provenance=prov)
 
 
+_LEAK = "https://docs.google.com/spreadsheets/d/SECRET_SHEET_ID_0123456789/edit?key=tok_abc123"
+
+
+@pytest.mark.parametrize("entry, must_have", [
+    ({"live_error": _LEAK, "cache_fallback": False}, "stale"),                       # 缺 stale：訊息只留鍵名
+    ({"live_error": _LEAK, "stale": None}, "cache_fallback"),                        # 缺 cache_fallback
+    ({"live_error": _LEAK, "cache_fallback": _LEAK, "stale": None}, "cache_fallback 應為 bool"),
+    ({"live_error": _LEAK, "cache_fallback": True, "stale": _LEAK}, "stale 應為 bool 或 None"),
+    ({"live_error": _LEAK, "cache_fallback": False, "stale": True}, "與 L2 不符"),
+    (_LEAK, "應為 dict"),                                                              # 整份不是 dict
+])
+def test_BL0188_provenance契約破壞的訊息_不含entry原文_只留位置與鍵名型別名(entry, must_have):
+    """BL-0188：契約破壞的例外訊息不得把整份 provenance（可能夾未遮蔽的 `live_error`／試算表網址）印出來。
+    負控：任一 raise 改回 `{entry!r}`／`{value!r}` → 轉紅。"""
+    with pytest.raises((TypeError, ValueError)) as info:
+        live._check_provenance("AAAA", entry)
+    msg = str(info.value)
+    assert "SECRET_SHEET_ID" not in msg and "tok_abc123" not in msg and "docs.google.com" not in msg, msg
+    assert "nav_provenance['AAAA']" in msg and must_have in msg, msg
+
+
 def test_有淨值列的檔在provenance裡缺一筆_raise():
     args = _args()
     prov = _prov(args["dataset"])

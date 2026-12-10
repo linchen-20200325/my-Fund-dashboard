@@ -30,7 +30,7 @@ def _cards(ei, include_rejected: bool) -> list:
     unknown_r4 = dict(allowed, R4=ei.RightGrant(state="UNKNOWN"))
     cards = [
         ei.AdmittedCard(card_id="FAKE-C1", lens=(ei.LENS_RISK, ei.LENS_TREND),
-                        support_refs=({"metric": "nav_7d_range", "note": "（合成）近 7 日淨值區間資料"},),
+                        support_refs=({"metric": "nav_7d_range", "note": "（合成）近 7 日淨值區間資料", "source": "test_src", "as_of": "2026-12-01"},),
                         contradiction_search="not_found_in_window", data_gaps=("nav_window_7d_only",),
                         credibility_boundary={"window_hours": 168, "n_sources": 1}, rights=allowed, card_status="partial"),
         ei.AdmittedCard(card_id="FAKE-C2", lens=(ei.LENS_CASHFLOW,), support_refs=(), contradiction_search="not_searched",
