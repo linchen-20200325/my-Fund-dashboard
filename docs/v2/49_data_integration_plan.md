@@ -965,20 +965,20 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 | 欄 | 欄名 | 來源 | 實際 schema（file:line） | 公式所在 | 缺值行為（file:line） |
 |---|---|---|---|---|---|
-| (1) | cost_unit 平均買入單位成本 | 使用者保單分頁 | policy `avg_nav` `repositories/policy/v2.py:556`→ledger `models/ledger.py:64` | `services/ledger_service.py:75-90` | 缺→0.0（`models/ledger.py:64`） |
-| (2) | units 持有單位數 | 保單分頁或推導 | policy `units` `v2.py:557`→`ledger.py:63` | `v2.py:610-621` | 分母≤0／型別錯→補 0（`v2.py:617-621`） |
-| (3) | fx_avg 平均買入匯率 | 保單分頁 | policy `avg_fx` `v2.py:558`→`ledger.py:65` | `ledger_service.py:75-90` | 缺→0.0；市值端缺今日匯率時以它冒充（`ui/tab3_t7_ledger.py:562-570`，有 log／旗標） |
-| (4) | net_investment_twd 淨投資金額 | 保單分頁／推導 | policy `invest_twd` `v2.py:553`；ledger 為 property | `models/ledger.py:70-73` | 輸入缺→`float(x or 0)`（`ui/tab3_t7_ledger.py:653,856`） |
+| (1) | cost_unit 平均買入單位成本 | 使用者保單分頁 | policy `avg_nav` `repositories/policy/v2.py:557`→ledger `models/ledger.py:65` | `services/ledger_service.py:75-90` | 缺→0.0（`models/ledger.py:65`） |
+| (2) | units 持有單位數 | 保單分頁或推導 | policy `units` `v2.py:556`→`ledger.py:64` | `v2.py:610-621` | 分母≤0／型別錯→補 0（`v2.py:617-621`） |
+| (3) | fx_avg 平均買入匯率 | 保單分頁 | policy `avg_fx` `v2.py:558`→`ledger.py:66` | `ledger_service.py:75-90` | 缺→0.0；市值端缺今日匯率時以它冒充（`ui/tab3_t7_ledger.py:562-570`，有 log／旗標） |
+| (4) | net_investment_twd 淨投資金額 | 保單分頁／推導 | policy `invest_twd` `v2.py:554`；ledger 為 property | `models/ledger.py:70-73` | 輸入缺→`float(x or 0)`（`ui/tab3_t7_ledger.py:653,856`） |
 | (5) | nav_current 原幣淨值 | 外部 NAV（呼叫端傳入；MoneyDJ＝`tos_restricted`） | 無欄位 | 無（取數 `ui/tab3_t7_ledger.py:541-547`） | 缺→0.0（`:551,599`）；下游以 `not (_nav and _fx)` 剔除（`:1202-1204`） |
 | (6) | value_orig 參考現值 | 推導 | 無欄位 | `models/ledger.py:75-77` | 無守衛；UI 無呼叫 |
 | (7) | fx_current 參考匯率 | 外部匯率 | 無欄位 | 無 | 多層 fallback：fund.fx_rate→帳本 fx_avg→寫死 `_FX_FALLBACK`→0.0（`ui/tab3_t7_ledger.py:529,562-599`）；取數閘 `FX_OBS_DATE_RULE_VERIFIED=False` |
 | (8) | value_twd 帳戶價值 | 推導 | 無欄位 | `models/ledger.py:79-81` | `ui/tab3_t7_ledger.py:1792` 缺→None（客戶裁示未知≠0）；`:1202` 列 unpriced |
 | (9) | roi_price 帳面報酬率 | 推導 | 無欄位 | `models/ledger.py:83-88` | inv≤0／NaN→回 0.0（`:86-87`）＝Missing→0；UI 另用 `ui/tab3_t7_ledger.py:222-236`（缺→None） |
-| (10) | cost_unit_with_div 含息單位成本 | 推導（配息事件） | ledger `models/ledger.py:66`；policy 欄 `avg_nav_with_div` 已自 ALL_COLS_V2 移除（`v2.py:543-544`） | `ledger_service.py:120-126,148-150,412-416` | nav_at_div 缺→不下調；`ui/tab3_t7_ledger.py:1047` 仍寫該欄（寫入後讀回丟失＝NV） |
+| (10) | cost_unit_with_div 含息單位成本 | 推導（配息事件） | ledger `models/ledger.py:67`；policy 欄 `avg_nav_with_div` 已自 ALL_COLS_V2 移除（`v2.py:543-544`） | `ledger_service.py:120-126,148-150,412-416` | nav_at_div 缺→不下調；`ui/tab3_t7_ledger.py:1047` 仍寫該欄（寫入後讀回丟失＝NV） |
 | (11) | roi_total 含息報酬率 | 推導 | 無欄位 | `models/ledger.py:90-106` | denom≤0／NaN→0.0（`:93-94,104-105`）；UI 無呼叫 |
 
 - XIRR／再投入：`services/ledger_service.py:473-540`（單向現金流回 0.0 `:504-507`）、再投入 `:134-150`、年配息現金／再投入拆分 `repositories/policy/v2.py:692-760`；UI 無 `calculate_xirr` 呼叫。
-- 欄集差額：11 欄中僅 (1)(2)(3)(4) 有保單欄位對應，(10) 欄已退役，其餘為推導或外部；與 HOLDING_FIELDS 無對應關係；`docs/v2/10_db_inventory.md:216` 的行號已過期。`ui/data_registry.py:69-80` 把 ledger.net_investment_twd 灌回 `invest_twd`（雙向，來源不唯一）。
+- 欄集差額：11 欄中僅 (1)(2)(3)(4) 有保單欄位對應，(10) 欄已退役，其餘為推導或外部；與 HOLDING_FIELDS 無對應關係；`docs/v2/10_db_inventory.md:216` 的行號已過期。`ui/helpers/io/data_registry.py:69` 把 ledger.net_investment_twd 灌回 `invest_twd`（雙向，來源不唯一）。
 - 11 欄公式依據的圖片原件不在 repo＝NV；欄名對應與 r06 L8 產品需求之逐字比對留 C1／P1。
 
 #### SSOT 重複（10項）
