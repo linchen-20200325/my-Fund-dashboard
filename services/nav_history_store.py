@@ -655,7 +655,8 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
     gs_on = nav_history_gs.is_enabled() or oauth_client is not None
     # §1/§3.2:未來日上限用 TW 當日(對齊 nav_history_gs._norm_date 的未來日守衛;
     # 防上游把民國年 / 日月顛倒 misparse 成未來日污染 fetched/date_max/本地 cache)。
-    _today_ts = pd.Timestamp(_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date())
+    from shared.tw_time import taipei_today
+    _today_ts = pd.Timestamp(taipei_today())
     # 目標跨度 5 年(user 2026-08-18「淨值等相關資料延長至 5 年」):auto 抓到 < ~5 年
     # 且池中有 ISIN → 觸發 ISIN 直驅長歷史救援(繞過保單前綴 gate),試把歷史補到 5 年。
     # 1825 天 < 各來源抓取視窗 2000 天(~5.5 年),故 5 年目標可達;採用門檻的「點數不減」

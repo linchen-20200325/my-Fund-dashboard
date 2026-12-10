@@ -40,14 +40,46 @@ class TestInferYearForMmdd:
 
     def test_tw_today_prevents_365d_misplacement(self):
         # UTC 慢 TW 8 小時的窗:TW 已 01/05、UTC 仍 01/04。
-        # 用 TW today(1/5)時 01/05 條目 → 今年(正確);
-        # 若仍用 UTC today(1/4)會推成去年 01/05(≈365 天錯置)— 本次修復點。
+        # 用 TW today(1/5)時 01/05 條目 → 今年(正確)。
         assert self._fn()(1, 5, dt.date(2026, 1, 5)) == 2026
-        assert self._fn()(1, 5, dt.date(2026, 1, 4)) == 2025  # 舊行為(文件化對照)
+        # ⚠️ 2026-12-10 有意識更正(D7;不是漏刪):原斷言 `(1,5,今天 1/4)==2025` 鎖的是舊規則
+        # 「晚於今天就推回去年」→ 把未來 1 天的條目造成 ≈365 天前的假歷史。現改為拒收(raise)。
+        with pytest.raises(ValueError):
+            self._fn()(1, 5, dt.date(2026, 1, 4))
 
     def test_mid_year_normal(self):
         assert self._fn()(7, 10, dt.date(2026, 7, 10)) == 2026
-        assert self._fn()(7, 11, dt.date(2026, 7, 10)) == 2025
+        # ⚠️ 2026-12-10 有意識更正(D7):原斷言 `(7,11,今天 7/10)==2025`(未來條目補成去年假值)→ 改拒收。
+        with pytest.raises(ValueError):
+            self._fn()(7, 11, dt.date(2026, 7, 10))
+
+    def test_d7_cross_year_future_entries_rejected_both_directions(self):
+        # 10/02 讀到 11/03:舊規則→去年 11/03(假歷史);現→拒收
+        with pytest.raises(ValueError):
+            self._fn()(11, 3, dt.date(2026, 10, 2))
+        # 12/30 讀到 01/02:舊規則→今年 01/02(約一年前);現→最近候選是明年 01/02(未來)→拒收
+        with pytest.raises(ValueError):
+            self._fn()(1, 2, dt.date(2026, 12, 30))
+        # 對照:1/4 讀到 12/28 → 去年;12/30 讀到 12/28 → 今年
+        assert self._fn()(12, 28, dt.date(2027, 1, 4)) == 2026
+        assert self._fn()(12, 28, dt.date(2026, 12, 30)) == 2026
+
+    def test_d7_feb29_non_leap_rejected(self):
+        with pytest.raises(ValueError):
+            self._fn()(2, 29, dt.date(2026, 3, 1))
+
+    def test_d7_same_rule_as_parse_nav_html(self):
+        """與 `nav_metrics._parse_nav_html` 同一規則:兩邊對同一 (MM/DD, today) 要嘛同年、要嘛同拒收。"""
+        from repositories.fund import nav_metrics as NM
+        for today in (dt.date(2026, 1, 4), dt.date(2026, 7, 10), dt.date(2026, 12, 30)):
+            for mo, da in ((1, 2), (7, 11), (11, 3), (12, 28), (7, 10)):
+                cand = NM._mmdd_nearest_candidate(mo, da, today)
+                try:
+                    yr = self._fn()(mo, da, today)
+                except ValueError:
+                    assert cand is None or cand > today
+                else:
+                    assert cand is not None and cand <= today and cand.year == yr
 
     def test_call_site_uses_tw_timezone(self):
         """源碼守衛:MM/DD 補年份區塊必須用 UTC+8 today,不可退回裸 date.today()。
@@ -64,8 +96,9 @@ class TestInferYearForMmdd:
         註解錨點(PROCESS.md §4 點名型態)—— 一併改成守新 alias。
         """
         src = (_REPO / "repositories" / "fund" / "sources.py").read_text(encoding="utf-8")
-        assert "_dtt.timezone(_dtt.timedelta(hours=8))" in src, (
-            "_src_nav_30day 的 MM/DD 補年份必須用 TW(UTC+8)今日")
+        # P1 PR-5a-1(有意識更正)：+8 內嵌寫法收斂為 shared.tw_time.taipei_today；守衛改守新 SSOT 呼叫
+        assert "_taipei_today()" in src and "from shared.tw_time import taipei_today as _taipei_today" in src, (
+            "_src_nav_30day 的 MM/DD 補年份必須用 TW(UTC+8)今日(shared.tw_time.taipei_today)")
         assert "_today = _dtt.date.today()" not in src, (
             "不可退回裸 date.today() —— Streamlit Cloud 是 UTC，"
             "「TW 已跨日、UTC 未跨日」的 8 小時窗會把當日條目推回去年同日（≈365 天錯置）")

@@ -34,6 +34,16 @@ REAL_PARQUET = _TESTS.parent / "data_cache" / "fred_indicators.parquet"
 
 
 @pytest.fixture(autouse=True)
+def _license_gate_allow_for_algorithm_tests(request, monkeypatch):
+    """本檔測的是增量演算法本身；production 權利閘（#1551）現行登記簿全擋 FRED，會讓模擬全走 skipped_by_license。
+    故在此只 stub 判定函式為「放行」（不改 production 閘、不改登記簿）；名稱以 test_license_gate_ 開頭者保留真閘。"""
+    if request.node.name.startswith("test_license_gate_"):
+        return
+    monkeypatch.setattr(S.PROD._LC, "check_units",
+                        lambda units, reg=None: {u: (True, "test_stub_allow") for u in units})
+
+
+@pytest.fixture(autouse=True)
 def _no_network_and_restore(monkeypatch):
     def _boom(*a, **k):
         raise AssertionError("離線測試不得建立網路連線")
@@ -478,3 +488,16 @@ def test_real_copy_start_table_structural_invariants(real_table):
 def test_real_copy_has_no_duplicate_keys(real_table):
     """[真實資料-副本] 快取副本無重複 (date, series_id)(重疊窗口合併前的前置條件)。"""
     assert not real_table.duplicated(["date", "series_id"]).any()
+
+
+def test_license_gate_blocked_simulation_takes_skipped_branch(tmp_path):
+    """[機制成立-合成] 真權利閘（不 stub）下，baseline 模擬走 skipped 分支：不取數、不寫 parquet、
+    metadata 帶 skipped_by_license＋all_blocked_no_fetch（缺值明示，非 0 列）。"""
+    world = {"X": S.periodic_world(D(2026, 4, 1), D(2026, 6, 30), 7)}
+    runs = [{"today": D(2026, 6, 30), "ids": ("X",)}]
+    final, metas, starts = _run("baseline", runs, world, tmp_path)
+    assert metas[0].get("all_blocked_no_fetch") is True
+    assert "fred_macro:X" in metas[0]["skipped_by_license"]
+    assert starts == [{}]                      # 一次都沒取數
+    assert final.empty                         # 沒寫出任何列
+    assert not (tmp_path / "fred_indicators.parquet").exists()

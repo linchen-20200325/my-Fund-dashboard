@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor as _TPE_macro
 from typing import Optional
 
 import pandas as pd
+from shared.ffill_bounds import bounded_asof
 
 from repositories.macro_repository import (
     fetch_ism_pmi, fetch_fred_batch,
@@ -898,7 +899,7 @@ def fetch_all_indicators(fred_api_key):
             ratio = (s_rsp / s_spy).dropna()
             # W5-6 §1: reindex+ffill 把 ratio 對齊 SPY 日索引(填 RSP 缺日),log 補幾筆
             _before_ratio = len(ratio)
-            ratio = ratio.reindex(s_spy.index, method="ffill").dropna()
+            ratio = bounded_asof(ratio, s_spy.index, "daily", label="ADL/RSP-SPY").dropna()
             if len(ratio) != _before_ratio:
                 print(f"[macro_service ADL] ratio reindex ffill: {_before_ratio} → {len(ratio)}")
             v = round(float(ratio.iloc[-1]),4); m1 = round(float(ratio.iloc[-22]),4)
