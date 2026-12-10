@@ -7,6 +7,7 @@ from __future__ import annotations
 
 
 from shared.colors import CAUTION_YELLOW, GRAY_66, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED
+from shared.ffill_bounds import bounded_asof, month_end_targets
 
 from services.macro._helpers import (  # noqa: F401
     _trend, _safe_last, recession_probability,
@@ -295,7 +296,7 @@ def _to_monthly(s):
     處理：
       - 無 DatetimeIndex → 原樣回傳（已是純數列無法 resample）
       - 有 DatetimeIndex → resample("ME").last() 取每月最後一筆值
-      - ffill() 把季頻（如 SLOOS）的中間月補上前期值，避免 dropna 後變 sparse
+      - 有界 as-of：季頻（如 SLOOS）的中間月承接前期值（容忍 ≤120 天），超界為缺值（取代無界 ffill）
       - 最後 dropna 刪只剩 leading NaN（首期之前）
     """
     import pandas as pd
@@ -305,7 +306,10 @@ def _to_monthly(s):
         ss = s if isinstance(s, pd.Series) else pd.Series(s)
         ss = ss.dropna().sort_index()
         if isinstance(ss.index, pd.DatetimeIndex):
-            ss = ss.resample("ME").last().ffill().dropna()
+            # 2026-12-10（附錄 A L1989）：月底值改有界 as-of（依發布頻率容忍天數），超界為缺值後 dropna；
+            # 取代無界 ffill。目標月底＝首筆觀測之後的各月底。
+            _me = month_end_targets(ss)
+            ss = bounded_asof(ss, _me, label="sankey/_to_monthly").dropna()
         return ss
     except Exception:
         return pd.Series(dtype=float)

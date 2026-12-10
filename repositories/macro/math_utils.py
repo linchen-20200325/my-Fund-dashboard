@@ -12,6 +12,8 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
+from shared.ffill_bounds import bounded_asof, month_end_targets
+
 from shared.signal_thresholds import (
     RECESSION_LOGIT_COEF_INTERCEPT,
     RECESSION_LOGIT_COEF_SPREAD,
@@ -77,16 +79,11 @@ def spread_series(
 
     dl = df_long[["date", "value"]].set_index("date").rename(columns={"value": "v_l"})
     ds = df_short[["date", "value"]].set_index("date").rename(columns={"value": "v_s"})
-    # W5-2 §1: resample("ME").last() 取月底值後 ffill 補缺月(macro 月頻指標若某月未發布用前期);
-    # 此為 yield spread 計算的業務正確補值(月度差分容忍上期值),加 log 透明化
-    dl_m = dl.resample("ME").last()
-    ds_m = ds.resample("ME").last()
-    _dl_ffill = int(dl_m["v_l"].isna().sum())
-    _ds_ffill = int(ds_m["v_s"].isna().sum())
-    dl_m = dl_m.ffill()
-    ds_m = ds_m.ffill()
-    if _dl_ffill or _ds_ffill:
-        print(f"[macro_repo _spread_series] ffill v_l={_dl_ffill}, v_s={_ds_ffill} 個月份")
+    # 2026-12-10（附錄 A L1989）：月底值改為「有界 as-of」——只承接容忍天數內的既有觀測（依發布頻率），
+    # 超界月份為缺值（NaN→下方 inner join 後 dropna 剔除），並記 log；不再無界 ffill。
+    _me = month_end_targets(dl["v_l"], ds["v_s"])   # 當月未完結 → 最後一點＝最新觀測日
+    dl_m = bounded_asof(dl["v_l"], _me, label="spread/long").to_frame("v_l")
+    ds_m = bounded_asof(ds["v_s"], _me, label="spread/short").to_frame("v_s")
     merged = dl_m.join(ds_m, how="inner").dropna()
     if not merged.empty:
         return (merged["v_l"] - merged["v_s"]).tail(n_pts)
