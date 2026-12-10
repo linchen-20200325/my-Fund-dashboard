@@ -62,6 +62,26 @@ def test_d2_search_fundclear_missing_nav_is_none_not_zero(monkeypatch):
     assert out == {"A1": 10.5, "B2": None, "C3": 7.7, "D4": None}
 
 
+def test_d2_search_moneydj_by_name_menu_and_fundsearch_nav_is_none(monkeypatch):
+    """同函式另兩條來源（選單／fundsearch 備援）原寫死 nav 0.0 → 一律 None（Missing，不是 0）。"""
+    from repositories.fund import fund_orchestration as FO
+
+    class _R:
+        status_code = 200
+
+        def __init__(self, text):
+            self.text = text
+    menu = '<select><option value="ABCD-XYZ123">ABCD-XYZ123 - 測試基金</option></select>'
+    monkeypatch.setattr(FO, "search_fundclear", lambda kw: [])
+    monkeypatch.setattr(FO._guarded_http, "guarded_get", lambda url, **k: _R(menu))
+    out = FO.search_moneydj_by_name("測試")
+    assert out and all(r["nav"] is None for r in out) and {r["source"] for r in out} == {"moneydj_menu"}
+    page = '<table><tr><td>h</td></tr><tr><td><a href="x?a=ZZ9999">測試基金乙</a></td></tr></table>'
+    monkeypatch.setattr(FO._guarded_http, "guarded_get", lambda url, **k: _R("" if "fund-page" in url else page))
+    out2 = FO.search_moneydj_by_name("測試")
+    assert out2 and all(r["nav"] is None for r in out2) and {r["source"] for r in out2} == {"mj_search"}
+
+
 def test_d2_cnyes_sector_missing_amount_is_none_not_zero():
     from repositories.fund import sources as SRC
     import inspect

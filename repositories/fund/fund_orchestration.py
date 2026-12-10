@@ -2125,7 +2125,7 @@ def search_moneydj_by_name(keyword: str) -> list:
                     name = re.sub(r"^[A-Z0-9]{3,20}\s*[-\u2013]\s*", "",
                                   text.strip(), flags=re.IGNORECASE).strip()
                     results.append({"full_key": fk, "name": name or text.strip(),
-                                    "portal": portal_name, "nav": 0.0, "source": "moneydj_menu"})
+                                    "portal": portal_name, "nav": None, "source": "moneydj_menu"})
         except Exception as e:
             print(f"[fund_page {portal_name}] ERR: {e}")
 
@@ -2145,7 +2145,7 @@ def search_moneydj_by_name(keyword: str) -> list:
                         if fk and len(name) >= 3 and fk not in seen:
                             seen.add(fk)
                             results.append({"full_key": fk, "name": name,
-                                            "portal": "", "nav": 0.0, "source": "mj_search"})
+                                            "portal": "", "nav": None, "source": "mj_search"})
         except Exception as e:
             print(f"[fundsearch] ERR: {e}")
 

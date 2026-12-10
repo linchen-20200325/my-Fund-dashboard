@@ -25,6 +25,8 @@ import numpy as np
 from shared.colors import GRAY_55, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED, MD_DEEP_ORANGE_400, MD_GREEN_A200, MD_PURPLE_500, TRAFFIC_NEUTRAL, WARN_AMBER
 from shared.data_quality import BUY_MODE_RANGE_FALLBACK, assess_window_coverage  # §1 疑義標註 SSOT
 from shared.signal_thresholds import (  # v19.74 W2 SSOT
+    ADR_COVERAGE_CAP_DAYS,
+    ADR_COVERAGE_FULL_DAYS,
     TRADING_DAYS_PER_YEAR,
     NEAR_DIVIDEND_WARNING_PCT,
     HOLDINGS_NAV_SANITY_LOWER_RATIO,
@@ -947,7 +949,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ret_1y_div_count = None
 
     # 2026-10-23 裁示 1B:年化配息率 SSOT 公式 = 近 12 個月**實際**配息合計 ÷ 最新淨值 × 100。
-    # 窗口 = (anchor 往前 12 個月的同一天；錨為月底則取 12 個月前同月最後一日, anchor](日曆月,候選 D,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
+    # 窗口 = (anchor 往前 12 個月的同一天；錨為月底則取 12 個月前同月最後一日, anchor](日曆月,客戶裁示 D,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
     # (不是 0:0 是「這檔不配息」的真實值,None 是「沒有資料可算」,§1 兩者要分得開)。
     # `annual_div` = 該 12M 合計、`monthly_div` = annual_div / 12,同樣無紀錄 → None。
     # 舊公式「平均單次配息 × 偵測頻率 ÷ 淨值」已退役 —— 它把 3 個月的紀錄乘成一整年,
@@ -1649,12 +1651,7 @@ def get_latest_vix() -> "float | None":
         return None
 
 
-# 年化配息率（ADR）涵蓋天數門檻（D10；原為魔術數字 335／365）：
-#   ADR_COVERAGE_CAP_DAYS ＝ 涵蓋天數上限（12 個月窗口最長 365／366 天，超過一年的紀錄不加分；閏年窗口 366 天仍以 365 計「滿」）。
-#   ADR_COVERAGE_FULL_DAYS ＝ 視為「約滿 12 個月」的下限：月配 12 筆的最短跨度為 11 個間隔 ≈ 11×30.4 ≈ 334 天，取整 335；
-#   涵蓋 < 此值 → annual_div_rate_partial＝True（年化可能低估）。兩者數值不變，只是具名化。
-ADR_COVERAGE_CAP_DAYS = 365
-ADR_COVERAGE_FULL_DAYS = 335
+# 年化配息率（ADR）涵蓋天數門檻 ADR_COVERAGE_CAP_DAYS／ADR_COVERAGE_FULL_DAYS：SSOT 在 shared/signal_thresholds.py（D10；與 350 天 NAV 窗是不同量）。
 
 
 _FX_FFILL_LIMIT_DAYS = 5   # 週末＋連假；超過視為來源缺口，不填（走 spot provenance）

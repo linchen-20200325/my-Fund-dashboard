@@ -589,6 +589,9 @@ def _fetch_foreign_flow_series_uncached(
     fdf["net"] = pd.to_numeric(fdf["buy"], errors="coerce") - pd.to_numeric(fdf["sell"], errors="coerce")
     # 2026-12-10（P1 盤點 D5；Missing≠0）：groupby.sum() 預設 skipna——同日任一筆 buy/sell 缺值會被當 0 貢獻，
     # 產出「部分加總」的淨買賣超。改為：該日只要有任一筆 net 缺值 → 整日剔除（不偽造部分加總），計數放 attrs 揭露。
+    # 限制（據實）：(1) 只偵測「有列但 buy/sell 缺值」；上游**整列缺席**（某身分該日根本沒有列）不可偵測，仍可能是部分加總。
+    #   (2) 剔除後序列在該日出現日期空洞：連買賣超等消費端須以日期間隔（gap）判斷是否中斷，不可把相鄰兩日當連續；
+    #       `attrs["n_incomplete_days_dropped"]` 供畫面揭露「已剔除 N 日」。
     _day_incomplete = fdf.groupby("date")["net"].apply(lambda x: bool(x.isna().any()))
     _incomplete_days = set(_day_incomplete[_day_incomplete].index)
     if _incomplete_days:

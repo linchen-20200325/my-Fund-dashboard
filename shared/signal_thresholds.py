@@ -234,6 +234,17 @@ RET_1Y_PLAUSIBLE_MIN_PCT: float = -95.0
 # 350 搬入 SSOT,**值未改**。
 RET_1Y_RESTORED_MIN_WINDOW_DAYS: int = 350
 
+# ── 年化配息率（ADR）紀錄涵蓋天數（D10；原 services/fund_service.py 內 335／365 魔術數字，值未改）──────────
+# 與上方 350 是「不同量」，數值不可互換：
+#   · RET_1Y_RESTORED_MIN_WINDOW_DAYS(350) ＝ 1Y 含息報酬所用**淨值還原窗**至少要跨幾天（量的是 NAV 序列跨度）。
+#   · ADR_COVERAGE_FULL_DAYS(335) ＝ 年化配息率所用**配息紀錄**涵蓋幾天以上才視為「約滿 12 個月」
+#     （量的是 anchor − 最早一筆配息；月配 12 筆最短跨度＝11 個間隔 ≈ 11×30.4 ≈ 334 天，取整 335）；
+#     < 此值 → annual_div_rate_partial＝True（年化可能低估，非阻擋）。
+#   · ADR_COVERAGE_CAP_DAYS(365) ＝ 涵蓋天數計算上限（閏年窗口 366 天仍以 365 計「滿」）。
+# 關係：335 < 350 ≤ 365。兩者是各自獨立的資料充足門檻（一個管 NAV 窗、一個管配息紀錄），改任一個都不連動另一個。
+ADR_COVERAGE_CAP_DAYS: int = 365
+ADR_COVERAGE_FULL_DAYS: int = 335
+
 # ── Composite 對帳:不加權方向投票中性帶(macro composite_score,v19.367 6/8)──
 # F-RECON-1 最後一項:健康度雙演算法對帳。第二演算法 = 不加權多空投票
 # net_ratio=(n_pos-n_neg)/n_valid;|net_ratio| <= 本帶寬 → 方向視為中性(60/40 不算決定性)

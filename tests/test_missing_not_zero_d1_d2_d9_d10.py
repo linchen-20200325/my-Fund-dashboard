@@ -189,3 +189,14 @@ def test_adr_coverage_thresholds_are_named_constants():
     src = inspect.getsource(FS.calc_metrics)
     assert "< 335" not in src and "<335" not in src.replace("<335 天", "")
     assert "ADR_COVERAGE_FULL_DAYS" in src and "ADR_COVERAGE_CAP_DAYS" in src
+
+
+def test_adr_coverage_constants_single_ssot_and_relation_to_350_gate():
+    """單一定義在 signal_thresholds；fund_service 只 import、不另設；關係 335 < 350 ≤ 365。"""
+    import inspect
+    from services import fund_service as FS
+    from shared import signal_thresholds as ST
+    assert FS.ADR_COVERAGE_FULL_DAYS is ST.ADR_COVERAGE_FULL_DAYS and FS.ADR_COVERAGE_CAP_DAYS is ST.ADR_COVERAGE_CAP_DAYS
+    src = inspect.getsource(FS)
+    assert "\nADR_COVERAGE_FULL_DAYS =" not in src and "\nADR_COVERAGE_CAP_DAYS =" not in src
+    assert ST.ADR_COVERAGE_FULL_DAYS < ST.RET_1Y_RESTORED_MIN_WINDOW_DAYS <= ST.ADR_COVERAGE_CAP_DAYS
