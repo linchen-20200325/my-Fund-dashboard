@@ -1886,3 +1886,27 @@ def test_極值與位置詞_逐詞單獨即拒(word, ev):
 def test_指紋版本已升為_ob_fp_2_且指紋以版本為前綴():
     assert ei.FINGERPRINT_VERSION == "ob-fp-2"        # 卡內清單改多重集合（順序不影響指紋）＝語意變更 → 升版
     assert ei.bundle_canonical_form(_d_admit(_d_card())).startswith("ob-fp-2")
+
+
+# ───────────── 英文縮寫黑名單：don't worry 的直／彎撇號與去撇號形（D1 main 後驗 #1435 補十四） ─────────────
+@pytest.mark.parametrize("text", [
+    "Overall we think you should not fear: don't worry",
+    "Overall: dont worry about it",
+    "Overall: don’t worry about it",            # U+2019 彎撇號
+    "Overall: DON'T WORRY",
+    "Overall: don‘t worry",                    # U+2018
+    "Overall: don`t worry",
+    "Overall: do not worry",                   # 既有行為不變
+    "Overall: no worries",
+])
+def test_dont_worry_all_apostrophe_forms_rejected(text):
+    assert ei._clean_ai_text(text) == ""
+
+
+@pytest.mark.parametrize("text", ["Overall the data are incomplete", "It's not clear whether the source is complete", "We don’t know yet"])
+def test_apostrophe_normalisation_does_not_overblock_ordinary_contractions(text):
+    assert ei._clean_ai_text(text) == text
+
+
+def test_apostrophe_set_is_load_bearing():
+    assert {"'", "’"} <= ei._APOSTROPHES

@@ -879,9 +879,14 @@ def _evidence_numbers(view: tuple) -> set:
     return nums
 
 
+_APOSTROPHES = frozenset("'’‘ʼ＇`´")   # 直／彎撇號等：英文縮寫（don't／don’t）以「去撇號」併成同一詞（dont），不切成 don／t
+
+
 def _has_forbidden_english(folded: str) -> bool:
     words, cur = [], ""
     for c in folded.lower() + " ":
+        if c in _APOSTROPHES:
+            continue                          # 去撇號形：don't／don’t／dont 同為 "dont"，黑名單條目同樣去撇號後比對
         if "a" <= c <= "z":
             cur += c
         else:
@@ -889,7 +894,7 @@ def _has_forbidden_english(folded: str) -> bool:
                 words.append(cur)
             cur = ""
     hay = " " + " ".join(words) + " "
-    return any(" " + w.replace("-", " ") + " " in hay for w in _AI_TEXT_FORBIDDEN_EN)
+    return any(" " + "".join(ch for ch in w if ch not in _APOSTROPHES).replace("-", " ") + " " in hay for w in _AI_TEXT_FORBIDDEN_EN)
 
 
 _CN_MULTIPLIERS = "十百千萬万億亿"

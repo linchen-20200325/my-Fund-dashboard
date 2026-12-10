@@ -468,8 +468,8 @@ def test_categories_html_lists_all_eight_in_fixed_order_with_counts_only_for_cov
     assert tuple(c[0] for c in cats) == _CAT_ORDER and html.count('data-health="categories"') == 1
     by = {k: (cov, _vis_text(body)) for k, cov, body in cats}
     assert by["market"][0] == "covered" and by["rates"][0] == "covered"
-    assert "共 3 項：取得 1 ｜ 缺資料 0 ｜ 取數失敗 1 ｜ 尚未設定 0 ｜ 尚未評估 1" in by["market"][1]       # market＝taiex ok、sp500 failed、vix undetermined（五態互斥）
-    assert "共 1 項：取得 0 ｜ 缺資料 0 ｜ 取數失敗 0 ｜ 尚未設定 1 ｜ 尚未評估 0" in by["rates"][1]      # rates＝us2y not_configured
+    assert "共 3 項：取得 1 ｜ 缺資料 0 ｜ 取數失敗 1 ｜ 尚未設定 0 ｜ 無法判定 1" in by["market"][1]       # market＝taiex ok、sp500 failed、vix undetermined（五態互斥）
+    assert "共 1 項：取得 0 ｜ 缺資料 0 ｜ 取數失敗 0 ｜ 尚未設定 1 ｜ 無法判定 0" in by["rates"][1]      # rates＝us2y not_configured
     for key in _CAT_ORDER[2:]:
         cov, text = by[key]
         assert cov == "not_evaluated" and "本頁尚未評估" in text and "⬜" in text, (key, text)
