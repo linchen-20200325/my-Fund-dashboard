@@ -121,3 +121,31 @@ def test_password_with_colon_fully_masked(monkeypatch):
     monkeypatch.setenv("PROXY_URL", "http://svcuser:pa:ss-Word88@gateway.corp.example.com:3128")   # 密碼含 `:`（以第一個冒號分帳號／密碼）
     out = sb.mask_text("rejected pa:ss-Word88 / ss-Word88 via gateway.corp.example.com")
     assert "ss-Word88" not in out and "gateway.corp.example.com" not in out
+
+
+# ───────────── G1 三種殘餘：密碼含未編碼 / ? #、scheme-less、密碼含 :// ─────────────
+
+@pytest.mark.parametrize("proxy,leaks", [
+    # ① 密碼含未編碼的 `/` `?` `#`
+    ("http://svcuser:pa/ss?Word#Secret99@gateway.corp.example.com:3128", ("pa/ss?Word#Secret99", "Secret99", "Word", "gateway.corp.example.com")),
+    # ② 無 `://` 的 user:pass@host
+    ("svcuser:Plain-Secret77@gateway.corp.example.com:3128", ("Plain-Secret77", "gateway.corp.example.com")),
+    # ③ 密碼含 `://`
+    ("http://svcuser:pw://Inner-Secret55@gateway.corp.example.com:3128", ("Inner-Secret55", "gateway.corp.example.com")),
+    # ②＋③：scheme-less 且密碼含 `://`
+    ("svcuser:pw://Inner-Secret66@gateway.corp.example.com:3128", ("Inner-Secret66", "gateway.corp.example.com")),
+])
+def test_proxy_url_residual_forms_fully_masked(monkeypatch, proxy, leaks):
+    monkeypatch.setenv("PROXY_URL", proxy)
+    text = "ProxyError: " + proxy + " | " + " | ".join(leaks)
+    out = sb.mask_text(text)
+    for leak in leaks:
+        if len(leak) >= 6:
+            assert leak not in out, (leak, out)
+    env = json.dumps(error_envelope(_boom(text)), ensure_ascii=False)
+    assert all(x not in env for x in leaks if len(x) >= 6)
+
+
+def test_non_credential_text_with_at_sign_not_overmasked(monkeypatch):
+    monkeypatch.setenv("PROXY_URL", "http://px.corp.example.com:3128")        # 無 userinfo：不得因 `@` 啟動保守拆法
+    assert sb.mask_text("mail me at someone@example.org about it") == "mail me at someone@example.org about it"

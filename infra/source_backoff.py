@@ -190,27 +190,34 @@ def _decompose_credential(v: str) -> tuple:
     cs: list = []
     ci: list = []
     try:
-        if "://" in v:
+        if not v.lstrip().startswith("{") and ("://" in v or ("@" in v and ":" in v.rpartition("@")[0])):
             from urllib.parse import unquote
             # 手動拆 netloc（不用 `urlsplit`：帳號／host 含 `[` `]` 等字元時 urlsplit 會 raise ValueError，
             # 整個分解被丟棄＝fail-open 漏遮；遮罩寧可多拆不可少拆）。
-            rest = v.split("://", 1)[1]
-            netloc = rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
-            userinfo, _at, tail = netloc.rpartition("@")             # tail 原樣保留大小寫；比對時不分大小寫
-            user, _c, pw = userinfo.partition(":") if _at else ("", "", "")
-            host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
-            pw_forms = [pw, unquote(pw)] + [seg for seg in pw.split(":") if seg and seg != pw]   # 密碼含 `:` 時各段也單獨遮（只洩漏後半段同樣等於洩漏）                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
-            user_forms = [user, unquote(user)]
-            cs += [x for x in pw_forms if len(x) >= 6]
-            ci += [x for x in user_forms if len(x) >= 8]
-            ci += [x for x in (host, tail, netloc) if len(x) >= 8]
-            for u in user_forms:
-                for w in pw_forms:
-                    if u and w and len(f"{u}:{w}") >= 8:
-                        cs.append(f"{u}:{w}")
-            _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
-            if host and _port.isdigit():
-                ci.append(f"{host}:{_port}")
+            # 保守候選：①有 `://` 者取首個 `://` 之後；②另以整串當「無 scheme」再拆一次（涵蓋 scheme-less `user:pass@host`，
+            # 及密碼本身含 `://`）。userinfo＝最後一個 `@` 左側（密碼可含未編碼的 `@` `/` `?` `#`），host＝右側至首個 `/?#`。
+            rests = ([v.split("://", 1)[1]] if "://" in v else []) + ([v] if "@" in v else [])
+            for rest in rests:
+                userinfo, _at, after = rest.rpartition("@")
+                tail = after.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0] if _at else ""
+                netloc = tail if _at else rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+                if not _at:
+                    tail = netloc
+                user, _c, pw = userinfo.partition(":") if _at else ("", "", "")
+                host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
+                # 密碼：整串、URL 解碼形、以及以 `: / ? # @` 切出的各段（只洩漏任一段同樣等於洩漏）；URL 編碼形（p%40ssw0rd9）與解碼形都要遮
+                pw_forms = [pw, unquote(pw)] + [seg for seg in re.split(r"[:/?#@]+", pw) if seg and seg != pw]
+                user_forms = [user, unquote(user)]
+                cs += [x for x in pw_forms if len(x) >= 6]
+                ci += [x for x in user_forms if len(x) >= 8]
+                ci += [x for x in (host, tail, netloc) if len(x) >= 8]
+                for u in user_forms:
+                    for w in pw_forms:
+                        if u and w and len(f"{u}:{w}") >= 8:
+                            cs.append(f"{u}:{w}")
+                _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
+                if host and _port.isdigit():
+                    ci.append(f"{host}:{_port}")
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)
