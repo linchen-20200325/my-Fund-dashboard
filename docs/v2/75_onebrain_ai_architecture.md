@@ -359,9 +359,12 @@ Prompt change 是否需要 cache invalidation 由 fingerprint contract 決定。
 - 服從 `docs/v2/67` 既有行動語意；
 - 服從 44 / Risk Cap / deterministic rules；
 - 不自行創造投資狀態、UI 詞彙、confidence 等級；
+- `evidence`／`contradictions` 引用 `docs/v2/67` §8.6 Audit 群之同一合格證據 ID（唯一可追溯 ID、版本、來源、權利狀態），不自造來源、不暴露私人鍵；元素 schema 與反證範圍依 BL-0527 及原 Gate；**兩義分名（GPT [`7579910103`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7579910103)，不新增 schema）**：「最大反證／失效條件」＝未來何種可觀測事實會推翻本判讀（`docs/v2/67` §8.7；動作失效條件依 §8.2）；「窗內反面證據」＝已核搜索窗內是否找到與判讀相反的證據，可支持或挑戰判讀，但不可替代前者；找不到不等於沒有、不代表有效，未搜索、窗不明或證據不足不可稱「未找到」；
 - 如需新增 domain vocabulary → **Decision Gate**。
 
-`confidence` 若未有正式定義，不能因為 schema 示意而上 production。
+示意 `confidence` 不作正式欄位（保留 67 禁令），未有正式定義不能因為 schema 示意而上 production。
+
+`status` 之 PARTIAL／NV 是分析執行範圍／核證完整性標記，不是新增 Data State 或 Action 值；與既有資料／規則狀態分開，附已完成與未完成範圍、缺漏／拒收、接續所需版本；NV 不等同 PARTIAL，兩者不壓成同一缺值；未足證的正式結論維持「無法判定」，合格獨立部分可呈現；N1 五態正式映射與 schema 仍按原 Gate。
 
 ---
 
