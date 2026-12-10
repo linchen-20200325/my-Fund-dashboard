@@ -2,7 +2,7 @@
 """BL-0614 (2 部分)(11) 資料層（無畫面消費者）：`SeriesNote` 的剔除日期／觀測日前移、`SecondaryCard.source` 傳遞（`EvidenceFact.source` 與既有 F5-VIX-IDENTITY-MAP-1 鎖「MKT-1 不帶來源」衝突，已回報總管裁示，本批不做）。
 
 畫面零改動：同一頁在有／無新欄位下 DOM 相同（見 `test_dom_does_not_change_when_new_fields_are_stripped`）。
-缺值規則：沒有 source → None（不補字、不補「—」）；沒有被剔除 → 空 tuple（不是 None）。
+缺值規則：沒有 source → None（不補字、不補「—」）；compare 路徑已評估且無剔除 → ()／False；單序列路徑未評估 → None（缺值≠中性）。
 """
 from __future__ import annotations
 
@@ -53,17 +53,44 @@ def test_excluded_but_last_obs_not_shifted():
     assert n.excluded_nonpositive_dates == (d[len(d) // 2],) and n.last_obs_shifted is False
 
 
+def test_multi_date_exclusions_are_ascending_and_fixed_order():
+    d = ms.long_tw_dates()
+    vals = _vals(len(d))
+    for i in (-3, -2, -1):
+        vals[i] = 0.0
+    page = adapter.build_market_page(ms.view(tw=(ms.taiex(d, vals), None)), ms.table(), period="3M")
+    n = {x.key: x for x in page.primary_notes}["taiex"]
+    assert n.excluded_nonpositive_dates == (d[-3], d[-2], d[-1])          # 升冪、順序固定（反序即紅）
+    assert list(n.excluded_nonpositive_dates) == sorted(n.excluded_nonpositive_dates)
+    assert n.last_obs_shifted is True and n.as_of == d[-4]
+
+
+@pytest.mark.parametrize("view_key", ["vix", "us10y", "us2y"])
+def test_single_series_path_is_not_evaluated_none_not_neutral(view_key):
+    """單序列路徑沒有經過歸一化的非正值剔除：缺值≠中性——必須是 None（未評估），不得是 ()／False（會被讀成「無剔除」）。"""
+    page = adapter.build_market_page(ms.view(), ms.table(), period="3M", primary_view=view_key)
+    assert page.primary_notes, view_key
+    for n in page.primary_notes:
+        assert n.excluded_nonpositive_dates is None and n.last_obs_shifted is None
+
+
 def test_seriesnote_validation():
     base = dict(key="k", status="missing", reason_code="r", as_of=None, elapsed_days=None, source=None, fetched_at=None)
-    assert vm.SeriesNote(**base).excluded_nonpositive_dates == ()
+    n0 = vm.SeriesNote(**base)
+    assert n0.excluded_nonpositive_dates is None and n0.last_obs_shifted is None           # 預設＝未評估
+    assert vm.SeriesNote(**base, excluded_nonpositive_dates=(), last_obs_shifted=False).excluded_nonpositive_dates == ()
     with pytest.raises(TypeError):
-        vm.SeriesNote(**base, excluded_nonpositive_dates=["2026-01-01"])    # list 不收
+        vm.SeriesNote(**base, excluded_nonpositive_dates=["2026-01-01"], last_obs_shifted=False)   # list 不收
     with pytest.raises(TypeError):
-        vm.SeriesNote(**base, excluded_nonpositive_dates=("",))
+        vm.SeriesNote(**base, excluded_nonpositive_dates=("",), last_obs_shifted=False)
     with pytest.raises(TypeError):
-        vm.SeriesNote(**base, last_obs_shifted=1)
+        vm.SeriesNote(**base, excluded_nonpositive_dates=(), last_obs_shifted=1)
     with pytest.raises(ValueError):
-        vm.SeriesNote(**base, last_obs_shifted=True)                         # 前移必有被剔除日期
+        vm.SeriesNote(**base, excluded_nonpositive_dates=(), last_obs_shifted=True)            # 前移必有被剔除日期
+    with pytest.raises(ValueError):
+        vm.SeriesNote(**base, excluded_nonpositive_dates=())                                   # 兩欄必須同為 None 或同為已評估
+    with pytest.raises(ValueError):
+        vm.SeriesNote(**base, last_obs_shifted=False)
     ok = vm.SeriesNote(**base, excluded_nonpositive_dates=("2026-01-01",), last_obs_shifted=True)
     assert ok.last_obs_shifted
 
@@ -90,7 +117,7 @@ def test_dom_does_not_change_when_new_fields_are_stripped(monkeypatch):
             page = orig(*a, **k)
             if not strip:
                 return page
-            notes = tuple(dataclasses.replace(n, excluded_nonpositive_dates=(), last_obs_shifted=False) for n in page.primary_notes)
+            notes = tuple(dataclasses.replace(n, excluded_nonpositive_dates=None, last_obs_shifted=None) for n in page.primary_notes)
             return dataclasses.replace(page, primary_notes=notes)
         monkeypatch.setattr(adapter, "build_market_page", build)
         monkeypatch.setattr(adapter, "load", lambda sources: (view, table))
