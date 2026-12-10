@@ -28,7 +28,14 @@ fund.db 會 force-push 到公開 `data` 分支。`--scope public`（CI 即 `GITH
 **未登記＝排除（fail-closed）**。被排除的單位與列數寫入 `export_meta` 表與 `<db>.metadata.json`
 的 `excluded_by_license`（Fail Loud；排除≠0，不補值）。表結構不變：被排除到無列的表仍建立（零列），
 讓下游 `SELECT` 不因缺表而炸，但「空」會被 `empty_by_license` 明示。
-`--scope local`（本機／NAS 預設）維持完整輸出，行為與舊版相同。
+`--scope local`（本機／NAS 預設）**同為 fail-closed**（GPT c7553554243：本機預設舊行為不是合法豁免）：
+只落地登記簿 `local_export_status_quo_classes` 內的單位（未登記／unknown／tos_restricted／third_party_licensed 不落地、
+不抓取）；被排除者同樣寫入 `export_meta`／`<db>.metadata.json`（scope=local）。
+**先閘後讀（S1）**：被排除單位的 parquet 內容（close／value）不進記憶體；`rows_excluded` 只用 parquet footer 列數
+或 `series_id` 欄計數（不讀價值欄）。
+**全核心表為空**（global_index／fred_macro／fund_universe 皆 0 列）→ metadata `all_core_tables_empty=true`、
+summary 明示、**exit code 3**（不得靜默 exit 0）。
+回滾：還原本檔與 `shared/source_license.py::is_local_exportable`（單 PR revert）；無資料遷移。
 """
 
 from __future__ import annotations
@@ -45,7 +52,7 @@ import pandas as pd
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
-from shared.source_license import allowed_columns, attribution_for, classify, expiring_soon, is_public_allowed, load_registry  # noqa: E402
+from shared.source_license import allowed_columns, attribution_for, classify, expiring_soon, is_local_exportable, is_public_allowed, load_registry  # noqa: E402
 _DATA_CACHE = _ROOT / "data_cache"
 
 # 連動美股預設清單（下游 TW 標的所連動的美股;可用 env US_STOCK_IDS 覆蓋）。
@@ -65,23 +72,42 @@ def _read_parquet(name: str, cols: list[str]) -> pd.DataFrame:
 
 
 _SCOPES = ("local", "public")
+# 固定欄型別：全排除時零列表亦須保有 TEXT／DATE／REAL（pandas 3 對空欄會推成 REAL；O F-1）
+_TABLE_DTYPES: dict[str, dict[str, str]] = {
+    "global_index": {"date": "DATE", "symbol": "TEXT", "close": "REAL"},
+    "fred_macro": {"date": "DATE", "series_id": "TEXT", "value": "REAL"},
+    "fund_universe": {"code": "TEXT", "name": "TEXT"},
+}
+
+
+def _to_sql(df: pd.DataFrame, table: str, conn: sqlite3.Connection) -> None:
+    dt = {c: t for c, t in _TABLE_DTYPES.get(table, {}).items() if c in df.columns}
+    df.to_sql(table, conn, if_exists="replace", index=False, dtype=dt or None)
+
+EXIT_ALL_EMPTY = 3   # 核心表全空：明示狀態碼，不靜默 exit 0（Fail Loud）
 _ACTIVE_REG: dict | None = None   # export_all 期間使用的登記簿（測試可注入；None＝讀 config/source_license.json）
+
+
+def _unit_ok(unit: str, scope: str, reg: dict) -> bool:
+    """單位可否在該 scope 落地：public＝`is_public_allowed`；local＝`is_local_exportable`（皆 fail-closed）。"""
+    return is_public_allowed(unit, reg) if scope == "public" else is_local_exportable(unit, reg)
 
 
 def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
           excluded: list[dict] | None) -> pd.DataFrame:
-    """scope=public：逐 key 查登記簿，只留可公開者；被排除者記入 `excluded`（含列數）。
+    """逐 key 查登記簿，只留該 scope 可落地者；被排除者記入 `excluded`（含列數）。
 
-    scope=local：原樣回傳。未登記＝排除（fail-closed）；排除不補 0、不改其餘列。
+    scope=public：只留可公開者，並做欄級白名單投影。
+
+    scope=local：同為 fail-closed，但可放行集合為 `local_export_status_quo_classes`，且**不做欄級投影**。
+    未登記＝排除；排除不補 0、不改其餘列。
     """
-    if scope == "local":
-        return df
     reg = _ACTIVE_REG or load_registry()
     keys = [None] if key_col is None else sorted(df[key_col].astype(str).unique())
     drop: list[str] = []
     for k in keys:
         unit = f"{table}:{'*' if k is None else k}"
-        if not is_public_allowed(unit, reg):
+        if not _unit_ok(unit, scope, reg):
             cls, why = classify(unit, reg)
             n = len(df) if k is None else int((df[key_col].astype(str) == k).sum())
             if excluded is not None:
@@ -91,6 +117,8 @@ def _gate(df: pd.DataFrame, table: str, key_col: str | None, scope: str,
         out = df.iloc[0:0] if drop else df
     else:
         out = df[~df[key_col].astype(str).isin(drop)] if drop else df
+    if scope == "local":
+        return out
     return _project_columns(out, table, key_col, reg, excluded)
 
 
@@ -121,23 +149,58 @@ def out_keys(df: pd.DataFrame, key_col: str) -> list[str]:
 
 
 # ── 🟢 離線層 ────────────────────────────────────────────────────────────────
+def _parquet_path(name: str) -> Path:
+    path = _DATA_CACHE / f"{name}.parquet"
+    if not path.exists():
+        raise RuntimeError(f"離線快取不存在:{path}（請先在 my-Fund 跑 update_macro_history）")
+    return path
+
+
+def _record_excluded(unit: str, scope: str, reg: dict, rows: int | None, excluded: list[dict] | None) -> None:
+    cls, why = classify(unit, reg)
+    if excluded is not None:
+        excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": rows})
+
+
 def write_global_index(conn: sqlite3.Connection, scope: str = "local",
                        excluded: list[dict] | None = None) -> int:
+    """先閘後讀（S1）：被排除的 symbol 其 parquet 內容不讀；列數只取 parquet footer（`num_rows`，不讀資料頁）。"""
+    import pyarrow.parquet as pq
+    reg = _ACTIVE_REG or load_registry()
     frames = []
     for symbol, name in (("SPX", "spx_history"), ("VIX", "vix_history"), ("TWII", "twii_history")):
+        path = _parquet_path(name)
+        unit = f"global_index:{symbol}"
+        if not _unit_ok(unit, scope, reg):
+            _record_excluded(unit, scope, reg, int(pq.ParquetFile(path).metadata.num_rows), excluded)
+            continue
         df = _read_parquet(name, ["date", "close"])
         df["symbol"] = symbol
         frames.append(df[["date", "symbol", "close"]])
-    out = _gate(pd.concat(frames, ignore_index=True), "global_index", "symbol", scope, excluded)
-    out.to_sql("global_index", conn, if_exists="replace", index=False)
+    base = (pd.concat(frames, ignore_index=True) if frames
+            else pd.DataFrame({"date": [], "symbol": [], "close": []}))
+    out = _gate(base, "global_index", "symbol", scope, excluded)   # 已放行者再過一次閘（欄投影＋雙保險）
+    _to_sql(out, "global_index", conn)
     return len(out)
 
 
 def write_fred_macro(conn: sqlite3.Connection, scope: str = "local",
                      excluded: list[dict] | None = None) -> int:
-    df = _read_parquet("fred_indicators", ["date", "series_id", "value"])
-    df = _gate(df, "fred_macro", "series_id", scope, excluded)
-    df.to_sql("fred_macro", conn, if_exists="replace", index=False)
+    """先閘後讀（S1）：只讀 `series_id` 欄決定單位；被排除序列的 value／date 不進記憶體，列數取 series_id 計數。"""
+    path = _parquet_path("fred_indicators")
+    reg = _ACTIVE_REG or load_registry()
+    ids = pd.read_parquet(path, columns=["series_id"])["series_id"].astype(str)
+    counts = ids.value_counts()
+    allowed = sorted(k for k in counts.index if _unit_ok(f"fred_macro:{k}", scope, reg))
+    for k in sorted(set(counts.index) - set(allowed)):
+        _record_excluded(f"fred_macro:{k}", scope, reg, int(counts[k]), excluded)
+    if allowed:
+        df = pd.read_parquet(path, filters=[("series_id", "in", allowed)])
+        df = df[[c for c in ("date", "series_id", "value") if c in df.columns]].copy()
+    else:
+        df = pd.DataFrame({"date": [], "series_id": [], "value": []})
+    df = _gate(df, "fred_macro", "series_id", scope, excluded)     # 欄投影＋雙保險
+    _to_sql(df, "fred_macro", conn)
     return len(df)
 
 
@@ -151,7 +214,7 @@ def write_fund_universe(conn: sqlite3.Connection, scope: str = "local",
     if not rows:
         raise RuntimeError("基金清單為空 → 拒絕寫空表")
     out = _gate(pd.DataFrame(rows), "fund_universe", None, scope, excluded)
-    out.to_sql("fund_universe", conn, if_exists="replace", index=False)
+    _to_sql(out, "fund_universe", conn)
     return len(out)
 
 
@@ -268,12 +331,21 @@ def _expiring_soon() -> list[dict]:
     return items
 
 
+_CORE_TABLES = tuple(name for name, _ in _DURABLE)
+
+
+def _all_core_empty(result: dict[str, int]) -> bool:
+    """核心表（離線層三表）全為 0 列＝無任何可落地資料；缺表／缺鍵不算空（保守，不誤報）。"""
+    return all(k in result and int(result[k]) == 0 for k in _CORE_TABLES)
+
+
 def _write_meta(conn: sqlite3.Connection, db_path: Path, scope: str, result: dict[str, int],
                 excluded: list[dict]) -> dict:
-    """public 範圍：把授權排除結果寫進 `export_meta` 表與側檔 `<db>.metadata.json`（Fail Loud）。"""
+    """把授權排除結果寫進 `export_meta` 表與側檔 `<db>.metadata.json`（Fail Loud；public／local 皆寫）。"""
     meta = {
         "scope": scope,
         "tables": {k: int(v) for k, v in result.items()},
+        "all_core_tables_empty": _all_core_empty(result),
         "empty_by_license": sorted(k for k, v in result.items() if v == 0
                                    and any(e["unit"].startswith(f"{k}:") for e in excluded)),
         "excluded_by_license": excluded,
@@ -308,22 +380,22 @@ def _export_all(db_path: Path, *, live: bool, us_ids: list[str] | None, scope: s
     try:
         for name, fn in _DURABLE:                 # 離線層：任一失敗即 raise（Fail-Loud）
             result[name] = fn(conn, scope, excluded)
-        if live:
-            for name, writer in (("us_market", lambda: write_us_market(conn, us_ids or _DEFAULT_US_IDS)),
-                                 ("fx", lambda: write_fx(conn))):
-                unit = _LIVE_UNITS[name]
-                if scope == "public" and not is_public_allowed(unit, _ACTIVE_REG):
-                    cls, why = classify(unit, _ACTIVE_REG)
-                    excluded.append({"unit": unit, "class": cls, "reason": why, "rows_excluded": None})
-                    _log(f"⛔ 略過 {name}：公開閘（{cls}；{why or '未登記'}）— 不抓取、不寫入")
-                    result[name] = -2
-                else:
-                    result[name] = writer()
-        if scope == "public":
-            for e in excluded:
-                _log(f"⛔ excluded_by_license: {e['unit']} class={e['class']} "
-                     f"rows_excluded={e['rows_excluded']}")
-            _write_meta(conn, db_path, scope, result, excluded)
+        for name, writer in (("us_market", lambda: write_us_market(conn, us_ids or _DEFAULT_US_IDS)),
+                             ("fx", lambda: write_fx(conn))):
+            unit = _LIVE_UNITS[name]
+            reg = _ACTIVE_REG or load_registry()
+            if not _unit_ok(unit, scope, reg):
+                cls, why = classify(unit, reg)
+                note = "" if live else "；本次 --no-live 未執行，仍明示授權缺"
+                excluded.append({"unit": unit, "class": cls, "reason": f"{why}{note}", "rows_excluded": None})
+                _log(f"⛔ 略過 {name}：{scope} 閘（{cls}；{why or '未登記'}）{'' if live else '（--no-live）'}— 不抓取、不寫入")
+                result[name] = -2
+            elif live:
+                result[name] = writer()
+        for e in excluded:
+            _log(f"⛔ excluded_by_license: {e['unit']} class={e['class']} "
+                 f"rows_excluded={e['rows_excluded']}")
+        _write_meta(conn, db_path, scope, result, excluded)
         conn.commit()
     finally:
         conn.close()
@@ -347,8 +419,12 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"✅ fund.db 已更新 → {out}（scope={scope}）")
     for name, n in result.items():
-        print(f"   {name}: " + ("略過(授權公開閘)" if n == -2 else
+        print(f"   {name}: " + ("略過(授權閘)" if n == -2 else
                                 '略過(抓不到/離線)' if n < 0 else f'{n} 列'))
+    if _all_core_empty(result):
+        print("⚠️ 全部核心表（global_index／fred_macro／fund_universe）皆為 0 列：沒有任何可落地的授權資料；"
+              "此為「空」不是「資料為 0」（見 metadata empty_by_license／excluded_by_license）。exit 3。")
+        return EXIT_ALL_EMPTY
     return 0
 
 

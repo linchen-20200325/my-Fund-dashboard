@@ -5,11 +5,16 @@
     "open_attrib",
     "own_content"
   ],
+  "local_export_status_quo_note": "僅維持本機現況，非權利授予、非合法宣稱（NV 風險照記）；受限類（tos_restricted／third_party_licensed／unknown）與一切 *_nv 類永不得列入（程式硬編濾除＋守衛測試）；NV 風險類在本機亦不落地。",
+  "local_export_status_quo_classes": [
+    "open_attrib",
+    "own_content"
+  ],
   "classes": {
     "open_attrib": "政府開放授權／public domain 類，須顯名（attribution_text 必填）；目前無任何已核放行項",
     "own_content": "本 repo 自有設定／自有內容，非第三方資料",
     "tos_restricted": "條款禁止或未證允許自動取數／重製／再散布；公開面不得",
-    "third_party_identifier_nv": "第三方指派之識別碼／名稱（基金代碼、基金名稱）：權利歸屬第三方、五權未證＝NV 風險；公開面不得。本類別不授予任何本機使用權利，僅表示本機現行行為未在本次更正中改動（不宣稱合法）",
+    "third_party_identifier_nv": "第三方指派之識別碼／名稱（基金代碼、基金名稱）：權利歸屬第三方、五權未證＝NV 風險；公開面不得；本機匯出亦 fail-closed（#1531，不列入 local_export_status_quo_classes）。本類別不授予任何權利",
     "third_party_licensed": "第三方授權序列（例：ICE BofA）；再製與對外發布須事前書面同意；公開面不得",
     "unknown": "未判定或證據缺；公開面不得"
   },
@@ -147,7 +152,7 @@
       "unit": "fund_universe:*",
       "source": "config/preset_funds.json（code／name 欄）",
       "class": "third_party_identifier_nv",
-      "basis": "G1 #1435 c7567873215 §2／§3：code＝通路／發行機構指派之識別碼、name＝發行機構命名，權利歸屬第三方，五權（取用／存放／再散布／衍生／顯名）無官方原文佐證＝NV 風險，不得記為已證／own。更正前登記「非第三方資料、非私人持倉」不成立（非私人≠自有）。公開出口 fail-closed：零列＋empty_by_license。本更正不改本機行為、不創設任何本機權利例外。識別碼之『事實性使用』適用法律與獨立合法識別途徑（候選：TDCC 資料集 11641／OGDL1，須另建對映）見 G1 #1435 c7568308049：結論仍為 NV，不宣稱合法。",
+      "basis": "G1 #1435 c7567873215 §2／§3：code＝通路／發行機構指派之識別碼、name＝發行機構命名，權利歸屬第三方，五權（取用／存放／再散布／衍生／顯名）無官方原文佐證＝NV 風險，不得記為已證／own。更正前登記「非第三方資料、非私人持倉」不成立（非私人≠自有）。公開出口 fail-closed：零列＋empty_by_license。本機匯出亦 fail-closed（#1531；零列＋empty_by_license 明示），不創設任何本機權利例外。識別碼之『事實性使用』適用法律與獨立合法識別途徑（候選：TDCC 資料集 11641／OGDL1，須另建對映）見 G1 #1435 c7568308049：結論仍為 NV，不宣稱合法。",
       "decided": "2026-12-09"
     }
   ]
