@@ -142,7 +142,7 @@ st.set_page_config(page_title="基金戰情室", page_icon="📊",
 
 import os, datetime
 
-TW_TZ = datetime.timezone(datetime.timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as TW_TZ  # 台北 UTC+8 SSOT（P1 PR-5a-1）
 def _now_tw():
     return datetime.datetime.now(TW_TZ)
 
