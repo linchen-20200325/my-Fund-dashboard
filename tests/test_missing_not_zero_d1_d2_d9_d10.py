@@ -179,3 +179,13 @@ def test_d10_partial_leg_count_only():
     m = calc_metrics(s, _divs(ds))
     assert m["annual_div_rate_coverage_days"] >= 335 and m["annual_div_rate_div_count"] < 12
     assert m["annual_div_rate_partial"] is True
+
+
+def test_adr_coverage_thresholds_are_named_constants():
+    """335／365 魔術常數具名化（P1 建議）：數值不變，且 calc_metrics 內不再有裸字面。"""
+    import inspect
+    from services import fund_service as FS
+    assert FS.ADR_COVERAGE_FULL_DAYS == 335 and FS.ADR_COVERAGE_CAP_DAYS == 365
+    src = inspect.getsource(FS.calc_metrics)
+    assert "< 335" not in src and "<335" not in src.replace("<335 天", "")
+    assert "ADR_COVERAGE_FULL_DAYS" in src and "ADR_COVERAGE_CAP_DAYS" in src

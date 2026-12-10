@@ -53,3 +53,11 @@ def test_every_mapped_unit_is_blocked_by_the_gate():
     units = list(FX_SOURCE_UNITS.values()) + [fx_unit(f"fred:{s}") for s in _FRED_FX] + [NAV_SOURCE_UNITS["morningstar"]]
     for u, (ok, _why) in check_units(units, reg).items():
         assert ok is False, u
+
+
+def test_nav_yahoo_chart_label_maps_to_the_restricted_yahoo_nav_unit_and_stays_blocked():
+    """O1 N-2：NAV 路徑的 `yahoo_chart` 標籤不得落到 unlisted；映射到 yahoo_finance:nav（tos_restricted）＝只會擋，不放行。"""
+    from shared.license_units import nav_unit
+    assert nav_unit("yahoo_chart") == "yahoo_finance:nav"
+    ok, why = check_units([nav_unit("yahoo_chart")])["yahoo_finance:nav"]
+    assert ok is False and "tos_restricted" in why
