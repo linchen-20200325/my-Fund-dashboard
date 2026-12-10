@@ -157,11 +157,15 @@ def test_每列來源展開_備註不放算式數值與上游錯誤原文_格內
     assert live.source_rows(blk, other) == [("計價幣別", "X", "—", "—", "出處：X")]
 
 
-def test_取得時間換台北時間_讀不懂或沒有時區原樣():
+def test_取得時間換台北時間_讀不懂或沒有時區_標無法判定():
+    # 2026-12-10 標示更正（有意識更正）：舊式把「無時區／讀不懂」原樣放在「取得時間（台北時間）」表頭下 → 改「⬜ 無法判定」；
+    # 可解析（含時區）的輸出逐字不變。
     assert live.taipei_time_text("2026-10-14T01:00:00Z") == "2026-10-14 09:00"
     assert live.taipei_time_text("2026-10-13T20:30:00+00:00") == "2026-10-14 04:30"
-    assert live.taipei_time_text("2026-10-14T01:00:00") == "2026-10-14T01:00:00"
-    assert live.taipei_time_text("昨天") == "昨天"
+    assert live.taipei_time_text("2026-10-14T01:00:00") == live.TIME_UNDETERMINED_TEXT == "⬜ 無法判定"
+    assert live.taipei_time_text("昨天") == "⬜ 無法判定"
+    assert live.taipei_time_text("") == "⬜ 無法判定"
+    assert "台北" not in live.TIME_UNDETERMINED_TEXT
 
 
 def test_一列的來源展開_依欄序_只列有來源資訊的格_缺的寫一槓():
