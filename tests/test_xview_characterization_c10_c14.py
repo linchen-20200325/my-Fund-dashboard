@@ -117,14 +117,14 @@ def test_char_divergence_c10c_ddof_three_points():
     assert vn_v / pp_v == pytest.approx(0.7072, abs=0.001)
 
 
-def test_char_divergence_c10c_six_points_calc_metrics_std_is_zero_today():
-    """描述現況，不代表核准現況語意。六點：vol_pct≈22.99、pp≈25.7；`calc_metrics.std_1y` 現況回 0（len<20 → 0）。
+def test_char_divergence_c10c_six_points_vol_pct_vs_pp():
+    """描述現況，不代表核准現況語意。六點：vol_pct≈22.99、pp≈25.7（兩個實作的 σ 並存）。
 
-    ⚠️ 這個 0 是「缺值當零」（missing≠0）的**現況事實**，不是期望值；期望見下方 xfail。"""
+    ⚠️ `calc_metrics.std_1y` 在此窗為「缺值當零」(missing≠0)，**不鎖其值**；期望見下方 xfail。"""
     s = pd.Series([100, 102, 101, 103, 102, 104], index=pd.bdate_range("2025-01-01", periods=6), dtype=float)
     assert _vn().vol_pct(list(s.values)) == pytest.approx(22.989, abs=0.01)
     assert float(_pp().metrics_from_return_series(_rets(s))["ann_vol_pct"]) == pytest.approx(25.7, abs=0.01)
-    assert _calc(s)["std_1y"] == 0        # 現況；缺值當零（見 test_desired_std_short_window_is_none）
+    # 刻意不鎖 std_1y 的現況值：該值為「缺值當零」(missing≠0)，期望見 test_desired_std_short_window_is_none（xfail strict）
 
 
 @pytest.mark.xfail(strict=True, reason="missing≠0 待修：calc_metrics 短窗(<20 點) std 應為 None 而非 0（同函式＝#1548 D1 修正範圍）")
@@ -134,14 +134,21 @@ def test_desired_std_short_window_is_none():
     assert _calc(s)["std_1y"] is None
 
 
-def test_char_divergence_c10d_window_label_3y_reuses_2y_value():
-    """描述現況，不代表核准現況語意。F-NAV(300)（<3 年）：std_3y=None，但 std_multi_cn['3年'] 沿用 2 年窗值（兩者不一致）。"""
+def test_char_divergence_c10d_window_label_multi_cn_1y_2y_values():
+    """描述現況，不代表核准現況語意。F-NAV(300)（<3 年）：std_multi_cn 的 1年／2年值與 5年 缺值；
+    `std_3y` 此窗在輸出 dict 缺席。**不鎖 '3年' 欄的值**（見下方 xfail：以 2 年值冒充 3 年值屬 incomplete≠complete）。"""
     m = _calc(X.nav_series())
     mc = m["std_multi_cn"]
-    assert m.get("std_3y") is None                       # 現況：輸出 dict 根本沒有 std_3y 這個 key（缺席／None 皆「未取得」）
+    assert m.get("std_3y") is None                       # 輸出 dict 沒有 std_3y key（缺席／None 皆「未取得」）
     assert round(float(mc["1年"]), 2) == 11.25 and round(float(mc["2年"]), 2) == 11.26
-    assert round(float(mc["3年"]), 2) == 11.26 and mc["5年"] is None
-    assert mc["3年"] == mc["2年"] and m.get("std_3y") != mc["3年"]
+    assert mc["5年"] is None
+
+
+@pytest.mark.xfail(strict=True, reason="incomplete≠complete 待修：<3 年資料時 std_multi_cn['3年'] 不應以 2 年窗值冒充，應為 None 或標示涵蓋不足")
+def test_desired_std_multi_cn_3y_is_none_when_history_under_3y():
+    """期望不變量（非核准語意）：300 點（~1.1 年）不足 3 年，'3年' 欄不得有數值。現況＝沿用 2 年窗值（fund_service.py:434-436）。"""
+    mc = _calc(X.nav_series())["std_multi_cn"]
+    assert mc["3年"] is None
 
 
 # ═════════════════════════════════════════════════════════════════════════════
