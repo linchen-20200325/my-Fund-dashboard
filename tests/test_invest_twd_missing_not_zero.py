@@ -80,6 +80,18 @@ def test_policy_advisor_all_missing_is_empty_not_crash():
     # N-1：全缺時寫出缺幾檔，且提示補「投入金額」而非「單位數」
     assert "共 2 檔，其中 2 檔未填投入金額" in r["text"]
     assert "投入金額" in r["text"] and "填入單位數" not in r["text"]
+    assert "✏️ 編輯持倉" in r["text"] and "📝 編輯初始持倉" not in r["text"]    # N-4：指向實際按鈕
+
+
+def test_v1_sync_one_row_missing_sets_flag_both_orders():
+    """N-3：同 key 一列有值、另一列缺（兩種順序）→ 金額取有值者，且 invest_twd_missing=True。"""
+    from repositories.policy.v1 import sync_policies_to_portfolio_funds
+    base = {"policy_id": "P1", "policy_name": "n", "fund_url": "http://x/a.djhtm?a=AAA",
+            "invest_date": "", "currency": "USD", "fx_at_buy": "31", "notes": "", "policy_tier": ""}
+    for first, second in ((500, None), (None, 500)):
+        df = pd.DataFrame([{**base, "invest_twd": first}, {**base, "invest_twd": second}])
+        funds, _ = sync_policies_to_portfolio_funds(df, [])
+        assert len(funds) == 1 and funds[0]["invest_twd"] == 500 and funds[0]["invest_twd_missing"] is True
 
 
 def test_ai_service_none_not_crash_and_disclosed(monkeypatch):
