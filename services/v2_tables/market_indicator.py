@@ -69,6 +69,7 @@ from repositories.macro.fred_vintage import (
 )
 from repositories.macro.yf import EXCHANGE_TZ_ATTR, YF_CHART_BASE, fetch_yf_close_with_error
 from repositories.v2_source_status import cooling_sources, host_of
+from shared.signal_thresholds import nonpositive_value_reason
 from services.v2_tables.contract import (
     MARKET_INDICATOR_FIELDS,
     market_indicator_row_problems,
@@ -559,6 +560,7 @@ def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_
         reference = None
 
     not_finite = not_closed = duplicated = contract_bad = weekend = time_mismatch = 0
+    nonpositive: dict[str, int] = {}
     rows = []
     for local, bar, obs, value in candidates:
         if counts[obs] > 1:
@@ -581,6 +583,10 @@ def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_
         if not math.isfinite(number):
             not_finite += 1
             continue
+        _why = nonpositive_value_reason(key, number)
+        if _why is not None:               # 值域：定義上不可能／不可信 → Missing＋原因，不寫、不補
+            nonpositive[_why] = nonpositive.get(_why, 0) + 1
+            continue
         row = {
             "indicator_key": key,
             "obs_date": obs,
@@ -599,6 +605,8 @@ def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_
     # 訊息：非外匯（`OBS_DATE_SAME_DAY`）逐字沿用改動前；外匯寫明「位移前的日 K 日期」與「位移後的觀測日」。
     if not_finite:
         skipped.append(f"數值非有限值 {not_finite} 筆不寫")
+    for _why, _n in nonpositive.items():
+        skipped.append(f"值域：{_why} {_n} 筆不寫")
     if not_closed:
         if shifted:
             skipped.append(f"日 K 日期（交易所時區 {raw_tz}，位移前）不早於取得日（界線 {fetched_day}：取得時刻的"
@@ -727,7 +735,7 @@ def rows_from_fred_vintages(key: str, frame, error, *, value_unit: str):
         groups.setdefault(obs, []).append(record)
 
     counts = {"no_release": 0, "dup_release": 0, "at_floor": 0, "before_obs": 0,
-              "after_fetch": 0, "not_current": 0, "current_missing": 0, "contract_bad": 0}
+              "after_fetch": 0, "not_current": 0, "current_missing": 0, "out_of_domain": 0, "contract_bad": 0}
     rows = []
     for obs in sorted(groups):
         vintages = []
@@ -765,11 +773,16 @@ def rows_from_fred_vintages(key: str, frame, error, *, value_unit: str):
         if not math.isfinite(numeric[-1][1]):
             counts["current_missing"] += 1
             continue
+        if nonpositive_value_reason(key, numeric[-1][1]) is not None:
+            counts["out_of_domain"] += 1          # 現行版次值域外 → 整個期間不寫（不留較舊版冒充現值）
+            continue
 
         obs_rows = []
         for release, number in numeric:
             if not math.isfinite(number):
                 continue   # 某一版是缺值：那一版不寫（沒有值可寫），不以前後版補
+            if nonpositive_value_reason(key, number) is not None:
+                continue   # 非現行版次值域外：該版不寫（現行版次已確認在值域內；不以前後版補）
             obs_rows.append({
                 "indicator_key": key,
                 "obs_date": obs,
@@ -794,6 +807,7 @@ def rows_from_fred_vintages(key: str, frame, error, *, value_unit: str):
         "after_fetch": f"公布日晚於取得日（{fetched_day}，世界協調時間）",
         "not_current": "現行版次已不含此觀測",
         "current_missing": "現行版次的值為缺值",
+        "out_of_domain": "版次值落在值域外（≤0 且該指標必為正／不可信），該版不寫",
     }
     if bad_obs_date:
         skipped.append(f"觀測日缺或解析不了 {bad_obs_date} 筆不寫")
