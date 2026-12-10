@@ -36,6 +36,11 @@ def _derive_ccy(name: str) -> "tuple[str, str]":
     return "", ""
 
 
+def _mask(e) -> str:
+    from infra.source_backoff import mask_text   # Actions log 公開（BL-0600 同一遮罩函式）
+    return mask_text(e)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="用基金名補選股池空白 currency")
     ap.add_argument("--dry-run", action="store_true", help="只列出將補的,不寫入")
@@ -89,7 +94,7 @@ def main() -> int:
             add_or_update(e)                # upsert by code,其餘欄原樣保留
             n_ok += 1
         except Exception as ex:  # noqa: BLE001 — 單筆失敗續補其餘,末尾回非 0
-            print(f"[fill_pool_currency] {e.code} 寫入失敗:{type(ex).__name__}: {ex}",
+            print(f"[fill_pool_currency] {e.code} 寫入失敗:{type(ex).__name__}: {_mask(ex)}",
                   file=sys.stderr)
     print(f"[fill_pool_currency] 已補 {n_ok}/{len(to_fill)} 檔 currency")
     return 0 if n_ok == len(to_fill) else 1
