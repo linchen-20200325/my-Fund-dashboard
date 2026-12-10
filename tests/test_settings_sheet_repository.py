@@ -739,3 +739,29 @@ def test_快取登記進全域刷新_且不連帶清冷卻(env):
     R.load_user_settings(mask=mask)
     C.clear_all_caches()                                    # 全域刷新也清得到
     assert proxies[0].cache_info()["size"] == 0
+
+
+# ── BL-0003 特徵測試：float32 精度值 vs 短小數 ──────────────────────────────────
+# 【現況，非裁示】Yahoo 的 close 是 float32 精度（31.927799224853516 ＝ float32(31.9278)），L1 `_mi_same`
+# 容差為 rel 1e-9／abs 1e-12，兩者相對差約 2.4e-8 → 被判「同主鍵不同值」（conflict）。
+# 本測試只鎖住現況，不是認可此行為；寫入端正規化（四捨五入至報價位數）屬 Sheet 寫入面＝客戶 Gate，
+# 放寬容差已被否決（會吞掉真實修正）。日後 Gate 裁示改行為時，本測試應隨之改寫。
+_SHORT, _F32 = 31.9278, 31.927799224853516
+
+
+def test_BL0003_現況_float32值與短小數被判矛盾_寫入端(env):
+    assert float(__import__("numpy").float32(_SHORT)) == _F32          # 前提：確為 float32 表示
+    R.append_market_indicator([_mi(key="usd_twd", value=_SHORT, unit="TWD")], mask=mask)
+    out = R.append_market_indicator([_mi(key="usd_twd", value=_F32, unit="TWD")], mask=mask)
+    assert out["appended"] == 0 and out["already_present"] == 0
+    assert len(out["conflicts"]) == 1
+    assert out["conflicts"][0]["existing_value_num"] == _SHORT
+    assert out["conflicts"][0]["new_value_num"] == _F32
+
+
+def test_BL0003_現況_容差邊界_相對差1e9內同一筆_超過即矛盾(env):
+    R.append_market_indicator([_mi(value=17.42)], mask=mask)
+    same = R.append_market_indicator([_mi(value=17.42 * (1 + 5e-10))], mask=mask)
+    assert same["already_present"] == 1 and same["conflicts"] == []
+    diff = R.append_market_indicator([_mi(value=17.42 * (1 + 5e-8))], mask=mask)   # 遠小於 float32 誤差量級仍判矛盾
+    assert diff["already_present"] == 0 and len(diff["conflicts"]) == 1
