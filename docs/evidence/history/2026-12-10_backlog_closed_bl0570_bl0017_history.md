@@ -1,6 +1,6 @@
 # NOT CURRENT — BACKLOG BL-0570／BL-0017 結案前原列（逐字搬移，2026-12-10）
 
-> Original source: `docs/BACKLOG.md` at origin/main `48a84a0b`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF). All statuses in them are historical observations, never current instructions and never proof of completion. 現行列見 `docs/BACKLOG.md` 同 BL 編號（已結案，結案證據在現行列）。
+> Original source: `docs/BACKLOG.md` at origin/main `48a84a0b`; moved verbatim. `ROW-BEGIN/END` wrap one full table row (LF-terminated; bytes and sha256 are of the row line + LF). All statuses in them are historical observations, never current instructions and never proof of completion. 兩列均已結案並移出 `docs/BACKLOG.md`。結案證據：BL-0570＝`shared/converters.py:23-31`、`ui_v3/adapters/market_page.py:113-122`、`ui_v2/alo/live.py:106-113` 三處皆已捕捉 `OverflowError`（commits `6f73ef89`、`882c3713`），測試 `tests/test_bl0570_overflow_converters.py`；BL-0017＝`ui_v2/hld/live.py:626-662` 正式模式 `sync_date` 以 UTC+8 換算，測試 `tests/ui_v2/test_hld_live_logic.py:278-284`（demo 模式 raw[:10] 不在範圍）。
 
 | id | original line | bytes | sha256 |
 |---|---|---|---|
