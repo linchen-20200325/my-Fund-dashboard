@@ -361,7 +361,7 @@ r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／�
 | Domain | domain calculation 結果與其輸入參照 |
 | Rule | rule result、Rule ID、rule_version、threshold 引用 |
 | Risk | Risk Cap 輸入／輸出（目前只能「未定義」）、System Action State |
-| Audit | digest id、schema version、fingerprint、policy version、建立時間 |
+| Audit | digest id、schema version、fingerprint、policy version、建立時間；每項證據須有唯一可追溯 ID、版本、來源與權利狀態（Source 群），75 的 evidence／contradictions 引用同一合格證據、不自造來源、不暴露私人鍵；正式元素 schema／反證範圍與 producer 依 BL-0527 及原 Gate，非新增平行 Digest |
 
 confidence：**不納入**（本檔第 5.3 節，條件不成立；C-2）。
 
