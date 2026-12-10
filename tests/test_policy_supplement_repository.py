@@ -671,6 +671,11 @@ def _assert_equivalent(new_loader):
                 isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b))
             if same:
                 continue
+            if col == "div_cash_pct":
+                # 刻意差異（2026-12-10 P1 A1，Missing≠0）：舊路把缺值／無法解析填成 100（clip 超界）；新路只讓 state=value 給數值，
+                # 其餘（缺值、恰為 0／100 無確證、超界、無法解析）→ None＋state，不再捏造「全部現金給付」。
+                assert b is None and n["div_cash_pct_state"] in ("missing", "unknown"), (n["_tab"], n["_row"], a, b)
+                continue
             assert col == "invest_twd", (n["_tab"], n["_row"], col, a, b)
             # 刻意差異（2026-12-10 起舊路空白／解析失敗亦回 None，兩路在這些格已相同，不再列為差異）：
             # 只剩新路「更嚴」的拒收（新 None，且列在清單上）
@@ -684,6 +689,12 @@ def _assert_equivalent(new_loader):
     #   甲10 19 位數（舊照收 → 新拒收，第 4 輪 B-D）。
     #   甲8 `0` 兩路都 0；甲11 `1,000.00` 兩路都 1000（第 4 輪 B-C）；戊2 兩欄並存兩路都取英文欄 222（B-E）。
     assert sorted(invest_diffs) == sorted([("甲", 6), ("甲", 7), ("甲", 9), ("甲", 10)])
+    # div_cash_pct：新路 state=value 的格必與舊路相同（不改正常值）；其餘格由上面迴圈驗證為 None＋state
+    for o, n in zip(old, new):
+        if n["div_cash_pct_state"] == "value":
+            assert n["div_cash_pct"] == o["div_cash_pct"], (n["_tab"], n["_row"])
+        else:
+            assert n["div_cash_pct"] is None
     assert sorted(failed) == [("甲", 4), ("甲", 6), ("甲", 7), ("甲", 9), ("甲", 10)]
 
 

@@ -355,6 +355,41 @@ def test_holding與policy同時失敗_兩個鍵一起標(wired):
     assert logic.build_page_model(out["dataset"])["title"] == logic.PAGE_TITLE
 
 
+def test_BL0081_DIRECT補充列最後核對日不合格_呼叫端記warning_只記分頁列號原因(wired, caplog):
+    """BL-0081：L2 把原因放在 `direct[].check_date_problem`，`load_live` 記 warning（不含基金代號、保單編號；不進畫面）。
+    負控：拿掉 `source.py` 那段迴圈 → 轉紅；改印 fund_code → 轉紅。"""
+    import logging
+    wired["tables"] = _tables(direct=[
+        {"tab": "_持倉補充", "row": 2, "policy_id": "DIRECT", "fund_code": "ZZ0001", "last_synced_at": None,
+         "check_date_problem": "最後核對日：未來日（2099-01-01）"},
+        {"tab": "_持倉補充", "row": 3, "policy_id": "DIRECT", "fund_code": "ZZ0002", "last_synced_at": "2026-12-10T04:00:00Z"},
+    ])
+    with caplog.at_level(logging.WARNING, logger=source.__name__):
+        source.load_live()
+    msgs = [r.getMessage() for r in caplog.records if r.name == source.__name__ and "DIRECT 補充列" in r.getMessage()]
+    assert len(msgs) == 1 and "列=2" in msgs[0] and "未來日" in msgs[0] and "_持倉補充" in msgs[0], msgs
+    assert "ZZ0001" not in msgs[0] and "ZZ0002" not in msgs[0] and "DIRECT 補充列" in msgs[0]
+
+
+def test_BL0081_DIRECT核對日不是日期_使用者輸入的原文不進log_只記原因類別(wired, caplog):
+    """D1 #1588：`check_date_problem` 可能帶出使用者在該欄輸入的原文（例：誤貼基金代號／保單編號）→ log 只記 `（` 之前的類別。
+    負控：改回記整串原因 → 轉紅。"""
+    import logging
+    leak = "ZZ0001-密鑰abc"
+    wired["tables"] = _tables(direct=[
+        {"tab": "_持倉補充", "row": 5, "policy_id": "DIRECT", "fund_code": "ZZ0001", "last_synced_at": None,
+         "check_date_problem": f"最後核對日：只收 YYYY-MM-DD 日期（{leak!r}）"},
+        {"tab": "_持倉補充", "row": 6, "policy_id": "DIRECT", "fund_code": "ZZ0002", "last_synced_at": None,
+         "check_date_problem": f"最後核對日：只收 YYYY-MM-DD 日期 ({leak})"},       # 半形括號也只留類別
+    ])
+    with caplog.at_level(logging.WARNING, logger=source.__name__):
+        source.load_live()
+    msgs = [r.getMessage() for r in caplog.records if r.name == source.__name__ and "DIRECT 補充列" in r.getMessage()]
+    assert len(msgs) == 2 and all("只收 YYYY-MM-DD 日期" in m for m in msgs), msgs
+    assert all("ZZ0001" not in m and "密鑰" not in m and "abc" not in m for m in msgs), msgs
+    assert "列=5" in msgs[0] and "列=6" in msgs[1]
+
+
 def test_設定讀不到_只標user_setting_其餘照常(wired):
     wired["settings"] = source.settings_store.SettingsSheetError("讀不到設定", code="api")
     out = source.load_live()
@@ -389,6 +424,25 @@ def test_設定值壞掉_走取數失敗那條路_不畫成尚未設定(wired):
         block = logic.find_block(model, code)
         assert logic.TEXT_UNSET not in logic.collect_ui_strings(block), code
         assert block.get("inputs") == [], code
+
+
+@pytest.mark.parametrize("stale", ["cost", "mv", "Cost", "成本 ", "市值成本", ""])
+def test_BL0014_比重基準是舊值或壞值_整頁畫得完_走取數失敗_不被當成市值或成本(wired, stale):
+    """BL-0014 結案鎖定：試算表上 `alo_basis` 還是舊存值（cost／mv）或其他壞值時，
+    (a) 整頁不崩（build_page_model 不丟例外）；(b) 該鍵被當成設定取數失敗，不是任何一種基準——
+    不畫成市值、也不畫成成本，不說成「尚未設定」。"""
+    wired["settings"] = _settings(**dict(_GOOD_SETTINGS, alo_basis=stale))
+    dataset = source.load_live()["dataset"]
+    assert "alo_basis" in dataset["errors"]["user_setting"]
+    assert dataset["user_setting"] == []
+    assert logic.settings_failure(dataset) is not None
+    model = logic.build_page_model(dataset)                       # (a) 不崩
+    strings = logic.collect_ui_strings(model)
+    for label in logic.BASIS_LABELS.values():                     # (b) 沒有任何一種基準被當成現行基準
+        assert not [s for s in strings if f"基準 {label}" in s or f"目前基準：{label}" in s], label
+    for code in ("ALO-1", "ALO-3", "ALO-4"):
+        block = logic.find_block(model, code)
+        assert logic.TEXT_UNSET not in logic.collect_ui_strings(block), code
 
 
 def test_三張表全失敗也畫得完(wired):
