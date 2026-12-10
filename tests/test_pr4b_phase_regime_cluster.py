@@ -86,3 +86,18 @@ def test_cluster_consensus_normal_paths_unchanged():
     assert "多數警戒" in summarize_cluster_consensus([{"signal": "🟡 警戒"}] * 7)["verdict"]
     assert "多數綠燈" in summarize_cluster_consensus([{"signal": "🟢 安全"}] * 7)["verdict"]
     assert summarize_cluster_consensus([])["n_unknown"] == 0
+
+
+# ── 4. 景氣位階 support 與計分同一有效 score 判定（D c7573896366 ②）──
+def test_phase_support_28_keys_all_present_but_no_score_is_insufficient():
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS
+    keys = {k: {"weight": 1.0} for k in MACRO_INDICATOR_SCORING_WEIGHTS}      # key 全在、全無 score
+    ph = calc_macro_phase(keys)
+    assert ph["support"].sufficient is False
+    assert tuple(ph["support"].obtained) == ()
+
+
+def test_phase_support_counts_only_valid_score_keys():
+    ph = calc_macro_phase({"PMI": ind(2.0, 2.0), "VIX": {"weight": 1.0},
+                           "DXY": {"score": float("nan"), "weight": 1.0}})
+    assert tuple(ph["support"].obtained) == ("PMI",)
