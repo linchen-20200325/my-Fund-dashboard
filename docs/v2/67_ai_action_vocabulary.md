@@ -356,7 +356,7 @@ r06 §7 列出的正式 Action 動詞為：買進／加碼／續抱／減碼／�
 | Identity | canonical identifier、類別、identity resolution 狀態（resolved／unresolved） |
 | Value | value、unit、currency／share class |
 | Time | as_of、release_date、retrieved_at、frequency |
-| Source | source（具體名）、source_tier、provenance、fallback 是否發生 |
+| Source | source（具體名）、source_tier、provenance、fallback 是否發生、權利狀態（依 BL-0540／r06 §6，不另增欄） |
 | Health | freshness_state、stale、missing、unavailable、error、reason_code |
 | Domain | domain calculation 結果與其輸入參照 |
 | Rule | rule result、Rule ID、rule_version、threshold 引用 |
