@@ -654,6 +654,10 @@ def test_e6_legacy_unchanged(_src, monkeypatch):
     _patch_urlopen(monkeypatch, _all_down)
     assert _src.tdcc_search_fund("安聯") == []
     _src._tdcc_cache.clear()
+    # 階段 1 的來源全掛會讓該 host 進主機冷卻（BL-0298）；階段 2 模擬「來源恢復」＝冷卻期已過，故清冷卻表。
+    # 測試意圖不變：舊介面在來源恢復後仍回原樣的 1 筆。
+    from infra import source_backoff as _sb_e6
+    _sb_e6.reset_all()
     _patch_urlopen(monkeypatch, _tdcc_ok)
     assert _src.tdcc_search_fund("安聯") == [{
         "基金名稱": "安聯收益成長基金", "基金代碼": "ALZ01", "總代理": "安聯投信",

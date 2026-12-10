@@ -21,20 +21,30 @@ def _enter(url: str) -> str:
     key = _sb.source_key(url)
     skip, left, kind = _sb.should_skip(key)
     if skip:
-        print(f"[guarded_http] 退避中，跳過不打（source={key}, kind={kind}, 剩餘 {left:.0f}s）：{str(url)[:80]}")
+        print(f"[guarded_http] 退避中，跳過不打（source={key}, kind={kind}, 剩餘 {left:.0f}s）：{str(url).split('?')[0][:80]}")   # 去查詢字串（沿用 infra.proxy 慣例，避免 apikey／查詢詞進 log）
         raise SourceCooldownSkip(f"{key} 退避中（kind={kind}，剩餘 {left:.0f}s）")
     return key
+
+
+def _is_host_level_failure(status) -> bool:
+    """只有「host 級」失敗才進冷卻：403／429／5xx／連線錯誤與逾時（無狀態碼）。
+    其他 4xx（400／401／404…）是該請求本身的問題（例：晨星 screener 某宇宙 400 → 試下個宇宙），
+    不得把整個 host（含備援 endpoint）冷卻；這些呼叫照既有失敗出口處理。
+    過濾只在本模組內，不改 `source_backoff.kind_for_status` 的既有語意（fetch_url 路徑不變）。"""
+    if status is None:
+        return True
+    return status in (403, 429) or status >= 500
 
 
 def _after_response(key: str, status) -> None:
     if not isinstance(status, int):      # 沒有狀態碼可判（假物件／非 HTTP）→ 不當失敗，視為成功路徑
         _sb.record_success(key)
         return
-    kind = _sb.kind_for_status(status)
-    if kind:
-        _sb.record_failure(key, kind)
-    else:
+    if status < 400:
         _sb.record_success(key)
+    elif _is_host_level_failure(status):
+        _sb.record_failure(key, _sb.kind_for_status(status))
+    # 其他 4xx：不記冷卻、也不清既有冷卻（沒有證據 host 已恢復）
 
 
 def _call(url: str, fn, *args, **kwargs):
@@ -48,23 +58,25 @@ def _call(url: str, fn, *args, **kwargs):
         resp_obj = getattr(exc, "response", None)    # requests.HTTPError
         if code is None and resp_obj is not None:
             code = getattr(resp_obj, "status_code", None)
-        _sb.record_failure(key, _sb.kind_for_status(code if isinstance(code, int) else None) or "unreachable")
+        _code = code if isinstance(code, int) else None
+        if _is_host_level_failure(_code):
+            _sb.record_failure(key, _sb.kind_for_status(_code) or "unreachable")
         raise
     _after_response(key, getattr(resp, "status_code", getattr(resp, "status", None)))
     return resp
 
 
-def get(url, *args, **kwargs):
+def guarded_get(url, *args, **kwargs):
     import requests
     return _call(url, requests.get, url, *args, **kwargs)
 
 
-def post(url, *args, **kwargs):
+def guarded_post(url, *args, **kwargs):
     import requests
     return _call(url, requests.post, url, *args, **kwargs)
 
 
-def urlopen(req, *args, **kwargs):
+def guarded_urlopen(req, *args, **kwargs):
     import urllib.request as _ur
     url = getattr(req, "full_url", req)
     return _call(str(url), _ur.urlopen, req, *args, **kwargs)

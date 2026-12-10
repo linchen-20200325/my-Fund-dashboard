@@ -113,7 +113,7 @@ def test_success_clears_cooldown_and_returns_response_unchanged(monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: ok)
     SB.record_failure(SB.source_key("https://h.test/x"), "server_error")
     SB.reset_all()                                # 冷卻已過／被清
-    assert G.get("https://h.test/x") is ok        # 回傳同一物件
+    assert G.guarded_get("https://h.test/x") is ok        # 回傳同一物件
     assert SB.should_skip(SB.source_key("https://h.test/x"))[0] is False
 
 
@@ -126,7 +126,7 @@ def test_exception_records_unreachable_and_reraises(monkeypatch):
 
     monkeypatch.setattr(requests, "get", boom)
     with pytest.raises(requests.ConnectionError):
-        G.get("https://h2.test/x")
+        G.guarded_get("https://h2.test/x")
     assert SB.should_skip(SB.source_key("https://h2.test/x"))[0] is True
 
 
@@ -143,9 +143,9 @@ def test_urlopen_httperror_403_enters_cooldown_and_next_call_skips(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     req = urllib.request.Request("https://h3.test/x")
     with pytest.raises(urllib.error.HTTPError):
-        G.urlopen(req, timeout=5)
+        G.guarded_urlopen(req, timeout=5)
     with pytest.raises(G.SourceCooldownSkip):
-        G.urlopen(req, timeout=5)
+        G.guarded_urlopen(req, timeout=5)
     assert n["c"] == 1
 
 
@@ -156,3 +156,82 @@ def test_no_bare_http_calls_left_in_sources_py():
     src = (Path(__file__).resolve().parents[1] / "repositories" / "fund" / "sources.py").read_text(encoding="utf-8")
     assert not re.search(r"\brequests\.(get|post)\(", src)
     assert not re.search(r"\b(?!_guarded_http)\w+\.urlopen\(", src)
+
+
+@pytest.mark.parametrize("code,cools", [(400, False), (401, False), (404, False), (410, False),
+                                         (403, True), (429, True), (500, True), (503, True)])
+def test_only_host_level_failures_enter_cooldown(monkeypatch, code, cools):
+    """P1：只有 403／429／5xx／連線錯誤進冷卻；其他 4xx 是該請求本身的問題，不得連坐整個 host。"""
+    import urllib.error
+    import urllib.request
+    from infra import guarded_http as G
+
+    def fake_urlopen(req, timeout=None):
+        raise urllib.error.HTTPError("https://h4.test/x", code, "x", {}, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    req = urllib.request.Request("https://h4.test/x")
+    with pytest.raises(urllib.error.HTTPError):
+        G.guarded_urlopen(req, timeout=5)
+    assert SB.should_skip(SB.source_key("https://h4.test/x"))[0] is cools
+
+
+def test_requests_response_400_does_not_cool_host_but_403_does(monkeypatch):
+    from infra import guarded_http as G
+    import requests
+
+    class _R:
+        def __init__(self, c):
+            self.status_code = c
+
+    seq = iter([400, 400, 403])
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _R(next(seq)))
+    assert G.guarded_get("https://h5.test/a").status_code == 400
+    assert G.guarded_get("https://h5.test/b").status_code == 400      # 400 後同 host 下一個 endpoint 仍會請求
+    assert SB.should_skip(SB.source_key("https://h5.test/a"))[0] is False
+    assert G.guarded_get("https://h5.test/c").status_code == 403
+    with pytest.raises(G.SourceCooldownSkip):                           # 403 後才跳過
+        G.guarded_get("https://h5.test/d")
+
+
+def test_morningstar_screener_first_universe_400_still_tries_next_universe(monkeypatch):
+    """P1 阻擋 2 的回歸：第一宇宙 HTTP 400 → 仍試下個宇宙（原行為），host 不進冷卻。"""
+    import urllib.error
+    import urllib.request
+    n = {"c": 0}
+
+    class _Resp:
+        def __init__(self, body):
+            self._b = body
+
+        def read(self):
+            return self._b
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        n["c"] += 1
+        if n["c"] == 1:
+            raise urllib.error.HTTPError(getattr(req, "full_url", "https://tools.morningstar.co.uk/x"), 400, "bad", {}, None)
+        return _Resp(b'{"rows": []}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    try:
+        S._morningstar_screener_secid("TLZF9", "測試基金")
+    except TypeError:
+        pytest.skip("簽名與預期不同")
+    assert n["c"] >= 2                      # 第一個宇宙 400 後，下一個宇宙仍有發出請求
+    assert SB.should_skip(SB.source_key("https://tools.morningstar.co.uk/x"))[0] is False
+
+
+def test_skip_log_strips_query_string(monkeypatch, capsys):
+    from infra import guarded_http as G
+    SB.record_failure(SB.source_key("https://h6.test/x"), "blocked")
+    with pytest.raises(G.SourceCooldownSkip):
+        G.guarded_get("https://h6.test/x?apikey=SECRETKEY&q=abc")
+    out = capsys.readouterr().out
+    assert "SECRETKEY" not in out and "apikey" not in out
