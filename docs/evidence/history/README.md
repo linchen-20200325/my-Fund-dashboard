@@ -77,4 +77,5 @@
 2026-12-10 BL-0570／BL-0017 結案（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_closed_bl0570_bl0017_history.md`（`docs/BACKLOG.md` 兩列結案前原列；基準 origin/main `48a84a0b`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
 2026-12-10 BL-0005／BL-0007／BL-0090／BL-0016 結案（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_closed_bl0005_bl0007_bl0090_bl0016_history.md`（`docs/BACKLOG.md` 四列結案前原列；基準 origin/main `ca8ccf8c`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
 2026-12-10 BL-0412／BL-0606 結案（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_closed_bl0412_bl0606_history.md`（`docs/BACKLOG.md` 兩列結案前原列；基準 origin/main `0f05b760`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
+2026-12-10 #1435 已取代管理留言封存（NOT CURRENT；5 則，逐字）：`issue1435_comments_archive/`（`7504774722`／`7505857816`／`7505903793`／`7506025969`／`7548495618`；格式與完整性守衛同 `issue1296_comments_archive`；封存不等於可刪，實刪須本人逐批具名授權）。
 2026-12-10 BL-0188／BL-0148／BL-0238 結案（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_closed_bl0188_bl0148_bl0238_history.md`（`docs/BACKLOG.md` 三列結案前原列；基準 origin/main `37e65ec3`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。

@@ -21,6 +21,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HIST = ROOT / "docs" / "evidence" / "history"
 ARCH = HIST / "issue1296_comments_archive"
+ARCH_1435 = HIST / "issue1435_comments_archive"   # 同一機制：GPT 具名清理清單第一批（#1296 c7587192452）之 #1435 已取代管理留言封存
 RULES = ROOT / "PROJECT_RULES.md"
 
 _PAT = re.compile(
@@ -146,6 +147,24 @@ def test_comments_archive_manifest_matches_parts():
     assert len(rows) >= 1426, f"manifest 列數 {len(rows)} 低於下限 1426（不得被刪減）"
     errs = check_archive(rows, recs)
     assert not errs, errs[:10]
+
+
+def test_comments_archive_1435_manifest_matches_parts():
+    rows, recs = _load_archive(ARCH_1435 / "manifest.tsv", ARCH_1435)
+    assert {r["id"] for r in rows} >= {"7504774722", "7505857816", "7505903793", "7506025969", "7548495618"}, "#1435 封存缺必留 id"
+    assert not check_archive(rows, recs), check_archive(rows, recs)[:10]
+    for r in rows:   # 四則皆須逐字（verbatim）；不得被改成遮蔽版
+        assert str(recs[r["id"]][1].get("verbatim")) == "True", r["id"]
+
+
+def test_negative_control_archive_1435_changed_body_and_missing_id_are_caught():
+    rows, recs = _load_archive(ARCH_1435 / "manifest.tsv", ARCH_1435)
+    cid = rows[0]["id"]
+    part, rec = recs[cid]
+    assert check_archive(rows, {**recs, cid: (part, {**rec, "body": rec["body"] + "x"})}), "body 改一字未被攔截"
+    dropped = dict(recs)
+    dropped.pop(cid)
+    assert check_archive(rows, dropped), "part 檔缺 id 未被攔截"
 
 
 def test_negative_control_archive_missing_id_and_changed_body_are_caught():
