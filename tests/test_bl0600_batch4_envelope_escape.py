@@ -99,3 +99,25 @@ def test_unbalanced_metachar_host_does_not_crash(monkeypatch):
     monkeypatch.setenv("PROXY_URL", "http://acct+x9:Passw0rd!x@(unbal.corp.example.com:8080")
     out = sb.mask_text("err (unbal.corp.example.com:8080 down")
     assert out != "<masked>" and "(unbal.corp.example.com" not in out    # 未 escape 會 re.error → 退回 "<masked>"
+
+
+# ───────────── 密碼含原始 `@`：以最後一個 `@` 分隔 userinfo／host（rpartition 負控） ─────────────
+
+@pytest.mark.parametrize("proxy,secret_parts,host", [
+    ("http://svcuser:p@ssw0rd99@gateway.corp.example.com:3128", ("p@ssw0rd99", "ssw0rd99"), "gateway.corp.example.com"),
+    ("http://svcuser:a@b@c-Secret77@gateway.corp.example.com:3128/path", ("a@b@c-Secret77", "c-Secret77"), "gateway.corp.example.com"),
+])
+def test_password_with_raw_at_sign_fully_masked(monkeypatch, proxy, secret_parts, host):
+    monkeypatch.setenv("PROXY_URL", proxy)
+    text = f"ProxyError: {secret_parts[0]} rejected by {host}:3128"
+    out = sb.mask_text(text)
+    for leak in (*secret_parts, host):
+        assert leak not in out, (leak, out)
+    out_env = error_envelope(_boom(text))
+    assert all(x not in json.dumps(out_env) for x in (*secret_parts, host))
+
+
+def test_password_with_colon_fully_masked(monkeypatch):
+    monkeypatch.setenv("PROXY_URL", "http://svcuser:pa:ss-Word88@gateway.corp.example.com:3128")   # 密碼含 `:`（以第一個冒號分帳號／密碼）
+    out = sb.mask_text("rejected pa:ss-Word88 / ss-Word88 via gateway.corp.example.com")
+    assert "ss-Word88" not in out and "gateway.corp.example.com" not in out
