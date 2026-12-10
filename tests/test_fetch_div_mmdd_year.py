@@ -26,3 +26,41 @@ def test_fetch_div_mmdd_only_row(monkeypatch, cell, expect_dates):
     fn = getattr(NM.fetch_div, "__wrapped__", NM.fetch_div)
     out = fn("TLMM0-" + cell.replace("/", ""))
     assert [d["date"] for d in out] == expect_dates
+
+
+# ═════ BL-0071：被略過的列要計數並揭露，不再沉默 ═════
+def _page(*rows):
+    body = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows)
+    return f"<table><tr><th>配息日</th><th>配息</th></tr>{body}</table>"
+
+
+def _run(monkeypatch, html):
+    import repositories.fund.nav_metrics as NM
+    monkeypatch.setattr(NM, "_tw_today", lambda: dt.date(2026, 1, 2))
+    monkeypatch.setattr(NM, "fetch_url_with_retry", lambda *a, **k: _R(html))
+    fn = getattr(NM.fetch_div, "__wrapped__", NM.fetch_div)
+    return fn("TLSK-" + str(abs(hash(html)) % 10**6))
+
+
+def test_skipped_rows_are_counted_not_silent(monkeypatch):
+    html = _page(("2025/12/01", "0.05"),      # 好列
+                 ("113/12/10", "0.05"),       # 民國年（不猜）
+                 ("2025/99/99", "0.05"),      # 壞日期
+                 ("01/05", "0.05"),           # MM/DD 未來
+                 ("2025/11/01", "—"))         # 缺金額
+    out = _run(monkeypatch, html)
+    assert [d["date"] for d in out] == ["2025-12-01"]
+    sk = out.skipped
+    assert sk["mmdd_rejected"] == 1 and sk["no_amount"] == 1
+    assert sk["date_unparsed"] >= 1             # 壞日期；民國年視 pandas 解析結果而定，但不得被猜成西元
+    assert isinstance(out, list)                 # 回傳形狀不變
+
+
+def test_clean_page_has_zero_skipped(monkeypatch):
+    out = _run(monkeypatch, _page(("2025/12/01", "0.05"), ("2025/11/01", "0.04")))
+    assert len(out) == 2 and out.skipped == {"date_unparsed": 0, "mmdd_rejected": 0, "no_amount": 0}
+
+
+def test_roc_year_is_never_guessed_into_a_gregorian_date(monkeypatch):
+    out = _run(monkeypatch, _page(("113/12/10", "0.05")))
+    assert [d["date"] for d in out if d["date"].startswith("2024-12-10")] == []
