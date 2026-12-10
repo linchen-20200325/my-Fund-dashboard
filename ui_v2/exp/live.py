@@ -1448,7 +1448,7 @@ def pick_captions(group: str, count: int) -> list:
     return lines
 
 
-TIME_UNDETERMINED_TEXT = "⬜ 無法判定"   # 既有字面（頁上「⬜ 無法判定（…）」同一枚；不新增字樣）
+TIME_UNDETERMINED_TEXT = page_health.TIME_UNDETERMINED_TEXT   # 單一定義在 page_health（SSOT：與 shared/ui_semantics ENTRIES["undetermined"].wording 同值，由測試鎖；ui_v2 不得 import shared，import 守衛第 5 款）
 
 
 def taipei_time_text(raw) -> str:

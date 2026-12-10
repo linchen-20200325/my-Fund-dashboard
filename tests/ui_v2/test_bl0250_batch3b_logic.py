@@ -376,3 +376,15 @@ def test_三張核心卡不適用那一句_逐字等於線框第六版待裁示1
 
 # ───────── 新 B UI 第一階段唯讀下的休眠寫入路徑（2026-10-26） ─────────
 DORMANT_WRITE_PATH = True   # 套用 tests/ui_v2/conftest.py 的 `_dormant_write_path`（原本此處逐字重複一份 autouse fixture）
+
+
+def test_兩函式回傳值等於_ui_semantics_undetermined_wording_SSOT():
+    """ui_v2 不得 import shared（import 守衛第 5 款），故常數單一定義在 page_health；此處鎖它與 shared 單一來源同值。
+    兩個函式（取得時間／記錄時間）的實際回傳都必須等於 ENTRIES["undetermined"].wording（任一邊漂移必紅）。"""
+    from shared.ui_semantics.rules import ENTRIES
+    from ui_v2 import page_health as PH
+    from ui_v2.exp import live
+    want = ENTRIES["undetermined"].wording
+    assert live.taipei_time_text("2026-10-14T01:00:00") == want
+    assert PH.recorded_time_text("2026-10-14T01:00:00") == want
+    assert live.TIME_UNDETERMINED_TEXT is PH.TIME_UNDETERMINED_TEXT
