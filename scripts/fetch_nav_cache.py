@@ -536,7 +536,21 @@ def load_cache(code: str) -> dict:
     return {}
 
 
-def save_cache(code: str, history: list, source: str, fund_name: str = "") -> None:
+def _license_ok(source: str) -> tuple[bool, str]:
+    """權利閘（G1 #1435 c7573777551 §3／§4；fail-closed）：cache/nav/ 為 repo 可公開路徑，落地前讀
+    config/source_license.json。未登記／tos_restricted／third_party_licensed／NV／證據欄缺／過期 → 不寫。"""
+    from shared import license_units as _LC
+    u = _LC.nav_unit(source)
+    ok, why = _LC.check_units([u])[u]
+    return ok, f"{u}（{why}）"
+
+
+def save_cache(code: str, history: list, source: str, fund_name: str = "") -> bool:
+    ok, why = _license_ok(source)
+    if not ok:
+        # 只記代號與單位／理由，不含內容；既有檔不動、不刪
+        print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
+        return False
     cache_file = CACHE_DIR / f"{code}.json"
     data = {
         "code": code,
@@ -552,6 +566,7 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "") -> No
     cache_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[cache] ✅ {code}: 已儲存 {len(history)} 筆 → cache/nav/{code}.json")
+    return True
 
 
 def merge_history(existing: list, new_rows: list) -> list:
@@ -623,6 +638,15 @@ def main():
     print(f"\n{'='*60}")
     print(f"NAV Cache Fetcher — {datetime.datetime.now().isoformat()}")
     print(f"{'='*60}\n")
+
+    # 權利閘（取數前）：所有 NAV 來源皆不得寫入公開路徑 → 不取數、不寫檔，直接結束（fail-closed）
+    from shared import license_units as _LC
+    _verdict = _LC.check_units(sorted(set(_LC.NAV_SOURCE_UNITS.values())))
+    if not any(ok for ok, _w in _verdict.values()):
+        print("⛔ 權利閘 fail-closed：所有 NAV 來源單位皆未登記／受限，不得寫入 cache/nav/；不取數、不寫檔。")
+        for _u, (_ok, _w) in sorted(_verdict.items()):
+            print(f"   - {_u}: {_w}")
+        return 0
 
     # 一次性取得 TDCC 全量資料（含最新淨值 + 基本資料）
     tdcc_nav  = fetch_tdcc_all()

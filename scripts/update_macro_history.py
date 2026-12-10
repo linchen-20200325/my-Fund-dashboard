@@ -76,6 +76,8 @@ FRED_SERIES_IDS: tuple = (
 
 DATASETS = ["fred_indicators", "vix_history", "spx_history", "twii_history"]
 
+from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+
 
 # ════════════════════════════════════════════════════════════════
 # I/O Helpers
@@ -213,7 +215,7 @@ _FRED_INTER_CALL_SLEEP_SEC: float = 1.0  # 順序呼叫間隔，避免觸發 rat
 
 
 def fetch_fred_indicators(start: _dt.date, end: _dt.date,
-                          api_key: str) -> pd.DataFrame:
+                          api_key: str, series_ids: tuple | None = None) -> pd.DataFrame:
     """抓所有 FRED series → 長格式 (date, series_id, value).
 
     任一 series 失敗：log 警告，跳過該 series 但不中止其他 series。
@@ -221,7 +223,7 @@ def fetch_fred_indicators(start: _dt.date, end: _dt.date,
     （8 series × 1 秒 = +8 秒 cron 時間，可接受換抓滿全 8 series）。
     """
     frames = []
-    for i, sid in enumerate(FRED_SERIES_IDS):
+    for i, sid in enumerate(FRED_SERIES_IDS if series_ids is None else series_ids):
         if i > 0:
             time.sleep(_FRED_INTER_CALL_SLEEP_SEC)
         df = _fred_get_single(sid, start, end, api_key)
@@ -311,6 +313,18 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
         print(f"[{name}] ⏭ 跳過：{meta['last_error']}")
         return meta
 
+    # 2026-12-10 權利閘（G1 #1435 c7573777551 §3／§4；fail-closed）：data_cache/ 為 repo 可公開路徑，
+    # 落地前讀 config/source_license.json；未登記／tos_restricted／third_party_licensed／NV → 不取數、不寫檔。
+    # 受限來源恢復寫入的唯一路徑＝登記簿依 GPT 裁示更新（不在此繞道）。
+    verdict = _LC.check_units(_LC.macro_units(name, FRED_SERIES_IDS))
+    allowed_units = [u for u, (ok, _w) in verdict.items() if ok]
+    blocked = {u: w for u, (ok, w) in verdict.items() if not ok}
+    if not allowed_units:
+        meta["skipped_by_license"] = blocked
+        print(f"[{name}] ⛔ 權利閘 fail-closed：{len(blocked)} 個單位皆不得寫入公開路徑，不取數、不寫檔")
+        return meta
+    if blocked:   # fred 逐 series：部分放行時，被擋者明列（缺值明示，不當 0 列）
+        meta["skipped_by_license"] = blocked
     existing = None if bootstrap else _load_existing(name)
     last = _last_date(existing)
     if last is None or bootstrap:
@@ -325,7 +339,10 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
 
     print(f"[{name}] 抓 {start} ~ {today} ...")
     try:
-        new = fn(start, today, api_key)
+        if name == "fred_indicators":
+            new = fn(start, today, api_key, series_ids=tuple(u.split(":", 1)[1] for u in allowed_units))
+        else:
+            new = fn(start, today, api_key)
     except Exception as e:
         meta["last_error"] = f"{type(e).__name__}: {e}"
         print(f"[{name}] ❌ {meta['last_error']}")
