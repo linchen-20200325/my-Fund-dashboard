@@ -1752,11 +1752,6 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
                 try:
                     mo, da = int(mmdd.split("/")[0]), int(mmdd.split("/")[1])
                     yr = _infer_year_for_mmdd(mo, da, today)
-                    if yr is None:   # BL-0065：未來或無合法年份 → 拒收（不造假）
-                        import sys as _sys0
-                        print(f'[fund_repository] nav_rows MM/DD "{mmdd}" 晚於台灣今天或無合法年份 → 此筆不寫',
-                              file=_sys0.stderr)
-                        continue
                     parsed[_dt.date(yr, mo, da)] = v
                 except Exception as e:
                     # v19.184 F-MED:加 stderr log(§3.3 反捏造)

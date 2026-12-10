@@ -545,7 +545,7 @@ def _default_tdcc_list():
 
 def _default_backoff_state():
     from infra import source_backoff as sb
-    return sb.get_backoff_state()
+    return sb.get_backoff_state(mask=True)
 
 
 def _default_public_specs(dp) -> list:

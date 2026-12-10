@@ -328,6 +328,16 @@ class TestBackoffCannotHideDataForever:
         assert row["currsize"] == 1
         assert row["backing_off"] == ["obs.example"]
 
+    def test_cache_info_masks_sheet_key(self, clock):
+        """F-1：cache_info（診斷頁出口）遮罩 sheet 鍵，不外露原 spreadsheet ID；host 鍵不受影響。"""
+        _sid = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789SECRET"
+        sb.record_failure(f"gspread:sheet:actor1:{_sid}", "rate_limited")
+        sb.record_failure("obs.example", "blocked")
+        row = [i for i in ic.get_all_cache_info() if i.get("name") == "_SOURCE_BACKOFF"][0]
+        assert _sid not in repr(row), "cache_info 外露原 spreadsheet ID"
+        assert "obs.example" in row["backing_off"]
+        assert any(x.startswith("gspread:sheet:actor1:#") for x in row["backing_off"])
+
     def test_uses_monotonic_clock_not_wall_clock(self):
         """NTP 校時 / 手動改系統時間不得讓來源提早解封或永遠鎖死。"""
         assert sb._clock is time.monotonic
