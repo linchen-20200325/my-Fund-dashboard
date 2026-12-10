@@ -122,3 +122,34 @@ def test_l2_facades_delegate(monkeypatch):
     monkeypatch.setattr(RF, "get_latest_nav_with_meta", lambda t, expected_ccy=None: (2.0, "2026-12-09", "y"))
     assert FS.get_latest_fx_with_meta("USDTWD=X") == (1.0, "2026-12-09", "x")
     assert FS.get_latest_nav_with_meta("T") == (2.0, "2026-12-09", "y")
+
+
+# ── D1 QA 退修 ─────────────────────────────────────────────
+def test_iso_date_non_dates_are_none_not_string():
+    assert FM._iso_date(pd.NaT) is None
+    assert FM._iso_date(float("nan")) is None
+    assert FM._iso_date(pd.NA) is None
+    assert FM._iso_date("not-a-date") is None
+    assert FM._iso_date(pd.Timestamp("2026-12-09")) == "2026-12-09"
+
+
+def test_fx_yahoo_last_index_nat_gives_none_asof_and_cache_none(monkeypatch):
+    s = pd.Series([4.0, 4.5], index=pd.DatetimeIndex([pd.Timestamp("2026-12-08"), pd.NaT]))
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(s))
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (pytest.approx(4.5), None, "yahoo_chart")
+    ent = list(RF._FX_CACHE.values())[0]
+    assert ent[2] is None and ent[3] == "yahoo_chart"          # 快取存的是 None，不是 "NaT"
+
+
+def test_nav_wrapper_has_no_second_cache_layer(monkeypatch):
+    """同一標的只有一份快取值：wrapper 不另設 TTL 快取；cache_clear 轉清 meta 層。"""
+    idx = pd.date_range("2026-12-08", periods=2)
+    _patch_nav(monkeypatch, cn=pd.Series([1.0, 2.0], index=idx))
+    assert RF.get_latest_nav("ZZ_ONE", "USD") == 2.0
+    # wrapper 本身不持快取（無獨立 cache_info／__wrapped__ 快取層）
+    assert not hasattr(RF.get_latest_nav, "cache_info")
+    # 清 wrapper 的 cache_clear 要讓下一次重取（不會讀到舊值）
+    _patch_nav(monkeypatch, cn=pd.Series([1.0, 9.0], index=idx))
+    assert RF.get_latest_nav("ZZ_ONE", "USD") == 2.0           # 仍在 meta 快取內
+    RF.get_latest_nav.cache_clear()
+    assert RF.get_latest_nav("ZZ_ONE", "USD") == 9.0

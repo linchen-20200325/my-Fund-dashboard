@@ -154,6 +154,9 @@ def _iso_date(v) -> "str | None":
     try:
         if v is None:
             return None
+        import pandas as _pd
+        if _pd.isna(v):      # NaT／NaN／pd.NA：不是日期 → None（避免 NaT.isoformat()＝"NaT" 字串）
+            return None
         if hasattr(v, "date") and callable(v.date):
             d = v.date()
             return d.isoformat() if hasattr(d, "isoformat") else None
@@ -532,15 +535,17 @@ def _latest_nav_expected_ccy(code: str) -> str:
         return ""
 
 
-@register_cache
-@_ttl_cache(ttl_sec=TTL_5MIN, maxsize=128)   # v18.58: T7 每 fund render 一次
 def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "float | None":
     """抓基金最新淨值——數值相容包裝（簽名、回傳型別、None 語意與舊版相同）；as_of／來源請用 `get_latest_nav_with_meta`。"""
-    return get_latest_nav_with_meta(fund_ticker, expected_ccy)[0]
+    return get_latest_nav_with_meta(fund_ticker, expected_ccy)[0]   # 只有 meta 層一份快取（TTL 5 分鐘），包裝層不另設快取
+
+
+# 相容：舊呼叫端／測試對 get_latest_nav 呼叫 cache_clear → 轉清唯一那份快取
+get_latest_nav.cache_clear = lambda: get_latest_nav_with_meta.cache_clear()
 
 
 @register_cache
-@_ttl_cache(ttl_sec=TTL_5MIN, maxsize=128)
+@_ttl_cache(ttl_sec=TTL_5MIN, maxsize=128)   # v18.58: T7 每 fund render 一次（唯一一層快取）
 def get_latest_nav_with_meta(fund_ticker: str, expected_ccy: "str | None" = None) -> "tuple[float | None, str | None, str | None]":
     """抓基金最新淨值，回 `(nav, as_of, source)`——**資料層單一權威實作**。
 
