@@ -687,3 +687,35 @@ def test_onebrain_falsification_two_senses_named_and_mutation_red():
     for needle in _FALSIFICATION_REQUIRED:      # 刪任一句／任一關鍵片段都必須轉紅
         assert falsification_two_senses_problems(doc.replace(needle, "", 1)), needle
     assert falsification_two_senses_problems(doc.replace("不可替代前者", "可替代前者"))
+
+
+# --- Cloud 入口設定現況（本人截圖：原 Old UI 設定已改為 Preview 入口 ui_v3/app_preview.py）----------
+_CLOUD_ENTRY_RULES_REQUIRED = (
+    "目前 Cloud 已設定新版 Preview 入口，證據範圍及未驗項見 §0.4 CURRENT (4)。",
+    "不得新增新舊 UI 切換器、不得公開已停用 Old UI 或新增暴露 ui_v2。",
+    "設定入口不等於驗收完成，不因此改動正式 URL、OAuth 或回滾能力。",
+)
+_CLOUD_ENTRY_HANDOFF_REQUIRED = (
+    "已由本人截圖確認改為 Preview 入口 `ui_v3/app_preview.py`",
+    "部署 SHA／runtime／分享範圍 NV",
+    "入口設定≠驗收",
+)
+_CLOUD_ENTRY_STALE = ("現況推定為 Old UI", "客戶已設定（沿用）")
+
+
+def cloud_entry_problems(rules: str, handoff: str) -> list[str]:
+    out = [f"RULES 缺：{n}" for n in _CLOUD_ENTRY_RULES_REQUIRED if n not in rules]
+    out += [f"HANDOFF 缺：{n}" for n in _CLOUD_ENTRY_HANDOFF_REQUIRED if n not in handoff]
+    out += [f"殘留舊推定：{n}" for n in _CLOUD_ENTRY_STALE if n in rules or n in handoff]
+    return out
+
+
+def test_cloud_entry_not_presumed_old_ui_and_mutation_red():
+    rules, handoff = _read("PROJECT_RULES.md"), _read("docs/HANDOFF.md")
+    assert cloud_entry_problems(rules, handoff) == []
+    for needle in _CLOUD_ENTRY_RULES_REQUIRED:      # 刪任一句必須轉紅
+        assert cloud_entry_problems(rules.replace(needle, "", 1), handoff), needle
+    for needle in _CLOUD_ENTRY_HANDOFF_REQUIRED:
+        assert cloud_entry_problems(rules, handoff.replace(needle, "", 1)), needle
+    assert cloud_entry_problems(rules + "現況推定為 Old UI", handoff)       # 回寫舊推定必須轉紅
+    assert cloud_entry_problems(rules, handoff + "客戶已設定（沿用）")
