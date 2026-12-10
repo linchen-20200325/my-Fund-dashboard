@@ -104,7 +104,7 @@
 | G-RET-5（B-annualisation） | 年化口徑四種：固定 N 年、rows/252、日曆日/365.25、cum/years 線性 | F（引用） | 是 |
 | G-RET-6 | `ytd` 鍵在 tab2 快照被讀取，但全 repo 沒有產生者（死鍵，已重驗：僅一個讀取點） | F | 否 |
 | G-RET-7 | `compute_1y_total_return_mk_simple` 已無 production caller 但仍從 `services/health/__init__.py` 匯出（已重驗） | F | 否 |
-| G-BM-1（B-§3） | benchmark 三種定義：健診／tab2 指數（依幣別）、衛星 SPY／QQQ 使用者切換、vNext 無逐基金 benchmark（後者 UNVERIFIED 窮舉） | F／U | 是 |
+| G-BM-1（B-§3） | benchmark 三種定義：健診／tab2 指數（依幣別）、衛星 SPY／QQQ 使用者切換、vNext 無逐基金 benchmark（後者 UNVERIFIED 窮舉）；基金同類比較限資產類型／級別／幣別／基準／同觀測窗之已核可比資料，未核基準鍵、匯率／估值日（69-DG-3／69-DG-4）、成本公式照原 Gate，不以幣別自動當基金基準 | F／U | 是 |
 | G-FX-1（B-X1／X3） | 舊版估值用最新價 FX（無日期、5 分鐘快取），vNext alo 用 obs_date ≤ NAV 日的 FX 且 USD 閘門關閉 | F（`FX_OBS_DATE_RULE_VERIFIED=False` 已重驗） | 是（FX cutoff） |
 | G-FX-2（B-X2） | 舊版內部三種 FX 基準：最新價、5y 逐日 ffill、10 分鐘 series（merge_asof 7 日容忍） | F（引用） | 是 |
 | G-FX-3（B-X4／X5） | T7 在 FX 失敗時退回帳本平均匯率或寫死表（USD 32.0 等），僅以 session 旗標標示；組合報酬排除非 USD／TWD 基金，健診卻支援其他幣別 | F（`_FX_FALLBACK` 存在已重驗；其餘引用） | 是 |
