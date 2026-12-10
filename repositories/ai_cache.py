@@ -23,7 +23,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _PATH = _REPO_ROOT / "data_cache" / "ai_cache.json"
 _MAX_ENTRIES = 50
-_TW = _dt.timezone(_dt.timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as _TW  # noqa: E402  (台北 UTC+8 SSOT)
 
 
 def make_key(tab_key: str, snapshot: str) -> str:

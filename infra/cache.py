@@ -535,8 +535,8 @@ def _daily_cache(fn=None, *, today_fn=None, cache_if=None):
     import datetime as _dt
 
     def _default_today():
-        _tw_tz = _dt.timezone(_dt.timedelta(hours=8))
-        return _dt.datetime.now(_tw_tz).date().isoformat()
+        from shared.tw_time import taipei_today
+        return taipei_today().isoformat()
 
     def _default_cache_if(result):
         """預設過濾:失敗 / 空結果不入 cache,讓下次呼叫重試。"""
