@@ -194,7 +194,8 @@ def _compare_notes(comparison, card: ChartCard, by_key: dict, tz) -> tuple:
         info = fresh[result.key]
         notes.append(SeriesNote(
             result.key, _meta_status(series.meta), _reason_for(series, card.disclosure.status),
-            info.last_obs_date, info.elapsed_days, domain.get("source"), domain.get("fetched_at")))
+            info.last_obs_date, info.elapsed_days, domain.get("source"), domain.get("fetched_at"),
+            tuple(result.excluded_nonpositive_dates), bool(result.last_obs_shifted)))
     return tuple(notes)
 
 

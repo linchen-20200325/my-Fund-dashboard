@@ -80,10 +80,20 @@ class SeriesNote:
     elapsed_days: Optional[int]
     source: Optional[str]
     fetched_at: Optional[str]
+    # #1617 揭露的資料層欄位（本批無畫面消費者）：因原值 ≤ 0 被剔除的日期（升冪 ISO 字串 tuple；沒有＝空 tuple，不是 None）、
+    # 剔除後最後有效觀測日是否早於被剔除的最新日（True＝觀測日前移）。
+    excluded_nonpositive_dates: Tuple[str, ...] = ()
+    last_obs_shifted: bool = False
 
     def __post_init__(self) -> None:
         require_key("key", self.key)
         optional_text("as_of", self.as_of)
+        if not isinstance(self.excluded_nonpositive_dates, tuple) or not all(isinstance(d, str) and d for d in self.excluded_nonpositive_dates):
+            raise TypeError("excluded_nonpositive_dates 必須是非空字串的 tuple（沒有被剔除＝空 tuple）")
+        if not isinstance(self.last_obs_shifted, bool):
+            raise TypeError("last_obs_shifted 必須是 bool")
+        if self.last_obs_shifted and not self.excluded_nonpositive_dates:
+            raise ValueError("last_obs_shifted 為真時必須有被剔除的日期")
         optional_text("source", self.source)
         optional_text("fetched_at", self.fetched_at)
         if self.status not in _FACT_STATUSES:
