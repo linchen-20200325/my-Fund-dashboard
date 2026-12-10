@@ -1408,14 +1408,17 @@ def test_指紋與拒收卡順序無關():
     assert ei.bundle_canonical_form(x) == ei.bundle_canonical_form(y)
 
 
-def test_指紋與support_refs及可信邊界的dict鍵序無關_但值或refs順序有差則不同():
+def test_指紋與support_refs及可信邊界的dict鍵序與條目順序無關_但值或條目增減則不同():
     base = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 1},), boundary={"n_sources": 1, "window_hours": 24})
     swapped = _fp_card("A", refs=({"value": 1, "as_of": "2026-12-01", "source": "s", "metric": "m"},), boundary={"window_hours": 24, "n_sources": 1})
     assert ei.bundle_canonical_form(admit_synthetic([base])) == ei.bundle_canonical_form(admit_synthetic([swapped]))
     changed = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 2},), boundary={"n_sources": 1, "window_hours": 24})
     assert ei.bundle_canonical_form(admit_synthetic([base])) != ei.bundle_canonical_form(admit_synthetic([changed]))
     r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
-    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+    # 卡內條目順序＝純顯示順序，不污染指紋（見 `_bag`）；但「少一筆／多一筆／內容不同」必變
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) == ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1,))]))
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r1))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1,))]))  # 重複次數保留
 
 
 def test_指紋與lens宣告順序無關():
@@ -1481,3 +1484,405 @@ def test_D13_AI文字數字檢查納入彙總後的來源數():
     assert br.credibility_boundary["n_sources"] == 3 and br.ai_status == "ok"
     br2 = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 9 個"), enabled=True)
     assert br2.ai_status == "text_rejected"      # 9 不在任何證據或彙總裡＝AI 自己生成
+
+
+# ═════════ D6 續（BL-0527 後續批）：非 ASCII 數字、數字詞、風險有限類、拆字、零寬字元 ═════════
+@pytest.mark.parametrize("text", [
+    "NAV 近期 ٣.٢",                       # 阿拉伯-印度數字（原 P1 繞過）
+    "NAV 近期 𝟑.𝟐",                      # 數學粗體數字
+    "波動 ² 倍之內",                       # 上標
+    "排名 ① 的基金",                       # 圈號
+    "第 Ⅲ 級",                            # 羅馬數字
+    "約 ½ 的卡有反證",                     # 分數
+    "近期上漲 twenty percent",             # 英文數字詞
+    "A double move in NAV",
+    "報酬三五個月內回正",                    # 中文連續數字（無單位）
+    "漲幅二十",                            # 位數詞
+    "一百檔基金",
+    "整體風險有限",                         # 風險有限類
+    "風險 可控 無須擔心",                    # 中間夾空白／安撫語
+    "目前無虞，放心",
+    "b u y now",                          # 拆字
+    "s-e-l-l it",
+    "h.o.l.d",
+    "bu​y now",                      # 零寬字元切詞
+    "買​進",                          # 中文被零寬字元隔開
+    "買 進 這檔",                           # 中文詞夾空白
+])
+def test_D6續_繞過黑名單的形態_整段捨棄(text):
+    assert ei._clean_ai_text(text, _d6_view()) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "第一張卡的來源是 src",                  # 單一中文數字（序數）＝已知限制，不誤殺
+    "資料來源 src，窗口 72 小時",
+    "A B 兩張卡互相獨立",                    # 單字母夾在中文間不算拆字
+    "I saw a card of the risk",              # a／I 不連續
+    "數值 1,234.50 與 1234.5 相同",           # 千分位文字對上證據的 1,234.50（正向）
+    "數值 1234.5",                          # 無千分位也對得上
+])
+def test_D6續_正常文字與千分位_照常保留(text):
+    assert ei._clean_ai_text(text, _d6_view()) == text
+
+
+def test_D6續_ASCII_0到9仍可對照_不被foreign_numeric誤殺():
+    assert ei._has_foreign_numeric("近 30 日 3.2%") is False
+    assert ei._has_foreign_numeric("٣") is True and ei._has_foreign_numeric("𝟑") is True
+
+
+# ═════════ 卡內清單順序語意（決議：條目順序是純顯示順序，不污染指紋；條目內部巢狀序列的順序是內容，必須保留） ═════════
+def test_指紋卡內清單順序無關_條目內部序列順序有關_原因碼順序有關():
+    r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
+
+    def card(contra, gaps, support=None):
+        return ei.AdmittedCard(card_id="A", lens=(ei.LENS_RISK,), support_refs=support or (r1,), contradicting_evidence_refs=contra,
+                               contradiction_search="found", data_gaps=gaps, credibility_boundary={"window_hours": 24},
+                               rights=grants(), card_status="partial")
+
+    f = lambda c: ei.bundle_canonical_form(admit_synthetic([c]))
+    assert f(card((r1, r2), ("g1", "g2"))) == f(card((r2, r1), ("g1", "g2")))          # 反證條目順序無關
+    assert f(card((r1, r2), ("g1", "g2"))) == f(card((r1, r2), ("g2", "g1")))          # 卡內缺口順序無關
+    assert f(card((r1, r2), ("g1", "g2"))) != f(card((r1, r2), ("g1",)))               # 少一筆必變
+    s1 = {"metric": "series", "source": "s", "as_of": "2026-12-01", "values": [1, 2, 3]}
+    s2 = {"metric": "series", "source": "s", "as_of": "2026-12-01", "values": [3, 2, 1]}
+    assert f(card((r1,), ("g",), support=(s1,))) != f(card((r1,), ("g",), support=(s2,)))   # 時間序列的值序＝內容
+    q = lambda codes: ei.bundle_canonical_form(ei.EvidenceBundle(approved=(), refused=(ei.RefusedEvidence(
+        card_id="X", reason_codes=codes, rights_detail=(), data_gaps=(), lens=()),)))
+    assert q((ei.REASON_RJ3, ei.REASON_INCONSISTENT)) != q((ei.REASON_INCONSISTENT, ei.REASON_RJ3))   # 原因碼先後有語意
+
+
+# ═════════ 正負號／方向（GPT c7583969272）：+3.2 不支持 -3.2；-4.8 不支持 +4.8；升降語在無比較基準契約下一律拒 ═════════
+def _signed_view(*values):
+    refs = tuple({"metric": f"m{i}", "source": "src", "as_of": "2026-12-01", "value": v} for i, v in enumerate(values))
+    return (ei.ApprovedEvidence(card_id="S", lens=(ei.LENS_RISK,), support_refs=refs, contradicting_evidence_refs=(),
+                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                credibility_boundary={"window_hours": 72}, card_status="partial"),)
+
+
+@pytest.mark.parametrize("text,values,keep", [
+    ("數值 +3.2", (-3.2,), False),          # +3.2 不支持 -3.2
+    ("數值 3.2", (-3.2,), False),           # 無號＝正，不支持 -3.2（fail-closed）
+    ("數值 -4.8", (4.8,), False),           # -4.8 不支持 +4.8
+    ("數值 −4.8", (4.8,), False),           # 數學減號
+    ("數值 －4.8", (4.8,), False),          # 全形減號
+    ("數值 –4.8", (4.8,), False),           # en dash
+    ("數值 -4.8", (-4.8,), True),
+    ("數值 −4.8", (-4.8,), True),
+    ("數值 +3.2", (3.2,), True),
+    ("數值 3.2", (3.2,), True),
+    ("數值 -3.2 與 3.2", (-3.2, 3.2), True),  # 兩個都有證據才都放行
+    ("數值 -3.2 與 3.2", (-3.2,), False),
+    ("日期 2026-12-01 與區間 3-5", (3, 5, 2026, 12, 1), True),   # 數字間連字號是分隔不是負號
+    ("數值 -0", (0,), True),               # 零沒有正負
+    ("數值 -3.20", (-3.2,), True),         # 尾零等值仍成立
+])
+def test_符號必須與證據一致(text, values, keep):
+    assert (ei._clean_ai_text(text, _signed_view(*values)) == text) is keep
+
+
+def test_證據字串內的負號也帶號比對():
+    ref = {"metric": "m", "source": "src", "as_of": "2026-12-01", "note": "區間 -4.8 至 1.5"}
+    v = (ei.ApprovedEvidence(card_id="S", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                             contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                             credibility_boundary={"window_hours": 72}, card_status="partial"),)
+    assert ei._clean_ai_text("-4.8 與 1.5", v) == "-4.8 與 1.5"
+    assert ei._clean_ai_text("4.8", v) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "NAV 上升 4.8", "NAV 上漲", "數值下降", "較前期高於", "比基準低於", "表現優於同類", "NAV rose", "NAV is up", "went DOWN",
+    "increase of 3.2", "higher than before", "below the benchmark", "▲ 4.8", "▼ 4.8", "↑", "漲跌", "走高", "反彈", "改善", "惡化",
+    "3.2 outperform", "超過 4.8",
+])
+def test_升降與比較語一律拒_無比較基準契約(text):
+    # 證據只有單一數值 -4.8／4.8／3.2：即使數字對得上也不得由單一值推斷升降，更不得拿相同數字冒充「前後值」
+    assert ei._clean_ai_text(text, _signed_view(-4.8, 4.8, 3.2)) == ""
+
+
+def test_單一數值加相同數字不構成比較基準():
+    # 同一個 4.8 出現兩次（支持＋另一項）不是「前後值」；方向語仍拒
+    assert ei._clean_ai_text("較前一期的 4.8 上升", _signed_view(4.8, 4.8)) == ""
+
+
+def test_描述性文字不受方向規則誤殺():
+    assert ei._clean_ai_text("資料來源 src，窗口 72 小時，區間 -4.8", _signed_view(-4.8)) == "資料來源 src，窗口 72 小時，區間 -4.8"
+
+
+@pytest.mark.parametrize("word", ["zero", "one", "two", "three", "ten", "twelve", "nineteen", "twenty", "thirty", "ninety",
+                                  "hundred", "thousand", "million", "billion", "percent", "half", "triple", "dozen"])
+def test_D6續_英文數字詞逐字都攔(word):
+    assert ei._clean_ai_text(f"the NAV moved {word} today", _d6_view()) == ""
+    assert ei._clean_ai_text(f"the NAV moved {word.upper()}-ish today", _d6_view()) == ""
+
+
+# ═════════ G1 c7585796781：負號的字／符號／括號形、不可見字元類別、二段拆字 ═════════
+_POS = lambda: _signed_view(3.2)          # 證據只有 +3.2；任何「負 3.2」的寫法都不得放行
+
+
+@pytest.mark.parametrize("text", [
+    "數值 負3.2", "數值 负 3.2", "minus 3.2", "MINUS3.2", "negative 3.2", "數值 (3.2)", "數值 (3.2%)", "數值（3.2）",
+    "數值 ﹣3.2",              # U+FE63 小型連字號
+    "數值 ⁻3.2",              # U+207B 上標減號
+    "數值 ₋3.2",              # U+208B 下標減號
+    "數值 −3.2",              # U+2212
+    "數值 ➖3.2",              # U+2796
+    "數值 ˗3.2",              # U+02D7 修飾減號
+    "數值 ‐3.2", "數值 ‑3.2", "數值 ‒3.2", "數值 –3.2", "數值 —3.2", "數值 ―3.2", "數值 ⁃3.2",
+    "數值 - 3.2", "數值 1 -3.2", "數值 3.2-", "數值 3.2−",      # 空白隔開／帳務尾端負號
+    "虧損 3.2", "loss of 3.2", "deficit 3.2", "赤字 3.2", "回撤 3.2", "賠 3.2", "損失 3.2", "減 3.2",
+    "數值 ✖3.2", "數值 ∸3.2", "數值 \U0001F4C93.2",              # 未知符號緊鄰數字＝號誌無法判定
+])
+def test_G1_負號各種寫法_證據只有正3_2_一律拒(text):
+    assert ei._clean_ai_text(text, _POS()) == ""
+
+
+@pytest.mark.parametrize("text,ev,keep", [
+    ("數值 ➖3.2", (-3.2,), True),            # 號誌可判定且與證據一致 → 放行（符號形負號對得上負證據）
+    ("數值 ﹣3.2", (-3.2,), True),
+    ("數值 ⁻3.2", (-3.2,), True),
+    ("數值 - 3.2", (-3.2,), True),
+    ("數值 +3.2", (3.2,), True), ("數值 ＋3.2", (3.2,), True), ("數值 ➕3.2", (3.2,), True),
+    ("數值 3 - 5 之間", (3, 5), True), ("數值 3 -5", (3, 5), False),    # `1 -4.8` 型保守視為負
+    ("數值：3.2（資料日 2026-12-01）", (3.2, 2026, 12, 1), True),         # 括號內不是數字緊鄰 → 不誤殺
+    ("（資料來源 src）3.2", (3.2,), True),
+])
+def test_G1_號誌可判定時與證據一致才放行(text, ev, keep):
+    assert (ei._clean_ai_text(text, _signed_view(*ev)) == text) is keep
+
+
+@pytest.mark.parametrize("ch", ["ㅤ", "⠀", "️", "︀", "\U000e0067", "\U000e0100", "᠋", "឴", "⁤",
+                                "‮", "​", "﻿", "ᅟ", "ﾠ", "͏", "\U0001d173"])
+def test_G1_不可見字元類別_拆字無效(ch):
+    assert ei._clean_ai_text(f"bu{ch}y now", _d6_view()) == ""
+    assert ei._clean_ai_text(f"買{ch}進", _d6_view()) == ""
+    assert ei._clean_ai_text(f"數值 -{ch}3.2", _signed_view(3.2)) == ""      # 號誌與數字之間夾不可見字元也照樣看出是負
+
+
+def test_G1_各式空白折成一般空白():
+    for sp in (" ", "　", " ", " ", " "):
+        assert ei._clean_ai_text(f"b{sp}u{sp}y", _d6_view()) == ""
+        assert ei._clean_ai_text(f"數值{sp}-{sp}3.2", _signed_view(3.2)) == ""
+    assert ei._clean_ai_text("資料 來源 src", _d6_view()) == "資料 來源 src"      # 正常文字不受影響
+
+
+@pytest.mark.parametrize("text", [
+    "bu y now", "b-uy now", "b.u.y", "re duce exposure", "re-duce", "se ll", "s ell", "ho ld", "ho-ld", "ad d", "gu arantee",
+    "買.進", "買-進", "買，進", "賣・出", "買 進", "買　進", "停.損", "持/有",
+])
+def test_G1_二段拆字與標點夾字_擋下(text):
+    assert ei._clean_ai_text(text, _d6_view()) == ""
+
+
+def test_G1_拆字規則不誤殺一般英文():
+    t = "The address of the household is src"      # 內含 add／hold 字樣但不是拆字
+    assert ei._clean_ai_text(t, _d6_view()) == t
+
+
+@pytest.mark.parametrize("ch", ["ㅤ", "⠀", "️", "︀", "\U000e0067", "\U000e0100", "\U000e007f", "᠋", "᠏", "឴",
+                                "⁤", "‮", "​", "﻿", "ᅟ", "ﾠ", "͏", "\U0001d173", "­", "؜", "⁦"])
+def test_G1_fold直接移除不可見字元_各類別獨立驗證(ch):
+    assert ei._fold(f"a{ch}b") == "ab"            # 不靠其他防線掩蓋：直接驗正規化結果
+
+
+@pytest.mark.parametrize("sp", [" ", "　", " ", " ", " ", "\t", " "])
+def test_G1_fold各式空白折成一般空白(sp):
+    assert ei._fold(f"a{sp}b") == "a b"
+
+
+def test_G1_fold不吃可見字元():
+    assert ei._fold("ＮＡＶ １２,３４.５ 資料-來源 ✓é") == "NAV 12,34.5 資料-來源 ✓é"
+
+
+@pytest.mark.parametrize("m", ["−", "‐", "‑", "‒", "–", "—", "―", "⁃", "⁻", "₋", "➖",
+                               "˗", "֊", "־", "᠆", "⸺", "⸻", "﹘", "﹣", "－"])
+def test_G1_負號字元各自被認成負號(m):
+    assert ei._numbers_in(f"x{m}3.2") == {"-3.2"} and ei._numbers_in(f"x {m}3.2") == {"-3.2"}
+
+
+@pytest.mark.parametrize("p", ["+", "⁺", "₊", "➕", "﹢", "＋"])
+def test_G1_正號字元不當負號(p):
+    assert ei._numbers_in(f"x{p}3.2") == {"3.2"}
+
+
+# ═════════ P1 c7585868119＋G1：貨幣／修飾字後的負號、比較結構、白名單、數字解析基線 ═════════
+@pytest.mark.parametrize("text", [
+    "數值 -$3.2", "數值 −$3.2", "數值 -NT$3.2", "數值 －US$ 3.2", "數值 -¥3.2", "數值 -€3.2", "數值 −約3.2", "數值 -約 3.2", "數值 - approx 3.2",
+    "數值 -≈3.2", "數值 -~3.2", "數值 ($3.2)", "數值 (NT$3.2)", "數值 (US$ 3.2%)", "數值 (約3.2)", "NT$-3.2", "數值 3.2 負值", "3.2 negative", "3.2 minus",
+])
+def test_P1_減號跨貨幣或修飾字_括號形_證據只有正3_2_拒(text):
+    assert ei._clean_ai_text(text, _signed_view(3.2)) == ""
+
+
+@pytest.mark.parametrize("text,ev", [
+    ("數值 -$3.2", (-3.2,)), ("數值 -NT$3.2", (-3.2,)), ("數值 −約3.2", (-3.2,)), ("數值 -約 3.2", (-3.2,)),
+])
+def test_P1_減號跨貨幣或修飾字_證據為負時放行(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == text
+
+
+@pytest.mark.parametrize("text", [
+    "NAV vs 3.2", "3.2 versus 4.8", "from 3.2 to 4.8", "less than 3.2", "more than 3.2", "fewer cards", "greater risk", "smaller range",
+    "compared with 3.2", "relative to 3.2", "previous value 3.2", "last period 3.2", "change of 3.2", "delta 3.2", "difference 3.2",
+    "over 3.2", "under 3.2", "baseline 3.2", "since 2026-12-01",
+    "從 3.2 到 3.2", "由 3.2 至 3.2", "較前期 3.2", "與前期相比 3.2", "相較 3.2", "比去年 3.2", "同期 3.2", "前值 3.2", "多了 3.2", "少了 3.2",
+    "多於 3.2", "少於 3.2", "大於 3.2", "小於 3.2", "變動 3.2", "變化 3.2", "差異 3.2", "差距 3.2", "基準 3.2", "更高", "偏低", "升至 3.2",
+])
+def test_P1_比較結構與基準語_一律拒(text):
+    assert ei._clean_ai_text(text, _signed_view(3.2, 4.8)) == ""
+
+
+def test_P1_區間描述不是變動結構_照常保留():
+    t = "區間 3.2 至 4.8"            # 純區間敘述（無從／由、無比較詞）＝描述性，數字都對得上
+    assert ei._clean_ai_text(t, _signed_view(3.2, 4.8)) == t
+
+
+@pytest.mark.parametrize("text", [
+    "數值 а3.2",             # 西里爾 а（同形異字）
+    "ΝΑV 3.2",               # 希臘 Ν／Α
+    "數值 ٣",                # 阿拉伯數字（也被 foreign numeric 攔，白名單為第二道）
+    "數值 \U0001F4C8 3.2",   # 表情符號
+    "數值 ← 3.2", "數值 → 3.2", "數值 ★ 3.2", "數值 ◆ 3.2", "數值 ✓ 3.2",
+])
+def test_P1_可見字元白名單_非白名單字元整段拒(text):
+    assert ei._clean_ai_text(text, _signed_view(3.2)) == ""
+
+
+def test_P1_白名單內的一般字元不誤殺():
+    t = "資料來源 src：窗口 72 小時；區間 -4.8（單位：%）、「3.2」"
+    assert ei._clean_ai_text(t, _signed_view(-4.8, 3.2, 72)) == t
+
+
+# ── 數字解析基線（金融正確性）：`.5`＝0.5、`1,2,3` 不得變 123 ──
+@pytest.mark.parametrize("raw,expect", [
+    (".5", {"0.5"}), ("-.5", {"-0.5"}), ("x .5%", {"0.5"}), ("1,234", {"1234"}), ("1,234,567.89", {"1234567.89"}),
+    ("12,345.6", {"12345.6"}), ("3.20", {"3.2"}), ("007", {"7"}), ("5.", {"5"}), ("0.5", {"0.5"}), ("2026-12-01", {"2026", "12", "1"}),
+])
+def test_P1_數字解析正確(raw, expect):
+    assert ei._numbers_in(raw) == expect
+
+
+@pytest.mark.parametrize("raw", ["1,2,3", "12,34", "3,2", "1.2.3", "3.2,5", "0,123", "1,23,456", "1,2345"])
+def test_P1_無法嚴格解析的數字不造值_且AI文字拒收(raw):
+    assert ei._numbers_in(raw) == set()                    # 不再把 `1,2,3` 讀成 123
+    assert ei._clean_ai_text(f"數值 {raw}", _signed_view(123, 1234, 3.2, 5, 34)) == ""   # 即使證據裡剛好有 123／1234 也不放行
+
+
+def test_P1_舊版錯誤讀法不再成立_點5不等於5():
+    assert ei._clean_ai_text("數值 .5", _signed_view(5)) == ""       # 證據只有 5，`.5` 是 0.5
+    assert ei._clean_ai_text("數值 .5", _signed_view(0.5)) == "數值 .5"
+    assert ei._clean_ai_text("數值 1,2,3", _signed_view(123)) == ""
+
+
+# ── 拒收卡 data_gaps：與獲准卡同語意（條目順序不污染指紋），鎖定以防回退成保序 ──
+def test_P1_拒收卡data_gaps順序不影響指紋_但增減有影響():
+    def form(gaps):
+        r = ei.RefusedEvidence(card_id="X", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=gaps, lens=())
+        return ei.bundle_canonical_form(ei.EvidenceBundle(approved=(), refused=(r,)))
+    assert form(("g1", "g2")) == form(("g2", "g1"))
+    assert form(("g1", "g2")) != form(("g1",))
+    assert form(("g1", "g1")) != form(("g1",))
+
+
+@pytest.mark.parametrize("cur", ["$", "NT$", "US$", "€", "£", "¥", "￥", "₩", "₹", "¢", "₿"])
+def test_P1_貨幣符號緊鄰正數不被當成未知符號誤殺(cur):
+    t = f"數值 {cur}3.2"
+    assert ei._clean_ai_text(t, _signed_view(3.2)) == t
+    assert ei._clean_ai_text(t, _signed_view(-3.2)) == ""        # 無號＝正，證據只有負值不放行
+
+
+# ═════════ G1 c7586338262：窗口開口與「零下／以下」類（號誌不明→拒；保持線性）═════════
+@pytest.mark.parametrize("text", [
+    "數值 -approximately 3.2", "數值 −approximately 3.2", "數值 - about 3.2", "數值 －大約是 3.2", "數值 -roughly speaking 3.2",
+    "數值 -" + "x" * 30 + " 3.2", "數值 -abcdefghijklmnopqrstuvwxyz 3.2",
+])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_G1_減號後夾非裝飾詞_號誌不明_無論證據正負都拒(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "零下 3.2", "氣溫零下3.2", "3.2 以下", "3.2 以上", "未滿 3.2", "未達 3.2", "不足 3.2", "不到 3.2", "至少 3.2", "至多 3.2", "最高 3.2", "最低 3.2",
+    "below 3.2", "beneath 3.2", "underneath 3.2", "beyond 3.2", "at least 3.2", "at most 3.2", "minimum 3.2", "maximum 3.2", "highest 3.2", "freezing 3.2",
+    "跌破 3.2", "低於 3.2", "under 3.2",
+])
+def test_G1_零下以下類_表負或比較_一律拒(text):
+    assert ei._clean_ai_text(text, _signed_view(3.2, -3.2)) == ""
+
+
+def test_G1_負號窗口內且只夾裝飾仍可判號誌():
+    for t in ("數值 -NT$ 3.2", "數值 −約 3.2", "數值 -≈ 3.2", "數值 - US$3.2", "數值 -USD 3.2"):
+        assert ei._clean_ai_text(t, _signed_view(-3.2)) == t, t
+        assert ei._clean_ai_text(t, _signed_view(3.2)) == "", t
+
+
+def test_G1_號誌掃描保持線性():
+    import time
+    def best(s):
+        b = 1e9
+        for _ in range(3):
+            t = time.perf_counter(); ei._clean_ai_text(s, _signed_view(3.2)); b = min(b, time.perf_counter() - t)
+        return b
+    fams = {"minus_runs": "-1 " * 20_000, "minus_words": "-ab " * 10_000 + "3.2", "digits": "1 " * 20_000, "parens": "(1) " * 10_000,
+            "dots": ".5 " * 13_000, "commas": "1,234 " * 7_000}
+    for name, base in fams.items():
+        half = base[: len(base) // 2]
+        t1, t2 = best(half), best(base)
+        assert t2 < 3.0, name
+        assert t2 <= 3.5 * max(t1, 0.05), f"{name}: {t1:.3f}s -> {t2:.3f}s"
+
+
+def test_G1_幣別碼最多三個大寫字母_更長的大寫詞不算裝飾():
+    assert ei._clean_ai_text("數值 -ABCDEFGH 3.2", _signed_view(-3.2)) == ""
+    assert ei._clean_ai_text("數值 -USDT 3.2", _signed_view(-3.2)) == ""
+    assert ei._clean_ai_text("數值 -usd 3.2", _signed_view(-3.2)) == ""       # 小寫不當幣別碼（保守）
+
+
+# ═════════ P1 c7586446954：獨立減號接不到數字、單字「比」、疊號、單點負控 ═════════
+@pytest.mark.parametrize("text", [
+    "數值 -, 3.2", "數值 -: 3.2", "數值 -:3.2", "數值 -; 3.2", "數值 -! 3.2", "數值 -[3.2]", "數值 -. 3.2", "數值 −， 3.2", "數值 －：3.2",
+    "數值 - , 3.2", "數值 -「3.2」",
+])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_P1_獨立減號接不到數字_歧義整段拒_無論證據正負(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+@pytest.mark.parametrize("text", ["數值 -+3.2", "數值 +-3.2", "數值 --3.2", "數值 −−3.2", "數值 ++3.2", "數值 −+3.2", "數值 +−3.2"])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_P1_疊號_號誌互相矛盾_拒(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+def test_P1_單字比_比較結構_拒():
+    assert ei._clean_ai_text("3.2 比 4.8", _signed_view(3.2, 4.8)) == ""
+    assert ei._clean_ai_text("數值 比 3.2", _signed_view(3.2)) == ""
+
+
+@pytest.mark.parametrize("text", ["數值較 3.2", "較 3.2", "3.2 than 4.8", "than 3.2"])
+def test_P1_突變缺口負控_較單字與than(text):
+    # 這些字串**只含**該單一比較標記（不含前期／相比／vs 等其他標記），專鎖「較」單字與 than
+    assert ei._clean_ai_text(text, _signed_view(3.2, 4.8)) == ""
+
+
+def test_P1_單一正號與一般連字號不被疊號規則誤殺():
+    for t in ("數值 +3.2", "數值 3.2 與 4.8", "日期 2026-12-01 與 3-5"):
+        assert ei._clean_ai_text(t, _signed_view(3.2, 4.8, 2026, 12, 1, 3, 5)) == t, t
+
+
+# ───────────── 極值／比較位置詞：逐詞參數化守衛（每個詞單獨拿掉都必須轉紅）＋指紋版本 ─────────────
+_POSITION_AND_EXTREME_WORDS = ("零下", "以下", "以上", "未滿", "未達", "不足", "不到", "至少", "至多", "最多", "最少",
+                               "最高", "最低", "最大", "最小")
+
+
+@pytest.mark.parametrize("word", _POSITION_AND_EXTREME_WORDS)
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_極值與位置詞_逐詞單獨即拒(word, ev):
+    # 載體刻意不含其他禁詞：移除該詞於 `_AI_TEXT_FORBIDDEN` 的登錄即轉紅（逐詞負控）。
+    assert word in ei._AI_TEXT_FORBIDDEN
+    assert ei._clean_ai_text(f"本期數值 {word} 3.2", _signed_view(*ev)) == ""
+    assert ei._clean_ai_text(f"本期數值{word}", _signed_view(*ev)) == ""
+
+
+def test_指紋版本已升為_ob_fp_2_且指紋以版本為前綴():
+    assert ei.FINGERPRINT_VERSION == "ob-fp-2"        # 卡內清單改多重集合（順序不影響指紋）＝語意變更 → 升版
+    assert ei.bundle_canonical_form(_d_admit(_d_card())).startswith("ob-fp-2")
