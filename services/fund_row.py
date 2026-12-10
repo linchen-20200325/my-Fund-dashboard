@@ -32,8 +32,8 @@ def nav_freshness_label(nav_date_iso, today=None) -> tuple:
     _s = str(nav_date_iso or "").strip()
     if not _s:
         return ("⬜ 無淨值日期", None)
-    _tw = _dt.timezone(_dt.timedelta(hours=8))
-    _today = today or _dt.datetime.now(_tw).date()
+    from shared.tw_time import taipei_today
+    _today = today or taipei_today()
     try:
         _nd = _dt.datetime.strptime(_s[:10], "%Y-%m-%d").date()
     except (ValueError, TypeError):

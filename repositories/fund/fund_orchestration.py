@@ -1746,7 +1746,8 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
             #       同一個 bug 抽出的純函式,legacy 這份卻自己 inline 重寫一遍。
             # v19.333 F5 當時只修了安聯路徑,`_src_nav_30day` 於 2026-08-11 補修,
             # **legacy 這份是第三份、也是最後一份** —— 而 user 的持倉現在全部走 legacy。
-            today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date()
+            from shared.tw_time import taipei_today as _taipei_today
+            today = _taipei_today()
             parsed = {}
             for mmdd, v in nav_rows.items():
                 try:

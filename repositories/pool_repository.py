@@ -89,8 +89,8 @@ class PoolEntry:
 
 def _today_tw() -> str:
     """今日(台北時區)ISO 日期字串,供 added_at 預設。"""
-    import datetime as _dt
-    return _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date().isoformat()
+    from shared.tw_time import taipei_today
+    return taipei_today().isoformat()
 
 
 # ───────────────────────── 本地 JSON 後端 ─────────────────────────
@@ -615,9 +615,10 @@ def _load_pool_map() -> dict:
         _m = {e.code.strip().upper(): e for e in list_pool() if e.code.strip()}
     except Exception as _e:
         from infra.gspread_retry import record_gspread_failure
+        from infra.source_backoff import mask_key
         _k, _cd = record_gspread_failure(_actor, _sid, _e)
         if _k:
-            print(f"[pool_repository] 選股池讀取失敗 → 登記冷卻 {_cd}s(key={_k}):"
+            print(f"[pool_repository] 選股池讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
                   f"{type(_e).__name__}: {str(_e)[:120]}")
         raise
     from infra.gspread_retry import record_gspread_success
