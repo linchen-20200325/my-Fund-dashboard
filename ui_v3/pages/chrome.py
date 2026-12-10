@@ -89,7 +89,8 @@ def sidebar_status_html(status: ShellStatus) -> str:
     stamp = format_taipei(status.last_fetched_at, full=True)
     when = escape(stamp) if stamp else _missing_text()
     return (f'<div class="uv3-side-block" data-shell="side-status">'
-            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_data_status_label")}</span>{counts}</div>{extra}'
+            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_data_status_label")}</span>{counts}</div>'
+            f'<div class="uv3-row" data-shell="side-status-scope">{W.span("side_status_scope", total=status.total)}</div>{extra}'
             f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_updated_label")}</span>{when}</div></div>')
 
 
