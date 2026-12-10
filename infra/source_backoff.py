@@ -107,13 +107,14 @@ def _sheet_digest(sheet_id: str) -> str:
 
 
 # 例外文字常見夾帶試算表 ID 的 URL 形：…/spreadsheets/<ID>/values/…、…/spreadsheets/d/<ID>/edit
-_SHEET_URL_ID_RE = re.compile(r"(/spreadsheets/(?:d/)?)([A-Za-z0-9_-]{20,})")
+# 帳號前綴形（多帳號登入）：…/spreadsheets/u/0/d/<ID>；已發布形：…/spreadsheets/d/e/<ID>
+_SHEET_URL_ID_RE = re.compile(r"(/spreadsheets/(?:u/\d+/)?(?:d/(?:e/)?)?)([A-Za-z0-9_-]{20,})")
 
 
 def mask_text(text, sheet_ids=()) -> str:
     """**對外輸出的例外文字**遮罩（BL-0600）：把夾帶的試算表 ID／URL 以 `mask_key` 同一雜湊（`#<sha8>`）取代。
 
-    ① 先以呼叫端已知的 `sheet_ids` 精確取代（含非 URL 形的裸 ID）；② 再以 URL 路徑形（`/spreadsheets/[d/]<ID>`）補漏。
+    ① 先以呼叫端已知的 `sheet_ids` 精確取代（含非 URL 形的裸 ID）；② 再以 URL 路徑形（`/spreadsheets/[u/<n>/][d/[e/]]<ID>`）補漏。
     非字串先 `str()`；**絕不 raise**（失敗回 `"<masked>"`，不外洩原文）。
     """
     try:

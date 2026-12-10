@@ -42,6 +42,35 @@ class TestMaskText:
     def test_exception_object_input(self):
         assert SID not in sb.mask_text(RuntimeError(URL))
 
+    @pytest.mark.parametrize("prefix", [
+        "/spreadsheets/", "/spreadsheets/d/", "/spreadsheets/u/0/d/", "/spreadsheets/u/12/d/",
+        "/spreadsheets/d/e/", "/spreadsheets/u/1/",
+    ])
+    def test_url_prefix_variants_masked(self, prefix):
+        """帳號前綴（u/<n>/）、已發布（d/e/）等 URL 形也必須遮罩（D1 退修 2 實測原樣外洩）。"""
+        raw = f"https://docs.google.com{prefix}{SID}/edit?x=1"
+        out = sb.mask_text(raw)
+        assert SID not in out
+        assert sb._sheet_digest(SID) in out
+        assert out.startswith(f"https://docs.google.com{prefix}#")   # 前綴與其餘路徑原樣保留
+
+    @pytest.mark.parametrize("n,masked", [(19, False), (20, True), (21, True), (44, True)])
+    def test_id_length_boundary(self, n, masked):
+        """ID 長度邊界：<20 視為一般路徑字樣不動；>=20（含真實 44）遮罩。"""
+        sid = ("A1b_-" * 20)[:n]
+        out = sb.mask_text(f"/spreadsheets/d/{sid}/edit")
+        assert (sid not in out) is masked
+        if masked:
+            assert sb._sheet_digest(sid) in out
+        else:
+            assert out == f"/spreadsheets/d/{sid}/edit"
+
+    def test_real_length_44_id_masked_in_all_forms(self):
+        sid = "1" + "aB3_-" * 8 + "xy1"   # 44 碼
+        assert len(sid) == 44
+        for raw in (f"/spreadsheets/{sid}/values", f"/spreadsheets/u/0/d/{sid}/edit"):
+            assert sid not in sb.mask_text(raw)
+
 
 class _BoomWS:
     def get_all_values(self):
