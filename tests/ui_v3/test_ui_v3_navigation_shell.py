@@ -134,7 +134,9 @@ def test_status_counts_cover_only_the_registered_items_actually_checked_and_neve
     assert st.total == len(model.statuses) == 5            # 分母＝本次檢查涵蓋的已登錄項目（五條主要序列），不是常數、不是全系統
     for level_status in (status(LEVEL_PARTIAL, 3, 5, 2), status(LEVEL_NONE, 0, 5, 0), status()):
         text = re.sub(r"<[^>]+>", " ", chrome.status_bar_html(level_status) + chrome.sidebar_status_html(level_status))
-        for overreach in ("全系統", "全站", "整體", "所有資料", "全部資料", "主要資料", "系統健康", "健康度"):
+        # 2026-12-10（GPT #1296 c7574517829，有意識更正）：側欄範圍字「N 條主要資料序列；未包含…」為核准範圍揭露字樣，
+        # 故不再整詞禁「主要資料」，改禁其越權用法（主要資料缺失／齊全）。
+        for overreach in ("全系統", "全站", "整體", "所有資料", "全部資料", "主要資料" + "缺失", "主要資料" + "齊全", "系統健康", "健康度"):
             assert overreach not in text, overreach
     # 負控（記憶體內現編）：model 多一項已登錄項目，分母必須跟著變
     from dataclasses import replace

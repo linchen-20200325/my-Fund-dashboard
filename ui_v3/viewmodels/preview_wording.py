@@ -110,9 +110,9 @@ _LIST = (
     # 這裡不再留任何 Shell 字樣（不建立第二套字樣表）。
     # ⚙️ 設定→資料健康度（BL-0540 Phase 1A；客戶 2026-11-21 裁示 #7056447977）。全部是執行組暫擬，待客戶定字；狀態字樣取規則表。
     _w("health_title", "資料健康度", _SRC_EXEC),
-    _w("health_scope", "涵蓋範圍：市場與利率（本次 {n} 項；B 線利率〔期限利差、信用利差、政策利率〕不在計數內）。不是全站資料健康度。", _SRC_EXEC),
+    _w("health_scope", "涵蓋範圍：市場與利率（本次 {n} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）。不是全站資料健康度。", _SRC_EXEC),
     # D4（2026-12-10，P1 增量；字樣待 GPT 最終驗收、可原位改字）：側欄「n／m 項已取得」同列之後的範圍說明（原位接字，不新增 row）。{total} 與計數同源，不寫死。
-    _w("side_status_scope", "（{total} 條主要序列；B 線利率與其他未備資料不在計數內）", _SRC_EXEC),
+    _w("side_status_scope", "（{total} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）", _SRC_EXEC),
     _w("health_scope_note", "「取得」不代表資料可用或齊全；其餘類別本頁尚未評估。", _SRC_EXEC),
     _w("health_tally", "取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 尚未評估 {undet}", _SRC_EXEC),
     _w("health_state_ok", "取得", _SRC_EXEC),
