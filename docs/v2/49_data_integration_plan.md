@@ -762,6 +762,8 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | 新鮮度（as-of／TTL） | 常數單一來源 `shared/signal_thresholds.py`（`MJ_FRESH_DAYS_GREEN=2`／`YELLOW=7`、`NAV_HIST_MAX_GAP_DAYS`、`LOOKTHROUGH_STALE_DAYS=100` 等）、`shared/ffill_bounds.py` | 現行並存多套（`ui_v2/thresholds.py` `NAV_NOT_READY_DAYS=10`、MJ 2／7 日、使用者設定上限），新 UI 首屏只有「取得日－觀測日」且門檻「待裁示」；無逐來源發布日曆（NV） |
 | 權利／來源等級 | `config/source_license.json`（六類：open_attrib／own_content 可公開；tos_restricted／third_party_identifier_nv／third_party_licensed／unknown 不可）＋附錄 A §2.1 | 登記簿只在公開落地腳本被查；**ui_v3／services/v2_tables／repositories/macro 的 runtime 取數與頁面不查登記簿**；多項實際來源未登記（TDCC、FundClear、鉅亨、合庫等）＝NV，不得視為已證 |
 | 正確性（合理範圍） | 待裁（F5 amendment §2②、r06 §3／§10） | 值域／離群規則為候選（P1 提案），未核；旗標只標不改值 |
+| 資料層架構與取數模式（客戶永久裁示，#1296 c7311812988；仍有效語意） | 來源（逐來源核准）→合法直連優先或經安全核證之既有 NAS→共用 proxy 連線管理與既有 L1 producer→**雙取數模式**（GitHub Actions 合法排程／批次；Streamlit Cloud 合法單次／session 取數）→清理、身份、來源、日期、品質、權利、安全 Gate→依權利分「合法持久快照」或「限單 session 記憶體暫存」。硬邊界：正式產品僅 Streamlit Cloud，NAS 僅可選中繼；未核保存權利的資料不得入 repo／`data_cache`／`data` 分支；Cloud 暫存不跨 session、不持久、不外傳；私人持倉與憑證不經未核准中繼；NAS 連通≠R2／R3／R4 放行；不採 `verify=False`、明文憑證、開放代理。本裁示非施工／放行令，不得據以啟用排程、真取數或部署 | 現況：持久快照路徑有權利登記簿守門（公開落地腳本）；**Cloud 單 session 取數路徑不查登記簿**（與「取數前核權利／目的／端點」不符＝缺口）；NAS／Cloud 真取數＝NV |
+| 官方資料來源優先順序（客戶，#1296 c7353139444；候選排序、**不是來源准入**） | ①原始發布機構／法定權威 ②政府開放資料平台或該機構正式 API／CSV（同源合併為一候選）③其他官方／受託集中揭露或正式授權轉載（核血緣、等義、條款）④明文允許自動化及用途的免費第三方 ⑤其他合法網站（僅明文允許才研究）。無證據＝UNKNOWN／未評估；排名不覆蓋權利、品質或時效；NAS 只是傳輸路徑不是資料來源；FRED API HOLD、H.15／Treasury 熔斷、Yahoo／MoneyDJ 原判斷不變 | 現況：市場頁即時取 Yahoo／FRED（`services/v2_tables/market_view.py:320-338`）而登記簿多為 `tos_restricted`、FRED 另有 HOLD——**與上列判斷是否一致＝列給 AI2／G 裁示，本節不下結論** |
 
 ### 9.1 📊 市場（MKT；列數 N=29）
 
@@ -930,7 +932,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | HLD-14 | 每檔／類別市值與總資產 | 衍生HLD-02×10×13→市值 | 有值類別加總（可顯示100%） | 純函式 | ui_v2/alo/logic.py:924；ui_v2/asset/overview.py:27-37 | 衍生 | 無 | 無跨幣別總資產算法；分母口徑與82相反 |
 | HLD-15 | 未實現損益／價格報酬 | 衍生 市值−成本 | 未定義 | 無（新UI無計算） | models/ledger.py:83-88（舊UI）；ui_v3/adapters/assets_page.py:381 | 衍生 | 無 | 無已核算法 |
 | HLD-16 | 含息報酬（CHUBB公式／現金流） | 衍生→roi_total_chubb／cashflow | T7 Ledger持有檔；ui_v2無 | 純計算（舊UI） | models/ledger.py:90-106；services/ledger_service.py:97-132 | 使用者輸入＋HLD-10/13 | 無 | 新UI無含息報酬 |
-| HLD-17 | CHUBB 11欄全集 | 保單分頁(1)(2)(3)(4)；(5)(7)取自HLD-10/13；(10)事件推導 | 同HLD-02 | 同HLD-02 | services/v2_tables/contract.py:66-78；repositories/policy/v2.py:548-559 | 使用者自有 | 無 | 11欄中(3)(4)(8)(10)(11)無holding欄位 |
+| HLD-17 | CHUBB 11欄全集 | 保單分頁(1)(2)(3)(4)；(5)(7)取自HLD-10/13；(10)事件推導 | 同HLD-02 | 同HLD-02 | services/v2_tables/contract.py:66-78；repositories/policy/v2.py:548-559 | 使用者自有 | 無 | 11 欄權威定義＝`services/ledger_service.py:4-15`（圖片原件不在 repo＝NV）；與 `HOLDING_FIELDS`（`services/v2_tables/contract.py:66-78`）、保單 v2 10 欄（`repositories/policy/v2.py:548-559`）是三套不同欄集，不互斥；逐欄見下「HLD-17 逐欄核對」；多處缺值補 0（見該表）|
 | HLD-18 | 現金流與XIRR | 衍生 Transaction流＋終值 | 交易筆數；<2筆無解 | calculate_xirr（舊UI，0 caller） | services/ledger_service.py:473-540 | 使用者輸入 | 無 | 新UI無XIRR |
 | HLD-19 | 區間報酬率（價格，原幣） | 同HLD-10/11→return_pct | 區間≥2筆淨值之檔 | 純函式，每次重算 | services/v2_domain/nav_metrics.py:20-27；ui_v2/hld/logic.py:834-1082 | 同HLD-10 | 無 | 未含配息，非含息報酬 |
 | HLD-20 | 期間波動（年化252） | 同HLD-10/11→vol_pct | 同HLD-19，≥3筆 | 純函式 | services/v2_domain/nav_metrics.py:44-57 | 同HLD-10 | 無 | 252假設未做頻率驗證 |
@@ -958,6 +960,26 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | HLD-42 | 手動新增修改與CSV／Excel匯入 | 舊UI寫Sheet；portfolio_csv.py（0 caller） | 未定義 | 無 | services/portfolio_csv.py:1-12；repositories/policy/v2.py:870 | 使用者自有 | 無 | 新UI無新增／匯入；CSV欄與契約不一致 |
 | HLD-43 | OneBrain持有證據（本人影響） | 無（無holding領域包） | 未定義 | 無 | ui_v3/app_preview.py:76-90 | 無 | 無 | 無持有證據包與「確證無持有」契約 |
 | HLD-44 | 持有頁來源權利／license狀態 | config/source_license.json（25條，公開面） | 未定義 | 無 | config/source_license.json:2-8 | moneydj／yahoo=tos_restricted；備援／morningstar=unknown；配息解析器無條目 | 無（L4無實作） | 個人session用受限來源之判定與L4皆缺 |
+
+#### HLD-17 逐欄核對（BL-0403；GPT F15③：11 欄是產品需求，10_db_inventory 的 v1 14／v2 10 欄是儲存盤點；不增欄、不遷移；衍生公式正確性由 P1 核）
+
+| 欄 | 欄名 | 來源 | 實際 schema（file:line） | 公式所在 | 缺值行為（file:line） |
+|---|---|---|---|---|---|
+| (1) | cost_unit 平均買入單位成本 | 使用者保單分頁 | policy `avg_nav` `repositories/policy/v2.py:556`→ledger `models/ledger.py:64` | `services/ledger_service.py:75-90` | 缺→0.0（`models/ledger.py:64`） |
+| (2) | units 持有單位數 | 保單分頁或推導 | policy `units` `v2.py:557`→`ledger.py:63` | `v2.py:610-621` | 分母≤0／型別錯→補 0（`v2.py:617-621`） |
+| (3) | fx_avg 平均買入匯率 | 保單分頁 | policy `avg_fx` `v2.py:558`→`ledger.py:65` | `ledger_service.py:75-90` | 缺→0.0；市值端缺今日匯率時以它冒充（`ui/tab3_t7_ledger.py:562-570`，有 log／旗標） |
+| (4) | net_investment_twd 淨投資金額 | 保單分頁／推導 | policy `invest_twd` `v2.py:553`；ledger 為 property | `models/ledger.py:70-73` | 輸入缺→`float(x or 0)`（`ui/tab3_t7_ledger.py:653,856`） |
+| (5) | nav_current 原幣淨值 | 外部 NAV（呼叫端傳入；MoneyDJ＝`tos_restricted`） | 無欄位 | 無（取數 `ui/tab3_t7_ledger.py:541-547`） | 缺→0.0（`:551,599`）；下游以 `not (_nav and _fx)` 剔除（`:1202-1204`） |
+| (6) | value_orig 參考現值 | 推導 | 無欄位 | `models/ledger.py:75-77` | 無守衛；UI 無呼叫 |
+| (7) | fx_current 參考匯率 | 外部匯率 | 無欄位 | 無 | 多層 fallback：fund.fx_rate→帳本 fx_avg→寫死 `_FX_FALLBACK`→0.0（`ui/tab3_t7_ledger.py:529,562-599`）；取數閘 `FX_OBS_DATE_RULE_VERIFIED=False` |
+| (8) | value_twd 帳戶價值 | 推導 | 無欄位 | `models/ledger.py:79-81` | `ui/tab3_t7_ledger.py:1792` 缺→None（客戶裁示未知≠0）；`:1202` 列 unpriced |
+| (9) | roi_price 帳面報酬率 | 推導 | 無欄位 | `models/ledger.py:83-88` | inv≤0／NaN→回 0.0（`:86-87`）＝Missing→0；UI 另用 `ui/tab3_t7_ledger.py:222-236`（缺→None） |
+| (10) | cost_unit_with_div 含息單位成本 | 推導（配息事件） | ledger `models/ledger.py:66`；policy 欄 `avg_nav_with_div` 已自 ALL_COLS_V2 移除（`v2.py:543-544`） | `ledger_service.py:120-126,148-150,412-416` | nav_at_div 缺→不下調；`ui/tab3_t7_ledger.py:1047` 仍寫該欄（寫入後讀回丟失＝NV） |
+| (11) | roi_total 含息報酬率 | 推導 | 無欄位 | `models/ledger.py:90-106` | denom≤0／NaN→0.0（`:93-94,104-105`）；UI 無呼叫 |
+
+- XIRR／再投入：`services/ledger_service.py:473-540`（單向現金流回 0.0 `:504-507`）、再投入 `:134-150`、年配息現金／再投入拆分 `repositories/policy/v2.py:692-760`；UI 無 `calculate_xirr` 呼叫。
+- 欄集差額：11 欄中僅 (1)(2)(3)(4) 有保單欄位對應，(10) 欄已退役，其餘為推導或外部；與 HOLDING_FIELDS 無對應關係；`docs/v2/10_db_inventory.md:216` 的行號已過期。`ui/data_registry.py:69-80` 把 ledger.net_investment_twd 灌回 `invest_twd`（雙向，來源不唯一）。
+- 11 欄公式依據的圖片原件不在 repo＝NV；欄名對應與 r06 L8 產品需求之逐字比對留 C1／P1。
 
 #### SSOT 重複（10項）
 - B-1 持倉讀Sheet三套：ui_v2/hld/source.py:63；ui/tab3_portfolio.py:57
