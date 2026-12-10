@@ -380,5 +380,10 @@
   "BLOCK:Z5-L649",
   "BLOCK:Z1-MERGEABLE",
   "BLOCK:Z4-L650"
+ ],
+ "2026-12-10_backlog_stacked_rows_history.md": [
+  "ROW:BL-0557",
+  "ROW:BL-0102",
+  "ROW:BL-0194"
  ]
 }

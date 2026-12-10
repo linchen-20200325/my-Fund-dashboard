@@ -72,3 +72,5 @@
 2026-12-07 P0 批 G（`DEC-2026-12-07-15`；逐字搬移；NOT CURRENT）：`2026-12-07_p0_batch_g_replaced_history.md`（`docs/HANDOFF.md` L7／L15 出處標示：7486077997 原列於「客戶」之下→改標 GPT 抽核；區塊 G1-HO7、G1-HO15）。
 
 2026-12-09 SSOT 舊留言安全瘦身（本人授權，#1435 c7550827860）：`issue1296_comments_archive/`（#1296 未被引用舊留言 1426 則封存，gzip JSONL＋`manifest.tsv`，逐則標 `verbatim`；說明見該目錄 `README.md`；NOT CURRENT）。
+
+2026-12-10 甲27（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_stacked_rows_history.md`（`docs/BACKLOG.md` BL-0557、BL-0102 取代前含疊註原列，及 BL-0194 結案前原列；基準 origin/main `1f6ce3ad`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
