@@ -120,6 +120,60 @@ def test_R1_反例_格式錯閏年錯帶時間一律拒收不猜(bad):
         A.last_synced_at_from_check_date(bad)
 
 
+# ── BL-0081：最後核對日範圍（未來日／早於 1900 拒收；當天與邊界收） ──
+_TODAY = A.date(2026, 12, 10)
+
+
+@pytest.mark.parametrize("day,ok", [
+    ("2026-12-10", True),      # 當天：收
+    ("2026-12-09", True),
+    ("2026-12-11", False),     # 明天：拒
+    ("2099-01-01", False),
+    ("1900-01-01", True),      # 下限當天：收
+    ("1899-12-31", False),     # 下限前一天：拒
+    ("0001-01-01", False),
+])
+def test_BL0081_範圍邊界(day, ok):
+    if ok:
+        assert A.check_date_problem(day, _TODAY) is None
+        assert A.last_synced_at_from_check_date(day, _TODAY).endswith("T04:00:00Z")
+    else:
+        assert A.check_date_problem(day, _TODAY)
+        with pytest.raises(ValueError, match="最後核對日"):
+            A.last_synced_at_from_check_date(day, _TODAY)
+
+
+def test_BL0081_未注入today時用台北今天(monkeypatch):
+    monkeypatch.setattr(A, "taipei_today", lambda: _TODAY)
+    assert A.check_date_problem("2026-12-10") is None
+    assert A.check_date_problem("2026-12-11")
+
+
+def test_BL0081_未來日的持倉列不寫入_列入略過原因_不整批崩潰():
+    t = tabs([srec(2, checked="2026-12-11"), srec(3, code="ZZ0002", checked="2026-12-10")],
+             [precd(2)])
+    out = A.build_alo_tables([prow(), prow(code="ZZ0002", row=3)], t, today=_TODAY)
+    assert [h["fund_code"] for h in out["holding"]] == ["ZZ0002"]          # 好的那列照常
+    (sk,) = out["skipped_holdings"]
+    assert sk["fund_code"] == "ZZ9999"
+    assert sk["reasons"] == ["最後核對日：晚於今天（2026-12-11），未來日不當作核對日"]
+
+
+def test_BL0081_極舊日的持倉列不寫入():
+    out = A.build_alo_tables([prow()], tabs([srec(2, checked="1899-12-31")], [precd(2)]), today=_TODAY)
+    assert out["holding"] == [] and "早於 1900-01-01" in out["skipped_holdings"][0]["reasons"][0]
+
+
+def test_BL0081_DIRECT補充列超出範圍_last_synced_at為None並附原因_不崩潰():
+    t = tabs([srec(2, pid="DIRECT", code="ZZ0001", checked="2099-01-01")], [])
+    out = A.build_alo_tables([], t, today=_TODAY)
+    (d,) = [x for x in out["direct"] if x["source"] == A.TAB_SUPPLEMENT]
+    assert d["last_synced_at"] is None and "未來日" in d["check_date_problem"]
+    ok = A.build_alo_tables([], tabs([srec(2, pid="DIRECT", code="ZZ0001", checked="2026-12-10")], []), today=_TODAY)
+    (d2,) = [x for x in ok["direct"] if x["source"] == A.TAB_SUPPLEMENT]
+    assert d2["last_synced_at"] == "2026-12-10T04:00:00Z" and "check_date_problem" not in d2
+
+
 def test_R1_正例_不以讀取時間冒充_同一份輸入重跑結果相同():
     t = tabs([srec(2, checked="2001-01-31")], [precd(2)])
     first = build([prow()], t)["holding"][0]["last_synced_at"]
