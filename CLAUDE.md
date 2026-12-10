@@ -11,9 +11,9 @@
 > ⚠️ **2026-10-16 起另有四份治理文件(客戶頒布 Project AI Constitution v1.0;本指標不改本檔任何條文與位階)**:
 > `PROJECT_RULES.md` 為規則入口。位階依第 0.1 節（[GOV-SINGLE-1 原裁示](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7448107032)）。
 > 治理文件（`docs/BACKLOG.md`、`docs/DECISIONS.md`、`docs/HANDOFF.md`）的用途與「不得當作什麼」見 `PROJECT_RULES.md` 第 0.4 節文件地圖；登記不構成動工授權（§-1）。
-> 舊交接本 `docs/handover_2026_09_26_latest.md` 自同日起為歷史交接紀錄(整檔轉為歷史紀錄＝總管結構判定;第 0 節永遠不准刪＝客戶 2026-09-28 裁示)。
+> 舊交接本 `docs/handover_2026_09_26_latest.md` 自同日起為歷史交接紀錄(整檔轉為歷史紀錄;第 0 節永遠不准刪＝客戶 2026-09-28 裁示)。
 > 📌 **2026-10-16 客戶治理十一項裁示**(決策者:**客戶**;正式登記見 `docs/DECISIONS.md` 的 `DEC-2026-10-16-03`～`DEC-2026-10-16-13`):
-> `docs/HANDOFF.md` 為**唯一**現行熱交接;`STATE.md` 保留歷史、不再作現行熱資料來源;舊大型交接本永久作歷史、不再續寫(治理第 5、10 項;上一行「整檔轉為歷史紀錄」原為總管結構判定,現已由客戶正式裁示)。
+> `docs/HANDOFF.md` 為**唯一**現行熱交接;`STATE.md` 保留歷史、不再作現行熱資料來源;舊大型交接本永久作歷史、不再續寫(治理第 5、10 項,客戶正式裁示)。
 > 開工必讀順序 ＝ 本檔 → `PROJECT_RULES.md` → `docs/HANDOFF.md` → `docs/BACKLOG.md` → `docs/DECISIONS.md` → 本階段對應的正式 Constitution／SSOT／spec(治理第 11 項)。**〔2026-12-05：本行為 Claude 唯一啟動入口原文；`PROJECT_RULES.md` 之 11、`docs/HANDOFF.md` §0 第 4 點僅指向此處，不再複寫順序。〕**
 > 請示邊界改依 v1.0 Stop／Decision Gate(治理第 1 項,見 §-1.5 檔頭 2026-10-16 指標);稽核組數依風險分級(治理第 3 項,見 §-2 規則 4 下方指標)。
 > **角色→必讀條款短索引（RULE-FIX-1B；只指向現有原件條號，不新增規則、不新增 per-AI 規則檔；同一規則只在原件留一處原文；新會話、版本變更、疑義或安全必要時重讀原件，摘要不能代替授權）**：

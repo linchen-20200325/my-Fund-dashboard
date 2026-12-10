@@ -1060,7 +1060,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
    **為什麼派工單是最危險的那一種產出**：它是**唯一不經任何檢查就直接驅動 production 工作的東西**。subagent 的 diff 上游有規格、下游有 CI、獨立稽核與總管複驗；**派工單的上游沒有任何人**，錯誤會放大到每一個收到它的組，**只會在下游浮出來**（2026-08-31 盤點 13 項中 6 項〔#1／#8／#9／#10／#11／#12〕長在派工單，全是事後由下游抓到，無一項送出前發現）。
 
    ⚠️ **本項要擋的自我豁免句**：「**這是我要交給別人做的規格，不是我自己動手寫實作，所以不算產出。**」規則 2 已明寫「規格」就是總管的產出，規則 6 已明寫總管自己產出的全稱句要嘛獨立驗、要嘛標未驗；缺的從來不是條文，是**真的照著做**。**八款執行條款見 §-2.A。**
-   **成因與更正史（已刪段落的回查錨點）**：2026-08-25 姊妹 repo 三次「總管自己動手寫」被稽核抓到實質錯誤（235 燈缺資料偵測死碼、教學卡門檻方向寫反、兩個 `MISS_*` 常數選錯）；2026-08-31 本 repo 盤點 **13 項**總管自身產出錯誤，皆零獨立驗，其中六項（#1／#8／#9／#10／#11／#12）長在派工單、全由下游抓到。全文 `8666d2df:CLAUDE.md:174–193`（為什麼要有這條）、`8666d2df:CLAUDE.md:194–304`（§-2.A 實證）、`8666d2df:CLAUDE.md:74–170`（規則 7 就地更正史）。
+   **成因與更正史（回查錨點）**：13 項盤點見本節起首「本節由來」；姊妹 repo 事例見規則 6 實證；全文 `8666d2df:CLAUDE.md:174–193`（為什麼要有這條）、`8666d2df:CLAUDE.md:194–304`（§-2.A 實證）、`8666d2df:CLAUDE.md:74–170`（規則 7 就地更正史）。
 
 ### §-2.A 總管自身產出的執行條款（2026-08-31 本 repo 實證）
 > **客戶原話（逐字，G-2 保留；原位 `8666d2df:CLAUDE.md:206`）**：「總管 這些錯誤是不是沒有跟其他 ai 討論 你就自己決定了？請紀錄錯誤原因，並提出改善方式」（2026-08-31）
@@ -1157,19 +1157,10 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 > 【UI 變更「草稿先行」原則】）。原文**逐字**收錄於 §-1.5.1，**不得刪改或「優化」**；
 > 本節其餘小節是**與既有條文的接合說明**，不取代原文。
 >
-> ⚠️ **2026-08-27 同日 user 再頒精煉版**【AI 總管（CEO）專案操作說明書】，
-> 逐字收錄於 **§-1.5.1a**；v2 為第二版，現行版本為 §-1.5.1c（v3）；與 §-1.5.1（v1）牴觸處**以 §-1.5.1a（v2）為準**。
-> **v1 整段封存不動**，**v1 有而 v2 未重複者仍然有效**（v2 是精煉，不是刪除清單）。
-> ⚠️ **v2 把第一、二條對調改名** —— 讀本檔任何「§-1.5 第 N 條」的交叉引用前，
-> **先看 §-1.5.1a 的「條號位移」表**（該表含一次講清楚的全域對照宣告）。
->
-> ⚠️ **2026-08-27 同日 user 三頒**【AI 總管（CEO）專案運行手冊與資料庫動態管理憲法】，
-> 逐字收錄於 **§-1.5.1c**，**該版為現行版本**；與 v1／v2 牴觸處**以 §-1.5.1c（v3）為準**。
+> ⚠️ **2026-08-27 同日 user 再頒精煉版（v2）、三頒運行手冊與資料庫動態管理憲法（v3）**，分別逐字收錄於 **§-1.5.1a**、**§-1.5.1c**；**v3 為現行版本**，三版牴觸處**以 v3 為準**（v2 優於 v1）。
 > **v1／v2 整段封存不動**（保留頒布紀錄），**v1／v2 有而 v3 未重複者一律仍然有效**
 > （v3 是**增補**，不是刪除清單 —— 沿用 §-1.5.1b 裁決一及其三條邊界）。
-> ⚠️ **v3 換成 `00`~`04` 編號，與 v1／v2 的「第一條～第四條」是完全不同的體系** ——
-> 讀本檔任何「§-1.5 第 N 條」的交叉引用前，**必看 §-1.5.1c 的「三版編號體系對照」表**
-> （條號位移已由該表一次接管，涵蓋 v1↔v2↔v3 三向）。
+> ⚠️ 三版編號體系互不相同（v2 把第一、二條對調改名；v3 換成 `00`~`04`）—— 讀本檔任何「§-1.5 第 N 條」的交叉引用前，**必看 §-1.5.1c「三版編號體系對照」表**（涵蓋 v1↔v2↔v3 三向）。
 >
 > ⛔ **2026-10-16 請示邊界改依 v1.0 Stop／Decision Gate**（決策者：**客戶**，治理第 1 項，`DEC-2026-10-16-03`）：
 > 自 2026-10-16 起，請示邊界以 v1.0 Stop／Decision Gate（`PROJECT_RULES.md` 第 4 節「必須停下問客戶」十項，清單以該節為唯一權威）為準。
@@ -1207,7 +1198,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 > 📌 **本小節降為 v1 封存**：user 同日再頒精煉版（見 **§-1.5.1a**）；內容一字不動（頒布紀錄），**牴觸處以 §-1.5.1a 為準**。
 > 被 v2 收斂的舊表述不在本小節內改動（以免竄改逐字封存），一律以 §-1.5.1a 的對照為準。
-> ⚠️ **本小節的「第一條 / 第二條」與 v2 的條號指向不同**，見 §-1.5.1a「條號位移」表。
+> ⚠️ **本小節的「第一條 / 第二條」與 v2 的條號指向不同**，見 §-1.5.1c「三版編號體系對照」表。
 
 > 〔GOV-SINGLE-1：客戶逐字頒布原文 v1 **不搬，留 `CLAUDE.md`「受保護原文封存區」`§-1.5.1`，逐位元組不變**；本節其餘解讀不動。〕
 
@@ -1216,7 +1207,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 
 **本 repo Streamlit 版本**：以 `requirements.txt` 現場讀取為準，憲法不釘版本號（QA 做相容性測試時現場讀；見 §-1.5.1c 判定 5）。
 
-### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒，~~**現行版本**~~ → **第二版，已由 §-1.5.1c（v3）接手為現行版本**）
+### §-1.5.1a 精煉版原文與差異對照（2026-08-27 同日再頒；**第二版，現行版本為 §-1.5.1c（v3）**）
 #### 精煉版原文（逐字保留，不得刪改或「優化」）
 
 > 〔GOV-SINGLE-1：客戶逐字頒布原文 v2 **不搬，留 `CLAUDE.md`「受保護原文封存區」`§-1.5.1a`，逐位元組不變**；本節其餘對照與裁決不動。〕
@@ -1308,8 +1299,8 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 
 #### 裁決一｜「v1 有、v2 未重複者，一律仍然有效」——**確認採用為正式條文**
 
-**條文**：§-1.5.1a 開頭處置原則第 3 點（「**v2 是精煉，不是刪除清單**；『v2 沒提到』**不等於**
-『v2 廢除它』」）**確認為正式條文**，不再是暫行假設。§-1.5.1a 逐項對照表（已刪，回查 `8666d2df:CLAUDE.md:932–954`）中所有標
+**條文**：「**v2 是精煉，不是刪除清單**；『v2 沒提到』**不等於**
+『v2 廢除它』」**確認為正式條文**，不再是暫行假設。§-1.5.1a 逐項對照表（已刪，回查 `8666d2df:CLAUDE.md:932–954`）中所有標
 **「不變（v1 獨有／v1 括號細項仍有效）」** 的列（第 10、12、13、14、15、16、18 列）
 **判定成立、全部有效**。
 
@@ -1326,7 +1317,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 ⚠️ **本條有邊界，否則它會退化成「憲法只增不減」—— 三條邊界一併釘死**：
 - **(a) 只適用於「v2 沒有提到」的舊條文。** v2 提過的，就不歸本條管。
 - **(b) v2 明確改寫過的，一律以 v2 為準。**
-  已知兩例：請示場景由 3 類收斂為 2 類（§-1.5.1a 重點 1；現行請示邊界見第 4 節；回查 `8666d2df:CLAUDE.md:955–986`）；內部自決原則字串以「最小改動」為準，取代「最小破壞」（回查 `8666d2df:CLAUDE.md:932–954`）。
+  已知兩例：請示場景由 3 類收斂為 2 類（現行請示邊界見第 4 節；回查 `8666d2df:CLAUDE.md:955–986`）；內部自決原則字串以「最小改動」為準，取代「最小破壞」（回查 `8666d2df:CLAUDE.md:932–954`）。
   **不得**引用本裁決把這類被改寫的舊表述留住。
 - **(c) 若日後 user 明示「某條作廢」，本裁決不得被引用來留住它。**
   本條處理的是 **v2 的沉默**（沒說要廢），**不是** user 的明示（說了要廢）。**兩者不可混為一談。**
@@ -1392,8 +1383,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 | 代碼產出後的自我審核呈現 | **第三條** | **第三條** | **未重述 → 依裁決一仍然有效**（v3 全文無對應段落） |
 | 客戶交付報告格式 | **第四條** | **第四條** | **`04`**（三段式，段名與內容均改寫，見下方「v3 `04` 交付報告」） |
 
-**全域宣告（一次講清楚，不逐處改字）** —— 本宣告**取代並涵蓋** §-1.5.1a 的「條號位移」表，
-該表**原文保留不刪**（它仍是 v1↔v2 的正確對照），但**三向對照以本表為準**：
+**全域宣告（一次講清楚，不逐處改字）** —— **三向對照以上表為準**（§-1.5.1a 原「條號位移」表已不在本檔，不再引用）：
 
 - 本檔他處（§7 收尾註、§8.1 註、§8.4 步驟 4 註、§8.5 註、§-1.5.2／§-1.5.3／§-1.5.4 內文、
   以及 `PROCESS.md` 各處）凡寫 **「§-1.5 第二條」「第二條唯一允許區」** 者，
@@ -1413,7 +1403,7 @@ v2 ① 寫「**任何**畫面排版、欄位增減或分頁結構異動，動工
 未經第二組驗證的全稱句、以及沙箱驗不到的限制，**一律寫進第 2 段**
 （§-1.5.3 B：禁止的是「請示」，不是「揭露」；`PROCESS.md §7` 交付報告條的補註同向，未受 v3 影響）。
 
-📌 **2026-10-16 指標（客戶治理第 9 項，`DEC-2026-10-16-11`；上表與上一段一字未改）**：原「聊天 milestone ≤5 行」已取代、非現行；三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，不貼進聊天。〔2026-12-05 取代：不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
+📌 **現行口徑（客戶治理第 9 項，`DEC-2026-10-16-11`）**：三段式內容詳細放 PR description、tests／audit evidence、`docs/HANDOFF.md` 與必要正式文件，不貼進聊天〔不對客戶聊天出聲，證據寫 PR／SSOT，口徑依 `PROJECT_RULES.md` 3.3 CURRENT（客戶 c7439170692）；登記 `DEC-2026-12-05-04`〕**不得因聊天精簡而省略正式證據**；上一段「揭露義務優先」照舊 —— 揭露寫進 PR description 等正式紀錄，不是省掉。
 
 #### 判定 1｜`01` 的 `src/data/` `src/services/` `src/ui/views/`：**是分層概念，不是字面路徑要求**
 
@@ -1485,14 +1475,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   |---|---|---|
   | B1 | `ui/components/mk_dashboard.py::_get_benchmark_series` | **① 回應沒有丟棄**：`yf.Ticker(ticker).history(period="9mo")` → `hist["Close"]` → 同檔 `tag_benchmark_lag()` → `build_mk_dataframe(bench_series=...)` 產出 **`Benchmark_Lag` 欄**（衛星「連續兩季落後基準」黃燈），並由同檔 `_render_benchmark_chart()` 畫成**歸一化對比折線**。**兩者都是顯示給 user 的業務指標。**<br>**② 它在 UI 層自建快取**：`st.session_state["mk_bench_cache"]`。<br>**③ 生產路徑可達（實測）**：`app.py` import `render_portfolio_tab` → `ui/tab3_portfolio.py` `render_mk_war_room(st.session_state.portfolio_funds)` → `mk_dashboard.render_mk_war_room()` → `_get_benchmark_series(bench_ticker)`。 |
 
-  ⛔ **B1 同時命中 v3 `01` 三層圖 UI 框那句的兩個動詞** ——「**嚴禁在 UI 層私自存放或抓取原始資料**」：
-  `yfinance` 直抓 ＝ **抓取**，`st.session_state` 快取 ＝ **存放**。
-  它**不受 EX-PASSTHRU-1 保護**（那條豁免的是「UI 呼叫住在 L1 的 public fetcher」，
-  而 B1 的取數實作**就長在 UI 檔裡**，正是 v3 要「抽出並搬遷」的東西），
-  也**不受 EX-UICACHE-1 保護**（見 §8.2.A.1 該列條件 ②）。
-  **B1 不受保護**（它是 `yfinance` 直抓，完全不在 EX-CRUD-1 射程內；EX-UICACHE-1 適用以 §8.2.A.1 該列條件 ② 為準）。
-
-  ✅ **B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層快取移除，登記 EX-PASSTHRU-1 第 9 組）。詳見 §8.3.P `P-UIHTTP-1` 該列。
+  ✅ **B1 已搬遷完成**（Phase 1.2；取數下沉 `repositories/macro/yf.py::fetch_benchmark_close`，UI 層 `st.session_state` 快取移除，登記 EX-PASSTHRU-1 第 9 組；詳見 §8.3.P `P-UIHTTP-1` 該列）。成因判定留存：UI 層 `yfinance` 直抓＝抓取、`st.session_state` 快取＝存放，同時命中 v3 `01` 三層圖 UI 框「**嚴禁在 UI 層私自存放或抓取原始資料**」，不受 EX-PASSTHRU-1／EX-UICACHE-1 保護。
   ⚠️ **本列不得被引用為動工授權**，也**不得**被引用來發動一輪「全 UI 掃私有取數」的巡邏（§-1）。
   📌 **C 類待答問題已登記為 §8.3.P 的 `P-UIGSPREAD-1`（gspread）與 `P-UISUBPROC-1`（sidebar `subprocess` 版本比對）**，各附「由誰查」與「觸發點」。
 
@@ -1559,8 +1542,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   ⚠️ **「已自稱 Archive」不是免驗證的通行證**：v3 說的是「已自稱 Archive 的**過期檔案**」——
   **「自稱」只是候選條件，實際過期與否要靠 caller 實測**（§-2 規則 5：
   「這個檔**還有** caller 嗎」是取決於「有沒有漏看」的問題 → **一律派工，且不可自己查自己**）。
-  **本 repo 前例可引為佐證**：v19.212 P0-3-#4 整檔拔除 allocation_simulator（866 LOC），
-  **前提是先實測 production 0 caller**（連 2 個測試孤兒一起清），不是看到它像死碼就砍。
+  **本 repo 前例**：附錄 C EX-POLICY-1 列（allocation_simulator 整檔拔除）—— 前提是先實測 production 0 caller（連測試孤兒一起清），不是看到像死碼就砍。
 
 #### 判定 4｜`02` 資料真實性：**兩項屬姊妹 repo 場景（取原則）、一項已符合、一項是新增待辦**
 
@@ -1669,7 +1651,7 @@ L3↛L1 直呼／跨層上行 import。**禁止引用 v3 的「三層」去主�
   **依 §-1 列為 WONTFIX 或待 user 點名，寫進交付報告當資訊，不得夾帶進本次改動。**
   （夾帶還會同時打破第一條第 2 點的「檔案修改範圍隔離 File Boundary」。）
 
-### §-1.5.4 UI「草稿先行」的分界線（~~第二條的**例外**~~ → **v2 第一條 2. ① 的獨立請示場景**）
+### §-1.5.4 UI「草稿先行」的分界線（**v2 第一條 2. ① 的獨立請示場景**）
 > 〔出處：編修組判定，**客戶未逐條確認、可由客戶推翻**；原揭露見 `8666d2df:CLAUDE.md:1885–1984`（§-1.5.5 盲點 3）。〕
 
 > **現行規則（v2 §-1.5.1a；決策者 user）**：
@@ -2040,11 +2022,11 @@ assert (fx_df["rate_twd_per_usd"] < 50).all(), "USDTWD 不應 >50"
 
 ### 4.3 重算對帳(Reconciliation)
 
-**現況雙源備援**已在 §2.1 衝突裁決列明(NAV: FundClear/TDCC/MoneyDJ 三源;VIX 現況只有 Yahoo 一源、無 FRED 備援,見 §2.1 VIX 條,`DEC-2026-10-19-02` 第 4 項)。**雙演算法**待落地:
+**現況雙源備援**已在 §2.1 衝突裁決列明(NAV: FundClear/TDCC/MoneyDJ 三源;VIX 現況只有 Yahoo 一源、無 FRED 備援,見 §2.1 VIX 條,`DEC-2026-10-19-02` 第 4 項)。**雙演算法對帳**(狀態唯一來源:附錄 A §8.3 F-RECON-1;基金三項已落地,macro health score 未補):
 - **基金 1Y 報酬**:`(nav[-1]/nav[-252])-1` vs MoneyDJ wb01 顯示值 對帳(evidence:`services/reconcile.py::reconcile_fund_annual_return` ＋ `services/fund_service.py` 的 `ret_1y_reconcile` 注入)
 - **Sharpe**:自算(`mean/std * sqrt(252)`)vs MoneyDJ wb07 對帳
 - **配息殖利率**:`sum(12M div)/current_nav` vs MoneyDJ 顯示值
-- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),對照演算法尚未實作(待辦與「等 user 點」見附錄 A §8.3 F-RECON-1「未補」;義務不變)
+- **macro health score**:目前單一 path(`services/macro/composite_score.py::calculate_composite_score`),對照演算法未實作(義務見 F-RECON-1「未補」)
 
 **浮點比較**:**禁止 `==`**,一律:
 ```python
@@ -2234,14 +2216,8 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
 - ✅ **F-GRAY-2 v19.81 audit 結案 → P0-4 完成搬遷**:原 `hot_money.py`(344 LOC,5 callers)/ `tw_macro.py`(334 LOC,2 callers)F-GRAY-2 結論為「self-contained L1 fetcher,根目錄 vs `repositories/` 為純 cosmetic 不視為違憲」。**後續第二階段 P0-4-A/B v19.x 已完成搬遷**:`repositories/hot_money_repository.py`(P0-4-A 拆 2 檔 + UI 上層)。TW 總經 L1 模組（舊 `tw_macro_repository`）已因 **production 0 caller** 實體刪除(v3 §01-2);**F-GRAY-2「根目錄 vs `repositories/` 屬純 cosmetic」結案理由不變**,`repositories/hot_money_repository.py` 未動。
 - ✅ **F-GRAY-3 v19.81 audit 結案**:`app.py`(568 LOC)— 已是 orchestrator,主要功能為 `_now_tw`/`_load_keys`/`_check_secrets`/`_calc_data_health`(thin session-aware wrapper)/`render_macro_compass`(UI)。無顯著業務邏輯需下沉。同步刪除 1 處 dead code `_unused_old_calculate_composite_score`(deprecated placeholder, 0 callers)。
 - ⚠️ **F-GRAY-4 v19.80 audit 部份結案,VIX 子題 C2 v19.160 完全收斂**:
-  - **VIX(已收)**:user 2026-06-26 撤銷 v19.147 multi-cutoff,接受 trade-off。
-    C2 series(v19.157 risk_radar / v19.158 macro_beginner_view / v19.159 macro_validation
-    + calibration JSON bounds / v19.160 macro_service alert + SPEC §16.1 結案)全站 yellow
-    統一 SSOT 22 / panic 30。`tests/test_cross_site_cutoffs.py` 守 3 site 全員 22 + universal 30。
-    ⚠️ **已知例外(v19.383→384 回退)**:`services/macro/us_indicators.py:_VIX_SNAPSHOT_CALM=18.0`
-    —— 快照卡「平靜」綠界 user 2026-07-23 拍板**刻意保持 18**(嚴於全站 22),屬 snapshot 層獨立
-    校準,**非漏網**,已具名常數化並註解「稽核勿逕改」。紅界/其餘全站消費者(含 :1084 VIX>22 alert)
-    仍走 SSOT `_MB_VIX_RED`(30)/ `_MB_VIX_YELLOW`(22)。
+  - **VIX(已收)**:user 2026-06-26 撤銷 v19.147 multi-cutoff;全站 yellow 統一 SSOT 22 / panic 30（數值唯一定義見本附錄「VIX 現行門檻」句），`tests/test_cross_site_cutoffs.py` 守 3 site 全員 22 + universal 30。
+    ⚠️ **已知例外**:`services/macro/us_indicators.py:_VIX_SNAPSHOT_CALM=18.0`（僅快照卡「平靜」綠界；user 2026-07-23 拍板，稽核勿逕改）。
   - **HY_SPREAD(已收 90%)**:`shared/macro_thresholds_v2.py:HY_SPREAD_THRESHOLDS` schema 落地,
     5 個 multi-purpose section(stoplight / score_function / portfolio_advisor / beginner_panic /
     inflection_detection)各自 SSOT;`ui/helpers/macro/beginner_view.py` 用 `_HY_THR` import;
@@ -2269,7 +2245,7 @@ np.isclose(a, b, rtol=1e-9, atol=1e-12)
   - ✅ **Architecture proposal v19.168 已落地**:`shared/macro_thresholds_v2.py` schema 已生效
     (HY/CPI/PMI 三 dict 註冊);SPEC §16.2 設計案 + per-indicator migration phases 已寫入。
 
-- ✅ **F-RECON-1 雙演算法對帳全 phase 落地**(v19.87 → v19.91):
+- ✅ **F-RECON-1 雙演算法對帳**(v19.87 → v19.91;基金三項已落地,macro health score 未補,見下「未補」):
   - **服務層**:`services/reconcile.py` 5 fn 全實裝(`reconcile_pair` 通用 + `reconcile_us10y_yield` /
     `reconcile_fund_annual_return` / `reconcile_sharpe` / `reconcile_dividend_yield`)
   - **L2 wiring**:`services/fund_service.py:_reconcile_sharpe_pair` + `finalize_fund_metrics` 3 處
