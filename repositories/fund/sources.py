@@ -368,15 +368,17 @@ _ALLIANZ_NAV_ENDPOINT = "https://ifund.allianzgi.com.tw/WebNav.aspx"
 _ALLIANZ_NAV_API = "https://tw.allianzgi.com/api/sitecore/fund/GetFundNav"
 
 
-def _infer_year_for_mmdd(mo: int, da: int, today) -> int:
-    """「近30日」頁 MM/DD 條目補年份:MM/DD ≤ 今日 → 今年,否則 → 去年。
+def _infer_year_for_mmdd(mo: int, da: int, today) -> "int | None":
+    """「近30日」頁 MM/DD 條目補年份（BL-0065：與 `_parse_nav_html` 同一規則，`shared.mmdd_year`）。
 
-    v19.333 review F5 抽出成純函式(可測)。`today` 必須是 **TW 時區**的
-    date(§4.5 慣例) — 用 UTC today 會在「TW 已跨日、UTC 未跨日」的 8 小時窗
-    把當日條目錯置到去年(≈365 天位移)。跨年語意本身正確:1 月讀到 12/28
-    → 去年 12/28(近30日窗內最近的一個 12/28)。
+    最近候選（today.year−1／今年／+1 取離 today 最近）且不晚於 today → 回該年；
+    晚於 today（頁面不應有未來日期）或無合法日期 → **回 None，呼叫端拒收並計數**（不再推回去年造假）。
+    `today` 必須是 **TW 時區**的 date(§4.5)。跨年語意：1 月讀到 12/28 → 去年 12/28；
+    12/30 讀到 01/02 → 明年（未來）→ 拒收（舊規則只比月日，會補成約一年前）。
     """
-    return today.year if (mo, da) <= (today.month, today.day) else today.year - 1
+    from shared.mmdd_year import resolve_mmdd
+    _d = resolve_mmdd(mo, da, today)
+    return _d.year if _d is not None else None
 
 
 def _src_allianzgi_nav(code: str) -> pd.Series:
@@ -3154,6 +3156,9 @@ def _src_nav_30day(code: str, page_type: str = "") -> pd.Series:
                                     _mo = int(dt_txt.split("/")[0])
                                     _da = int(dt_txt.split("/")[1])
                                     _yr = _infer_year_for_mmdd(_mo, _da, _today)
+                                    if _yr is None:   # BL-0065：未來或無合法年份 → 拒收（不造假）
+                                        print(f"[src_nav30] MM/DD {dt_txt} 晚於台灣今天 {_today} 或無合法年份 → 此筆不寫")
+                                        continue
                                     _tmp[pd.Timestamp(_dtt.date(_yr, _mo, _da))] = v
                                 except Exception as _e_n30:
                                     # §1:不可靜默吞(原為 except: pass);

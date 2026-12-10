@@ -67,6 +67,9 @@ def _fail_kind_text() -> str:
     return "kind=(無:fetch_url 有回應,但內容為空白,fetch_url_with_retry 回 None)"
 
 
+from shared.mmdd_year import resolve_mmdd as _resolve_mmdd  # noqa: E402  BL-0065
+
+
 def _tw_today():
     """台灣日期(UTC+8)的今天 — 與 sources.py `_src_nav_30day` /
     fund_orchestration legacy 近30日取法一致(§4.5)。獨立成函式以便測試固定日期。"""
@@ -79,15 +82,8 @@ def _mmdd_nearest_candidate(mo: int, da: int, today):
     不存在的日期(例如非閏年的 02/29、04/31)略過該候選;三個都不存在 → None。
     距離相同時(理論上只在相隔整整半年附近才可能)取較早的候選。
     """
-    cands = []
-    for y in (today.year - 1, today.year, today.year + 1):
-        try:
-            cands.append(_dt_mod.date(y, mo, da))
-        except ValueError:
-            continue
-    if not cands:
-        return None
-    return min(cands, key=lambda c: (abs((c - today).days), c))
+    from shared.mmdd_year import nearest_candidate   # BL-0065：規則單一來源
+    return nearest_candidate(mo, da, today)
 
 
 def _parse_nav_html(html: str) -> pd.Series:
@@ -107,8 +103,8 @@ def _parse_nav_html(html: str) -> pd.Series:
     去年假歷史值(例:10/02 讀到 11/03 → 去年 11/03)。
     同一條規則還有另一種跨年失效,不是「推回去年」造成的:它只比月日,
     12/30 讀到 01/02 時不認為 01/02 晚於今天,於是補成今年 01/02(約一年前)。
-    `sources.py::_src_nav_30day` 與 fund_orchestration 的 legacy 近30日路徑
-    仍用那條規則,有同樣風險,待登記(尚未寫入交接本)、本處未動。
+    BL-0065 已把 `sources.py::_src_nav_30day` 與 fund_orchestration 的 legacy 近30日路徑
+    改為同一規則(`shared/mmdd_year.py` 單一來源;`_infer_year_for_mmdd` 為其薄包裝)。
 
     已知代價:條目若早於今天約半年以上,最近候選會落在下一年(未來)而被拒收 ——
     那筆會少列,但不會造假。MoneyDJ 的 MM/DD 頁實際涵蓋多少天,未查證。
@@ -766,7 +762,17 @@ def fetch_div(full_key: str, portal: str = "") -> list:
                     cols = [td.get_text(strip=True) for td in row.find_all("td")]
                     if len(cols) >= 2:
                         try:
-                            d = pd.to_datetime(cols[0])
+                            _c0 = cols[0].strip()
+                            if re.match(r"^\d{2}/\d{2}$", _c0):
+                                # BL-0061：配息列若只有 MM/DD，pandas 會以「系統今年」補年份（UTC、跨年錯置）；
+                                # 與淨值同一規則（shared.mmdd_year，台灣今天）；未來／無合法年份 → 該筆不收
+                                _cand = _resolve_mmdd(int(_c0[:2]), int(_c0[3:]), _tw_today())
+                                if _cand is None:
+                                    print(f"[div] MM/DD {_c0} 晚於台灣今天或無合法年份 → 此筆不收")
+                                    continue
+                                d = pd.Timestamp(_cand)
+                            else:
+                                d = pd.to_datetime(cols[0])
                             amt = 0.0
                             for c in cols[1:]:
                                 nums = re.findall(r"[\d.]+",c.replace(",",""))

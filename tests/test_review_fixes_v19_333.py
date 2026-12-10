@@ -43,11 +43,12 @@ class TestInferYearForMmdd:
         # 用 TW today(1/5)時 01/05 條目 → 今年(正確);
         # 若仍用 UTC today(1/4)會推成去年 01/05(≈365 天錯置)— 本次修復點。
         assert self._fn()(1, 5, dt.date(2026, 1, 5)) == 2026
-        assert self._fn()(1, 5, dt.date(2026, 1, 4)) == 2025  # 舊行為(文件化對照)
+        # BL-0065：用 UTC today(1/4)讀到 01/05 → 該條目晚於 today，**拒收（None）**，不再推成去年 01/05 造假
+        assert self._fn()(1, 5, dt.date(2026, 1, 4)) is None
 
     def test_mid_year_normal(self):
         assert self._fn()(7, 10, dt.date(2026, 7, 10)) == 2026
-        assert self._fn()(7, 11, dt.date(2026, 7, 10)) == 2025
+        assert self._fn()(7, 11, dt.date(2026, 7, 10)) is None   # BL-0065：未來條目拒收，不補成去年
 
     def test_call_site_uses_tw_timezone(self):
         """源碼守衛:MM/DD 補年份區塊必須用 UTC+8 today,不可退回裸 date.today()。
