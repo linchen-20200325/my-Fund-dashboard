@@ -1314,3 +1314,122 @@ def test_D7_規範化字串決定性_納入版本與拒收卡_不含UI狀態():
     assert ei.bundle_canonical_form(_d_admit(_d_card(status="insufficient"))) != form
     quiet = ei.RefusedEvidence(card_id="Q", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
     assert ei.bundle_canonical_form(ei.EvidenceBundle(approved=base.approved, refused=(quiet,))) != form
+
+
+# ═════════ D6：AI 附帶文字的結構性檢查（數字須對得上證據；中英文黑名單；AI 仍恆關） ═════════
+def _d6_view(**boundary):
+    ref = {"metric": "nav_range", "source": "src", "as_of": "2026-12-01", "value": 3.2, "note": "近 30 日 NAV 區間 1,234.50"}
+    return (ei.ApprovedEvidence(card_id="V", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                credibility_boundary=boundary or {"window_hours": 72}, card_status="partial"),)
+
+
+@pytest.mark.parametrize("text", [
+    "S&P 500 本週上漲 3.2%，美債殖利率 4.8%",                  # 3.2 對得上，但 500／4.8 是自己生成
+    "VIX 25.3 代表高波動",                                    # 25.3 不在證據
+    "市場情緒轉佳，風險有限，但 NAV 是 99",                     # 99 不在證據
+    "You should BUY the fund",                                # 英文買進建議
+    "Reduce exposure now",                                    # 英文減碼
+    "Consider to hold this position",                         # hold
+    "Looks SAFE and risk-free",                               # 保證／安全
+    "本期預估上漲三成",                                        # 中文數詞＋單位
+    "報酬是兩倍",
+    "ＮＡＶ 上漲 ９９％",                                        # 全形數字不能繞過
+    "ｂｕｙ now",                                              # 全形英文不能繞過
+])
+def test_D6_捏造數字或中英文建議_整段捨棄(text):
+    assert ei._clean_ai_text(text, _d6_view()) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "觀察到近 30 日 NAV 區間 1,234.50，資料日期 2026-12-01",       # 數字都在證據裡（含千分位）
+    "數值 3.20 與證據 3.2 相同",                                 # 尾零等值
+    "窗口 72 小時",                                           # 可信邊界的數字
+    "The household address is unchanged",                     # household／address 含 hold／add 字樣但不是單字
+    "資料來源 src",
+    "只描述證據，沒有數字",
+])
+def test_D6_數字對得上證據或無數字_且無黑名單字_照常保留(text):
+    assert ei._clean_ai_text(text, _d6_view()) == text
+
+
+def test_D6_沒有證據時任何數字都是捏造():
+    assert ei._clean_ai_text("近 30 日", ()) == ""
+    assert ei._clean_ai_text("沒有數字的描述", ()) == "沒有數字的描述"
+
+
+def test_D6_bool與NaN不當數字證據():
+    ref = {"metric": "m", "flag": True, "x": float("nan")}
+    view = (ei.ApprovedEvidence(card_id="V", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                credibility_boundary={}, card_status="partial"),)
+    assert ei._clean_ai_text("數值 1", view) == ""
+
+
+def test_D6_整合_brief回text_rejected且證據結論不變():
+    b = _shared_bundle()
+    for bad in ("S&P 500 本週上漲 3.2%，美債殖利率 4.8%", "You should BUY the fund", "報酬是兩倍"):
+        br = ei.brief_for_lens(b, ei.LENS_RISK, SpyProvider(text=bad), enabled=True)
+        assert br.ai_status == "text_rejected" and br.ai_text == ""
+        assert br.conclusion == ei.CONCLUSION_PARTIAL and br.evidence
+
+
+def test_D6_AI預設仍恆關_不呼叫Provider():
+    spy = SpyProvider()
+    br = ei.brief_for_lens(_shared_bundle(), ei.LENS_RISK, spy)
+    assert spy.calls == 0 and br.ai_status == "disabled" and br.ai_text == ""
+
+
+def test_D6_整合_文字數字對得上本主題證據_brief保留文字():
+    br = ei.brief_for_lens(_shared_bundle(), ei.LENS_RISK, SpyProvider(text="窗口 72 小時，來源 2 個"), enabled=True)
+    assert br.ai_status == "ok" and br.ai_text == "窗口 72 小時，來源 2 個"
+
+
+# ═════════ 指紋確定性（卡順序、dict 鍵序不影響）與支持不可用的固定缺口碼 ═════════
+def _fp_card(card_id, refs=None, boundary=None, lens=(ei.LENS_RISK, ei.LENS_CASHFLOW)):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=tuple(refs or ({"metric": "m", "source": "s", "as_of": "2026-12-01"},)),
+                           contradiction_search="not_searched", data_gaps=("g",), credibility_boundary=boundary or {"n_sources": 1, "window_hours": 24},
+                           rights=grants(), card_status="partial")
+
+
+def test_指紋與獲准卡順序無關():
+    a, b = _fp_card("A"), _fp_card("B")
+    assert ei.bundle_canonical_form(admit_synthetic([a, b])) == ei.bundle_canonical_form(admit_synthetic([b, a]))
+    assert ei.bundle_canonical_form(admit_synthetic([a, b])) != ei.bundle_canonical_form(admit_synthetic([a]))
+
+
+def test_指紋與拒收卡順序無關():
+    def refused(i):
+        return ei.RefusedEvidence(card_id=f"X{i}", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
+    base = admit_synthetic([_fp_card("A")]).approved
+    x = ei.EvidenceBundle(approved=base, refused=(refused(1), refused(2)))
+    y = ei.EvidenceBundle(approved=base, refused=(refused(2), refused(1)))
+    assert ei.bundle_canonical_form(x) == ei.bundle_canonical_form(y)
+
+
+def test_指紋與support_refs及可信邊界的dict鍵序無關_但值或refs順序有差則不同():
+    base = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 1},), boundary={"n_sources": 1, "window_hours": 24})
+    swapped = _fp_card("A", refs=({"value": 1, "as_of": "2026-12-01", "source": "s", "metric": "m"},), boundary={"window_hours": 24, "n_sources": 1})
+    assert ei.bundle_canonical_form(admit_synthetic([base])) == ei.bundle_canonical_form(admit_synthetic([swapped]))
+    changed = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 2},), boundary={"n_sources": 1, "window_hours": 24})
+    assert ei.bundle_canonical_form(admit_synthetic([base])) != ei.bundle_canonical_form(admit_synthetic([changed]))
+    r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+
+
+def test_指紋與lens宣告順序無關():
+    x = ei.bundle_canonical_form(admit_synthetic([_fp_card("A", lens=(ei.LENS_RISK, ei.LENS_TREND))]))
+    y = ei.bundle_canonical_form(admit_synthetic([_fp_card("A", lens=(ei.LENS_TREND, ei.LENS_RISK))]))
+    assert x == y
+
+
+def test_支持證據不可用時_結論證據不足_並帶固定缺口碼_可用時沒有():
+    unusable = _d_admit(_d_card("U", support=({"metric": "m"},)))
+    br = ei.brief_for_lens(unusable, ei.LENS_RISK)
+    assert br.conclusion == ei.CONCLUSION_INSUFFICIENT and br.evidence and "U:support_unusable" in br.data_gaps
+    insuf = ei.brief_for_lens(_d_admit(_d_card("I", status="insufficient")), ei.LENS_RISK)
+    assert insuf.conclusion == ei.CONCLUSION_INSUFFICIENT and "I:support_unusable" in insuf.data_gaps
+    ok = ei.brief_for_lens(_d_admit(_d_card("G")), ei.LENS_RISK)
+    assert ok.conclusion == ei.CONCLUSION_PARTIAL and not any(g.endswith(":support_unusable") for g in ok.data_gaps)
+    nosup = ei.brief_for_lens(_d_admit(_d_card("N", support=(), status="insufficient")), ei.LENS_RISK)
+    assert not any(g.endswith(":support_unusable") for g in nosup.data_gaps)   # 根本沒支持項：沒有「不可用」可言

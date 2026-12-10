@@ -474,20 +474,31 @@ def bundle_canonical_form(bundle: EvidenceBundle) -> str:
     `evidence_key` 做（內容鍵與畫面指紋兩處都經它）。
 
     納入：版本、每張獲准卡（card_id／lens／card_status／支持／反證／contradiction_search／被拒指標／缺口／可信邊界）、
-    每張拒收卡（card_id／原因碼／權利明細／缺口／lens）、全域缺口。新增或改動任一項（含只多一張拒收卡、只改 lens 或
+    每張拒收卡（card_id／原因碼／權利明細／缺口／lens）、全域缺口。卡的先後順序與 dict 鍵序不影響結果（先排序／規範化）；新增或改動任一項（含只多一張拒收卡、只改 lens 或
     card_status）字串必變。不含 UI 狀態。
     """
 
-    def _bound(a) -> tuple:
-        b = a.credibility_boundary if isinstance(a.credibility_boundary, Mapping) else {}
-        return tuple(sorted(((str(k), v) for k, v in b.items()), key=lambda kv: kv[0]))
+    def _canon(node):
+        """巢狀結構的規範形：dict 依鍵排序（鍵序不影響指紋）、set 排序；list／tuple 保留順序（順序是內容的一部分）。"""
+        if isinstance(node, Mapping):
+            return ("M", tuple(sorted(((repr(k), _canon(v)) for k, v in node.items()), key=lambda kv: kv[0])))
+        if isinstance(node, (set, frozenset)):
+            return ("S", tuple(sorted(repr(_canon(x)) for x in node)))
+        if isinstance(node, (list, tuple)):
+            return ("L", tuple(_canon(x) for x in node))
+        return node
 
+    def _bound(a) -> tuple:
+        return _canon(a.credibility_boundary if isinstance(a.credibility_boundary, Mapping) else {})
+
+    # 獲准卡／拒收卡各自排序：同一批卡不論進來的順序，指紋相同
     parts = [FINGERPRINT_VERSION]
-    parts += [repr(("A", a.card_id, tuple(a.lens), a.card_status, a.support_refs, a.contradicting_evidence_refs,
-                    a.contradiction_search, a.rejected_metrics, a.data_gaps, _bound(a))) for a in bundle.approved]
-    parts += [repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.rights_detail), tuple(r.data_gaps), tuple(r.lens)))
-              for r in bundle.refused]
-    parts.append(repr(("G", tuple(bundle.data_gaps))))
+    parts += sorted(repr(("A", a.card_id, tuple(sorted(a.lens)), a.card_status, _canon(a.support_refs),
+                          _canon(a.contradicting_evidence_refs), a.contradiction_search, _canon(a.rejected_metrics),
+                          a.data_gaps, _bound(a))) for a in bundle.approved)
+    parts += sorted(repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.rights_detail), tuple(r.data_gaps), tuple(sorted(r.lens))))
+                    for r in bundle.refused)
+    parts.append(repr(("G", tuple(sorted(bundle.data_gaps)))))
     return "|".join(parts)
 
 
@@ -507,8 +518,116 @@ def _boundary_summary(view: tuple) -> dict:
             "window_hours": (min(windows) if windows else None), "not_forecast": True}
 
 
-def _clean_ai_text(text: str) -> str:
-    return "" if any(w in text for w in _AI_TEXT_FORBIDDEN) else text
+# ── D6：AI 附帶文字的結構性檢查（不只靠黑名單）──────────────────────────────────────────
+# 67 §3.3：AI 不得自己生成市場數字、補 Missing、改 threshold、推翻規則。規則：
+# 1) 中文黑名單（既有）＋英文黑名單（買賣／持有／加減碼／建議／保證／無風險等；不分大小寫、以單字為界，全形字母先折半形）；
+# 2) **數字必須對得上獲准證據**：文字中出現的每個數值（全形／千分位／百分號皆視為數字）都必須也出現在本主題獲准證據
+#    （支持／反證項的值、可信邊界）中，任何一個對不上整段捨棄；證據裡沒有的數字＝AI 自己生成。
+#    百分比不做換算：文字 `3.2%` 只對得上證據的 3.2，不對 0.032——寧可捨棄（fail-closed）；
+# 3) 中文數詞＋單位（例：三成、兩倍、五個百分點）無法對照證據，一律捨棄。
+# 本套件的 AST 白名單不含 re／unicodedata／decimal，故以下全為純字元掃描。
+_AI_TEXT_FORBIDDEN_EN = ("buy", "sell", "hold", "add", "reduce", "trim", "accumulate", "overweight", "underweight",
+                         "recommend", "recommendation", "should", "must", "advise", "advice", "guarantee", "guaranteed",
+                         "safe", "risk-free", "no risk", "low risk", "high risk", "bullish", "bearish", "rally",
+                         "will rise", "will fall", "forecast", "predict", "all clear", "nothing to worry")
+_CN_DIGITS = "零〇一二兩两三四五六七八九十百千萬万億亿"
+_CN_UNITS = ("個百分點", "个百分点", "百分點", "百分点", "成", "倍", "點", "点", "%", "元", "美元", "億", "亿", "萬", "万")
+
+
+def _fold(text: str) -> str:
+    """全形 ASCII（U+FF01–FF5E，含全形數字、字母、％、．、，）折成半形；其餘字元不動。"""
+    return "".join(chr(ord(c) - 0xFEE0) if 0xFF01 <= ord(c) <= 0xFF5E else c for c in text)
+
+
+def _canon_number(tok: str) -> str:
+    """數字字串正規化：去千分位、去整數前導零與小數尾零（`3.20`＝`3.2`、`007`＝`7`）。"""
+    tok = tok.replace(",", "")
+    whole, dot, frac = tok.partition(".")
+    whole = whole.lstrip("0") or "0"
+    frac = frac.rstrip("0")
+    return whole + ("." + frac if frac else "")
+
+
+def _numbers_in(text: str) -> set:
+    """文字中所有數值 token（連續的 0-9／`.`／`,`；兩端的 `.`／`,` 不算，例：句尾的 `3.2.` 取 `3.2`）。"""
+    out, cur = set(), ""
+    for c in _fold(text) + " ":
+        if c in "0123456789" or (cur and c in ".,"):
+            cur += c
+            continue
+        tok = cur.rstrip(".,")
+        if tok:
+            out.add(_canon_number(tok))
+        cur = ""
+    return out
+
+
+def _evidence_numbers(view: tuple) -> set:
+    """本主題獲准證據裡出現過的所有數值（支持／反證項的巢狀值、可信邊界；bool 不算數字）。"""
+    nums: set = set()
+
+    def collect(node) -> None:
+        if isinstance(node, bool) or node is None:
+            return
+        if isinstance(node, (int, float)):
+            if node == node and node not in (float("inf"), float("-inf")):  # 排除 NaN／inf
+                nums.add(_canon_number(format(abs(node), "f") if isinstance(node, float) else str(abs(node))))
+        elif isinstance(node, str):
+            nums.update(_numbers_in(node))
+        elif isinstance(node, Mapping):
+            for k, v in node.items():
+                collect(k)
+                collect(v)
+        elif isinstance(node, (list, tuple, set, frozenset)):
+            for v in node:
+                collect(v)
+
+    for a in view:
+        collect(a.support_refs)
+        collect(a.contradicting_evidence_refs)
+        collect(a.credibility_boundary)
+    return nums
+
+
+def _has_forbidden_english(folded: str) -> bool:
+    words, cur = [], ""
+    for c in folded.lower() + " ":
+        if "a" <= c <= "z":
+            cur += c
+        else:
+            if cur:
+                words.append(cur)
+            cur = ""
+    hay = " " + " ".join(words) + " "
+    return any(" " + w.replace("-", " ") + " " in hay for w in _AI_TEXT_FORBIDDEN_EN)
+
+
+def _has_cn_number_with_unit(folded: str) -> bool:
+    i, n = 0, len(folded)
+    while i < n:
+        if folded[i] in _CN_DIGITS:
+            j = i
+            while j < n and folded[j] in _CN_DIGITS:
+                j += 1
+            rest = folded[j:].lstrip()
+            if any(rest.startswith(u) for u in _CN_UNITS):
+                return True
+            i = j
+        else:
+            i += 1
+    return False
+
+
+def _clean_ai_text(text: str, view: tuple = ()) -> str:
+    """回傳可用的 AI 文字；任何一項檢查不過 → 整段捨棄（空字串）。`view` 是本主題獲准證據（數字對照用；預設空＝文字不得含任何數字）。"""
+    if any(w in text for w in _AI_TEXT_FORBIDDEN):
+        return ""
+    folded = _fold(text)
+    if _has_forbidden_english(folded) or _has_cn_number_with_unit(folded):
+        return ""
+    if not _numbers_in(text) <= _evidence_numbers(view):
+        return ""
+    return text
 
 
 def brief_for_lens(bundle: EvidenceBundle, lens: str, provider: Optional[AnalysisProvider] = None, *,
@@ -523,7 +642,10 @@ def brief_for_lens(bundle: EvidenceBundle, lens: str, provider: Optional[Analysi
     gaps = tuple(f"{a.card_id}:{g}" for a in view for g in a.data_gaps)
     # 保留本主題有權取得的固定 reasons-only 拒收缺口（只有固定缺口碼；不讀、不洩露拒收內容，不添 support）
     gaps += tuple(f"{r.card_id}:{g}" for r in bundle.refused if lens in r.lens for g in r.data_gaps)
-    text = _clean_ai_text(exp.text) if exp.status is ExplainStatus.OK else ""
+    # D5 補充：有支持證據項、但缺有效 source／as_of（或卡 insufficient）→ 結論是「證據不足」，同時用固定缺口碼說明原因
+    # （與 `evidence` 仍列出該項並存時，畫面不會只看到「沒有證據」；不新增文案，只加固定碼）
+    gaps += tuple(f"{a.card_id}:support_unusable" for a in view if a.support_refs and not has_usable_support(a))
+    text = _clean_ai_text(exp.text, view) if exp.status is ExplainStatus.OK else ""
     status = "text_rejected" if (exp.status is ExplainStatus.OK and exp.text and not text) else exp.status.value
     return LensBrief(
         lens=lens,
