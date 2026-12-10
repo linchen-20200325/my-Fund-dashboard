@@ -164,19 +164,16 @@ def test_BL0081_極舊日的持倉列不寫入():
     assert out["holding"] == [] and "早於 1900-01-01" in out["skipped_holdings"][0]["reasons"][0]
 
 
-def test_BL0081_DIRECT補充列超出範圍_有warning_不含基金代號與保單編號(caplog):
+def test_BL0081_DIRECT補充列超出範圍_原因與位置放進回傳診斷_本層不記log(caplog):
+    """L2 只准標準庫與 L0／L1（`test_v2_tables只import標準庫與L0_L1`），不記 log；位置（分頁、列號）與原因放在
+    `direct[].check_date_problem`，由 `ui_v2/alo/source.py` 記 warning（見 `tests/ui_v2/test_alo_source.py`）。"""
     import logging
     t = tabs([srec(2, pid="DIRECT", code="ZZ0001", checked="2099-01-01")], [])
     with caplog.at_level(logging.WARNING, logger=A.__name__):
-        A.build_alo_tables([], t, today=_TODAY)
-    msgs = [r.getMessage() for r in caplog.records if r.name == A.__name__]
-    assert len(msgs) == 1 and "列=2" in msgs[0] and "未來日" in msgs[0], msgs
-    assert "ZZ0001" not in msgs[0]                      # 不記基金代號
-    # 合格日期不產生 warning
-    caplog.clear()
-    with caplog.at_level(logging.WARNING, logger=A.__name__):
-        A.build_alo_tables([], tabs([srec(2, pid="DIRECT", code="ZZ0001", checked="2026-12-10")], []), today=_TODAY)
+        out = A.build_alo_tables([], t, today=_TODAY)
     assert not [r for r in caplog.records if r.name == A.__name__]
+    (d,) = out["direct"]
+    assert d["tab"] == A.TAB_SUPPLEMENT and d["row"] == 2 and "未來日" in d["check_date_problem"]
 
 
 def test_BL0081_DIRECT補充列超出範圍_last_synced_at為None並附原因_不崩潰():

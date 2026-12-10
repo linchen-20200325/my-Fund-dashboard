@@ -355,6 +355,22 @@ def test_holding與policy同時失敗_兩個鍵一起標(wired):
     assert logic.build_page_model(out["dataset"])["title"] == logic.PAGE_TITLE
 
 
+def test_BL0081_DIRECT補充列最後核對日不合格_呼叫端記warning_只記分頁列號原因(wired, caplog):
+    """BL-0081：L2 把原因放在 `direct[].check_date_problem`，`load_live` 記 warning（不含基金代號、保單編號；不進畫面）。
+    負控：拿掉 `source.py` 那段迴圈 → 轉紅；改印 fund_code → 轉紅。"""
+    import logging
+    wired["tables"] = _tables(direct=[
+        {"tab": "_持倉補充", "row": 2, "policy_id": "DIRECT", "fund_code": "ZZ0001", "last_synced_at": None,
+         "check_date_problem": "最後核對日：未來日（2099-01-01）"},
+        {"tab": "_持倉補充", "row": 3, "policy_id": "DIRECT", "fund_code": "ZZ0002", "last_synced_at": "2026-12-10T04:00:00Z"},
+    ])
+    with caplog.at_level(logging.WARNING, logger=source.__name__):
+        source.load_live()
+    msgs = [r.getMessage() for r in caplog.records if r.name == source.__name__ and "DIRECT 補充列" in r.getMessage()]
+    assert len(msgs) == 1 and "列=2" in msgs[0] and "未來日" in msgs[0] and "_持倉補充" in msgs[0], msgs
+    assert "ZZ0001" not in msgs[0] and "ZZ0002" not in msgs[0] and "DIRECT 補充列" in msgs[0]
+
+
 def test_設定讀不到_只標user_setting_其餘照常(wired):
     wired["settings"] = source.settings_store.SettingsSheetError("讀不到設定", code="api")
     out = source.load_live()
