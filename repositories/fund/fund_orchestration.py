@@ -1094,8 +1094,8 @@ def _fetch_fund_single(code: str, force_refresh: bool = False,
         _div_status.append(_div_status_entry("cnyes", divs, _div_seen))
     if divs:
         result["dividends"] = divs
-        latest_yield = divs[0].get("yield_pct", 0)
-        if latest_yield > 0:
+        latest_yield = divs[0].get("yield_pct")
+        if latest_yield is not None and latest_yield > 0:
             result["moneydj_div_yield"] = round(latest_yield, 2)
     result[DIVIDEND_SOURCES_STATUS_KEY] = _div_status
 
@@ -1907,7 +1907,8 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
                         if "/" not in cols[0]: continue   # 跳過非日期行
                         _amt = safe_float(cols[4])
                         if _amt is None or _amt <= 0 or _amt > 1000: continue
-                        _yld = safe_float(cols[5]) or 0.0 if len(cols) > 5 else 0.0
+                        # 2026-12-10 D9（附錄 A §1）：缺值→None（原 `or 0.0`／else 0.0 捏造 0.0%）；真實 0 保留
+                        _yld = safe_float(cols[5]) if len(cols) > 5 else None
                         _cur = (cols[6].strip() if len(cols) > 6 and cols[6].strip()
                                 else (result.get("currency") or ""))  # 未知≠USD
                         result["dividends"].append({
@@ -1921,8 +1922,8 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
                     except (ValueError, TypeError, AttributeError, IndexError, KeyError): pass  # smoke-allow-pass — parse best-effort,row invalid skip
                 # v10: 取最新一筆 年化配息率% 作為 MoneyDJ 官方值
                 if result["dividends"]:
-                    latest_yield = result["dividends"][0].get("yield_pct", 0)
-                    if latest_yield > 0:
+                    latest_yield = result["dividends"][0].get("yield_pct")
+                    if latest_yield is not None and latest_yield > 0:
                         result["moneydj_div_yield"] = round(latest_yield, 2)
                         print(f"[wb05] MoneyDJ 年化配息率: {latest_yield:.2f}%")
                 break

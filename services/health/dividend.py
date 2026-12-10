@@ -777,3 +777,22 @@ def derive_ann_3y_for_333(fd: dict, metrics: Optional[dict] = None):
     """
     _r = resolve_ann_3y_for_333_detail(fd, metrics)
     return (_r["value_pct"] if _r["status"] == "ok" else None), _r["label"]
+
+
+def adr_coverage_note(metrics: object) -> str:
+    """年化配息率「涵蓋不足」說明句（D10；附錄 A §1）。未滿窗／筆數不足 → 句子；否則空字串。
+
+    讀 `metrics["annual_div_rate_partial"]`（True＝涵蓋 <335 天或窗內筆數 < 偵測頻率次/年）、
+    `annual_div_rate_coverage_days`、`annual_div_rate_div_count`。非 dict／鍵缺（舊快取）→ 空字串（不臆測）。
+    """
+    if not isinstance(metrics, dict) or metrics.get("annual_div_rate_partial") is not True:
+        return ""
+    days = metrics.get("annual_div_rate_coverage_days")
+    cnt = metrics.get("annual_div_rate_div_count")
+    parts = []
+    if isinstance(days, (int, float)) and not isinstance(days, bool):
+        parts.append(f"{int(days)} 天")
+    if isinstance(cnt, (int, float)) and not isinstance(cnt, bool):
+        parts.append(f"{int(cnt)} 筆")
+    scope = "／".join(parts) if parts else "不足 12 個月"
+    return f"僅涵蓋 {scope} 配息紀錄，未滿 12 個月，年化配息率可能低估"
