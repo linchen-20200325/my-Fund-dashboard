@@ -391,6 +391,8 @@ def test_示範模式SET與MKT模型_只差BL0371那兩句_其餘逐位元組不
                 assert light["text"] == ""
                 light["text"] = "資料齊、來源皆可達"
                 changed += 1
+            from tests.ui_v2.test_set_reshape_logic import _undo_bl0412_order  # BL-0412：SET-4 起日／迄日欄序還原
+            _undo_bl0412_order(model)
         else:
             light = mkt_logic.find_block(model, "MKT-0")
             if all(mkt_logic.find_block(model, c)["_state"] == "ok" for c in ("MKT-1", "MKT-2", "MKT-3")):
