@@ -20,7 +20,7 @@ from __future__ import annotations
 import copy
 import math
 
-from .. import plain
+from .. import page_health, plain
 from . import logic
 
 # ───────────────────────── 草稿文案（逐字；出處見各行註解） ─────────────────────────
@@ -868,7 +868,7 @@ TEXT_LOGIN_NOT_CONFIGURED_NOTE = "這個儀表板還沒設定 Google 登入，�
 TEXT_LOGIN_FAILED = "⛔ 登入沒有完成"
 TEXT_LOGIN_EXPIRED = "◷ 登入已過期"
 TEXT_LOGIN_EXPIRED_NOTE = "登入已過期，需要重新登入"
-TEXT_LOGIN_UNKNOWN = "⬜ 無法判定"
+TEXT_LOGIN_UNKNOWN = page_health.UNDETERMINED_TEXT
 TEXT_LOGIN_UNKNOWN_NOTE = "讀不到登入狀態"
 TEXT_LOGIN_SWITCH_NOTE = "切換後要重新選擇試算表"
 # NEW：待確認登入面板（65 沒有定義這一步的字樣；字樣出自本批派工單的指定句型）
@@ -1007,7 +1007,7 @@ TEXT_PICKER_STILL_ACTIVE = "目前使用中仍是：{name}（未變更）"  # �
 TEXT_PICKER_SWITCHED = "◆ 已切換為：{name}"                  # 〔65〕E 節成功線框
 TEXT_PICKER_EMPTY = "⬜ 沒有可選的試算表"                      # NEW 待客戶審字（客戶指定句型「⬜ 無法判定／沒有可選的試算表」）
 TEXT_PICKER_EMPTY_NOTE = "這個帳號目前沒有可列出的試算表"      # 〔65〕E-4
-TEXT_PICKER_UNKNOWN = "⬜ 無法判定"                           # 〔65〕E-8
+TEXT_PICKER_UNKNOWN = page_health.UNDETERMINED_TEXT                           # 〔65〕E-8
 TEXT_PICKER_UNKNOWN_NOTE = "讀不到試算表清單"                  # NEW 待客戶審字
 TEXT_PICKER_LIST_FAILED = "⛔ 列出試算表失敗"                  # 〔65〕E-7
 TEXT_PICKER_LIST_DENIED = "⛔ 這個帳號沒有列出試算表的權限"      # 〔65〕E-5

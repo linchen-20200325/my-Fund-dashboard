@@ -388,3 +388,37 @@ def test_兩函式回傳值等於_ui_semantics_undetermined_wording_SSOT():
     assert live.taipei_time_text("2026-10-14T01:00:00") == want
     assert PH.recorded_time_text("2026-10-14T01:00:00") == want
     assert live.TIME_UNDETERMINED_TEXT is PH.TIME_UNDETERMINED_TEXT
+
+
+def test_ui_v2內所有無法判定同值常數_皆等於_ui_semantics_SSOT且為同一物件():
+    """盤點：page_health（單一定義）／exp.logic.UNDET_TEXT／mkt.market_section 兩個／set.live 兩個／exp.live 與 page_health 的時間別名。
+    ui_v2 不得 import shared（import 守衛第 5 款），故在 ui_v2 內收斂為 page_health.UNDETERMINED_TEXT，此處鎖與 shared 單一來源同值。"""
+    from shared.ui_semantics.rules import ENTRIES
+    from ui_v2 import page_health as PH
+    from ui_v2.exp import live as exp_live, logic as exp_logic
+    from ui_v2.mkt import market_section as mkt
+    from ui_v2.set import live as set_live
+    want = ENTRIES["undetermined"].wording
+    pool = {
+        "page_health.UNDETERMINED_TEXT": PH.UNDETERMINED_TEXT,
+        "page_health.TIME_UNDETERMINED_TEXT": PH.TIME_UNDETERMINED_TEXT,
+        "exp.live.TIME_UNDETERMINED_TEXT": exp_live.TIME_UNDETERMINED_TEXT,
+        "exp.logic.UNDET_TEXT": exp_logic.UNDET_TEXT,
+        "mkt.TEXT_IMPLIED_UNDETERMINABLE": mkt.TEXT_IMPLIED_UNDETERMINABLE,
+        "mkt.TEXT_PERIOD_RETURN_UNDETERMINABLE": mkt.TEXT_PERIOD_RETURN_UNDETERMINABLE,
+        "set.live.TEXT_LOGIN_UNKNOWN": set_live.TEXT_LOGIN_UNKNOWN,
+        "set.live.TEXT_PICKER_UNKNOWN": set_live.TEXT_PICKER_UNKNOWN,
+    }
+    for name, val in pool.items():
+        assert val == want, name
+        assert val is PH.UNDETERMINED_TEXT, name          # 同一物件：不是各自一份字面值剛好相等
+
+
+def test_ui_v2不再有第二份無法判定字面值定義():
+    """掃 ui_v2 原始碼：`= "⬜ 無法判定"`（純指派的字面值定義）只准出現在 page_health 一處。"""
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[2] / "ui_v2"
+    hits = [str(p.relative_to(root)) for p in root.rglob("*.py")
+            if re.search(r'^[A-Z_]+ *= *"⬜ 無法判定"\s*(#.*)?$', p.read_text(encoding="utf-8"), re.M)]
+    assert hits == ["page_health.py"], hits
