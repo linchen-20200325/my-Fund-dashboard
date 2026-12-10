@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 # 真實 indicators(對齊 services/macro_service 回傳 shape)
 _REAL_INDICATORS = {
     # 拐點桶 War Room
