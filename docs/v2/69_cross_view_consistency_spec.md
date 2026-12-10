@@ -86,7 +86,7 @@
 | G-NAV-4（A-D4） | 舊版持股的 series 存 `st.session_state`，無 `loaded_at`／TTL | F（本文已重驗無 `loaded_at`）／I | 否（可作 BL 修正，但屬 freshness 規則，建議併入 DG） |
 | G-NAV-5（A-D5／D8） | vNext 拒絕以名稱／代碼搜尋得到的 Morningstar secId，並要求 `full_key` 相等；舊版照舊採用 | F／I | 是（identity validation） |
 | G-NAV-6（A-D6） | 舊版純量 `nav_latest`／`nav_date`（meta）與 `series[-1]` 來自不同來源，無 reconcile；純量與序列末值混用之消費端見 G-NAV-3 欄 | 機制 F／落差 I | 是 |
-| G-NAV-7（A-D5） | 新鮮度門檻：舊版 `MJ_FRESH_DAYS_GREEN=2`／`YELLOW=7` 警示但仍顯示；vNext `NAV_NOT_READY_DAYS=10` 扣留；判定重複兩處：`ui/helpers/io/freshness.py:22-43` 對 `services/fund_row.py:25-46`（輸出格式不同）；`freshness.py:139` fallback today 為 UTC；`alo/live.py:312` 另傳 `max_age_days`；候選：NAV 新鮮度以原已核警示／禁止動作分層，2／7 與 10 不可直接合一成同義，逐級別發布週期核門檻（P1 c7573838921 單組人工比對，行號未重驗） | F | 是（freshness requirement） |
+| G-NAV-7（A-D5） | 新鮮度門檻：舊版 `MJ_FRESH_DAYS_GREEN=2`／`YELLOW=7` 警示但仍顯示；vNext `NAV_NOT_READY_DAYS=10` 扣留；判定重複兩處：`ui/helpers/io/freshness.py:22-43` 對 `services/fund_row.py:25-46`（輸出格式不同）；`freshness.py:139` fallback today 為 UTC；`alo/live.py:312` 另傳 `max_age_days`；GPT 候選：NAV 新鮮度以原已核警示／禁止動作分層，2／7 與 10 不可直接合一成同義，逐級別發布週期核門檻（P1 c7573838921 單組人工比對，行號未重驗） | F | 是（freshness requirement） |
 | G-NAV-8（A-D7） | hld 與 exp 相差：exp 在 L1 之上再疊 15 分鐘 memo，最壞約 30 分鐘 | F（檔內自述） | 否 |
 | G-NAV-9（A-D10） | L1 對不完整結果不快取，每次呼叫重跑 waterfall，可能落在不同來源 | 機制 F | 是（precedence） |
 | G-NAV-10（A-§6） | NAV 沒有任何兩來源同 as-of 比對；waterfall 的觸發條件是「前一來源點數不足」，不是新鮮度或數值衝突 | F（讀碼）／全稱 U | 是 |
