@@ -22,7 +22,7 @@ class _StatefulWs:
         self.rows = [list(r) for r in rows]          # data rows（不含表頭）
         self.fail_read = False
 
-    def get_all_records(self):
+    def get_all_records(self, **kw):
         if self.fail_read:
             raise RuntimeError("read boom")
         return [dict(zip(SNAPSHOT_COLS, r)) for r in self.rows]
@@ -67,7 +67,7 @@ def test_load_returns_one_ledger_and_one_skipped_entry(capsys):
     skipped: list = []
     out = load_all_ledgers_snapshot(_client(ws), "S", Ledger, skipped)
     assert list(out) == ["P1::GOOD"]
-    assert skipped == [{"pk": "P1::BAD", "missing": ["cost_unit_with_div"]}]
+    assert skipped == [{"pk": "P1::BAD", "missing": ["缺欄 cost_unit_with_div"]}]
     err = capsys.readouterr().err
     assert "P1::BAD" in err and "cost_unit_with_div" in err
     assert "subscribe" not in err                          # 不印 ledger_json 內容
@@ -132,7 +132,7 @@ def test_json_backup_restore_records_skipped(monkeypatch):
     except TypeError:
         pytest.skip("restore_from_json_bytes 簽名與此測試假設不符")
     assert set(ss["t7_ledgers"]) == {"P1::OK"}
-    assert ss["_t7_snapshot_skipped"] == [{"pk": "P1::BAD", "missing": ["fx_avg"]}]
+    assert ss["_t7_snapshot_skipped"] == [{"pk": "P1::BAD", "missing": ["缺欄 fx_avg"]}]
 
 
 def test_ui_wires_skipped_disclosure_and_loaders_pass_skipped_out():
@@ -143,3 +143,48 @@ def test_ui_wires_skipped_disclosure_and_loaders_pass_skipped_out():
     assert "load_all_ledgers_snapshot(_c_s, _sid_s, _LedT7, _skipped_snap)" in t7
     assert 'st.session_state.get("_t7_snapshot_skipped")' in t7           # ⬜ 警示列出略過檔
     assert "load_all_ledgers_snapshot(client, sheet_id, _Ledger, _skipped_snap)" in cio
+
+
+def _bad_txn_ws():
+    """position 五欄齊全，但交易列壞（缺 txn_type → KeyError）：O F-2。"""
+    good = _good_ledger("GOOD").to_dict()
+    bad = _good_ledger("BAD").to_dict()
+    del bad["transactions"][0]["txn_type"]
+    return _StatefulWs([_row("P1::GOOD", good), _row("P1::BAD", bad)]), bad
+
+
+def test_bad_transaction_row_is_skipped_with_reason_and_stderr(capsys):
+    ws, _ = _bad_txn_ws()
+    skipped: list = []
+    out = load_all_ledgers_snapshot(_client(ws), "S", Ledger, skipped)
+    assert list(out) == ["P1::GOOD"]
+    assert skipped == [{"pk": "P1::BAD", "missing": ["KeyError"]}]
+    err = capsys.readouterr().err
+    assert "P1::BAD" in err and "KeyError" in err and "subscribe" not in err
+
+
+def test_bad_transaction_row_survives_save():
+    ws, bad = _bad_txn_ws()
+    loaded = load_all_ledgers_snapshot(_client(ws), "S", Ledger)
+    save_all_ledgers_snapshot(_client(ws), "S", loaded)
+    kept = next(r for r in ws.rows if r[0] == "P1::BAD")
+    assert json.loads(kept[4]) == bad, "交易列壞的原列被存檔覆蓋＝交易史永久遺失（F-2）"
+
+
+def test_load_and_save_share_one_restorable_definition():
+    """載入判不可還原的列，存檔必保留；載入判可還原的列，不在 session 時不保留（單一定義）。"""
+    from repositories.snapshot_repository import _restore_failure
+    ws, bad = _bad_txn_ws()
+    good_raw = ws.rows[0][4]
+    assert _restore_failure(good_raw, Ledger) is None
+    assert _restore_failure(ws.rows[1][4], Ledger) == "KeyError"
+    assert _restore_failure("{oops", Ledger) is not None
+
+
+def test_readback_uses_numericise_ignore_all():
+    ws, _ = _two_row_ws()
+    seen = {}
+    orig = ws.get_all_records
+    ws.get_all_records = lambda **kw: (seen.update(kw) or orig(**kw))
+    save_all_ledgers_snapshot(_client(ws), "S", {"P1::GOOD": _good_ledger()})
+    assert seen.get("numericise_ignore") == ["all"]

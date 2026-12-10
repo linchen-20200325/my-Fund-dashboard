@@ -110,10 +110,30 @@ def ensure_state_worksheet(client: Any, sheet_id: str, rows: int = 200) -> Any:
             raise PolicySheetError(f"建立 _T7_State worksheet 失敗：{e}") from e
 
 
-def _collect_unrestorable_rows(ws: Any, written_pks: set) -> list[list[str]]:
+def _restore_failure(raw: Any, ledger_class: Any) -> "str | None":
+    """單列 ledger_json 能否還原——**載入端與存檔端共用的唯一判定**（O F-2）。
+
+    能還原 → None；不能 → 原因字串（缺欄名清單，或例外類名）。
+    有 ledger_class：實際 `json.loads` ＋ `ledger_class.from_dict`（與載入同一路徑，連交易列壞也抓得到）。
+    無 ledger_class：退而求其次用純函式 `snapshot_missing_fields`（只判 position 狀態欄）。
+    """
+    try:
+        d = _json.loads(raw)
+        if ledger_class is not None:
+            ledger_class.from_dict(d)
+            return None
+        miss = snapshot_missing_fields(d)
+        return ("缺欄 " + ",".join(miss)) if miss else None
+    except Exception as e:  # noqa: BLE001 — 任何還原失敗都視為「不可還原」
+        miss = getattr(e, "missing", None)
+        return ("缺欄 " + ",".join(miss)) if miss else type(e).__name__
+
+
+def _collect_unrestorable_rows(ws: Any, written_pks: set, ledger_class: Any = None) -> list[list[str]]:
     """讀回既有 _T7_State 列，挑出「不在本次寫入集合且不可還原」者（原列原樣、補齊 SNAPSHOT_COLS 欄數）。"""
     try:
-        records = _with_quota_retry(ws.get_all_records)
+        # numericise_ignore=["all"]：原樣取回字串，不讓 gspread 把 pk／數字樣字串轉型後回寫（O N-1）
+        records = _with_quota_retry(ws.get_all_records, numericise_ignore=["all"])
     except Exception as e:
         raise PolicySheetError(f"存檔前讀回 _T7_State 失敗，為免覆蓋無法還原的列而拒存：{e}") from e
     out: list[list[str]] = []
@@ -122,11 +142,7 @@ def _collect_unrestorable_rows(ws: Any, written_pks: set) -> list[list[str]]:
         raw = rec.get("ledger_json", "")
         if not pk or pk in written_pks or not raw:
             continue
-        try:
-            missing = snapshot_missing_fields(_json.loads(raw))
-        except Exception:
-            missing = ["ledger_json"]
-        if missing:
+        if _restore_failure(raw, ledger_class) is not None:
             out.append([str(rec.get(c, "")) for c in SNAPSHOT_COLS])
     return out
 
@@ -137,6 +153,7 @@ def _collect_unrestorable_rows(ws: Any, written_pks: set) -> list[list[str]]:
 def save_all_ledgers_snapshot(
     client: Any, sheet_id: str,
     ledgers_dict: dict, funds_lookup: dict | None = None,
+    ledger_class: Any = None,
 ) -> int:
     """
     把 t7_ledgers 全表寫進 _T7_State（清掉舊資料再 batch 寫入）。
@@ -181,7 +198,9 @@ def save_all_ledgers_snapshot(
     #     若直接 clear 再只寫 session 內的帳本，該檔連交易史會被永久覆蓋。
     #     → 清空前先讀回，凡「pk 不在本次寫入集合、且 ledger_json 不可還原（缺欄／壞 JSON）」的原列原樣回寫。
     #     讀回失敗＝無法確認有沒有要保留的列 → 拒存（Fail Loud），不冒險覆蓋。
-    preserved = _collect_unrestorable_rows(ws, {r[0] for r in rows})
+    #     試跑還原用的類別：呼叫端傳入，否則取 ledgers_dict 內第一個帳本的型別（同一路徑，不另寫判定）。
+    _cls = ledger_class or next((type(v) for v in ledgers_dict.values() if v is not None), None)
+    preserved = _collect_unrestorable_rows(ws, {r[0] for r in rows}, _cls)
 
     # 2. 一次清空整個 worksheet（保留結構，清掉所有 cell）
     try:
@@ -347,7 +366,7 @@ def load_all_ledgers_snapshot(
         return {}
 
     try:
-        records = _with_quota_retry(ws.get_all_records)
+        records = _with_quota_retry(ws.get_all_records, numericise_ignore=["all"])
     except Exception as e:
         raise PolicySheetError(f"讀 _T7_State 失敗：{e}") from e
 
@@ -360,18 +379,16 @@ def load_all_ledgers_snapshot(
         ledger_json = rec.get("ledger_json", "")
         if not pk or not ledger_json:
             continue
-        try:
-            led_dict = _json.loads(ledger_json)
-            out[pk] = ledger_class.from_dict(led_dict)
-        except Exception as e:
-            _miss = getattr(e, "missing", None)
-            if _miss is not None:
-                import sys as _sys
-                print(f"[snapshot/load] {pk} 快照缺欄位 {list(_miss)} → 未載入（存檔時保留原列）",
-                      file=_sys.stderr)
-                if skipped_out is not None:
-                    skipped_out.append({"pk": pk, "missing": list(_miss)})
+        _why = _restore_failure(ledger_json, ledger_class)
+        if _why is not None:
+            # 2026-12-10（O F-1／F-2）：任何還原失敗都不無聲略過——stderr 記 pk＋原因（缺欄名或例外類名，不印內容），
+            # 並附加到呼叫端的 skipped_out 供 UI 揭露；該列存檔時原樣保留（同一判定 `_restore_failure`）。
+            import sys as _sys
+            print(f"[snapshot/load] {pk} 無法還原（{_why}）→ 未載入（存檔時保留原列）", file=_sys.stderr)
+            if skipped_out is not None:
+                skipped_out.append({"pk": pk, "missing": [_why]})
             continue
+        out[pk] = ledger_class.from_dict(_json.loads(ledger_json))
     return out
 
 

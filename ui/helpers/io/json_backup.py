@@ -110,10 +110,10 @@ def restore_from_json_bytes(raw: bytes,
                 _restored_led[_pk] = _Ledger.from_dict(_d)
             except Exception as _e_led:
                 _miss = getattr(_e_led, "missing", None)
-                if _miss is not None:   # 快照缺欄位（LedgerSnapshotIncomplete）：不無聲略過（附錄 A §1）
-                    import sys as _sys
-                    print(f"[json_backup] {_pk} 帳本缺欄位 {list(_miss)} → 未還原", file=_sys.stderr)
-                    ss.setdefault("_t7_snapshot_skipped", []).append({"pk": str(_pk), "missing": list(_miss)})
+                _why = ("缺欄 " + ",".join(_miss)) if _miss is not None else type(_e_led).__name__
+                import sys as _sys   # 任何還原失敗都不無聲略過（附錄 A §1）；不印內容
+                print(f"[json_backup] {_pk} 帳本無法還原（{_why}）→ 未還原", file=_sys.stderr)
+                ss.setdefault("_t7_snapshot_skipped", []).append({"pk": str(_pk), "missing": [_why]})
                 continue
     except ImportError:
         _restored_led = dict(_data.get("t7_ledgers", {}) or {})

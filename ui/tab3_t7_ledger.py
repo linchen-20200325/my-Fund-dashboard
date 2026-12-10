@@ -2884,10 +2884,10 @@ def render_t7_section() -> None:
                 _snap_skip = st.session_state.get("_t7_snapshot_skipped") or []
                 if _snap_skip:
                     st.warning(
-                        "⬜ **雲端 `_T7_State` 有 {n} 檔帳本因快照缺欄位未載入**：{lst}\n\n"
+                        "⬜ **雲端 `_T7_State` 有 {n} 檔帳本因快照無法還原未載入**：{lst}\n\n"
                         "這幾檔的原始列**原樣保留、存檔不會覆寫**；請到 Sheet 補齊缺欄位後重新載入。".format(
                             n=len(_snap_skip),
-                            lst="、".join(f"`{x['pk']}`（缺 {', '.join(x['missing'])}）" for x in _snap_skip),
+                            lst="、".join(f"`{x['pk']}`（{', '.join(x['missing'])}）" for x in _snap_skip),
                         )
                     )
                 _fx_miss = st.session_state.get("_t7_fx_missing") or {}
