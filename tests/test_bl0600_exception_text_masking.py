@@ -56,17 +56,52 @@ class _BoomSheet:
         return _BoomWS()
 
 
-def test_append_points_error_message_masks_sheet_id():
+# ── 畫面／回傳值不遮（ACCEPTANCE 7.2丙「試算表 ID 讀到了、但本規則不遮」；D1 退修）：NavHistoryError 訊息會進畫面、
+#    status() diag 是回傳值 → 與 main 逐字相同；遮罩只用在 log／stderr 輸出。 ──
+def test_append_points_error_message_is_unchanged_from_main_not_masked():
     pts = [{"code": "ANZ89", "nav": 9.87, "nav_date": "2026-07-22"}]
     with pytest.raises(NavHistoryError) as ei:
         M.append_points(pts, _sheet=_BoomSheet())
-    assert SID not in str(ei.value)
+    assert str(ei.value) == f"nav_history append_points 失敗:APIError: [503]: {URL}"     # 逐字同 main（含原 ID）
 
 
-def test_load_points_error_message_masks_sheet_id():
+def test_load_points_error_message_is_unchanged_from_main_not_masked():
     with pytest.raises(NavHistoryError) as ei:
         M.load_points("ANZ89", _sheet=_BoomSheet())
-    assert SID not in str(ei.value)
+    assert str(ei.value) == f"nav_history load 失敗:APIError: [503]: {URL}"
+
+
+def test_status_diag_error_is_unchanged_from_main_not_masked(monkeypatch):
+    def _boom(*_a, **_k):
+        raise RuntimeError(f"APIError {URL}")
+    import infra.config as _cfg
+    monkeypatch.setattr(_cfg, "get_secret", _boom)
+    out = M.status()
+    assert out["diag"]["error"] == ("RuntimeError: " + f"APIError {URL}")[:len("RuntimeError: ") + 80]   # str(e)[:80] 原樣
+
+
+def test_load_points_stderr_log_masks_sheet_id_but_exception_keeps_original(monkeypatch, capsys):
+    """log（stderr）遮罩；拋出的 NavHistoryError 仍是原文（畫面用）。"""
+    from infra import gspread_retry as G
+    monkeypatch.setattr(M, "is_enabled", lambda: True)
+    monkeypatch.setattr(M, "_nav_backoff_ident", lambda oauth_client=None: ("sa", SID))
+    monkeypatch.setattr(G, "should_skip_gspread", lambda *a, **k: (False, 0.0, ""))
+    monkeypatch.setattr(G, "record_gspread_failure", lambda *a, **k: (f"gspread:sheet:sa:{SID}", 30))
+
+    class _Sheet:
+        def worksheet(self, name):
+            raise RuntimeError(f"APIError: [503]: {URL}")
+
+    def _get_sheet(_c=None):
+        return _Sheet()
+
+    monkeypatch.setattr(M, "_get_sheet", _get_sheet)
+    monkeypatch.setattr(G, "http_status_of", lambda e: 503)
+    with pytest.raises(NavHistoryError) as ei:
+        M.load_points("ANZ89", retries=0)
+    err = capsys.readouterr().err
+    assert "讀取失敗" in err and SID not in err                      # log 已遮
+    assert SID in str(ei.value)                                        # 畫面例外訊息不遮（逐字同 main）
 
 
 def test_pool_map_or_empty_log_masks_sheet_id(monkeypatch, capsys):
@@ -93,3 +128,37 @@ def test_gspread_retry_forwarders_mask_output():
     assert SID not in G.mask_text(URL)
     assert SID not in G.mask_text(f"bare {SID}", (SID,))
     assert G.mask_key("obs.example") == "obs.example"
+
+
+def test_after_pool_write_log_masks_sheet_id(monkeypatch, capsys):
+    """`_after_pool_write` 解除冷卻失敗的 log（mask_text 無已知 ID，靠 URL 形遮罩）。"""
+    from infra import gspread_retry as G
+    from repositories import pool_repository as P
+    monkeypatch.setattr(P, "_clear_pool_cache", lambda: None)
+    monkeypatch.setattr(P, "_pool_backoff_ident", lambda *a, **k: ("actor", SID))
+
+    def _boom(*_a, **_k):
+        raise RuntimeError(f"APIError {URL}")
+
+    monkeypatch.setattr(G, "record_gspread_success", _boom)
+    P._after_pool_write()
+    out = capsys.readouterr()
+    assert "解除讀取冷卻時出錯" in out.out + out.err
+    assert SID not in out.out + out.err
+
+
+def test_load_pool_map_failure_log_masks_sheet_id_but_reraises_original(monkeypatch, capsys):
+    from infra import gspread_retry as G
+    from repositories import pool_repository as P
+    monkeypatch.setattr(P, "_pool_backoff_ident", lambda *a, **k: ("actor", SID))
+    monkeypatch.setattr(G, "record_gspread_failure", lambda *a, **k: (f"gspread:sheet:actor:{SID}", 30))
+
+    def _boom():
+        raise RuntimeError(f"APIError {URL}")
+
+    monkeypatch.setattr(P, "list_pool", _boom)
+    with pytest.raises(RuntimeError) as ei:
+        P._load_pool_map()
+    out = capsys.readouterr()
+    assert "選股池讀取失敗" in out.out + out.err and SID not in out.out + out.err      # log 已遮
+    assert SID in str(ei.value)                                                         # 原例外原樣往上拋

@@ -200,8 +200,7 @@ def status() -> dict:
         diag["st_secrets_alive"] = bool(get_secret("FRED_API_KEY"))
     except Exception as e:
         missing = ["google_service_account", "NAV_SHEET_ID"]   # v19.472:改用 NAV 專屬 sheet id
-        from infra.gspread_retry import mask_text
-        diag = {"error": f"{type(e).__name__}: {mask_text(e)[:80]}"}
+        diag = {"error": f"{type(e).__name__}: {str(e)[:80]}"}
     return {"enabled": not missing, "missing": missing, "diag": diag}
 
 
@@ -660,8 +659,7 @@ def append_points(points: list[dict], *, _sheet: Any = None, oauth_client: Any =
     except NavHistoryError:
         raise
     except Exception as e:
-        from infra.gspread_retry import mask_text
-        raise NavHistoryError(f"nav_history append_points 失敗:{mask_text(e)}") from e
+        raise NavHistoryError(f"nav_history append_points 失敗:{e}") from e
 
 
 def append_point(code: str, nav: Any, nav_date: Any, fund_name: str = "",
@@ -859,7 +857,7 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
                 import sys as _sys
                 print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
                       f"{type(e).__name__}: {mask_text(e, (_sid,))[:120]}", file=_sys.stderr)
-        raise NavHistoryError(f"nav_history load 失敗:{mask_text(e, (_sid,))}") from e
+        raise NavHistoryError(f"nav_history load 失敗:{e}") from e
     if _actor:
         from infra.gspread_retry import record_gspread_success
         record_gspread_success(_actor, _sid)
