@@ -33,7 +33,7 @@ H1b（2026-11-03 A2／B2／C2，`DEC-2026-11-03-04`，逐字檔
    兩條都缺 → `both_missing`，不畫線。
 9. 格式錯誤一律大聲失敗（`NormalizationInputError`，`ValueError` 子類）：同一序列內 `obs_date` 重複（不去重）、
    `obs_date` 不是日期（只收 `datetime.date`（不收 `datetime.datetime`）或標準 `YYYY-MM-DD` 字串）、
-   點不是 dict、序列不是 list／tuple、基準日原值 ≤ 0（無法當除數）。
+   點不是 dict、序列不是 list／tuple。（原值 ≤ 0 不屬格式錯誤：依第 1 點視為缺口。）
    未排序的輸入照 `periods.clean_points` 既有行為先排序（與 ui_v2 期間切片一致）。
 10. 回傳 frozen dataclass；狀態一律中性英文代碼，不含任何畫面字樣（`CLAUDE.md` §8.2 L2；中文字樣在呈現層）；
     浮點數不四捨五入。日期一律以 `YYYY-MM-DD` 字串回傳（與 `periods.slice_period` 一致）。
