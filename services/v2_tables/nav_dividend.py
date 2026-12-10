@@ -253,7 +253,8 @@ def _fetched_at_check(value, now_utc: datetime):
 
 def _iso_ccy(value) -> Optional[str]:
     """ISO 4217 三個大寫英文字母才收；其他（含小寫、空白、None）一律 None，不改寫、不猜。"""
-    if isinstance(value, str) and len(value) == 3 and all("A" <= ch <= "Z" for ch in value):
+    from shared.iso4217 import is_valid_ccy   # BL-0211：ISO 4217 白名單（單一來源）
+    if isinstance(value, str) and is_valid_ccy(value):
         return value
     return None
 

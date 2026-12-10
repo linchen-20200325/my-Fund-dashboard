@@ -198,7 +198,8 @@ def _parse_cell(header: str, kind: str, nullable: bool, text: str):
             return None, f"{header}：整數格式不符，只收不加千分位的十進位數字（{text!r}）"
         return int(text), None
     if kind == "幣別":
-        if not _CCY_RE.match(text):
+        from shared.iso4217 import is_valid_ccy   # BL-0211：ISO 4217 白名單（單一來源）
+        if not (_CCY_RE.match(text) and is_valid_ccy(text)):
             return None, f"{header}：須為 ISO 4217 三個大寫英文字母（{text!r}）"
         return text, None
     if kind == "狀態":

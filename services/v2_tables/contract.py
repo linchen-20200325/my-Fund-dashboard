@@ -236,7 +236,8 @@ def fetch_log_row_problems(row: dict) -> list:
 
 def _is_iso_4217(text: str) -> bool:
     """三個 ASCII 大寫英文字母（本套件的 import 白名單不含 `re`）。"""
-    return len(text) == 3 and all("A" <= ch <= "Z" for ch in text)
+    from shared.iso4217 import is_valid_ccy   # BL-0211：ISO 4217 白名單（單一來源）
+    return is_valid_ccy(text)
 
 
 def _ccy_problem(row: dict, problems: list) -> None:

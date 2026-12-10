@@ -328,8 +328,9 @@ def normalize_iso_ccy(raw) -> str:
     而不是硬解成某個幣別。中文別名的正規化是 L2 `services.currency.normalize_ccy`
     的職責(本模組為 L0,依 §8.2 不得 import L1+),呼叫端能拿到 L2 時請先過那一層。
     """
-    _u = str(raw or "").strip().upper()
-    return _u if (len(_u) == _ISO_CCY_LEN and _u.isascii() and _u.isalpha()) else ""
+    # BL-0211：不只驗三碼字母，還須在 ISO 4217 白名單（XYZ／ABC 這類不是幣別 → 未知）；單一來源 shared/iso4217.py
+    from shared.iso4217 import known_or_empty
+    return known_or_empty(raw)
 
 
 def nav_series_currency(s) -> str:
