@@ -211,7 +211,7 @@ def test_load_all_from_sheet_full_load_with_sync_report(monkeypatch):
     monkeypatch.setattr(cloud_io, "sync_policies_to_portfolio_funds",
                          lambda pdf, funds: ([{"code": "merged"}], _report))
     monkeypatch.setattr(cloud_io, "load_all_ledgers_snapshot",
-                         lambda c, s, L: {})   # 空 ledger snapshot
+                         lambda c, s, L, skipped_out=None: {})   # 空 ledger snapshot
 
     ss = {"portfolio_funds": [{"code": "F1"}]}
     out = cloud_io.load_all_from_sheet("c", "s", ss, oauth_mode=True)
@@ -254,7 +254,7 @@ def test_load_all_from_sheet_clears_stale_ledgers_when_new_book_empty(monkeypatc
                          lambda pdf, funds: ([{"code": "NEW"}],
                                              {"added": ["NEW"], "kept": [], "removed": []}))
     monkeypatch.setattr(cloud_io, "load_all_ledgers_snapshot",
-                         lambda c, s, L: {})   # 新帳本沒有快照
+                         lambda c, s, L, skipped_out=None: {})   # 新帳本沒有快照
 
     ss = {
         "portfolio_funds": [{"code": "OLD"}],
@@ -282,7 +282,7 @@ def test_load_all_from_sheet_replaces_ledgers_when_new_book_has_snapshot(monkeyp
                                              {"added": [], "kept": [], "removed": []}))
     _new_snap = {"P9::NEW": object()}
     monkeypatch.setattr(cloud_io, "load_all_ledgers_snapshot",
-                         lambda c, s, L: _new_snap)
+                         lambda c, s, L, skipped_out=None: _new_snap)
     # 避免拉進真實 tab3_t7_ledger（重、需 streamlit session）→ 注入假模組
     _fake = types.ModuleType("ui.tab3_t7_ledger")
     _fake._sync_invest_twd_from_ledgers = lambda: None
@@ -365,7 +365,7 @@ def test_load_routes_to_v2_when_detected(monkeypatch):
     monkeypatch.setattr(cloud_io, "load_all_policy_worksheets",
                          lambda c, s: _v1_calls.append("v1_load") or pd.DataFrame())
     monkeypatch.setattr(cloud_io, "load_all_ledgers_snapshot",
-                         lambda c, s, L: _v1_calls.append("snapshot_load"))
+                         lambda c, s, L, skipped_out=None: _v1_calls.append("snapshot_load"))
     # mock v2 load 回一張 13 欄 DataFrame
     _df_v2 = pd.DataFrame([
         {"policy_id": "P1", "item_type": "fund", "fund_code": "F1",
