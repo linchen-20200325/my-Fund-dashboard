@@ -77,6 +77,56 @@ def _reset_source_backoff():
     _sb.reset_all()
 
 
+# ── 測試斷網守衛（2026-12-10）──────────────────────────────────────────
+# 目的：測試絕不對外連線。已實測 main 上有 8 支測試漏 mock，實際打出 HTTPS（經本機 proxy），
+# 在受限環境被 403、在開放環境則會真的取數，並使結果依賴外部資料／網路。
+# 作法：session 層攔 socket.connect —— 非 loopback 位址、以及 HTTP(S)_PROXY 指向的 proxy 埠一律丟
+# `ConnectionError`（等同「連線失敗」，與漏 mock 時在受限網路的行為相同；程式既有的降級路徑照常走）。
+# loopback（Streamlit AppTest／瀏覽器測試自起的本機 server）不受影響。
+# 確需連網的測試須自行標 `@pytest.mark.allow_network` 並說明理由（目前 0 支）。
+import os as _os
+import socket as _socket
+from urllib.parse import urlparse as _urlparse
+
+
+def _proxy_ports() -> "set[int]":
+    ports: "set[int]" = set()
+    for _k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        _v = _os.environ.get(_k)
+        if _v:
+            try:
+                _p = _urlparse(_v if "//" in _v else "//" + _v).port
+            except ValueError:
+                _p = None
+            if _p:
+                ports.add(_p)
+    return ports
+
+
+_LOOPBACK = ("127.0.0.1", "::1", "localhost", "0.0.0.0")
+_REAL_CONNECT = _socket.socket.connect
+
+
+def _guarded_connect(self, address, *args, **kwargs):
+    if isinstance(address, tuple) and address:
+        _host, _port = address[0], (address[1] if len(address) > 1 else None)
+        if str(_host) not in _LOOPBACK or _port in _proxy_ports():
+            raise ConnectionError(f"[tests 斷網守衛] 測試不得對外連線：{address!r}（需連網請標 allow_network）")
+    return _REAL_CONNECT(self, address, *args, **kwargs)
+
+
+@_pytest.fixture(autouse=True)
+def _no_network_in_tests(request):
+    if request.node.get_closest_marker("allow_network"):
+        yield
+        return
+    _socket.socket.connect = _guarded_connect
+    try:
+        yield
+    finally:
+        _socket.socket.connect = _REAL_CONNECT
+
+
 # No-Fake 硬規則（#7368586709）：ui_v2 五頁的假資料夾具只住 `tests/fixtures/ui_v2_fixtures/`，
 # 測試以 `from ui_v2_fixtures import <頁> as fixtures` 取用（含 AppTest 腳本與 visual_fidelity 的子行程腳本之外的行程內匯入）。
 # 產品樹沒有、也不得 import 本套件。
