@@ -109,27 +109,156 @@ def _sheet_digest(sheet_id: str) -> str:
 # 例外文字常見夾帶試算表 ID 的 URL 形：…/spreadsheets/<ID>/values/…、…/spreadsheets/d/<ID>/edit
 # 帳號前綴形（多帳號登入）：…/spreadsheets/u/0/d/<ID>；已發布形：…/spreadsheets/d/e/<ID>
 # （O1 c7581661501：分隔符也收 `%2F`／`%2f`——ID 字元全是 URL unreserved，百分比編碼只會出現在周邊的 `/ ? & =`）
-_S = r"(?:/|%2[Ff])"
-_SHEET_URL_ID_RE = re.compile(r"(" + _S + r"spreadsheets" + _S + r"(?:u" + _S + r"\d+" + _S + r")?(?:d" + _S + r"(?:e" + _S + r")?)?)([A-Za-z0-9_-]{20,})")
+_S = r"(?:/|%2[Ff]|%252[Ff])"
+_SHEET_URL_ID_RE = re.compile(r"(" + _S + r"spreadsheets" + _S + r"(?:u" + _S + r"\d+" + _S + r")?(?:d" + _S + r"(?:e" + _S + r")?)?)([A-Za-z0-9_-]{20,})", re.I)   # 路徑段名稱不分大小寫（/SpreadSheets/D/<ID>）
 
 # BL-0600 後續（G1 #1435；O1 c7581661501）：
 # ① query 形 `?key=<ID>`／`&id=<ID>`（鍵名不分大小寫；`?`／`&`／`=` 也收 `%3F`／`%26`／`%3D`）。`?id=` 對任意 ≥20 碼值也遮＝過度遮罩，屬安全方向，維持。
 # ② 欄位形：`"spreadsheetId": "<ID>"`（JSON，含被跳脫成 `\\"` 的字串形）、Python repr `{'spreadsheetId': '<ID>'}`、
 #    `spreadsheet_id=<ID>`、`sheet_id: <ID>`、`sheetId=<ID>`（鍵名不分大小寫、值的引號可有可無）。
 # 與 URL 路徑形同一雜湊、同一長度邊界（≥20，過短當一般文字）；`?keyword=`、`monkey=`、`sheet_identifier=` 等不相干鍵不會被誤殺。
-_SHEET_QUERY_ID_RE = re.compile(r"((?:[?&]|%3F|%26)(?:key|id)(?:=|%3D))([A-Za-z0-9_-]{20,})", re.I)
+_SHEET_QUERY_ID_RE = re.compile(r"((?:[?&]|%3F|%26|%253F|%2526)(?:key|id)(?:=|%3D|%253D))([A-Za-z0-9_-]{20,})", re.I)
 _SHEET_FIELD_ID_RE = re.compile(
     r"""((?<![A-Za-z0-9_])\\?["']?(?:spreadsheetId|spreadsheet_id|sheet_id|sheetId)\\?["']?\s*[:=]\s*\\?["']?)([A-Za-z0-9_-]{20,})""", re.I)
 _SHEET_JSON_ID_RE = _SHEET_FIELD_ID_RE   # 舊名（#1606 首版）保留，指向同一條規則
+
+# BL-0600 第三批（G1）：憑證形（query／header／JSON／repr）。名稱後必須緊接（可有引號與空白的）`=` 或 `:`，所以 `max_tokens=`、`tokenizer=`、
+# `secret_santa:`、`password_hint:` 不會誤中；值 ≥8 碼才遮（`token: expired` 這類短字樣原樣保留，不傷除錯）；名稱與其餘文字保留。
+# 過度遮罩屬安全方向。固定記號與 `services/v2_tables/masking.MASK` 同字（infra 不得 import services，故另存）。
+_CRED_MASK = "\u2039\u5df2\u906e\u853d\u203a"   # ‹已遮蔽›
+_CRED_NAMES = (r"(?:fred_?api_?key|api[_-]?key|x-api-key|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token|"
+               r"client[_-]?secret|token|password|passwd|secret)")
+_CRED_FIELD_RE = re.compile(r"(" + _CRED_NAMES + r"""\\?["']?\s*[:=]\s*\\?["']?)([A-Za-z0-9_.~+/=%-]{8,})""", re.I)
+_CRED_AUTH_RE = re.compile(r"""(authorization\\?["']?\s*[:=]\s*\\?["']?(?:(?:bearer|basic|token)\s+)?)([A-Za-z0-9_.~+/=%-]{8,})""", re.I)
+_CRED_BEARER_RE = re.compile(r"(\bbearer\s+)([A-Za-z0-9_.~+/=%-]{8,})", re.I)
+_CRED_SIG_RE = re.compile(r"((?:[?&]|%3F|%26)sig(?:nature)?=)([A-Za-z0-9_.~+/%-]{8,})", re.I)
+# G1 一級出口稽核（c7584747780）：無前綴的已知格式權杖、URL userinfo、PEM 私鑰、LINE userId、服務帳戶信箱、裸試算表 ID（啟發式）。
+_CRED_PREFIX_TOKEN_RE = re.compile(r"ya29\.[A-Za-z0-9_.-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[A-Za-z0-9_-]{30,}")
+_CRED_USERINFO_RE = re.compile(r"(://)([^/\s:@]+):([^@\s/]+)@")
+_PEM_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", re.I)
+_PEM_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----", re.I)
+# 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮。`(?!‹已遮蔽›)`＝冪等（已遮過的 BEGIN 後面緊接遮罩記號就不再加一次）
+_CRED_PEM_TRUNC_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?!‹已遮蔽›)[A-Za-z0-9+/=\s\\]*", re.I)   # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮
+_CRED_LINE_UID_RE = re.compile(r"(?<![A-Za-z0-9])U[0-9a-fA-F]{32}(?![A-Za-z0-9])")
+# 左界 `(?<![A-Za-z0-9._-])`＋本地部上限 `{1,64}`（RFC 5321）：沒有它時，長 ID 字串（`"a"*100k`）每個起點都往右掃整段再失敗＝二次方回溯（O1 M-1：100k≈7s）
+_CRED_SA_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{1,64}@[A-Za-z0-9-]+\.iam\.gserviceaccount\.com", re.I)
+# 裸試算表 ID 啟發式（env／secrets 都沒設定時的最後防線）：以 1 開頭、33–60 碼、同時含大寫／小寫／數字，且前後不連著 ID 字元。
+# 純小寫 hex（sha／md5／uuid）、純數字、日期、一般中文文字不會中（誤遮負控）；中者換成與其他形同一雜湊。
+_BARE_SHEET_ID_RE = re.compile(
+    r"(?<![A-Za-z0-9_-])(?=[a-z0-9_-]*[A-Z])(?=[A-Z0-9_-]*[a-z])(?=[A-Za-z_-]*\d)1[A-Za-z0-9_-]{32,59}(?![A-Za-z0-9_-])")
 
 # 裸 ID（不在 URL／欄位形內）只能靠「已知 ID」精確取代：腳本由 env 取得的已設定試算表 ID（Actions 以 secrets 注入 env）。
 # 取不到者（只存在 st.secrets 的 ID）是殘餘，由消費端遮罩。名稱＝`services/v2_tables/masking.py` 7.2 列出的試算表 ID 鍵。
 _ENV_SHEET_ID_NAMES = ("POLICY_SHEET_ID", "macro_weights_sheet_id", "NAV_SHEET_ID", "POOL_SHEET_ID", "SETTINGS_SHEET_ID", "SHEET_ID")
 
 
-def _env_sheet_ids() -> tuple:
+# workflow 實際注入的機密名稱（只存名稱，不存值；對照 `services/v2_tables/masking.py` 7.2 與各 workflow 的 env）。
+# 值於呼叫時才由 env／`infra.config.get_secret` 取得，以 ≥8 碼精確取代（逗號分隔多把逐把）。
+_ENV_CREDENTIAL_NAMES = (
+    "FRED_API_KEY", "FINMIND_TOKEN", "ALPHAVANTAGE_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEYS", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+    "LINE_CHANNEL_TOKEN", "LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID", "GITHUB_TOKEN", "PROXY_URL", "WATCH_CSV_URL",
+    "GOOGLE_SERVICE_ACCOUNT", "GOOGLE_SERVICE_ACCOUNT_JSON", "GSPREAD_SA_JSON",
+) + tuple(f"GEMINI_API_KEY_{i}" for i in range(1, 11))
+
+
+def _configured_values(names) -> tuple:
+    """env＋`infra.config.get_secret`（st.secrets 優先、env 後備）已設定的字串值；任何失敗都當作沒有（遮罩絕不 raise）。"""
     import os
-    return tuple(v.strip() for v in (os.environ.get(n) for n in _ENV_SHEET_ID_NAMES) if isinstance(v, str) and v.strip())
+    vals = [os.environ.get(n) for n in names]
+    try:
+        from infra.config import get_secret
+        for n in names:
+            try:
+                vals.append(get_secret(n, None))
+            except Exception:  # noqa: BLE001 — secrets 讀取失敗＝沒有
+                pass
+    except Exception:  # noqa: BLE001
+        pass
+    return tuple(dict.fromkeys(v.strip() for v in vals if isinstance(v, str) and v.strip()))
+
+
+def _env_sheet_ids() -> tuple:
+    return _configured_values(_ENV_SHEET_ID_NAMES)
+
+
+def _decompose_credential(v: str) -> tuple:
+    """把「複合機密」拆成可單獨外洩的片段（只要任一片段出現在輸出就等同洩漏），回 `(區分大小寫片段, 不分大小寫片段)`：
+    - URL 形（`PROXY_URL=http://user:pass@host:port`）：密碼（編碼／解碼形）、user:pass 屬**區分大小寫**；
+      host、host:port、帳號、userinfo 後的 netloc 屬**不分大小寫**（DNS 名稱與埠號寫法本就不分大小寫；全大寫／首字大寫／任意混合都要遮）；
+    - JSON 形（服務帳號）：`private_key` 整串＋**每一行本文**、`private_key_id`、`client_id` 區分大小寫；`client_email` 不分大小寫。
+    解析失敗一律回空（遮罩絕不 raise）；片段長度門檻防止誤殺一般文字。"""
+    cs: list = []
+    ci: list = []
+    try:
+        if "://" in v:
+            from urllib.parse import unquote, urlsplit
+            p = urlsplit(v)
+            user, pw = p.username or "", p.password or ""
+            tail = p.netloc.rsplit("@", 1)[-1]                       # 原樣取 netloc 片段（`p.hostname` 會轉小寫）；比對時不分大小寫
+            host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
+            pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
+            user_forms = [user, unquote(user)]
+            cs += [x for x in pw_forms if len(x) >= 6]
+            ci += [x for x in user_forms if len(x) >= 8]
+            ci += [x for x in (host, tail, p.netloc) if len(x) >= 8]
+            for u in user_forms:
+                for w in pw_forms:
+                    if u and w and len(f"{u}:{w}") >= 8:
+                        cs.append(f"{u}:{w}")
+            try:
+                if host and p.port:
+                    ci.append(f"{host}:{p.port}")
+            except ValueError:
+                pass
+        elif v.lstrip().startswith("{"):
+            import json
+            d = json.loads(v)
+            if isinstance(d, dict):
+                for k, bucket in (("private_key_id", cs), ("client_email", ci), ("client_id", cs)):
+                    x = d.get(k)
+                    if isinstance(x, (str, int)) and len(str(x)) >= 8:
+                        bucket.append(str(x))
+                pk = d.get("private_key")
+                if isinstance(pk, str):
+                    cs.append(pk)
+                    for ln in pk.replace("\\n", "\n").splitlines():     # 字面 `\n` 與真換行都拆
+                        ln = ln.strip()
+                        if len(ln) >= 16 and not ln.startswith("-----"):
+                            cs.append(ln)
+    except Exception:
+        return [], []
+    return cs, ci
+
+
+def _env_credentials() -> tuple:
+    """已設定機密的精確片段：`(區分大小寫, 不分大小寫)` 兩組（各自去重）。"""
+    out, cs_parts, ci_parts = [], [], []
+    for v in _configured_values(_ENV_CREDENTIAL_NAMES):
+        out.extend(p.strip() for p in v.split(",")) if "," in v and "://" not in v and "{" not in v else out.append(v)
+        c1, c2 = _decompose_credential(v)                      # 片段各有自己的長度門檻（密碼 ≥6、其餘 ≥8／本文行 ≥16）
+        cs_parts.extend(c1)
+        ci_parts.extend(c2)
+    return tuple(dict.fromkeys([c for c in out if len(c) >= 8] + cs_parts)), tuple(dict.fromkeys(ci_parts))
+
+
+def _mask_pem_complete(text: str) -> str:
+    """完整 PEM 私鑰區塊（BEGIN…END）整塊換成固定記號。以 `search` 逐段掃描、不用 `.*?`：
+    一個 END 都找不到時**只掃一次就停**（多個 BEGIN 不再各自掃到字串尾＝二次方）；冪等（輸出本身再遮仍相同）。"""
+    out, pos = [], 0
+    while True:
+        b = _PEM_BEGIN_RE.search(text, pos)
+        if not b:
+            break
+        e = _PEM_END_RE.search(text, b.end())
+        if not e:
+            break
+        out.append(text[pos:b.start()])
+        out.append("-----BEGIN PRIVATE KEY-----" + _CRED_MASK + "-----END PRIVATE KEY-----")
+        pos = e.end()
+    if not out:
+        return text
+    out.append(text[pos:])
+    return "".join(out)
 
 
 def mask_text(text, sheet_ids=()) -> str:
@@ -147,9 +276,49 @@ def mask_text(text, sheet_ids=()) -> str:
                 out = out.replace(sid, _sheet_digest(sid))
         for _rx in (_SHEET_URL_ID_RE, _SHEET_QUERY_ID_RE, _SHEET_FIELD_ID_RE):
             out = _rx.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
+        _cs, _ci = _env_credentials()
+        for _cred in sorted(_cs, key=len, reverse=True):                     # 已設定的機密值：精確取代（長者優先）
+            out = out.replace(_cred, _CRED_MASK)
+        for _cred in sorted(_ci, key=len, reverse=True):                     # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
+            out = re.sub(re.escape(_cred), _CRED_MASK, out, flags=re.I)
+        out = _mask_pem_complete(out)
+        out = _CRED_PEM_TRUNC_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK, out)
+        for _rx in (_CRED_AUTH_RE, _CRED_BEARER_RE, _CRED_FIELD_RE, _CRED_SIG_RE):   # 第三批：憑證形（Authorization 先於一般欄位，避免只遮到 scheme）
+            out = _rx.sub(lambda m: m.group(1) + _CRED_MASK, out)
+        out = _CRED_USERINFO_RE.sub(lambda m: m.group(1) + _CRED_MASK + ":" + _CRED_MASK + "@", out)
+        for _rx in (_CRED_PREFIX_TOKEN_RE, _CRED_LINE_UID_RE, _CRED_SA_EMAIL_RE):
+            out = _rx.sub(_CRED_MASK, out)
+        out = _BARE_SHEET_ID_RE.sub(lambda m: _sheet_digest(m.group(0)), out)
         return out
     except Exception:  # noqa: BLE001
         return "<masked>"
+
+
+def install_masking_excepthook() -> None:
+    """workflow 腳本進入點呼叫：未捕獲例外（含執行緒內）的 traceback 先經 `mask_text` 才寫 stderr（G1 一級出口稽核：最大未見出口）。
+
+    遮罩失敗時 fail closed：只印固定骨架（例外類名＋`<masked>`），絕不印原文；退出碼仍由直譯器決定（未捕獲例外＝1）。
+    """
+    import sys
+    import threading
+    import traceback
+
+    def _hook(exc_type, exc, tb) -> None:
+        name = getattr(exc_type, "__name__", "Exception")
+        try:
+            safe = mask_text("".join(traceback.format_exception(exc_type, exc, tb)))
+            if safe == "<masked>":
+                raise ValueError("mask failed")
+        except Exception:  # noqa: BLE001 — 遮罩壞了也不得洩漏：固定骨架
+            safe = f"Traceback (most recent call last):\n  <masked>\n{name}: <masked>\n"
+        try:
+            sys.stderr.write(safe)
+            sys.stderr.flush()
+        except Exception:  # noqa: BLE001
+            pass
+
+    sys.excepthook = _hook
+    threading.excepthook = lambda args: _hook(args.exc_type, args.exc_value, args.exc_traceback)
 
 
 def mask_key(key: str) -> str:
