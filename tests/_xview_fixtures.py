@@ -115,3 +115,31 @@ def swap_in_fake_streamlit(log: list, button_results: list | None = None):
         sys.modules.update(saved)
 
     return fake, restore
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# BL-0520 C10／C11 合成 NAV fixture（P1 規格 #1435 c7574391683；純合成、零網路）
+# ═════════════════════════════════════════════════════════════════════════════
+import math as _math
+
+
+def nav_series(n=300, drift=0.0005, amp=0.01, w=0.7):
+    """F-NAV：`bdate_range("2025-01-01")`，base 100，`r_t = drift + amp*sin(w*t)`（t≥1），NAV_t = NAV_{t-1}*(1+r_t)。"""
+    idx = pd.bdate_range("2025-01-01", periods=n)
+    v = [100.0]
+    for t in range(1, n):
+        v.append(v[-1] * (1 + drift + amp * _math.sin(w * t)))
+    return pd.Series(v, index=idx)
+
+
+def nav_series_long():
+    """F-NAV-L：800 點、drift 0.0004、amp 0.012。"""
+    return nav_series(n=800, drift=0.0004, amp=0.012)
+
+
+def nav_div_mdd():
+    """F-DIV-MDD：300 bdays，價 100+0.01i；idx150 起一次性 −5 並於 idx150 配息 5。→ (series, divs)。"""
+    idx = pd.bdate_range("2025-01-01", periods=300)
+    v = [100 + 0.01 * i for i in range(300)]
+    v[150:] = [x - 5 for x in v[150:]]
+    return pd.Series(v, index=idx), [{"date": str(idx[150].date()), "amount": 5.0}]

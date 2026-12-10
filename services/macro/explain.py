@@ -41,7 +41,7 @@ INDICATOR_FREQ_MAP: dict[str, str] = {
     # 月頻
     "PMI": "monthly", "CPI": "monthly", "PPI": "monthly",
     "FED_RATE": "monthly", "UNEMPLOYMENT": "monthly",
-    "M2": "monthly", "SAHM": "monthly", "SLOOS": "monthly",
+    "M2": "monthly", "SAHM": "monthly", "SLOOS": "quarterly",
     "LEI": "monthly", "CONSUMER_CONF": "monthly",
     "PERMIT_HOUSING": "monthly", "NEW_HOME": "monthly",
     "NFP": "monthly",  # v19.17 新增非農新增就業
@@ -51,6 +51,7 @@ FREQ_LABEL: dict[str, str] = {
     "daily":   "🔥 高頻 (日)",
     "weekly":  "📊 中頻 (週)",
     "monthly": "🐌 低頻 (月)",
+    "quarterly": "🐌 低頻 (季)",
     "unknown": "—",
 }
 

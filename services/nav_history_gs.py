@@ -224,7 +224,8 @@ def _norm_date(v: Any) -> str:
     if not (1 <= _m <= 12 and 1 <= _dd <= 31):     # 月/日範圍(擋日月顛倒等亂 parse)
         return ""
     try:
-        _today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).date()
+        from shared.tw_time import taipei_today
+        _today = taipei_today()
         if _dt.date(_y, _m, _dd) > _today:         # 未來日期 → 丟(§1 不存不可能的資料)
             return ""
     except ValueError:                              # 非法日期(如 2-30)→ 丟
@@ -850,10 +851,11 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
     except Exception as e:
         if _actor:
             from infra.gspread_retry import record_gspread_failure
+            from infra.gspread_retry import mask_key
             _k, _cd = record_gspread_failure(_actor, _sid, e)
             if _k:
                 import sys as _sys
-                print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={_k}):"
+                print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
                       f"{type(e).__name__}: {str(e)[:120]}", file=_sys.stderr)
         raise NavHistoryError(f"nav_history load 失敗:{e}") from e
     if _actor:

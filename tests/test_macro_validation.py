@@ -18,6 +18,12 @@ from services.macro.validation import (
 # ──────────────────────────────────────────────────────────────
 # SCORE_RULES 結構驗證
 # ──────────────────────────────────────────────────────────────
+
+# 2026-12-10：fixture 日期改為「相對今天的最近 12 個月初」。原寫死 2024 日期＋`years=1`（相對今天）只因舊版
+# 無界 ffill 把 2 年前的值一路承接到今天才通過；有界 as-of（shared/ffill_bounds）後過期資料不再被偽裝成當期觀測。
+_RECENT_MONTH_STARTS = [d.strftime("%Y-%m-%d") for d in
+                        pd.date_range(end=pd.Timestamp.today().normalize(), periods=12, freq="MS")]
+
 def test_score_rules_contains_core_indicators():
     """核心 9 指標必須在 SCORE_RULES 內（鏡像 fetch_all_indicators 的 score 邏輯）。"""
     required = {"PMI", "YIELD_10Y2Y", "YIELD_10Y3M", "HY_SPREAD",
@@ -374,13 +380,13 @@ def test_calc_macro_score_series_uses_parquet_by_default(tmp_path: Path):
     cache = tmp_path / "data_cache"
     # 建 5 個指標的 Parquet（PMI 缺，剩餘 5 個有 series → 共覆蓋 5/9）
     _write_fred_parquet(cache, {
-        "DGS10":        [("2024-%02d-01" % m, 4.5) for m in range(1, 13)],
-        "DGS2":         [("2024-%02d-01" % m, 4.2) for m in range(1, 13)],
-        "BAMLH0A0HYM2": [("2024-%02d-01" % m, 3.5) for m in range(1, 13)],
-        "UNRATE":       [("2024-%02d-01" % m, 3.8) for m in range(1, 13)],
+        "DGS10":        [(d, 4.5) for d in _RECENT_MONTH_STARTS],
+        "DGS2":         [(d, 4.2) for d in _RECENT_MONTH_STARTS],
+        "BAMLH0A0HYM2": [(d, 3.5) for d in _RECENT_MONTH_STARTS],
+        "UNRATE":       [(d, 3.8) for d in _RECENT_MONTH_STARTS],
     })
     _write_vix_parquet(cache, [
-        ("2024-%02d-01" % m, 15.0) for m in range(1, 13)
+        (d, 15.0) for d in _RECENT_MONTH_STARTS
     ])
     df = calc_macro_score_series(
         indicators_now=None, years=1, freq="ME",
@@ -414,11 +420,11 @@ def test_calc_macro_score_series_merge_parquet_and_indicators(tmp_path: Path):
     """Parquet 提供 YIELD + VIX，indicators_now 提供 PMI → 合併共 3 個."""
     cache = tmp_path / "data_cache"
     _write_fred_parquet(cache, {
-        "DGS10": [("2024-%02d-01" % m, 4.5) for m in range(1, 13)],
-        "DGS2":  [("2024-%02d-01" % m, 4.2) for m in range(1, 13)],
+        "DGS10": [(d, 4.5) for d in _RECENT_MONTH_STARTS],
+        "DGS2":  [(d, 4.2) for d in _RECENT_MONTH_STARTS],
     })
     _write_vix_parquet(cache, [
-        ("2024-%02d-01" % m, 15.0) for m in range(1, 13)
+        (d, 15.0) for d in _RECENT_MONTH_STARTS
     ])
     # indicators_now 只給 PMI
     inds = _make_synthetic_indicators(pmi_val=55, vix_val=15, hy_val=3)
@@ -436,7 +442,7 @@ def test_calc_macro_score_series_parquet_takes_precedence(tmp_path: Path):
     cache = tmp_path / "data_cache"
     # Parquet VIX = 50（恐慌）
     _write_vix_parquet(cache, [
-        ("2024-%02d-01" % m, 50.0) for m in range(1, 13)
+        (d, 50.0) for d in _RECENT_MONTH_STARTS
     ])
     # indicators_now VIX = 10（極平靜）
     inds = _make_synthetic_indicators(pmi_val=55, vix_val=10, hy_val=3)
