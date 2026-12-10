@@ -12,7 +12,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from shared.ffill_bounds import bounded_asof
+from shared.ffill_bounds import bounded_asof, month_end_targets
 
 from shared.signal_thresholds import (
     RECESSION_LOGIT_COEF_INTERCEPT,
@@ -81,7 +81,7 @@ def spread_series(
     ds = df_short[["date", "value"]].set_index("date").rename(columns={"value": "v_s"})
     # 2026-12-10（附錄 A L1989）：月底值改為「有界 as-of」——只承接容忍天數內的既有觀測（依發布頻率），
     # 超界月份為缺值（NaN→下方 inner join 後 dropna 剔除），並記 log；不再無界 ffill。
-    _me = dl.resample("ME").last().index.union(ds.resample("ME").last().index)
+    _me = month_end_targets(dl["v_l"], ds["v_s"])   # 當月未完結 → 最後一點＝最新觀測日
     dl_m = bounded_asof(dl["v_l"], _me, label="spread/long").to_frame("v_l")
     ds_m = bounded_asof(ds["v_s"], _me, label="spread/short").to_frame("v_s")
     merged = dl_m.join(ds_m, how="inner").dropna()

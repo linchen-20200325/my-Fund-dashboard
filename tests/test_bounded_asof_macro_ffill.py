@@ -82,3 +82,47 @@ def test_wiring_source_pins():
         assert "bounded_asof(" in t, rel
         code = "\n".join(ln for ln in t.splitlines() if not ln.lstrip().startswith("#"))
         assert ".ffill()" not in code and 'method="ffill"' not in code, rel
+
+
+# ── #1543 退修 F-1：日頻終於月中，當月仍含、值＝最新觀測（不退成上月底舊值）──────────────
+def test_spread_series_daily_ending_midmonth_keeps_current_month():
+    from repositories.macro.math_utils import spread_series
+    d = pd.bdate_range("2024-09-02", "2024-12-09")          # 終於 12 月中（距月底 22 天 > 5）
+    long_ = pd.DataFrame({"date": d, "value": np.linspace(4.0, 4.5, len(d))})
+    short = pd.DataFrame({"date": d, "value": np.linspace(3.9, 3.0, len(d))})
+    out = spread_series(long_, short, 24)
+    assert out.index[-1] == pd.Timestamp("2024-12-09")      # 最後一點＝最新觀測日，不偽造月底
+    assert out.iloc[-1] == round(4.5 - 3.0, 10) or abs(out.iloc[-1] - 1.5) < 1e-9
+    assert pd.Timestamp("2024-11-30") in out.index          # 完整月份仍是月底點
+
+
+def test_to_monthly_daily_ending_midmonth_keeps_latest_obs():
+    from services.macro.causal_sankey import _to_monthly
+    d = pd.bdate_range("2024-09-02", "2024-12-09")
+    s = pd.Series(np.arange(len(d), dtype=float), index=d)
+    out = _to_monthly(s)
+    assert out.index[-1] == pd.Timestamp("2024-12-09") and out.iloc[-1] == s.iloc[-1]
+
+
+def test_month_end_targets_helper_cases():
+    from shared.ffill_bounds import month_end_targets
+    s = _s(["2024-11-29", "2024-12-09"], [1, 2])
+    assert list(month_end_targets(s)) == [pd.Timestamp("2024-11-30"), pd.Timestamp("2024-12-09")]
+    s2 = _s(["2024-11-30", "2024-12-31"], [1, 2])             # 終於月底 → 不動
+    assert list(month_end_targets(s2)) == [pd.Timestamp("2024-11-30"), pd.Timestamp("2024-12-31")]
+    assert len(month_end_targets(pd.Series(dtype=float))) == 0
+
+
+# ── F-2：兩年前舊值不承接到今天；spec 頻率貢獻被釘住 ─────────────────────────────────
+def test_two_year_old_value_not_carried_to_today():
+    s = _s(["2022-12-01", "2022-12-02", "2022-12-05"], [1.0, 2.0, 3.0])
+    out = bounded_asof(s, pd.DatetimeIndex(["2024-12-09"]), "daily")
+    assert np.isnan(out.iloc[0])
+
+
+def test_spec_freq_contributes_to_tolerance():
+    few = _s(["2025-01-01", "2025-02-01"], [1.0, 2.0])        # <3 筆無法推定
+    assert tolerance_days("weekly", few) == 10 and tolerance_days("monthly", few) == 45
+    assert tolerance_days("quarterly", few) == 120 and tolerance_days(None, few) == 5
+    out = bounded_asof(few, pd.DatetimeIndex(["2025-02-20"]), "monthly")   # 19 天，spec 月頻 → 承接
+    assert out.iloc[0] == 2.0

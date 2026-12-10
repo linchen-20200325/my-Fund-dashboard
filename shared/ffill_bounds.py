@@ -39,6 +39,37 @@ def tolerance_days(spec_freq: Optional[str], s: pd.Series) -> int:
     return min(max(a, b, FREQ_TOLERANCE_DAYS["daily"]), _MAX_TOL)
 
 
+def month_end_targets(*series: pd.Series) -> pd.DatetimeIndex:
+    """各序列涵蓋期間的月底目標點；當月未完結時，最後一點取 min(月底, 各序列最新觀測日的最大值)。
+
+    日頻序列終於月中時，以「實際最新觀測日」為最後目標（值＝最新觀測，不偽造月底值，也不因距月底 >容忍天數而剔除當月）。
+    """
+    idxs = []
+    last_obs = []
+    for s in series:
+        if s is None or len(s) == 0:
+            continue
+        ss = s.dropna()
+        if len(ss) == 0:
+            continue
+        ix = pd.DatetimeIndex(ss.index).sort_values()
+        idxs.append(pd.Series(0, index=ix).resample("ME").last().index)
+        last_obs.append(ix[-1])
+    if not idxs:
+        return pd.DatetimeIndex([])
+    me = idxs[0]
+    for x in idxs[1:]:
+        me = me.union(x)
+    me = pd.DatetimeIndex(sorted(me))
+    newest = max(last_obs)
+    if len(me) and newest < me[-1]:
+        tail = newest
+        if len(me) >= 2 and tail <= me[-2]:   # 防呆：最新觀測不晚於前一月底 → 保持月底點
+            return me
+        me = me[:-1].append(pd.DatetimeIndex([tail]))
+    return me
+
+
 def bounded_asof(
     s: pd.Series,
     target_index: pd.DatetimeIndex,

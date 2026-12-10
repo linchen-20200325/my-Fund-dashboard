@@ -7,7 +7,7 @@ from __future__ import annotations
 
 
 from shared.colors import CAUTION_YELLOW, GRAY_66, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED
-from shared.ffill_bounds import bounded_asof
+from shared.ffill_bounds import bounded_asof, month_end_targets
 
 from services.macro._helpers import (  # noqa: F401
     _trend, _safe_last, recession_probability,
@@ -308,7 +308,7 @@ def _to_monthly(s):
         if isinstance(ss.index, pd.DatetimeIndex):
             # 2026-12-10（附錄 A L1989）：月底值改有界 as-of（依發布頻率容忍天數），超界為缺值後 dropna；
             # 取代無界 ffill。目標月底＝首筆觀測之後的各月底。
-            _me = ss.resample("ME").last().index
+            _me = month_end_targets(ss)
             ss = bounded_asof(ss, _me, label="sankey/_to_monthly").dropna()
         return ss
     except Exception:
