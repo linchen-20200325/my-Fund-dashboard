@@ -521,6 +521,10 @@ def action_light_support(indicators, *, override_keys: Sequence[str],
 #: 覆蓋門檻：有值項數 n < ⌈M × 本值⌉ 時，**樂觀／中性**結論 ⬜ 不出燈。**單一常數、集中此處**（GPT 可改）。
 #: 悲觀側警報（`COMPOSITE_ALARM_LEVELS`）**不受此限**：沿用本模組既有政策——半套證據可以升警、不可把警報灰掉。
 MIN_COVERAGE_RATIO: float = 0.5
+#: 依據登記（2026-12-10，AI2／GPT 4A 要求照實寫）：0.5 **沒有既有正式依據**（全 repo 查無任何文件／規格／DEC 對綜合健康度覆蓋率訂過數值；
+#: 同 repo 另一處「過半數」是 `market_indicator` 收盤根自證的實作組判準，語意不同、不能借用）→ 僅為**候選值**。
+#: 低於門檻→無法判定（保守，維持）；達門檻**不等於**正式結論——畫面／報告仍須揭露 N／M（`coverage`），不得當成自動正式結論。
+MIN_COVERAGE_RATIO_BASIS: str = "候選：無既有正式依據（待 GPT 裁示）"
 
 #: M2 月頻／週頻是同一個經濟因子的主備兩源（`MACRO_CORRELATED_FAMILIES["M2"]`），覆蓋計數視為**一格**。
 _M2_FAMILY: tuple[str, str] = ("M2", "M2_WEEKLY")
@@ -544,6 +548,19 @@ def composite_coverage(indicators) -> tuple[int, int]:
     return n, m
 
 
+def has_proven_negative_observation(indicators) -> bool:
+    """是否存在至少一個「有效 score < 0」的已證觀測（缺／NaN／inf／bool／非數字不算；真 0 不算負）。"""
+    if not isinstance(indicators, dict):
+        return False
+    for k, v in indicators.items():
+        if is_meta_key(k) or not isinstance(v, dict):
+            continue
+        sc = valid_score(v.get("score"))
+        if sc is not None and sc < 0:
+            return True
+    return False
+
+
 def coverage_sufficient(n: int, m: int) -> bool:
     """n ≥ ⌈m × MIN_COVERAGE_RATIO⌉（m ≤ 0 或 n ≤ 0 → False）。整數運算避免浮點邊界。"""
     if m <= 0 or n <= 0:
@@ -564,7 +581,10 @@ def composite_covered_verdict(indicators, total: float) -> dict:
     n, m = composite_coverage(indicators)
     icon, level, color, action = composite_verdict(total)
     text = f"僅含 {n}／{m} 項"
-    undetermined = n == 0 or (level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
+    # 警報必須有「已證的負分觀測」見證：total 單獨為負不構成證據（沒有任何有效負 score → 不出警報，缺≠風險）。明確檢查，不靠 total 的建構方式剛好成立。
+    alarm_witnessed = level in COMPOSITE_ALARM_LEVELS and has_proven_negative_observation(indicators)
+    undetermined = n == 0 or (level in COMPOSITE_ALARM_LEVELS and not alarm_witnessed) or (
+        level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
     out = {"icon": icon, "level": level, "color": color, "action_text": action,
            "n": n, "m": m, "coverage_text": text, "undetermined": undetermined, "would_be": level}
     if undetermined:
