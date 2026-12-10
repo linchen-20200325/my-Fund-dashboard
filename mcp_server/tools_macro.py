@@ -31,6 +31,11 @@ class MacroSnapshotError(RuntimeError):
     """macro 快照無法產生(缺 key / 全源失敗)—— §1 誠實炸掉,不回假數字。"""
 
 
+# 輸出契約版本：1＝舊版（composite_score／weighted_total／phase.* 恆為數值／字串）；2＝值域變更（上述欄位可為 null、
+# verdict.level 可為「無法判定」、新增 verdict.coverage）。外部 client 以 `is None` 判斷，不得 `or 0`。只增不減鍵。
+MACRO_SNAPSHOT_CONTRACT_VERSION = 2
+
+
 def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
     """組出當前美國總經健康度快照(供 MCP `get_macro_snapshot` 工具呼叫)。
 
@@ -94,6 +99,7 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
         recon = dict(recon, weighted_total=None)
 
     return {
+        "contract_version": MACRO_SNAPSHOT_CONTRACT_VERSION,
         "composite_score": None if no_scored else total,
         "verdict": {"icon": icon, "level": level, "action": action_text,
                     "coverage": {"n": cov["n"], "m": cov["m"], "text": cov["coverage_text"],

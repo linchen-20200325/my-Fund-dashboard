@@ -218,3 +218,38 @@ def test_snapshot_real_scores_keep_normal_verdict_and_phase(monkeypatch):
     snap = build_macro_snapshot(fred_api_key="k")
     assert snap["verdict"]["coverage"]["undetermined"] is False
     assert snap["verdict"]["level"] != "無法判定" and snap["phase"]["score_10"] is not None
+
+
+# ───────────── G1 三點（#1552 值域變更 null 化的配套）：contract_version、envelope 遮罩、僅本機 stdio ─────────────
+_SID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789SECRET"
+
+
+def test_snapshot_carries_contract_version(monkeypatch):
+    """值域變更（composite_score／weighted_total／phase.* 可為 null、verdict 新增「無法判定」）→ 契約版本號隨輸出公告；只增不減。"""
+    _patch_l2(monkeypatch)
+    snap = build_macro_snapshot(fred_api_key="testkey")
+    assert snap["contract_version"] == tools_macro.MACRO_SNAPSHOT_CONTRACT_VERSION == 2
+    assert type(snap["contract_version"]) is int
+
+
+def test_error_envelope_masks_sheet_ids_in_error_text_and_stderr(capsys):
+    """envelope 的 error 與 stderr log 沿用 BL-0600 同一遮罩（mask_key 同雜湊）：例外夾帶的試算表 ID／URL 不外洩給 MCP 消費端。"""
+    from infra import source_backoff as sb
+
+    def boom():
+        raise RuntimeError(f"APIError: https://sheets.googleapis.com/v4/spreadsheets/{_SID}/values/a")
+    env = error_envelope(boom)
+    assert env["ok"] is False and env["error_type"] == "RuntimeError"
+    assert _SID not in env["error"] and sb._sheet_digest(_SID) in env["error"]
+    assert _SID not in capsys.readouterr().err
+
+
+def test_error_envelope_plain_error_text_unchanged():
+    def boom():
+        raise ValueError("FRED_API_KEY 未設定")
+    assert error_envelope(boom) == {"ok": False, "error": "FRED_API_KEY 未設定", "error_type": "ValueError"}
+
+
+def test_mcp_package_documents_local_stdio_only():
+    import mcp_server
+    assert "只提供本機 stdio" in (mcp_server.__doc__ or "")
