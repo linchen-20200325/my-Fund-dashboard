@@ -1,0 +1,261 @@
+# -*- coding: utf-8 -*-
+"""BL-0600 遮罩第三批（G1：mask_text 不遮 `api_key=<FRED 金鑰>`；#1606 既登記殘餘；D1：MCP error_envelope 裸 Sheet ID）。
+
+①query／header／JSON／repr 形的憑證：`api_key=`、`apikey=`、`token=`、`access_token=`、`refresh_token=`、`id_token=`、`client_secret=`、`password=`、
+  `secret=`、`Authorization: Bearer …`、`X-Api-Key: …`、裸 `Bearer <token>`；值（≥8 碼）換成固定記號，名稱與其餘文字保留。
+②只存在 `st.secrets`（或 env）的裸試算表 ID：`mask_text` 以 `infra.config.get_secret` 取已設定的 ID 精確取代（取不到就當沒有，絕不 raise）。
+③雙重編碼：`%252F`／`%253D`／`%253F`／`%2526`。
+④MCP `error_envelope` 的裸 ID：該信封遮罩在 #1552（尚未合併）；#1552 與本批皆合併後自動受益於 ②（同一 `mask_text`），屆時補整合測試（見 PR 說明）。
+負控：過短值、`max_tokens=100`、`tokenizer=…`、`token: expired`、`secret_santa: …` 原樣；突變見 PR 說明。
+"""
+from __future__ import annotations
+
+import pytest
+
+from infra import source_backoff as sb
+
+M = "‹已遮蔽›"
+KEY = "abcdEFGH1234ijklMNOP5678qrst"          # 28 碼：FRED 風格金鑰
+SID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789SECRET"
+
+
+@pytest.mark.parametrize("name", ["api_key", "apikey", "api-key", "API_KEY", "token", "access_token", "refresh_token", "id_token",
+                                  "client_secret", "password", "secret", "auth_token", "FRED_API_KEY", "x-api-key"])
+@pytest.mark.parametrize("fmt", ["https://x/y?{n}={v}&b=1", "https://x/y?a=1&{n}={v}", "{n}={v}", "{n}: {v}", '{{"{n}": "{v}"}}',
+                                 "{{'{n}': '{v}'}}", "https://x/y?{n}={v}"])
+def test_credential_forms_masked(name, fmt):
+    raw = fmt.format(n=name, v=KEY)
+    out = sb.mask_text(raw)
+    assert KEY not in out and M in out
+    assert name.lower() in out.lower()          # 名稱保留，便於除錯
+
+
+@pytest.mark.parametrize("raw", [
+    f"Authorization: Bearer {KEY}", f"authorization=Bearer {KEY}", f"Authorization: Basic {KEY}", f"Authorization: {KEY}",
+    f"curl -H 'Authorization: Bearer {KEY}' https://x", f"Bearer {KEY}", f"got header Bearer {KEY}, retry",
+])
+def test_authorization_and_bearer_forms_masked(raw):
+    out = sb.mask_text(raw)
+    assert KEY not in out and M in out
+
+
+def test_surrounding_text_preserved():
+    assert sb.mask_text(f"GET /fred?series=GDP&api_key={KEY}&file_type=json 403") == f"GET /fred?series=GDP&api_key={M}&file_type=json 403"
+    assert sb.mask_text(f'{{"access_token": "{KEY}", "expires_in": 3600}}') == f'{{"access_token": "{M}", "expires_in": 3600}}'
+
+
+@pytest.mark.parametrize("raw", [
+    "max_tokens=100", "tokenizer=abcdefghijklmnop", "token: expired", "token=short", "api_key=short1", "secret_santa: abcdefghijklmnop",
+    "password_hint: abcdefghijklmnop", "tokens_count=12345678", "keyboard=abcdefghijklmnop", "Bearer short",
+])
+def test_negative_controls_untouched(raw):
+    assert sb.mask_text(raw) == raw
+
+
+def test_masking_is_idempotent_and_never_raises():
+    once = sb.mask_text(f"api_key={KEY}")
+    assert sb.mask_text(once) == once
+    assert sb.mask_text(None) == "None"
+
+
+# ── ② 設定檔／secrets 中的裸 ID ──
+def test_bare_id_from_secrets_getter_masked(monkeypatch):
+    import infra.config as cfg
+    for n in sb._ENV_SHEET_ID_NAMES:
+        monkeypatch.delenv(n, raising=False)
+    monkeypatch.setattr(cfg, "get_secret", lambda k, d=None: SID if k == "POLICY_SHEET_ID" else d)
+    out = sb.mask_text(f"worksheet not found in {SID}")
+    assert SID not in out and sb._sheet_digest(SID) in out
+
+
+def test_secrets_getter_failure_is_ignored_not_raised(monkeypatch):
+    import infra.config as cfg
+    for n in sb._ENV_SHEET_ID_NAMES:
+        monkeypatch.delenv(n, raising=False)
+
+    def boom(*a, **k):
+        raise RuntimeError("secrets 壞了")
+    monkeypatch.setattr(cfg, "get_secret", boom)
+    assert sb.mask_text("plain text") == "plain text"
+    assert sb.mask_text(f"/spreadsheets/d/{SID}/edit") != f"/spreadsheets/d/{SID}/edit"      # 其他形式照常遮
+
+
+def test_unconfigured_bare_id_is_caught_by_the_heuristic_but_odd_shapes_are_a_documented_residual(monkeypatch):
+    import infra.config as cfg
+    for n in sb._ENV_SHEET_ID_NAMES:
+        monkeypatch.delenv(n, raising=False)
+    monkeypatch.setattr(cfg, "get_secret", lambda k, d=None: d)
+    out = sb.mask_text(f"not found: {SID}")
+    assert SID not in out and sb._sheet_digest(SID) in out                     # 啟發式（1 開頭、33–60 碼、大小寫＋數字混合）
+    odd = "x" * 10 + "Ab1" + "y" * 30                                          # 不以 1 開頭的怪形：殘餘（PR 說明列出），不猜
+    assert sb.mask_text(f"not found: {odd}") == f"not found: {odd}"
+
+
+# ── ③ 雙重編碼 ──
+@pytest.mark.parametrize("raw", [
+    f"https%253A%252F%252Fdocs.google.com%252Fspreadsheets%252Fd%252F{SID}%252Fedit",
+    f"x%253Fkey%253D{SID}", f"x%253Fa%253D1%2526id%253D{SID}",
+    f"%252Fspreadsheets%252Fu%252F0%252Fd%252F{SID}",
+])
+def test_double_encoded_forms_masked(raw):
+    out = sb.mask_text(raw)
+    assert SID not in out and sb._sheet_digest(SID) in out
+
+
+def test_double_encoded_short_untouched():
+    assert sb.mask_text("x%253Fkey%253Dshort") == "x%253Fkey%253Dshort"
+
+
+# ════════ G1 一級出口稽核 c7584747780 驗收基準（11 形＋env 擴充＋traceback＋誤遮負控）════════
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+BARE = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"          # G1 #1 負控字串（38 碼）
+FRED = "abcd1234abcd1234abcd1234abcd1234"
+TOK = "ya29.A0ARrdaM-abcdefghijklmnopqrstuvwxyz0123456789"
+GHP = "ghp_" + "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5"
+PEM = "-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\\nabcdEFGH1234\\n-----END PRIVATE KEY-----\\n"
+
+
+@pytest.mark.parametrize("raw,secret", [
+    (f"not found: {BARE}", BARE),                                                                   # #1 裸 ID（env／secrets 未設）
+    (f"?series_id=X&api_key={FRED}", FRED),                                                         # #2
+    (f"?series_id=X&apikey={FRED}", FRED),
+    ("client_secret=Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg0Fe&refresh_token=" + TOK, TOK),                    # #3
+    (f"Authorization: Bearer {TOK}", TOK),                                                          # #4
+    (f"{{'Authorization': 'Bearer {TOK}'}}", TOK),
+    (f'{{"Authorization": "Bearer {TOK}"}}', TOK),
+    (f"x-api-key: {FRED}", FRED),                                                                   # #5
+    (f"X-API-Key: {FRED}", FRED),
+    (f"oops {TOK} oops", TOK),                                                                      # #6 無前綴長權杖
+    (f"oops {GHP} oops", GHP),
+    ("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUV", "github_pat_11ABCDEFG0123456789"),
+    ("key AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q", "AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q"),
+    ("http://user1:p4ssW0rd!x@proxy.example:8080", "p4ssW0rd!x"),                                    # #7 URL userinfo
+    ("PROXY_URL=https://svc:s3cretPass@10.0.0.1:3128/", "s3cretPass"),
+    (f"bad key {PEM}", "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"),                                         # #8 PEM
+    ('{"private_key": "-----BEGIN RSA PRIVATE KEY-----\\nMIIEowIBAAKCAQEA0123456789\\n-----END RSA PRIVATE KEY-----\\n"}', "MIIEowIBAAKCAQEA0123456789"),
+    ("-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\nZZZZ", "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"),   # 截斷（無 END）
+    ("LINE push to U0123456789abcdef0123456789abcdef failed", "U0123456789abcdef0123456789abcdef"),   # #10
+    ("sa@proj.iam.gserviceaccount.com denied", "sa@proj.iam.gserviceaccount.com"),                   # #11
+    (f"https://x/y?sig={FRED}", FRED), (f"https://x/y?signature={FRED}", FRED),                     # G1 建議 1 含 sig
+])
+def test_G1_baseline_forms_masked(monkeypatch, raw, secret):
+    for n in sb._ENV_SHEET_ID_NAMES:
+        monkeypatch.delenv(n, raising=False)
+    out = sb.mask_text(raw)
+    assert secret not in out, out
+
+
+@pytest.mark.parametrize("raw", [
+    "?keyword=abcdefghijklmnop", "monkey=abcdefghijklmnopq", "tokenizer=abcdefghijklmnop", "sig", "sig=", "signature without value",
+    "sig=short", "2026-12-10", "2026-12-10T08:30:00+08:00", "NAV 12.3456 TWD", "1234567890123456789012345678901234567890",
+    "d41d8cd98f00b204e9800998ecf8427e", "da39a3ee5e6b4b0d3255bfef95601890afd80709", "1da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "123e4567-e89b-12d3-a456-426614174000", "http://example.com:8080/path?x=1", "https://host/a@b", "U12345", "contact: sa@example.com",
+    "基金代碼 ACDD01 近三年報酬 12.3%",
+])
+def test_G1_false_positive_negative_controls(raw):
+    assert sb.mask_text(raw) == raw
+
+
+def test_G1_env_exact_replacement_of_workflow_secret_names(monkeypatch):
+    for n in sb._ENV_SHEET_ID_NAMES:
+        monkeypatch.delenv(n, raising=False)
+    vals = {"FRED_API_KEY": "fredKEY0123456789", "LINE_CHANNEL_TOKEN": "lineTOKENaaaaaaaaaa", "LINE_CHANNEL_ACCESS_TOKEN": "lineACCESSbbbbbbbbb",
+            "LINE_USER_ID": "Uffffffffffffffffffffffffffffffff", "PROXY_URL": "http://proxy.internal:3128", "WATCH_CSV_URL": "https://x/pub?output=csv&k=zz1234567890",
+            "GOOGLE_SERVICE_ACCOUNT": '{"client_email":"a@b"}', "GITHUB_TOKEN": "tokenGHxxxxxxxxxx"}
+    for n, v in vals.items():
+        monkeypatch.setenv(n, v)
+    text = " | ".join(f"saw {v}" for v in vals.values())
+    out = sb.mask_text(text)
+    assert all(v not in out for v in vals.values()), out
+    assert sb.mask_text("saw nothing special") == "saw nothing special"
+
+
+def test_G1_env_names_store_names_only_not_values():
+    assert all(n.replace("_", "").isalnum() for n in sb._ENV_CREDENTIAL_NAMES)
+    assert {"FRED_API_KEY", "LINE_CHANNEL_TOKEN", "LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID", "PROXY_URL", "WATCH_CSV_URL", "GOOGLE_SERVICE_ACCOUNT"} <= set(sb._ENV_CREDENTIAL_NAMES)
+
+
+# ── ③ 未捕獲例外 traceback：excepthook 遮罩＋子行程負控 ──
+_CHILD = textwrap.dedent("""
+    import sys
+    sys.path.insert(0, {root!r})
+    {install}
+    raise RuntimeError("worksheet missing in {sid} ; GET /fred?api_key={key} ; Bearer {tok}")
+""")
+
+
+def _run_child(install: bool):
+    code = _CHILD.format(root=str(_ROOT), sid=SID, key=FRED, tok=TOK,
+                         install="from infra.source_backoff import install_masking_excepthook; install_masking_excepthook()" if install else "pass")
+    return subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+
+
+def test_G1_uncaught_traceback_is_masked_in_a_real_subprocess():
+    r = _run_child(True)
+    assert r.returncode == 1
+    assert "RuntimeError" in r.stderr and "Traceback" in r.stderr
+    assert SID not in r.stderr and FRED not in r.stderr and TOK not in r.stderr, r.stderr
+
+
+def test_G1_negative_control_without_the_hook_the_traceback_leaks():
+    r = _run_child(False)
+    assert SID in r.stderr and FRED in r.stderr          # 證明子行程負控真的能看見外洩（沒裝 hook 就洩）
+
+
+def test_G1_threading_excepthook_also_masked():
+    code = textwrap.dedent(f"""
+        import sys, threading
+        sys.path.insert(0, {str(_ROOT)!r})
+        from infra.source_backoff import install_masking_excepthook; install_masking_excepthook()
+        def boom():
+            raise RuntimeError("leak api_key={FRED} id {SID} /spreadsheets/d/{SID}")
+        t = threading.Thread(target=boom); t.start(); t.join()
+    """)
+    r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    assert "RuntimeError" in r.stderr and FRED not in r.stderr and SID not in r.stderr, r.stderr
+
+
+def test_G1_every_workflow_script_installs_the_excepthook_in_its_main_block():
+    import ast
+    import re
+    used = set()
+    for f in (_ROOT / ".github" / "workflows").glob("*.yml"):
+        used |= set(re.findall(r"scripts/([A-Za-z0-9_]+)\.py", f.read_text(encoding="utf-8")))
+    assert used
+    # 這兩支是刻意「不 import infra」的獨立探針（各自有守衛測試鎖定；只讀公開端點、無金鑰），不安裝 hook。
+    _INFRA_FREE_PROBES = {"probe_twse_eps", "probe_yahoo_indices_sp"}
+    missing = []
+    for name in sorted(used - _INFRA_FREE_PROBES):
+        tree = ast.parse((_ROOT / "scripts" / f"{name}.py").read_text(encoding="utf-8"))
+        mains = [n for n in tree.body if isinstance(n, ast.If) and isinstance(n.test, ast.Compare)
+                 and isinstance(n.test.left, ast.Name) and n.test.left.id == "__name__"]
+        ok = any(isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "install_masking_excepthook"
+                 for m in mains for c in ast.walk(m))
+        if not ok:
+            missing.append(name)
+    assert missing == [], f"這些 workflow 腳本的 __main__ 沒有安裝遮罩 excepthook：{missing}"
+
+
+def test_G1_hook_never_raises_and_still_exits_nonzero():
+    code = textwrap.dedent(f"""
+        import sys
+        sys.path.insert(0, {str(_ROOT)!r})
+        from infra import source_backoff as sb
+        sb.install_masking_excepthook()
+        sb.mask_text = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("mask broke"))
+        raise ValueError("secret api_key={FRED}")
+    """)
+    r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 1
+    assert FRED not in r.stderr          # 遮罩函式壞掉時 fail closed：不印原文
+
+
+def test_G1_complete_pem_block_keeps_text_after_end_marker():
+    out = sb.mask_text("k=-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\nfailed: HTTP 403 on fetch")
+    assert "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC" not in out
+    assert "failed: HTTP 403 on fetch" in out and "END PRIVATE KEY" in out   # 完整區塊規則只吃到 END，不吞後續診斷文字
