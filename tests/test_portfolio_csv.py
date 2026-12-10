@@ -188,3 +188,42 @@ def test_coverage_gate_below_threshold_not_ranked():
     p = policy_returns(en)[0]
     assert p["total_return_pct"] is None and p["rank"] is None
     assert p["coverage"] < 0.6 and p["n_priced"] == 1
+
+
+# ── BL-0325：級別正規化單一來源（shared.policy_tier.normalize_tier），不再子字串比對 ──────────
+import pytest as _pytest_bl0325
+
+
+@_pytest_bl0325.mark.parametrize("raw,want", [
+    ("核心", "core"), ("衛星", "satellite"), ("core", "core"), ("CORE", "core"), (" Satellite ", "satellite"),
+    ("非核心", ""), ("非衛星", ""), ("non-core", ""), ("core-ish", ""), ("核心型", ""), ("衛星核心", ""),   # 含關鍵字但不是該級別 → 未設定
+    ("", ""), (None, ""), ("  ", ""), ("unknown", ""), ("其他", ""), (0, ""), (float("nan"), ""),
+])
+def test_bl0325_norm_tier_exact_match_unknown_is_blank_never_core(raw, want):
+    from services.portfolio_csv import _norm_tier
+    assert _norm_tier(raw) == want
+
+
+def test_bl0325_norm_tier_is_the_single_source_same_as_normalize_tier():
+    from services.portfolio_csv import _norm_tier
+    from shared.policy_tier import normalize_tier
+    for raw in ("核心", "衛星", "core", "非核心", "", None, "x", "Core ", "衛星 "):
+        assert _norm_tier(raw) == (normalize_tier(raw) or "")
+
+
+def test_bl0325_summarize_by_policy_does_not_count_non_core_as_core():
+    from services.portfolio_csv import summarize_by_policy
+    hs = [{"policy": "P", "code": "A", "tier": "核心", "invest_twd": 100.0},
+          {"policy": "P", "code": "B", "tier": "非核心", "invest_twd": 300.0},    # 舊版子字串：被算進核心
+          {"policy": "P", "code": "C", "tier": "衛星", "invest_twd": 100.0},
+          {"policy": "P", "code": "D", "tier": "", "invest_twd": 100.0}]          # 未設定：不入核心也不入衛星
+    (row,) = summarize_by_policy(hs)
+    assert row["invest_twd"] == 600.0                  # 總投資額不變
+    assert row["core_twd"] == 100.0 and row["satellite_twd"] == 100.0
+    assert abs(row["core_pct"] - 100.0 / 600.0 * 100) < 1e-9
+
+
+def test_bl0325_to_v2_rows_unknown_tier_written_blank_not_core():
+    from services.portfolio_csv import to_v2_rows
+    rows = to_v2_rows([{"policy": "P", "code": "A", "name": "A", "currency": "USD", "tier": "非核心", "invest_twd": 1.0}])
+    assert rows["P"][0]["tier"] == ""
