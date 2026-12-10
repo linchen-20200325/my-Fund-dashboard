@@ -850,7 +850,7 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
     except Exception as e:
         if _actor:
             from infra.gspread_retry import record_gspread_failure
-            from infra.source_backoff import mask_key
+            from infra.gspread_retry import mask_key
             _k, _cd = record_gspread_failure(_actor, _sid, e)
             if _k:
                 import sys as _sys
