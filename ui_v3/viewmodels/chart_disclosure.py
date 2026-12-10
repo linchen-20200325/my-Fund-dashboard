@@ -39,7 +39,7 @@ COMPARISON_STATUS_OK = "ok"
 COMPARISON_STATUS_BOTH_MISSING = "both_missing"
 COMPARISON_STATUSES = (
     COMPARISON_STATUS_OK, "insufficient", "no_common_base", "too_few_common_days", "too_few_points",
-    COMPARISON_STATUS_BOTH_MISSING,
+    "nonpositive_excluded", COMPARISON_STATUS_BOTH_MISSING,
 )
 
 FREQUENCY_DAILY = "daily"

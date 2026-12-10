@@ -70,6 +70,18 @@ def _clear_moneydj_url_cache():
 
 
 @_pytest.fixture(autouse=True)
+def _legacy_restricted_sources(request, monkeypatch):
+    """受限來源隔離（RESTRICTED_SOURCES_ISOLATION，runtime 預設 on）：既有測試驗的是「取數／讀存檔管線本身」，
+    以回滾開關固定舊行為（off）；斷言一律不放寬。隔離的預設行為由標記 `isolation_default` 的測試
+    （tests/test_restricted_sources_isolation.py）以 on 驗證，含各入口的 mutant。"""
+    if request.node.get_closest_marker("isolation_default") is None:
+        monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")
+    else:
+        monkeypatch.delenv("RESTRICTED_SOURCES_ISOLATION", raising=False)
+    yield
+
+
+@_pytest.fixture(autouse=True)
 def _reset_source_backoff():
     from infra import source_backoff as _sb
     _sb.reset_all()
