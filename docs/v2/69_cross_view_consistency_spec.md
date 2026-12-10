@@ -106,7 +106,7 @@
 | G-RET-7 | `compute_1y_total_return_mk_simple` 已無 production caller 但仍從 `services/health/__init__.py` 匯出（已重驗） | F | 否 |
 | G-BM-1（B-§3） | benchmark 三種定義：健診／tab2 指數（依幣別）、衛星 SPY／QQQ 使用者切換、vNext 無逐基金 benchmark（後者 UNVERIFIED 窮舉） | F／U | 是 |
 | G-FX-1（B-X1／X3） | 舊版估值用最新價 FX（無日期、5 分鐘快取），vNext alo 用 obs_date ≤ NAV 日的 FX 且 USD 閘門關閉；`ui/helpers/io/data_registry.py:851-860` FX 列 `latest_date` 取今日（非觀測日）即判新鮮、source 標籤寫四源與實際（TWD pair 略過 FRED／Frankfurter）不符；`diagnose_fx_sources` 重複一份來源鏈；快取鍵含 `fred_api_key`（P1 c7573838921 單組人工比對，行號未重驗） | F（`FX_OBS_DATE_RULE_VERIFIED=False` 已重驗） | 是（FX cutoff） |
-| G-FX-2（B-X2） | 舊版內部三種 FX 基準：最新價、5y 逐日 ffill、10 分鐘 series（merge_asof 7 日容忍）；實為四規則：另含 `get_fx_rate_by_date` ffill 無上限（`fund_service.py:1601`）、v2 `holdings.py:99-114` 取 `obs_date<=nav_date` 最大者無容忍上限、`dividend_calc._pick_fx_for_date` 精確命中否則 spot；候選：FX 以 obs_date≤NAV 日、不用未來值、有界最近合法觀測，沿原核准容忍常數適用範圍，不將 backtest 7 日自動套正式估值，新容忍值需 69-DG-4／69-DG-6 核證（P1 c7573838921 單組人工比對，行號未重驗） | F（引用） | 是 |
+| G-FX-2（B-X2） | 舊版內部三種 FX 基準：最新價、5y 逐日 ffill、10 分鐘 series（merge_asof 7 日容忍）；實為四規則：另含 `get_fx_rate_by_date` ffill 無上限（`fund_service.py:1601`）、v2 `holdings.py:99-114` 取 `obs_date<=nav_date` 最大者無容忍上限、`dividend_calc._pick_fx_for_date` 精確命中否則 spot；GPT 候選：FX 以 obs_date≤NAV 日、不用未來值、有界最近合法觀測，沿現況常數適用範圍（`BACKTEST_FX_ASOF_TOLERANCE_DAYS=7`，`shared/signal_thresholds.py:329`，僅 backtest 對齊；未見獨立核准來源 DEC），不將 backtest 7 日自動套正式估值，新容忍值需 69-DG-4／69-DG-6 核證（P1 c7573838921 單組人工比對，行號未重驗） | F（引用） | 是 |
 | G-FX-3（B-X4／X5） | T7 在 FX 失敗時退回帳本平均匯率或寫死表（USD 32.0 等），僅以 session 旗標標示；組合報酬排除非 USD／TWD 基金，健診卻支援其他幣別；失敗行為實為 6 種：`d_mode.py:39/52/86/169/171` 一律 31.0 無旗標（`:148` 幣別未正規化）、`tab3_portfolio.py:422-425`／`v2_editor.py:196-199` 回 0.0 致 `fx_ratio` 靜默 1.0、tab2 強制手填、`fee_deduction`／`checkup`／`investment` 回 None、`fund_row` error；`fee_deduction.py:165-167` 自承與 T7 分歧（P1 c7573838921 單組人工比對，行號未重驗） | F（`_FX_FALLBACK` 存在已重驗；其餘引用） | 是 |
 
 ### 5.3 identity、Sheet、AI（審計 C）
@@ -138,29 +138,29 @@
 
 | ID | 內容 | 標籤 | DG |
 |---|---|---|---|
-| G-RISK-1 | 年化波動 4 套：還原 vs 價格；ddof=1 vs ddof=0；TWD vs 原幣；窗口不足退全序列而標籤不變；tab3 組合績效 σ 與效率前緣 σ 不同；`std_1y` 在 wb07 與自算間混用；候選：樣本波動 ddof=1（有效收益序列、同窗口／頻率與年化基準），組合 TWD、單檔原幣另標 | U | 是（formula；69-DG-5 風險指標） |
-| G-RISK-2 | Sharpe 3 式：日均對數×√252、(CAGR−rf)、算術均值×252；rf：單檔 0.04 或 FEDFUNDS 注入（時機依總經 Tab 是否載入）、組合 0.0；候選：Sharpe＝年化超額報酬÷年化波動，rf 與報酬幣別、期間、年化口徑匹配，FEDFUNDS 不可直接當 TWD 無風險率，缺合法 rf 不以 0／4% 替代，原正式公式優先、未核僅 characterization | U | 是（rf 單一取值、組合是否同單檔定義） |
-| G-RISK-3 | Calmar 2 式；候選：年化報酬÷|MaxDD|，分母 0＝無法判定 | U | 是 |
-| G-RISK-4 | MaxDD 5 式：M1 還原全序列、M2 價格原幣、M3 買進持有、M4 日再平衡、M5 區間；候選：同幣別同回報指數的最大峰谷跌幅，保留符號／百分比契約，同頁同口徑共用函式 | U | 是（M3／M4 擇一） |
-| G-MACRO-1 | HY OAS 門檻同名異值：`shared/macro_buckets.py:64` `_HY_YELLOW=4.0` 對 `services/macro/_helpers.py:85` `_HY_YELLOW`＝stoplight `yellow_below` 6.0（已抽核）；字面另散落 `turning_points`、`us_liquidity_engine`、`beginner_view`、`tab1_macro*`（U）；候選：4 與 6 可能代表不同意義（警戒／高風險），不得硬選一個或混用，已核值按同指標同目的保留，無法確證權威門檻先列 NV，收斂須 69-DG-7 同窗歷史、負控與原核准 | F／U | 是（69-DG-7；門檻數值） |
-| G-MACRO-2 | VIX 門檻：快照卡「平靜」綠界 `_VIX_SNAPSHOT_CALM`＝18（客戶 2026-07-23 拍板，僅此範圍，snapshot 層獨立；出處 `PROJECT_RULES.md:2240-2244`、`services/macro/us_indicators.py:116-120`，**明列保留**）；全站 yellow 22／red 30 不在該裁示內；`>` 對 `>=`；候選：18 保留原語意與比較運算，22／30 若屬不同風險級則分離、同級同一常數，`>=` 僅在原裁明確包含邊界或經原 Gate 核定，不覆寫客裁 | F／U | 是（69-DG-7） |
+| G-RISK-1 | 年化波動 4 套：還原 vs 價格；ddof=1 vs ddof=0；TWD vs 原幣；窗口不足退全序列而標籤不變；tab3 組合績效 σ 與效率前緣 σ 不同；`std_1y` 在 wb07 與自算間混用；GPT 候選：樣本波動 ddof=1（有效收益序列、同窗口／頻率與年化基準），組合 TWD、單檔原幣另標 | U | 是（formula；69-DG-5 風險指標） |
+| G-RISK-2 | Sharpe 3 式：日均對數×√252、(CAGR−rf)、算術均值×252；rf：單檔 0.04 或 FEDFUNDS 注入（時機依總經 Tab 是否載入）、組合 0.0；GPT 候選：Sharpe＝年化超額報酬÷年化波動，rf 與報酬幣別、期間、年化口徑匹配，FEDFUNDS 不可直接當 TWD 無風險率，缺合法 rf 不以 0／4% 替代，原正式公式優先、未核僅 characterization | U | 是（rf 單一取值、組合是否同單檔定義） |
+| G-RISK-3 | Calmar 2 式；GPT 候選：年化報酬÷|MaxDD|，分母 0＝無法判定 | U | 是 |
+| G-RISK-4 | MaxDD 5 式：M1 還原全序列、M2 價格原幣、M3 買進持有、M4 日再平衡、M5 區間；GPT 候選：同幣別同回報指數的最大峰谷跌幅，保留符號／百分比契約，同頁同口徑共用函式 | U | 是（M3／M4 擇一） |
+| G-MACRO-1 | HY OAS 門檻同名異值：`shared/macro_buckets.py:64` `_HY_YELLOW=4.0` 對 `services/macro/_helpers.py:85` `_HY_YELLOW`＝stoplight `yellow_below` 6.0（已抽核）；字面另散落 `turning_points`、`us_liquidity_engine`、`beginner_view`、`tab1_macro*`（U）；GPT 候選：4 與 6 可能代表不同意義（警戒／高風險），不得硬選一個或混用，現況常數（`shared/macro_buckets.py:64` 註解稱對齊 `MACRO_THRESHOLDS`；未見核准來源 DEC）按同指標同目的保留，無法確證權威門檻先列 NV，收斂須 69-DG-7 同窗歷史、負控與原核准 | F／U | 是（69-DG-7；門檻數值） |
+| G-MACRO-2 | VIX 門檻：快照卡「平靜」綠界 `_VIX_SNAPSHOT_CALM`＝18（客戶 2026-07-23 拍板，僅此範圍，snapshot 層獨立；出處 `PROJECT_RULES.md:2240-2244`、`services/macro/us_indicators.py:116-120`，**明列保留**）；全站 yellow 22／red 30 不在該裁示內；`>` 對 `>=`；GPT 候選：18 保留原語意與比較運算，22／30 若屬不同風險級則分離、同級同一常數，`>=` 僅在原裁明確包含邊界或經原 Gate 核定，不覆寫客裁 | F／U | 是（69-DG-7） |
 | G-MACRO-3 | score→位階 8／5／3 重複 4 處 | U | 是（69-DG-7） |
 | G-MACRO-4 | z-score ≥6 份，窗口與樣本門檻各異 | U | 是（69-DG-7） |
 | G-MACRO-5 | 10Y−2Y 判讀（卡片 0.5 黃帶對拐點無黃帶）；淨流動性兩種判讀 | U | 是（69-DG-7） |
 | G-MACRO-6 | DXY 來源不同 | U | 是（69-DG-7） |
 | G-MACRO-7 | PMI `<45` 對 `<46` | U | 是（69-DG-7） |
 | G-MACRO-8 | 新鮮度頻率表兩份（`data_registry` 對 `explain`）；`MACRO_THRESHOLDS` 疑為死 dict | U | 是（69-DG-7） |
-| G-CCY-1 | CNH／CNY 查匯代碼不一致（依 #1565 實測：`fund_invest_calc`〔mode=yf〕查 `CNHTWD=X`；`services/fund_row.py:91` 先經 `normalize_ccy`（iso）再查 `CNYTWD=X`，`get_fx_rate_by_date`、`fx_yahoo_ticker` 亦查 `CNYTWD=X`；`normalize_ccy` RMB→`RMBTWD=X`、人民幣→`CNHTWD=X`；`tab3_t7_ledger` 內嵌 `"CNY": 4.45` 備援）；候選：CNH／CNY 不能無條件互換，別名僅同經濟身份，境內外匯率分列，缺匯率＝Missing、不借買入價或寫死值，合法同幣別 1 為身份換算；幣別別名 ≥8 套（`services/currency.py` 為 L2 SSOT，`sources.py:1572-1606` 因分層另存） | F／U | 是（69-DG-2 幣別＋69-DG-4）；G-ID-1 僅涵基金代碼推導 |
+| G-CCY-1 | CNH／CNY 查匯代碼不一致（依 #1565 實測：`fund_invest_calc`〔mode=yf〕查 `CNHTWD=X`；`services/fund_row.py:91` 先經 `normalize_ccy`（iso）再查 `CNYTWD=X`，`get_fx_rate_by_date` 亦查 `CNYTWD=X`，`fx_yahoo_ticker` 亦查 `CNYTWD=X`（僅限 CNY 輸入）；`normalize_ccy` RMB→`RMBTWD=X`、人民幣→`CNHTWD=X`；`tab3_t7_ledger` 內嵌 `"CNY": 4.45` 備援）；GPT 候選：CNH／CNY 不能無條件互換，別名僅同經濟身份，境內外匯率分列，缺匯率＝Missing、不借買入價或寫死值，合法同幣別 1 為身份換算；幣別別名 ≥8 套（`services/currency.py` 為 L2 SSOT，`sources.py:1572-1606` 因分層另存） | F／U | 是（69-DG-2 幣別＋69-DG-4）；G-ID-1 僅涵基金代碼推導 |
 | G-DIV-2 | 配息頻率：平均（`fund_service.py:933-947`）對中位數＋帶寬（`dividend_calendar.py:137-142,344-350`） | U | 是（formula） |
-| G-DIV-3 | 月／年配息估算基數：最近一筆（一律當月配）、市值、成本本金、×匯率比；Tab2 年配＝月配×12 對季配基金放大；候選：月／年配估算只依證實頻率及獨立標記，不把季配當月配、推估不當實績 | U | 是（69-DG-3＋69-DG-5） |
-| G-DIV-4 | 還原 NAV 前置驗證與失敗語意：`_total_return_nav` 失敗回原始 NAV；`total_return_series`／`fund_position` 失敗回 None 並以同 ex_date／配息≥NAV 判 restore_failed；`ret_1y_total` 無重複／≥NAV 檢查（同簇 `fund_service:318/868/956` 缺值當零）；候選：1Y 含息沿 `resolve_1y_total_return` 與 ≥350 天門檻、同級別／幣別／日曆窗，優先已核還原 NAV、不得重複加息，價格報酬單列 | U | 是（公式與失敗語意） |
+| G-DIV-3 | 月／年配息估算基數：最近一筆（一律當月配）、市值、成本本金、×匯率比；Tab2 年配＝月配×12 對季配基金放大；GPT 候選：月／年配估算只依證實頻率及獨立標記，不把季配當月配、推估不當實績 | U | 是（69-DG-3＋69-DG-5） |
+| G-DIV-4 | 還原 NAV 前置驗證與失敗語意：`_total_return_nav` 失敗回原始 NAV；`total_return_series`／`fund_position` 失敗回 None 並以同 ex_date／配息≥NAV 判 restore_failed；`ret_1y_total` 無重複／≥NAV 檢查（同簇 `fund_service:318/868/956` 缺值當零）；GPT 候選：1Y 含息沿 `resolve_1y_total_return` 與 ≥350 天門檻、同級別／幣別／日曆窗，優先已核還原 NAV、不得重複加息，價格報酬單列 | U | 是（公式與失敗語意） |
 | G-DIV-5 | 累計配息 TWD 三語意（模擬 100 萬、實際帳務、手填）欄名需區分；`reinvest` 文件與實作不一致；`investment.py:104` help 寫「MoneyDJ wb05 官方」實為 SSOT | U | 否（UI 文案走草稿先行；作者判斷，GPT／AI2 可改） |
-| G-COST-1 | 含息成本：乘法式（`ledger_service.py:121-126`）對減法式（`policy/v2.py:645-647`）；`avg_nav` 單位加權對投資額加權；ledger 與 funds 兩份成本並存、缺才補；候選：含息成本不得改真帳本原始成本，持有成本、現金配息／再投入、費匯、實際現金流與 XIRR 沿 `Ledger.position`／CHUBB 原契約，G-4 保持 | U | 是（69-DG-3） |
+| G-COST-1 | 含息成本：乘法式（`ledger_service.py:121-126`）對減法式（`policy/v2.py:645-647`）；`avg_nav` 單位加權對投資額加權；ledger 與 funds 兩份成本並存、缺才補；GPT 候選：含息成本不得改真帳本原始成本，持有成本、現金配息／再投入、費匯、實際現金流與 XIRR 沿 `Ledger.position`／CHUBB 原契約，G-4 保持 | U | 是（69-DG-3） |
 | G-ASOF-1 | MM/DD 補年份兩套（`sources.py:371-379` 對 `nav_metrics.py:76-90`；後者 :104-112 自承待登記；前者有測試鎖）；與 #1544 D7 同案 | U | 是（69-DG-6 as-of） |
 | G-TZ-1 | 台北時區物件 20+ 處（固定 offset、`ZoneInfo`、`pd.Timestamp.now(tz=)`）；與 A1 PR-5 `shared/tw_time` 同案，僅收斂、無新語意 | U | 否（收斂；作者判斷，GPT／AI2 可改） |
 | G-TZ-2 | ISO→台北字串 ≥8 套（無時區／無法解析／格式不同；`mkt.py:490-498` 無 try）；失敗行為需一句裁示；與 #1545 D3 同案（#1545 實作失敗→無法判定、待合併；本列為其他實作端的並存登記，不宣稱已統一） | U | 是（69-DG-6） |
 | G-TZ-3 | 「今天」取法：TW 版 6 份對 naive `date.today()`／`datetime.now()` 十餘處（Cloud 為 UTC 差一天，僅依註解）；與 A1 PR-5 同案 | U | 是（69-DG-6） |
-| G-TZ-4 | `delay_days` 預設 `tz=None` 取 UTC 日，呼叫端傳台北；候選：評估預設台北僅日期語意，UTC 原 timestamp 保留；與 A1 PR-5、#1545 D6 同案 | U | 是（69-DG-6） |
+| G-TZ-4 | `delay_days` 預設 `tz=None` 取 UTC 日，呼叫端傳台北；GPT 候選：評估預設台北僅日期語意，UTC 原 timestamp 保留；與 A1 PR-5、#1545 D6 同案 | U | 是（69-DG-6） |
 
 ## 6. 多來源政策表（資料層定義，頁面不得自行決定）
 
