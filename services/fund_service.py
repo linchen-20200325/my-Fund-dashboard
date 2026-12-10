@@ -909,7 +909,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ret_1y_div_count = None
 
     # 2026-10-23 裁示 1B:年化配息率 SSOT 公式 = 近 12 個月**實際**配息合計 ÷ 最新淨值 × 100。
-    # 窗口 = (anchor − 365 天, anchor],anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
+    # 窗口 = (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
     # (不是 0:0 是「這檔不配息」的真實值,None 是「沒有資料可算」,§1 兩者要分得開)。
     # `annual_div` = 該 12M 合計、`monthly_div` = annual_div / 12,同樣無紀錄 → None。
     # 舊公式「平均單次配息 × 偵測頻率 ÷ 淨值」已退役 —— 它把 3 個月的紀錄乘成一整年,
@@ -956,7 +956,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # 配息年化率 = 近 12 個月實際配息合計 / 最新淨值(裁示 1B SSOT 公式)
         # 含息報酬率 = 還原淨值法(ret_1y_total),另走 fund_total_return SSOT
         if _adr_anchor is not None and now > 0:
-            _adr_window_start = _adr_anchor - pd.Timedelta(days=365)
+            from shared.dividend_window import in_window as _in_adr_window
             _adr_sum = 0.0
             for _d in divs:
                 try:
@@ -968,13 +968,9 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ddt = _div_dt(_d)
                 if _ddt == pd.Timestamp.min:
                     continue
-                try:
-                    _in_win = (_adr_window_start < _ddt <= _adr_anchor)
-                except TypeError:
-                    # tz-aware vs naive 混用 → 兩邊都退成 naive 再比,不靜默丟筆
-                    _in_win = (_adr_window_start.tz_localize(None) if _adr_window_start.tzinfo else _adr_window_start) \
-                        < (_ddt.tz_localize(None) if _ddt.tzinfo else _ddt) \
-                        <= (_adr_anchor.tz_localize(None) if _adr_anchor.tzinfo else _adr_anchor)
+                # 2026-12-10（DEC-2026-10-23-02 1B「近 12 個月」＝日曆月；原 365 天在閏年偏離）：
+                # 窗口 (anchor 往前 12 個月同一天, anchor]，以日曆日比較（無 tz-aware／naive 混用問題）
+                _in_win = _in_adr_window(_ddt, _adr_anchor)
                 if _in_win:
                     _adr_sum += _amt
                     _adr_div_count += 1

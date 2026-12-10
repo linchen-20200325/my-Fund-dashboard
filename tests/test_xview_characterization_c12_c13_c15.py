@@ -65,20 +65,22 @@ def _d2_recalc(divs, series=None):
 
 # ═════════════════════════ C12｜配息率窗口（#8）═════════════════════════
 
-def test_char_divergence_c12a_boundary_day_d1_d2_exclude_d3_include():
-    """描述現況，不代表核准現況語意。窗口邊界日 2023-12-11：D1／D2 窗口 (anchor−365d, anchor]（不含）、D3 窗口 (2023-12-10, anchor]（含）。"""
+def test_char_agreement_c12a_boundary_day_d1_d2_d3_after_12_calendar_months():
+    """描述現況，不代表核准現況語意。窗口邊界日 2023-12-11（跨 2024-02-29 的閏年窗口）：
+    5⑤ 收斂後 D1／D2／D3 皆為 (anchor 往前 12 個月同一天, anchor] → 三者同為 2.0。
+    （收斂前 D1／D2 以 anchor−365 天，邊界日落在窗外 → 1.0，與 D3 的 2.0 分歧；已由 `shared/dividend_window.py` 收斂。）"""
     from services.fund_service import calc_metrics
     from services.health.dividend import resolve_dividend_rate_12m
     m = calc_metrics(_flat_nav(), _divs())
-    assert m["annual_div_rate"] == pytest.approx(1.0)                     # D1：僅 2024-06-11 入窗
+    assert m["annual_div_rate"] == pytest.approx(2.0)
     d2_metrics = resolve_dividend_rate_12m({"metrics": m, "dividends": _divs()})
     assert (d2_metrics["status"], d2_metrics["value_pct"], d2_metrics["window_end"], d2_metrics["label"]) == (
-        "ok", pytest.approx(1.0), "2024-12-10", "divs_12m_sum")
+        "ok", pytest.approx(2.0), "2024-12-10", "divs_12m_sum")
     d2_recalc = _d2_recalc(_divs())
-    assert d2_recalc["value_pct"] == pytest.approx(1.0) and d2_recalc["div_count"] == 1
+    assert d2_recalc["value_pct"] == pytest.approx(2.0) and d2_recalc["div_count"] == 2
     kind, ratio, _ = _d3(_d3_rows((_DIV_INSIDE, 1.0), (_DIV_BOUNDARY, 1.0)))
-    assert kind == "ok" and ratio == pytest.approx(2.0)                   # D3：兩筆都入窗
-    assert m["annual_div_rate"] != ratio
+    assert kind == "ok" and ratio == pytest.approx(2.0)
+    assert m["annual_div_rate"] == pytest.approx(ratio)
 
 
 def test_char_agreement_c12a_d1_d2_same_value_two_branches():
@@ -89,9 +91,9 @@ def test_char_agreement_c12a_d1_d2_same_value_two_branches():
 
 
 def test_char_divergence_c12b_date_vs_ex_date_field():
-    """描述現況，不代表核准現況語意。同一筆 {date 2023-12-11, ex_date 2023-12-13}：D1 讀 `date`（窗外 → None）、D3 讀 `ex_date`（窗內 → ok 1.0）。"""
+    """描述現況，不代表核准現況語意。同一筆 {date 2023-12-09, ex_date 2023-12-13}：D1 讀 `date`（窗外 → None）、D3 讀 `ex_date`（窗內 → ok 1.0）。"""
     from services.fund_service import calc_metrics
-    row = {"date": _DIV_BOUNDARY, "ex_date": "2023-12-13", "amount": 1.0}
+    row = {"date": "2023-12-09", "ex_date": "2023-12-13", "amount": 1.0}
     assert calc_metrics(_flat_nav(), [row])["annual_div_rate"] is None
     kind, ratio, _ = _d3(_d3_rows(("2023-12-13", 1.0)))
     assert kind == "ok" and ratio == pytest.approx(1.0)
