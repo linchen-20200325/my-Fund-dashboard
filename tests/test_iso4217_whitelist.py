@@ -1,8 +1,11 @@
-"""BL-0211／BL-0061：幣別碼須在 ISO 4217 白名單（單一來源 shared/iso4217.py）；XYZ／小寫／空白／None 一律未知。"""
+"""BL-0211／BL-0061：幣別碼須在 ISO 4217 白名單（單一來源 shared/iso4217.py）；XYZ／小寫／空白／None 一律未知。
+
+範圍（GPT #1296 c7576682714 拆片）：本檔只驗**純模組**（第 1 層：合法代碼辨識）與 ccy_relation／diagnose_ccy 的負控；
+舊 UI／nav store／FX／正式金融與 schema 的 consumer 改接在 `claude/ccy-whitelist-consumers`（離線備料，待原 Gate）。
+"""
 import pytest
 
-from shared.iso4217 import ISO_4217_CODES, is_valid_ccy, known_or_empty
-from shared.data_quality import normalize_iso_ccy
+from shared.iso4217 import (ISO_4217_CODES, ccy_relation, diagnose_ccy, is_valid_ccy, known_or_empty)
 
 
 def test_whitelist_basics_and_pins():
@@ -19,17 +22,29 @@ def test_is_valid_ccy_rejects(bad):
 
 @pytest.mark.parametrize("raw,expect", [("usd", "USD"), (" twd ", "TWD"), ("XYZ", ""), ("ABC", ""), ("", ""), (None, ""),
                                         ("RMB", ""), ("CNH", "CNH"), ("美元", "")])
-def test_known_or_empty_and_normalize_iso_ccy(raw, expect):
+def test_known_or_empty(raw, expect):
     assert known_or_empty(raw) == expect
-    assert normalize_iso_ccy(raw) == expect
 
 
-def test_all_validation_sites_share_the_same_whitelist():
-    from services.v2_tables.contract import _is_iso_4217
-    from services.v2_tables.nav_dividend import _iso_ccy
-    from services.v2_tables.market_indicator import _require_iso_ccy
-    assert _is_iso_4217("USD") and not _is_iso_4217("XYZ")
-    assert _iso_ccy("USD") == "USD" and _iso_ccy("XYZ") is None and _iso_ccy("usd") is None
-    assert _require_iso_ccy("EUR") == "EUR"
-    with pytest.raises(ValueError):
-        _require_iso_ccy("XYZ")
+@pytest.mark.parametrize("a,b", [("RMB", "RMB"), ("XYZ", "XYZ"), ("NTD", "NTD"), ("RMB", "CNY"), ("NTD", "TWD"),
+                                 ("USD", "XYZ"), (None, "USD"), ("", ""), ("美元", "美元")])
+def test_unknown_never_matches_even_when_strings_equal(a, b):
+    """未知同碼負控：RMB/RMB、XYZ/XYZ 不證明同幣別；單邊未知不宣稱確定衝突（皆 unknown）。"""
+    assert ccy_relation(a, b) == "unknown"
+
+
+def test_relation_known_pairs_and_cnh_not_collapsed_into_cny():
+    assert ccy_relation("USD", "usd") == "match" and ccy_relation("TWD", "TWD") == "match"   # 真同幣別 = match
+    assert ccy_relation("USD", "TWD") == "mismatch"
+    assert ccy_relation("CNH", "CNH") == "match"
+    assert ccy_relation("CNH", "CNY") == "mismatch"           # 不得收斂、不共用匯率
+    assert known_or_empty("CNH") == "CNH" and known_or_empty("CNY") == "CNY"
+
+
+def test_diagnose_keeps_raw_and_does_not_map_aliases():
+    d = diagnose_ccy("RMB")
+    assert d["raw"] == "RMB" and d["code"] == "" and d["status"] == "unknown" and "不映射" in d["reason"]
+    assert diagnose_ccy(" usd ")["code"] == "USD" and diagnose_ccy(" usd ")["status"] == "known"
+    c = diagnose_ccy("cnh")
+    assert c["code"] == "CNH" and c["status"] == "offshore_extra" and "CNY" in c["reason"]
+    assert diagnose_ccy(None)["status"] == "unknown" and diagnose_ccy(None)["raw"] is None

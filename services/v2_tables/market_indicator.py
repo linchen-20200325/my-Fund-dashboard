@@ -224,8 +224,7 @@ _FX_USD_UNIT = "新臺幣／美元"
 
 
 def _require_iso_ccy(ccy) -> str:
-    from shared.iso4217 import is_valid_ccy   # BL-0211：ISO 4217 白名單（單一來源）
-    if not is_valid_ccy(ccy):
+    if not (isinstance(ccy, str) and len(ccy) == 3 and all("A" <= ch <= "Z" for ch in ccy)):
         raise ValueError(f"幣別須為 ISO 4217 三個大寫英文字母：{ccy!r}")
     return ccy
 

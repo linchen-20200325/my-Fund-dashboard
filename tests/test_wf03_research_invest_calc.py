@@ -1679,6 +1679,8 @@ def test_the_source_trace_still_tells_three_states_apart():
 @pytest.mark.parametrize("fund_ccy, div_ccy, ticket", [
     ("人民幣(CNH)", "CNY", "P-CNHALIAS-1"),    # CCY_NORMALIZE 單次查表，停在 CNH
     ("人民幣(CNH)", "人民幣", "P-CNHALIAS-1"),
+    ("RMB", "CNY", "P-ALIASSHAPE-1"),          # 不在表裡，被形狀檢查當成合法 ISO 放行
+    ("NTD", "TWD", "P-ALIASSHAPE-1"),
 ])
 def test_two_spellings_of_one_currency_are_still_accused_of_clashing_today(
         fund_ccy, div_ccy, ticket):
@@ -1816,13 +1818,3 @@ def test_every_cell_of_the_trace_matrix_matches_a_real_run():
         assert _declared_count == str(_actual_count), (
             f"「{_shape_doc}」：矩陣說計入來源數是 {_declared_count!r}，"
             f"真跑是 {_actual_count!r}。")
-
-
-@pytest.mark.parametrize("fund_ccy, div_ccy", [("RMB", "CNY"), ("NTD", "TWD")])
-def test_non_iso_alias_is_unknown_not_false_clash_after_bl0211(fund_ccy, div_ccy):
-    """BL-0211（ISO 4217 白名單）後：RMB／NTD 不在白名單 → 視為「幣別未知」，不再被形狀檢查當成合法幣別而冒出
-    「資料疑義」的假指控（原 P-ALIASSHAPE-1 釘樁的修好方向）；仍不合計、不換算、不猜值。"""
-    _rows = [{DIVIDEND_COLS[4]: div_ccy, DIVIDEND_COLS[0]: "2026/08/15"}]
-    _cap = _dividend_caption(_rows, fund_ccy)
-    assert "資料疑義" not in _cap
-    assert "幣別未知" in _cap and "不合計、不換算" in _cap
