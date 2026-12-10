@@ -351,8 +351,8 @@ def _last_data_dates(conn: sqlite3.Connection, now: datetime | None = None) -> d
     have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     out: dict[str, str | None] = {}
     for t in _DATE_TABLES:
-        if t not in have or "date" not in {r[1] for r in conn.execute(f"PRAGMA table_info({t})")}:
-            out[t] = None          # 表不存在或無 date 欄（如空表／他種 schema）→ 缺（None），不拋例外、不補值
+        if t not in have:
+            out[t] = None
             continue
         valid = [d for (v,) in conn.execute(f"SELECT DISTINCT date FROM {t}")
                  if (d := _iso_or_none(v)) is not None and d <= today]
