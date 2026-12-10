@@ -179,7 +179,7 @@ def main() -> None:
         raise NotImplementedError(f"已掛載的頁沒有 renderer：{missing}（不畫空殼）")
     from ui_v3.pages import chrome
 
-    st.set_page_config(page_title=pages[0].title, page_icon="🌍", layout="wide", initial_sidebar_state="expanded")
+    st.set_page_config(page_title=pages[0].title, page_icon="📊", layout="wide", initial_sidebar_state="expanded")
     st_pages.update({p.slug: st.Page(renderers[p.slug], title=p.title, url_path=p.slug, default=i == 0) for i, p in enumerate(pages)})
     navigation = st.navigation(list(st_pages.values()), position="hidden")   # routing 只用 Streamlit；導覽畫面由 Shell 自畫
     # 外觀模式（客戶 2026-12-07 核准 #1296 c7477770308；G 八條）：每次渲染先由 `theme_pref` 決定（S1 session_state＋S2 單一網址鍵 `theme` 鏡像；非法值 fail closed＝淺色），
