@@ -259,3 +259,39 @@ def test_G1_complete_pem_block_keeps_text_after_end_marker():
     out = sb.mask_text("k=-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\nfailed: HTTP 403 on fetch")
     assert "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC" not in out
     assert "failed: HTTP 403 on fetch" in out and "END PRIVATE KEY" in out   # 完整區塊規則只吃到 END，不吞後續診斷文字
+
+
+# ───────────── 複合機密分解片段（PROXY_URL／服務帳號 JSON）：只洩漏任一片段就等同洩漏 ─────────────
+_PX = "http://nasuser:S3cretPassw0rd@nas.example.internal:31288"
+_BODY1, _BODY2 = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSj", "AgEAAoIBAQC7VJTUt9Us8cKjMzEfYyjiWA4R4/M2"
+_SA = ('{"type":"service_account","private_key_id":"0123456789abcdef0123456789abcdef01234567",'
+       '"client_email":"bot-1@proj-123.iam.gserviceaccount.com","client_id":"123456789012345678901",'
+       f'"private_key":"-----BEGIN PRIVATE KEY-----\\n{_BODY1}\\n{_BODY2}\\n-----END PRIVATE KEY-----\\n"}}')
+
+
+@pytest.mark.parametrize("frag", ["S3cretPassw0rd", "nasuser:S3cretPassw0rd", "nas.example.internal", "nas.example.internal:31288", _PX])
+def test_G1b_proxy_url_fragments_are_masked(monkeypatch, frag):
+    monkeypatch.setenv("PROXY_URL", _PX)
+    out = sb.mask_text(f"ProxyError: cannot connect via {frag} (timeout)")
+    assert frag not in out and "S3cretPassw0rd" not in out and "cannot connect via" in out
+
+
+@pytest.mark.parametrize("frag", ["0123456789abcdef0123456789abcdef01234567", "bot-1@proj-123.iam.gserviceaccount.com",
+                                  "123456789012345678901", _BODY1, _BODY2])
+def test_G1b_service_account_fragments_masked_without_pem_markers(monkeypatch, frag):
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", _SA)
+    out = sb.mask_text(f"auth failed near {frag} end")                  # 無 PEM 標記、無欄位名：只靠 exact-replace
+    assert frag not in out and "auth failed near" in out
+
+
+def test_G1b_service_account_secret_getter_and_decompose_negative_controls(monkeypatch):
+    for n in ("PROXY_URL", "GOOGLE_SERVICE_ACCOUNT", "GOOGLE_SERVICE_ACCOUNT_JSON"):
+        monkeypatch.delenv(n, raising=False)
+    txt = f"x {_BODY1} y nas.example.internal z S3cretPassw0rd"
+    assert sb.mask_text(txt) == txt        # 負控：未設定時這些片段無從辨識、不憑空遮（證明上面的遮罩來自已設定值的分解）
+    monkeypatch.setenv("PROXY_URL", "http://u:pw@h:3128")                # 太短的片段（帳號／密碼<6／host<8）不當機密：不誤殺一般文字
+    assert sb.mask_text("user u pw h and port 3128 ok") == "user u pw h and port 3128 ok"
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", "{not json")            # 壞 JSON：不 raise、不遮
+    assert sb.mask_text("hello world") == "hello world"
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", '["not","a","dict"]')
+    assert sb.mask_text("hello world") == "hello world"

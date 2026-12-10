@@ -178,11 +178,52 @@ def _env_sheet_ids() -> tuple:
     return _configured_values(_ENV_SHEET_ID_NAMES)
 
 
+def _decompose_credential(v: str) -> list:
+    """把「複合機密」拆成可單獨外洩的片段（只要任一片段出現在輸出就等同洩漏）：
+    - URL 形（`PROXY_URL=http://user:pass@host:port`）：密碼、帳號、user:pass、host、host:port、userinfo 後的 netloc；
+    - JSON 形（服務帳號）：`private_key` 整串＋**每一行本文**（不靠 PEM 標記也能遮）、`private_key_id`、`client_email`、`client_id`。
+    解析失敗一律回空（遮罩絕不 raise）；片段長度門檻防止誤殺一般文字。"""
+    out: list = []
+    try:
+        if "://" in v:
+            from urllib.parse import urlsplit
+            p = urlsplit(v)
+            user, pw = p.username or "", p.password or ""
+            host = p.hostname or ""
+            tail = p.netloc.rsplit("@", 1)[-1]
+            out += [x for x in (pw,) if len(x) >= 6]
+            out += [x for x in (user, host, tail, p.netloc, f"{user}:{pw}" if user and pw else "") if len(x) >= 8]
+            try:
+                if host and p.port:
+                    out.append(f"{host}:{p.port}")
+            except ValueError:
+                pass
+        elif v.lstrip().startswith("{"):
+            import json
+            d = json.loads(v)
+            if isinstance(d, dict):
+                for k in ("private_key_id", "client_email", "client_id"):
+                    x = d.get(k)
+                    if isinstance(x, (str, int)) and len(str(x)) >= 8:
+                        out.append(str(x))
+                pk = d.get("private_key")
+                if isinstance(pk, str):
+                    out.append(pk)
+                    for ln in pk.replace("\\n", "\n").splitlines():     # 字面 `\n` 與真換行都拆
+                        ln = ln.strip()
+                        if len(ln) >= 16 and not ln.startswith("-----"):
+                            out.append(ln)
+    except Exception:
+        return []
+    return out
+
+
 def _env_credentials() -> tuple:
-    out = []
+    out, parts = [], []
     for v in _configured_values(_ENV_CREDENTIAL_NAMES):
         out.extend(p.strip() for p in v.split(",")) if "," in v and "://" not in v and "{" not in v else out.append(v)
-    return tuple(c for c in dict.fromkeys(out) if len(c) >= 8)
+        parts.extend(_decompose_credential(v))                 # 片段各有自己的長度門檻（密碼 ≥6、其餘 ≥8／本文行 ≥16）
+    return tuple(dict.fromkeys([c for c in out if len(c) >= 8] + parts))
 
 
 def mask_text(text, sheet_ids=()) -> str:
