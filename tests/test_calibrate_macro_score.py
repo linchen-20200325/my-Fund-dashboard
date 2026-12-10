@@ -208,7 +208,7 @@ def test_bootstrap_paired_diff_empty():
 def _make_synthetic_indicators(n_months: int = 200) -> dict:
     """合成 indicators dict，給 walk_forward_calibrate 用。
 
-    僅生成 VIX（其他指標未提供 → 不參與聚合，但 aggregate_score 仍會回 5.0）。
+    僅生成 VIX（其他指標未提供 → 不參與聚合；全無可評指標的日期為 Missing，排除出序列）。
     """
     idx = pd.date_range(end=pd.Timestamp.today(), periods=n_months, freq="ME")
     # VIX 模擬：均值 20，波動 5，週期性 spike 模擬 crisis

@@ -115,7 +115,8 @@ def calculate_composite_score(ind: dict, *,
                               provenance_out: dict | None = None) -> float:
     """將 23 項指標 (score × weight) 加總為「宏觀健康度總分」。
 
-    缺值/NaN/型別錯誤一律以 0 處理（fillna(0) 等價）；純函式、零快取。
+    PR-4a 起：score 缺值/NaN/型別錯誤**不參與加總**並記入 skipped（見 `valid_score`），不補 0（Missing≠0）；
+    全無有效指標時 total 為 0.0 僅是空和，不是量測值（呼叫端以 provenance n_indicators==0 判斷）。純函式、零快取。
     v19.1 (C-2)：入口呼叫 ``apply_weight_overrides`` — active.json 有 weight 就蓋，
     否則保留呼叫端原值（active 為空時行為跟 v18.x 完全一樣）。
 

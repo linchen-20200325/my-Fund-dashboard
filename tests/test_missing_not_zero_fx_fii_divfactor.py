@@ -234,3 +234,23 @@ def test_div_factor_positive_dividend_on_invalid_nav_counted_zero_dividend_not()
     div = pd.DataFrame({"Date": pd.to_datetime(["2025-01-02", "2025-01-03"]), "Dividend": [0.5, 0.0]})
     out = calculate_fund_total_return(nav, div)
     assert out.attrs["n_div_skipped"] == 1             # 只有 Dividend>0 且 NAV 無效那一筆
+
+
+def test_validate_foreign_consec_dict_rejects_bool_and_orphan_fields():
+    """P1 補強：bool 當 gap／n_net_incomplete、無 gap 時 n_net_incomplete 型別或負值、單獨出現 streak_incomplete → 全擋；合法形放行。"""
+    import pytest
+    from shared.schemas import validate_foreign_consec_dict as v
+    base = {"consec_days": 2, "today_net": 5, "reversed": False, "source": "FinMind:x",
+            "fetched_at": "2026-12-10T00:00:00+00:00"}
+    for bad in ({"streak_gap_days": True, "streak_incomplete": True},        # bool 冒充 int（True==1）
+                {"streak_gap_days": False, "streak_incomplete": False},
+                {"n_net_incomplete": True},                                    # 無 gap：n_net_incomplete 型別
+                {"n_net_incomplete": -1},                                      # 無 gap：負值
+                {"n_net_incomplete": "2"},
+                {"streak_incomplete": True},                                   # 單獨出現
+                {"streak_incomplete": False}):
+        with pytest.raises(ValueError):
+            v({**base, **bad})
+    assert v({**base, "n_net_incomplete": 0}) == {**base, "n_net_incomplete": 0}        # 無 gap 但合法
+    ok = {**base, "streak_gap_days": 0, "streak_incomplete": False, "n_net_incomplete": 0}
+    assert v(dict(ok)) == ok

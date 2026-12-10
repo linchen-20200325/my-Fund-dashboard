@@ -182,6 +182,7 @@ def compute_score_series_with_overrides(
         aligned[key] = bounded_asof(s.sort_index(), date_range, INDICATOR_FREQ_MAP.get(key), label=f"align/{key}")
 
     rows = []
+    _n_no_indicator = 0
     for dt in date_range:
         scored: dict[str, tuple[float, float]] = {}
         for key, (w, score_fn) in rules.items():
@@ -196,10 +197,14 @@ def compute_score_series_with_overrides(
                 continue
             s = max(-w, min(w, s))
             scored[key] = (w, s)
+        if not scored:
+            _n_no_indicator += 1      # 無可評指標＝Missing，排除出序列並揭露（不以中性 5.0 混入校準）
+            continue
         score, phase = aggregate_score(scored)
         rows.append({"date": dt, "score": score, "phase": phase,
                      "n_indicators": len(scored)})
     df = pd.DataFrame(rows)
+    df.attrs["n_days_no_indicator"] = _n_no_indicator
     if df.empty:
         return df
     return df.set_index("date")
