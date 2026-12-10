@@ -909,7 +909,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ret_1y_div_count = None
 
     # 2026-10-23 裁示 1B:年化配息率 SSOT 公式 = 近 12 個月**實際**配息合計 ÷ 最新淨值 × 100。
-    # 窗口 = (anchor − 365 天, anchor],anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
+    # 窗口 = (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
     # (不是 0:0 是「這檔不配息」的真實值,None 是「沒有資料可算」,§1 兩者要分得開)。
     # `annual_div` = 該 12M 合計、`monthly_div` = annual_div / 12,同樣無紀錄 → None。
     # 舊公式「平均單次配息 × 偵測頻率 ÷ 淨值」已退役 —— 它把 3 個月的紀錄乘成一整年,
@@ -956,7 +956,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # 配息年化率 = 近 12 個月實際配息合計 / 最新淨值(裁示 1B SSOT 公式)
         # 含息報酬率 = 還原淨值法(ret_1y_total),另走 fund_total_return SSOT
         if _adr_anchor is not None and now > 0:
-            _adr_window_start = _adr_anchor - pd.Timedelta(days=365)
+            from shared.dividend_window import in_window as _in_adr_window
             _adr_sum = 0.0
             for _d in divs:
                 try:
@@ -968,13 +968,9 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ddt = _div_dt(_d)
                 if _ddt == pd.Timestamp.min:
                     continue
-                try:
-                    _in_win = (_adr_window_start < _ddt <= _adr_anchor)
-                except TypeError:
-                    # tz-aware vs naive 混用 → 兩邊都退成 naive 再比,不靜默丟筆
-                    _in_win = (_adr_window_start.tz_localize(None) if _adr_window_start.tzinfo else _adr_window_start) \
-                        < (_ddt.tz_localize(None) if _ddt.tzinfo else _ddt) \
-                        <= (_adr_anchor.tz_localize(None) if _adr_anchor.tzinfo else _adr_anchor)
+                # 2026-12-10（DEC-2026-10-23-02 1B「近 12 個月」＝日曆月；原 365 天在閏年偏離）：
+                # 窗口 (anchor 往前 12 個月同一天, anchor]，以日曆日比較（無 tz-aware／naive 混用問題）
+                _in_win = _in_adr_window(_ddt, _adr_anchor)
                 if _in_win:
                     _adr_sum += _amt
                     _adr_div_count += 1
@@ -1559,6 +1555,22 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
     原樣傳給 L1 作非原生報價來源的幣別守門;`None` → 行為不變(L1 自行判定);
     `""` → 呼叫端明示未知 / 衝突。"""
     from repositories.fund import get_latest_nav as _l1_impl
+    if expected_ccy is None:
+        return _l1_impl(fund_ticker)
+    return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
+
+
+def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(rate, as_of, source)`（資料層單一權威＝L1 `get_latest_fx_with_meta`；as_of 為來源報價日 ISO）。
+
+    全敗 → `(None, None, None)`；as_of 解析失敗 → None 但數值照回（不猜日期）。"""
+    from repositories.fund import get_latest_fx_with_meta as _l1_impl
+    return _l1_impl(currency_pair, fred_api_key)
+
+
+def get_latest_nav_with_meta(fund_ticker: str, expected_ccy: "str | None" = None) -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(nav, as_of, source)`（資料層單一權威＝L1 `get_latest_nav_with_meta`）。語意同 `get_latest_nav`。"""
+    from repositories.fund import get_latest_nav_with_meta as _l1_impl
     if expected_ccy is None:
         return _l1_impl(fund_ticker)
     return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
