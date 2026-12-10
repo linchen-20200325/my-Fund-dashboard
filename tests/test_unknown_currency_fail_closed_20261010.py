@@ -570,7 +570,6 @@ def _t7_namespace(fx_calls, saves, nav_calls=None):
         "_nav_now": lambda code, expected_ccy=None: (
             nav_calls.append(code) if nav_calls is not None else None) or 10.0,
         "_fx_now": lambda pair: fx_calls.append(pair) or 32.0,
-        "_FX_FALLBACK": {"USD": 32.0},
         "fund_pk_str": lambda f: f"{f.get('policy_id', '')}::{f.get('code', '')}",
         "_LedT7": Ledger,
         "_nav_at_date_t7": lambda f, d: 0.0,
@@ -591,6 +590,30 @@ def test_t7_latest_nav_fx_unknown_currency_no_fx_query():
     nav, fx = ns["_latest_nav_fx_t7"]({"code": "X", "currency": "TWD",
                                        "moneydj_raw": {"currency": "USD"}})
     assert fx == 0.0 and fx_calls == []          # Q4 衝突同樣 fail closed
+
+
+def test_t7_latest_nav_fx_today_fx_missing_is_missing_not_substituted():
+    """2026-12-10（附錄 A §1 missing≠0）：今日匯率缺 → fx=0.0（Missing）並記進 `_t7_fx_missing`；
+    不得以帳本平均買入匯率或寫死保底匯率（舊 USD 32.0）頂替。**還原舊替代必紅**。"""
+    fx_calls, saves = [], []
+    ns = _t7_namespace(fx_calls, saves)
+    store: dict = {}
+
+    class _SS(dict):
+        def setdefault(self, k, d):
+            return super().setdefault(k, d)
+    ss = _SS()
+    ss.t7_ledgers = {"::U": types.SimpleNamespace(position=types.SimpleNamespace(fx_avg=31.0))}
+    ns["st"] = types.SimpleNamespace(session_state=ss)
+    ns["_fx_now"] = lambda pair: fx_calls.append(pair) or None     # 今日匯率抓不到
+    nav, fx = ns["_latest_nav_fx_t7"]({"code": "U", "currency": "USD", "policy_id": ""})
+    assert nav == 10.0
+    assert fx == 0.0, "今日匯率缺不得以買入匯率(31.0)或保底匯率(32.0)替代"
+    assert "U／USD" in ss["_t7_fx_missing"]
+    assert "_t7_fx_ledger_avg" not in ss and "_t7_fx_fabricated" not in ss
+    # fund 自帶 fx_rate 仍是「今日報價來源」之一(非買入匯率)：行為不變
+    nav, fx = ns["_latest_nav_fx_t7"]({"code": "U", "currency": "USD", "fx_rate": 31.9})
+    assert fx == 31.9
 
 
 def test_t7_latest_nav_fx_known_usd_unchanged():

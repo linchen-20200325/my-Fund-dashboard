@@ -222,20 +222,21 @@ def test_borrow_fund_no_longer_fabricates_nav_and_fx():
     assert "_blockers" in _code, "沒有阻擋邏輯 —— 缺淨值/匯率仍會被借進來"
 
 
-def test_fx_fallback_leaves_a_trace():
-    """§1:填補必須(1)顯式(2)寫 log(3)帶旗標。舊碼只做到 (1)。"""
+def test_fx_fallback_substitution_removed_and_missing_is_flagged():
+    """2026-12-10(附錄 A §1 missing≠0)取代原 D3「填補須留痕」:填補本身已拆除。
+    寫死保底匯率表與買入匯率頂替都不得回來;今日匯率缺改記 `_t7_fx_missing` 並寫 log。
+    **還原 `_FX_FALLBACK` 或 `_t7_fx_fabricated`／`_t7_fx_ledger_avg` 必紅**。"""
     _code = "\n".join(_code_lines(_src("ui/tab3_t7_ledger.py")))
-    assert "_FX_FALLBACK[_ccy]" in _code, "測試已與實作脫節,請更新選取條件"
-    assert "_t7_fx_fabricated" in _code, (
-        "用了寫死的保底匯率卻沒有任何旗標 —— "
-        "市值與報酬率建立在猜測上,使用者看不出來(稽核 D3)")
-    assert "stderr" in _code, "保底匯率沒有寫 log"
+    assert "_FX_FALLBACK" not in _code, "寫死保底匯率表被加回(稽核 D3／附錄 A §1)"
+    assert "_t7_fx_fabricated" not in _code and "_t7_fx_ledger_avg" not in _code
+    assert "_t7_fx_missing" in _code, "今日匯率缺沒有旗標"
+    assert "stderr" in _code, "今日匯率缺沒有寫 log"
 
 
-def test_fx_fabricated_flag_is_reset_each_run():
+def test_fx_missing_flag_is_reset_each_run():
     """旗標必須每輪重設,否則使用者補好匯率後警告還掛著 → 學會忽略它。"""
     _code = "\n".join(_code_lines(_src("ui/tab3_t7_ledger.py")))
-    assert 'st.session_state["_t7_fx_fabricated"] = {}' in _code, (
+    assert 'st.session_state["_t7_fx_missing"] = {}' in _code, (
         "旗標沒有每輪重設,會殘留上一輪的結果")
 
 

@@ -43,6 +43,17 @@ from models.ledger import (  # noqa: F401  re-export so callers can `from servic
 from services.currency import CCY_NORMALIZE as _CCY_NORMALIZE, normalize_ccy as _norm_ccy_pure  # noqa: F401
 
 
+_POSITION_KEYS = ("units", "cost_unit", "fx_avg", "cost_unit_with_div", "dividends_received_twd")
+
+
+class LedgerSnapshotIncomplete(ValueError):
+    """快照缺 position 狀態欄：不得還原成 0（附錄 A §1 missing≠0）。載入端既有 `except Exception: continue` 會略過該檔，不會以 0 單位入帳。"""
+
+    def __init__(self, missing: list[str]):
+        self.missing = list(missing)
+        super().__init__(f"ledger snapshot 缺欄位：{', '.join(self.missing)}")
+
+
 @dataclass
 class Ledger:
     """事件流水帳：append-only Transaction list + 即時持倉快照。
@@ -200,12 +211,22 @@ class Ledger:
                 new_units=raw.get("new_units"),
                 note=raw.get("note", ""),
             ))
-        pos = data.get("position", {})
-        led.position.units = float(pos.get("units", 0.0))
-        led.position.cost_unit = float(pos.get("cost_unit", 0.0))
-        led.position.fx_avg = float(pos.get("fx_avg", 0.0))
-        led.position.cost_unit_with_div = float(pos.get("cost_unit_with_div", 0.0))
-        led.position.dividends_received_twd = float(pos.get("dividends_received_twd", 0.0))
+        pos = data.get("position")
+        # 2026-12-10（附錄 A §1 missing≠0）：舊碼 `pos.get(k, 0.0)` 把缺欄位／缺 position 還原成 0（持有 0 單位、成本 0），
+        # 與「真的空倉」無法區分。改為：有交易紀錄或帶了 position 時，五個狀態欄缺任一個 → Fail Loud；
+        # 只有「無交易且無 position」才是合法空帳本。
+        if pos is None and not led.transactions:
+            return led
+        if not isinstance(pos, dict):
+            raise LedgerSnapshotIncomplete(["position"])
+        _missing = [k for k in _POSITION_KEYS if pos.get(k) is None]
+        if _missing:
+            raise LedgerSnapshotIncomplete(_missing)
+        led.position.units = float(pos["units"])
+        led.position.cost_unit = float(pos["cost_unit"])
+        led.position.fx_avg = float(pos["fx_avg"])
+        led.position.cost_unit_with_div = float(pos["cost_unit_with_div"])
+        led.position.dividends_received_twd = float(pos["dividends_received_twd"])
         return led
 
 
@@ -477,7 +498,7 @@ def calculate_xirr(
     *,
     guess_low: float = -0.99,
     guess_high: float = 10.0,
-) -> float:
+) -> float | None:
     """從 ledger 交易史 + 終值計算 XIRR（年化內部報酬率，TWD 視角）。
 
     現金流定義（與帳面報酬率不同，反映時間價值）：
@@ -487,7 +508,8 @@ def calculate_xirr(
       - switch_*          : 0（內部移轉，不產生外部現金流）
       - 終值              : +current_value_twd（觀念上 t=today 全部贖回）
 
-    回傳：年化 XIRR（小數，0.05 = 5%）；無解（單向現金流 / scipy 缺失 / 無法 bracket）回傳 NaN 或 0.0。
+    回傳：年化 XIRR（小數，0.05 = 5%）；無解（現金流不足 2 筆 / 單向現金流 / 無法 bracket）一律回傳 None（Missing）。
+    2026-12-10：舊碼單向／不足回 0.0、無法 bracket 回 NaN（語意混用且 0.0 會被當成「報酬 0%」），統一為 None（附錄 A §1 missing≠0）。
     """
     cash_flows: list[tuple[float, _date]] = []
     for t in transactions:
@@ -502,9 +524,9 @@ def calculate_xirr(
         cash_flows.append((float(current_value_twd), today))
 
     if len(cash_flows) < 2:
-        return 0.0
+        return None
     if not (any(cf[0] > 0 for cf in cash_flows) and any(cf[0] < 0 for cf in cash_flows)):
-        return 0.0
+        return None
 
     d0 = min(cf[1] for cf in cash_flows)
 
@@ -521,12 +543,12 @@ def calculate_xirr(
     except ImportError:
         pass  # 改走純 Python bisection
     except (ValueError, RuntimeError):
-        return float("nan")
+        return None
 
     # Bisection fallback（scipy 缺席時備援）
     fa, fb = _npv(guess_low), _npv(guess_high)
     if fa * fb > 0:
-        return float("nan")
+        return None
     a, b = guess_low, guess_high
     for _ in range(200):
         c = (a + b) / 2.0

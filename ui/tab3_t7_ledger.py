@@ -338,9 +338,8 @@ def render_t7_section() -> None:
     # 稽核 D3:每輪重設「本次用了保底匯率的檔」清單。
     # 不清會累積上一輪的殘留 —— 使用者把匯率補好之後警告還掛著,
     # 就會學會忽略它,那個警告等於白做(§1 旗標必須反映當下真實狀態)。
-    st.session_state["_t7_fx_fabricated"] = {}
-    # BL-0443(3):同理,每輪重設「本次用了帳本平均買入匯率冒充今日匯率」的檔
-    st.session_state["_t7_fx_ledger_avg"] = {}
+    # 2026-12-10:保底／買入匯率替代已拆除,改記「今日匯率缺」的檔(每輪重設,同上理由)
+    st.session_state["_t7_fx_missing"] = {}
 
     # v18.140 同 render_portfolio_tab — helper 改正規 import，徹底脫離 sys.modules['__main__'] hack
     from ui.helpers.oauth_state import (
@@ -522,18 +521,8 @@ def render_t7_section() -> None:
             # ── 反查表：pk_str → fund dict（同 code 跨保單不衝突） ───────────
             _fund_by_pk = {fund_pk_str(f): f for f in _pf_t7}
 
-            # v18.76: 幣別保底匯率（yfinance / Yahoo 在某些網路被擋時最終 fallback）
-            #         手動微調可在「📝 編輯持倉」expander 改 fx_at_buy；此處只求數字「不歸 0」。
-            _FX_FALLBACK = {
-                "USD": 32.0, "EUR": 34.5, "HKD": 4.1, "JPY": 0.21,
-                "AUD": 21.0, "GBP": 40.0, "CNY": 4.45, "CHF": 36.0,
-                "SGD": 24.0, "CAD": 23.5, "NZD": 19.5, "ZAR": 1.75,
-            }
-
             # v18.80: 幣別中英對照 — 使用者帳本常存中文（美元/台幣...），
-            #         _FX_FALLBACK key 是 ISO，若不先正規化 .get("美元") 永遠回 None
-            #         → 整批 fx=0 全部 skip auto-estimate。修正以後 USD/EUR/HKD/JPY 等
-            #         中文名也能命中保底匯率。
+            #         （原保底匯率表已於 2026-12-10 拆除：今日匯率缺＝Missing，不替代。）
             # v19.75 K2：遷移到 services/currency SSOT（mode="iso" 保留 T7 ledger 用 ISO 標準）。
             from services.currency import normalize_ccy as _norm_ccy
             from ui.helpers.portfolio.load import fund_currency_for_calc as _ccy_calc_t7
@@ -552,50 +541,20 @@ def render_t7_section() -> None:
                 _fx = _fx_now(f"{_ccy}TWD") if _ccy != "TWD" else 1.0
                 if _fx is None or _fx <= 0:
                     _fx = float(_fund.get("fx_rate", 0) or 0) or 0.0
-                # v18.26: 最後一道 FX fallback — 用 ledger 的平均買入匯率
-                #         （否則最新 FX 抓不到時市值整個歸 0 → -100% 報酬假象）
-                # BL-0443(3):這也是「填補」(拿當初買入匯率冒充今天匯率),原本既無 log 也無旗標,
-                #   畫面「最新 FX」欄與真實抓到的匯率同形。比照下方 D3 保底匯率:行為不變,
-                #   補 log ＋ 記進 `_t7_fx_ledger_avg`,由帳本面板列出(§1 填補須帶旗標)。
+                # 2026-12-10（AI2 轉交本人治理裁示 #1296 c7572748226 第 8／6.4 點；附錄 A §1 missing≠0）：
+                # ~~舊：今日匯率缺 → 以帳本平均買入匯率冒充今日匯率；再缺 → 寫死 12 幣別保底匯率~~
+                # 兩者都會把「今日匯率缺」變成看起來有值的 TWD 市值／損益／報酬。
+                # 改為明示 Missing：回傳 fx=0.0（下游既有 `_fx<=0` 判無報價→市值「⬜」、不併入合計），
+                # 並把原因記進 `_t7_fx_missing` 由帳本面板列出。公式不動。
                 if _fx <= 0:
                     try:
-                        _pk_f = fund_pk_str(_fund)
-                        _l_fb = st.session_state.t7_ledgers.get(_pk_f)
-                        if _l_fb is not None:
-                            _fx = float(getattr(_l_fb.position, "fx_avg", 0) or 0)
-                            if _fx > 0:
-                                st.session_state.setdefault("_t7_fx_ledger_avg", {})[
-                                    f"{_code or '?'}／{_ccy}"] = _fx
-                                import sys as _sys_fxavg
-                                print(f"[t7/fx] {_code or '?'} {_ccy}TWD 即時匯率與 fund.fx_rate 皆無 → "
-                                      f"改用帳本平均買入匯率 {_fx}(非今日匯率)", file=_sys_fxavg.stderr)
-                    except Exception as _e_fxavg:  # noqa: BLE001 — 留 _fx=0 給上層 if 守
-                        import sys as _sys_fxavg2
-                        print(f"[t7/fx] {_code or '?'} 讀帳本平均匯率失敗:"
-                              f"{type(_e_fxavg).__name__}: {_e_fxavg}", file=_sys_fxavg2.stderr)
-                # v18.76: 幣別保底匯率（YF 被擋 + 無 ledger 歷史時的最終救援）
-                #         讓自動估算「不再因 FX 抓不到全部 skip」；
-                #         準確匯率使用者可手動改 fx_at_buy。
-                # ── 稽核 D3(2026-08-14)：這是「填補」，§1 要求填補必須帶旗標 ──────
-                # 這張表寫死了 12 個幣別的匯率(USD 32.0 / JPY 0.21 …)。走到這裡代表
-                # 即時匯率抓不到、fund 沒帶 fx_rate、帳本也沒有平均買入匯率 ——
-                # 然後我們**憑空給一個數字**，它會直接乘進市值、未實現損益與報酬率，
-                # 而畫面上與真實抓到的匯率完全同形。原本連 log 都沒有。
-                #
-                # 這一版**不改行為**(拿掉會讓一整批部位市值歸 0 → -100% 報酬假象，
-                # 那更糟)，但補上 §1 要求的另外兩件事：寫 log ＋ 讓使用者看得到。
-                # 記進 session set，由下方帳本面板統一列出是哪幾檔在用猜的匯率。
-                if _fx <= 0 and _ccy in _FX_FALLBACK:
-                    _fx = _FX_FALLBACK[_ccy]
-                    try:
-                        st.session_state.setdefault("_t7_fx_fabricated", {})[
-                            f"{_code or '?'}／{_ccy}"] = _fx
+                        st.session_state.setdefault("_t7_fx_missing", {})[
+                            f"{_code or '?'}／{_ccy}"] = "今日匯率缺（不以買入匯率或保底匯率替代）"
                     except Exception:  # noqa: BLE001 — 旗標壞掉不該拖垮取價
                         pass
-                    import sys as _sys_fxfb
-                    print(f"[t7/fx] {_code or '?'} {_ccy}TWD 即時匯率、fund.fx_rate、"
-                          f"帳本平均匯率**全部沒有** → 使用寫死的保底匯率 {_fx} "
-                          f"(市值/損益會建立在這個猜測上)", file=_sys_fxfb.stderr)
+                    import sys as _sys_fxmiss
+                    print(f"[t7/fx] {_code or '?'} {_ccy}TWD 即時匯率與 fund.fx_rate 皆無 → "
+                          f"今日匯率缺（Missing，不替代）", file=_sys_fxmiss.stderr)
                 return float(_nav or 0.0), float(_fx or 0.0)
 
 
@@ -2916,34 +2875,14 @@ def render_t7_section() -> None:
 
             # ── 帳本即時面板（最後渲染，永遠拿到最新 session_state） ────────
             with _panel_ph.container():
-                # 稽核 D3:把「這一輪有幾檔用了寫死的保底匯率」講出來。
-                # 面板是最後渲染的,此時 `_latest_nav_fx_t7` 已被上面所有流程呼叫過,
-                # 收集到的清單是完整的。放在面板**最上方** —— 下面每一個 TWD 金額
-                # 都可能建立在這些猜測上,不能等使用者自己去發現(§1 填補須帶旗標)。
-                _fx_fab = st.session_state.get("_t7_fx_fabricated") or {}
-                if _fx_fab:
+                # 2026-12-10:今日匯率缺＝Missing(附錄 A §1)。不再以買入匯率或寫死保底匯率頂替,
+                # 這幾檔的 TWD 市值／損益／報酬顯示「⬜」且不併入合計;此處列出原因。
+                _fx_miss = st.session_state.get("_t7_fx_missing") or {}
+                if _fx_miss:
                     st.warning(
-                        "⚠️ **下面有 {n} 檔的台幣金額是用「猜的匯率」算的**：{lst}\n\n"
-                        "這幾檔的即時匯率抓不到，帳本裡也沒有你當初的買入匯率，"
-                        "系統只好用一組寫死的參考匯率頂著 —— "
-                        "**市值、未實現損益、報酬率都會跟著偏掉**，幅度看匯率差多少。\n\n"
-                        "要修正：在下方「📝 編輯持倉」把該檔的買入匯率補上，"
-                        "系統就會改用你填的值，不再用猜的。".format(
-                            n=len(_fx_fab),
-                            lst="、".join(f"`{_k}` ≈ {_v}" for _k, _v in _fx_fab.items()),
-                        )
-                    )
-                # BL-0443(3):帳本平均買入匯率 fallback 也要講出來(與上一則保底匯率分開:
-                # 這是你自己當初的成交匯率,不是寫死的數字,但仍**不是今天的匯率**)。
-                _fx_avg_fb = st.session_state.get("_t7_fx_ledger_avg") or {}
-                if _fx_avg_fb:
-                    st.warning(
-                        "⚠️ **下面有 {n} 檔的台幣金額是用「當初的平均買入匯率」算的，不是今天的匯率**：{lst}\n\n"
-                        "這幾檔今天的匯率抓不到，系統改用帳本裡的平均買入匯率頂著 —— "
-                        "表上「最新 FX」欄顯示的就是這個值；**市值、未實現損益、報酬率、衛星停利燈"
-                        "都不含這段期間的匯差**。".format(
-                            n=len(_fx_avg_fb),
-                            lst="、".join(f"`{_k}` ≈ {_v}" for _k, _v in _fx_avg_fb.items()),
+                        "⬜ **下面有 {n} 檔今日匯率缺，台幣市值／損益／報酬無法計算（不以買入匯率或猜測值替代）**：{lst}".format(
+                            n=len(_fx_miss),
+                            lst="、".join(f"`{_k}`" for _k in _fx_miss),
                         )
                     )
                 # ── 方案比較區（v18.4 新增，僅在有 scenarios 時顯示）─────────

@@ -115,11 +115,12 @@ def test_t7_missing_reason_labels():
     assert '_sat_stop_label(_f, None),' not in s
 
 
-def test_t7_ledger_avg_fx_fallback_is_flagged():
+def test_t7_ledger_avg_fx_fallback_removed():
+    """2026-12-10:原 BL-0443(3)「買入匯率冒充今日匯率但留旗標」改為不替代(Missing)。還原替代必紅。"""
     s = _src("ui/tab3_t7_ledger.py")
-    assert 'st.session_state["_t7_fx_ledger_avg"] = {}' in s       # 每輪重設
-    assert 'setdefault("_t7_fx_ledger_avg", {})' in s               # 用了就記
-    assert 'st.session_state.get("_t7_fx_ledger_avg")' in s         # 面板揭露
+    assert "_t7_fx_ledger_avg" not in s                              # 替代旗標連同替代一併拆除
+    assert "getattr(_l_fb.position" not in s                         # 不再讀帳本 fx_avg 當今日匯率
+    assert 'setdefault("_t7_fx_missing", {})' in s                   # 改記「今日匯率缺」
     assert "smoke-allow-pass — fallback 靜默" not in s              # 不再靜默吞例外
 
 

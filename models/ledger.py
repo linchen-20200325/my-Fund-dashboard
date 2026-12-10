@@ -80,29 +80,37 @@ class FundPosition:
         """(8) 帳戶價值（TWD）= units × nav × fx"""
         return self.units * nav * fx
 
-    def roi_price(self, nav: float, fx: float) -> float:
-        """(9) 帳面報酬率（不含息）= value_twd / net_investment_twd − 1"""
+    def roi_price(self, nav: float, fx: float) -> float | None:
+        """(9) 帳面報酬率（不含息）= value_twd / net_investment_twd − 1
+
+        分母（成本基礎）≤0 或 NaN → 回傳 None（Missing）。2026-12-10：舊碼回 0.0，
+        等於把「算不出來」說成「打平」（附錄 A §1 missing≠0）；呼叫端須自行處理 None，不得轉回 0。
+        """
         inv = self.net_investment_twd
         if inv <= 0 or inv != inv:
-            return 0.0
+            return None
         return self.value_twd(nav, fx) / inv - 1
 
-    def roi_total_chubb(self, nav: float, fx: float) -> float:
-        """(11) CHUBB 公式版含息報酬率 = value_twd / (units × fx_avg × cost_unit_with_div) − 1"""
+    def roi_total_chubb(self, nav: float, fx: float) -> float | None:
+        """(11) CHUBB 公式版含息報酬率 = value_twd / (units × fx_avg × cost_unit_with_div) − 1
+
+        分母 ≤0 或 NaN → None（Missing；舊碼 0.0，見 roi_price）。
+        """
         denom = self.units * self.fx_avg * self.cost_unit_with_div
         if denom <= 0 or denom != denom:
-            return 0.0
+            return None
         return self.value_twd(nav, fx) / denom - 1
 
-    def roi_total_cashflow(self, nav: float, fx: float) -> float:
+    def roi_total_cashflow(self, nav: float, fx: float) -> float | None:
         """含息報酬率（現金流版）= (value_twd + 累計 TWD 配息) / net_investment_twd − 1
 
         與 CHUBB 公式版差異：本式以實際領到的 TWD 配息為準（含 FX 損益），
         當保單期間 USD/TWD 大幅波動時可能與 CHUBB 公式版有細微差距。
+        成本基礎 ≤0 或 NaN → None（Missing；舊碼 0.0，見 roi_price）。
         """
         inv = self.net_investment_twd
         if inv <= 0 or inv != inv:
-            return 0.0
+            return None
         return (self.value_twd(nav, fx) + self.dividends_received_twd) / inv - 1
 
 

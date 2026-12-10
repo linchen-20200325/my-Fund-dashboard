@@ -176,12 +176,15 @@ def test_ghost_portfolio_with_dividends() -> None:
 
 
 def test_zero_division_guard() -> None:
-    """空持倉 / 零投資 → ROI 應為 0、不 crash。"""
+    """空持倉 / 零投資 → ROI 為 Missing（None），不是 0.0、不 crash（附錄 A §1 missing≠0；2026-12-10 由「斷言 0.0」改）。"""
     p = FundPosition(fund_code="EMPTY", currency="USD")
     assert p.net_investment_twd == 0.0
-    assert p.roi_price(nav=10.0, fx=30.0) == 0.0
-    assert p.roi_total_chubb(nav=10.0, fx=30.0) == 0.0
-    assert p.roi_total_cashflow(nav=10.0, fx=30.0) == 0.0
+    assert p.roi_price(nav=10.0, fx=30.0) is None
+    assert p.roi_total_chubb(nav=10.0, fx=30.0) is None
+    assert p.roi_total_cashflow(nav=10.0, fx=30.0) is None
+    nan_pos = FundPosition(fund_code="N", units=float("nan"), cost_unit=1.0, fx_avg=30.0, cost_unit_with_div=1.0)
+    assert nan_pos.roi_price(10.0, 30.0) is None and nan_pos.roi_total_cashflow(10.0, 30.0) is None
+    assert nan_pos.roi_total_chubb(10.0, 30.0) is None
     print("✅ zero_division_guard")
 
 
@@ -430,12 +433,50 @@ def test_xirr_two_subscriptions() -> None:
 
 
 def test_xirr_no_solution_returns_zero() -> None:
-    """單向現金流（沒有正反現金流）→ 回傳 0.0。"""
+    """單向現金流（沒有正反現金流）→ Missing（None），不是 0.0（函式名沿用以保歷史引用）。"""
     led = Ledger(fund_code="T")
     led.subscribe(amount_twd=100000.0, fx_rate=30.0, nav=10.0, txn_date=date(2025, 1, 1))
     irr = calculate_xirr(led.transactions, current_value_twd=0.0, today=date(2026, 1, 1))
-    assert irr == 0.0, f"無正向現金流應回 0，實際 {irr}"
+    assert irr is None, f"單向現金流應回 None（Missing），實際 {irr}"
     print("✅ xirr_no_solution_returns_zero")
+
+
+def test_xirr_insufficient_flows_is_missing_not_zero() -> None:
+    """無交易、僅終值 → 現金流不足 2 筆 → None；任何無解路徑都不得回 0.0 或 NaN。"""
+    assert calculate_xirr([], current_value_twd=100000.0, today=date(2026, 1, 1)) is None
+    led = Ledger(fund_code="T")
+    led.subscribe(amount_twd=100000.0, fx_rate=30.0, nav=10.0, txn_date=date(2025, 1, 1))
+    assert calculate_xirr(led.transactions, current_value_twd=0.0, today=date(2026, 1, 1)) is None
+    # 無法 bracket（終值極端大，r 超過上界 10.0）→ None，不是 NaN
+    big = calculate_xirr(led.transactions, current_value_twd=1e12, today=date(2026, 1, 1))
+    assert big is None
+
+
+def test_from_dict_missing_position_fields_fail_loud() -> None:
+    """快照缺 position 狀態欄 → LedgerSnapshotIncomplete，不得還原成 0 單位／0 成本。"""
+    import copy
+    import pytest
+    from services.ledger_service import LedgerSnapshotIncomplete
+    led = Ledger(fund_code="T", currency="USD")
+    led.subscribe(amount_twd=100000.0, fx_rate=30.0, nav=10.0, txn_date=date(2025, 1, 1))
+    good = led.to_dict()
+    assert Ledger.from_dict(copy.deepcopy(good)).position.units == led.position.units
+    for k in ("units", "cost_unit", "fx_avg", "cost_unit_with_div", "dividends_received_twd"):
+        bad = copy.deepcopy(good)
+        del bad["position"][k]
+        with pytest.raises(LedgerSnapshotIncomplete) as ei:
+            Ledger.from_dict(bad)
+        assert k in ei.value.missing
+        bad2 = copy.deepcopy(good)
+        bad2["position"][k] = None
+        with pytest.raises(LedgerSnapshotIncomplete):
+            Ledger.from_dict(bad2)
+    nopos = copy.deepcopy(good)
+    del nopos["position"]
+    with pytest.raises(LedgerSnapshotIncomplete):
+        Ledger.from_dict(nopos)
+    # 合法空帳本（無交易、無 position）仍可還原
+    assert Ledger.from_dict({"fund_code": "A", "transactions": []}).position.units == 0.0
 
 
 def test_xirr_ignores_internal_transfers() -> None:
