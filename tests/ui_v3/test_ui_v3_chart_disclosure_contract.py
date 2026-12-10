@@ -62,7 +62,8 @@ def test_mode_codes_equal_services_modes():
 
 def test_comparison_status_codes_equal_services_statuses():
     services_statuses = {nz.STATUS_OK, nz.STATUS_INSUFFICIENT, nz.STATUS_NO_COMMON_BASE,
-                         nz.STATUS_TOO_FEW_COMMON_DAYS, nz.STATUS_TOO_FEW_POINTS, nz.STATUS_BOTH_MISSING}
+                         nz.STATUS_TOO_FEW_COMMON_DAYS, nz.STATUS_TOO_FEW_POINTS, nz.STATUS_BOTH_MISSING,
+                         nz.STATUS_NONPOSITIVE_EXCLUDED}
     assert set(cd.COMPARISON_STATUSES) == services_statuses
     assert cd.COMPARISON_STATUS_OK == nz.STATUS_OK and cd.COMPARISON_STATUS_BOTH_MISSING == nz.STATUS_BOTH_MISSING
 

@@ -8,8 +8,11 @@ H1b（2026-11-03 A2／B2／C2，`DEC-2026-11-03-04`，逐字檔
 
 1. 輸入：兩條日頻收盤序列（各自 `[{"obs_date", "value_num"}, ...]`）＋ 期間（`periods.PERIODS`）。
    無效值（None／NaN／±inf／bool／非數字）一律當缺口（None），不補 0、不 ffill、不內插、不重抽樣
-   （沿用 `periods.clean_points`；`CLAUDE.md` §1、§4.5）。**原值 ≤ 0（0／負值）亦視為無效點＝缺口**
-   （收盤價不可能 ≤ 0；不使基準日 ≤ 0 崩潰整頁、不把中段 0 畫成假崩跌；只有該序列降級，另一條照畫）。
+   （沿用 `periods.clean_points`；`CLAUDE.md` §1、§4.5）。**原值 ≤ 0（0／負值）亦視為無效點＝缺口**，
+   理由是歸一化的**定義域前提：基準值（除數）必須 > 0**，`value / base * 100` 在 ≤ 0 時無意義，故 ≤ 0 不屬本函式定義域
+   （非資料真偽判定；資料層 B1 上線硬剔後，本層保留此定義域守衛）。被剔除的點**不得靜默**：每條序列揭露
+   `excluded_nonpositive_dates`（剔除日期）與 `last_obs_shifted`（最後有效觀測日是否因剔除而前移）；若序列因剔除而不能畫
+   （剔除前可畫、剔除後落入歷史不足／共同天數過少等），狀態改標專用碼 `nonpositive_excluded`，不誤報為「歷史不足」。
 2. 各序列的視窗起點＝該序列自己的 `periods.slice_period` 起點（以該序列最後一筆有值觀測日往回推
    `PERIOD_MONTHS` 個日曆月；本檔不另寫月份算術）。
 3. 比較視窗起點 W＝兩條起點中**較晚者**（Q2-a A）。
@@ -52,6 +55,7 @@ H1b（2026-11-03 A2／B2／C2，`DEC-2026-11-03-04`，逐字檔
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -68,7 +72,7 @@ from services.v2_domain.periods import (
 __all__ = (
     "BASE_VALUE", "MIN_LINE_POINTS",
     "STATUS_OK", "STATUS_INSUFFICIENT", "STATUS_NO_COMMON_BASE", "STATUS_TOO_FEW_COMMON_DAYS",
-    "STATUS_TOO_FEW_POINTS", "STATUS_BOTH_MISSING",
+    "STATUS_TOO_FEW_POINTS", "STATUS_BOTH_MISSING", "STATUS_NONPOSITIVE_EXCLUDED",
     "SERIES_MISSING", "SERIES_WITHHELD",
     "MODE_PAIR", "MODE_SINGLE", "MODE_FALLBACK", "MODE_NONE",
     "NormalizationInputError", "NormalizedPoint", "SeriesResult", "NormalizedComparison",
@@ -85,6 +89,7 @@ STATUS_NO_COMMON_BASE = "no_common_base"
 STATUS_TOO_FEW_COMMON_DAYS = "too_few_common_days"
 STATUS_TOO_FEW_POINTS = "too_few_points"
 STATUS_BOTH_MISSING = "both_missing"
+STATUS_NONPOSITIVE_EXCLUDED = "nonpositive_excluded"   # 序列／比較因原值 ≤ 0 被剔除而不可畫（不是歷史不足）
 
 # 序列層另有的兩個狀態（`SeriesResult.status`；其餘沿用 ok／insufficient／too_few_points，
 # 退回單序列時被排除那條另可為 no_common_base／too_few_common_days，見模組 docstring 第 12 點）。
@@ -128,6 +133,8 @@ class SeriesResult:
     points: tuple
     last_normalized: float | None
     period_change: float | None
+    excluded_nonpositive_dates: tuple = ()   # 因原值 ≤ 0 被剔除的日期（升冪；Fail Loud，不靜默）
+    last_obs_shifted: bool = False           # 剔除後最後有效觀測日早於剔除點（＝最新一筆被剔除）
 
 
 @dataclass(frozen=True)
@@ -175,11 +182,12 @@ def _iso_day(value) -> str:
     raise NormalizationInputError(f"obs_date must be a date or YYYY-MM-DD string: {value!r}")
 
 
-def _validated(key: str, points) -> list:
+def _validated(key: str, points, counterfactual: bool = False):
     if not isinstance(points, (list, tuple)):
         raise NormalizationInputError(f"series {key!r}: points must be a list or tuple")
     seen = set()
     out = []
+    dropped: list = []
     for point in points:
         if not isinstance(point, dict) or "obs_date" not in point:
             raise NormalizationInputError(f"series {key!r}: each point must be a dict with 'obs_date'")
@@ -187,8 +195,12 @@ def _validated(key: str, points) -> list:
         if day in seen:
             raise NormalizationInputError(f"series {key!r}: duplicate obs_date {day}")
         seen.add(day)
-        out.append({"obs_date": day, "value_num": _positive_or_none(point.get("value_num"))})
-    return out
+        raw = point.get("value_num")
+        if is_number(raw) and raw <= 0:
+            dropped.append(day)
+        # counterfactual：把非正值換成占位正數 1.0（只用來判斷「若這些點有效，結果會不同嗎」，不出現在任何輸出）
+        out.append({"obs_date": day, "value_num": 1.0 if (counterfactual and day in dropped) else _positive_or_none(raw)})
+    return out, tuple(sorted(dropped))
 
 
 def _positive_or_none(value):
@@ -235,7 +247,7 @@ def _result(status, mode, period, window_start, series, missing, base_date=None,
                                 fallback_reason)
 
 
-def normalize_pair(series, period: str) -> NormalizedComparison:
+def _normalize(series, period: str, counterfactual: bool = False):
     """兩條日頻收盤序列在共同基準日歸一化為 `BASE_VALUE`（規則見模組 docstring 第 1～13 點）。
 
     - `series`：恰好兩個鍵的 dict，鍵為非空字串（例 `{"taiex": [...], "sp500": [...]}`），值為點序列或 None（缺）。
@@ -251,13 +263,14 @@ def normalize_pair(series, period: str) -> NormalizedComparison:
         if not isinstance(key, str) or not key:
             raise NormalizationInputError(f"series key must be a non-empty string: {key!r}")
 
-    sliced, cleaned = {}, {}
+    sliced, cleaned, dropped = {}, {}, {}
     for key in keys:
         points = series[key]
         if points is None:
             sliced[key] = None
             continue
-        validated = _validated(key, points)
+        validated, dropped_days = _validated(key, points, counterfactual)
+        dropped[key] = dropped_days
         cut = slice_period(validated, period)
         sliced[key] = None if cut["status"] not in (STATUS_OK, STATUS_INSUFFICIENT) else cut  # empty → 缺
         cleaned[key] = clean_points(validated)
@@ -267,12 +280,47 @@ def normalize_pair(series, period: str) -> NormalizedComparison:
 
     if not present:
         return _result(STATUS_BOTH_MISSING, MODE_NONE, period, None,
-                       [_not_drawn(k, SERIES_MISSING) for k in keys], missing)
+                       [_not_drawn(k, SERIES_MISSING) for k in keys], missing), dropped
 
     if len(present) == 1:
         other = _not_drawn(missing[0], SERIES_MISSING)
-        return _single(keys, sliced, present[0], period, other, MODE_SINGLE, missing)
-    return _pair(keys, sliced, cleaned, period)
+        return _single(keys, sliced, present[0], period, other, MODE_SINGLE, missing), dropped
+    return _pair(keys, sliced, cleaned, period), dropped
+
+
+def normalize_pair(series, period: str) -> NormalizedComparison:
+    """兩條日頻收盤序列在共同基準日歸一化為 `BASE_VALUE`（規則見模組 docstring 第 1～13 點）。
+
+    - `series`：恰好兩個鍵的 dict，鍵為非空字串（例 `{"taiex": [...], "sp500": [...]}`），值為點序列或 None（缺）。
+      結果的 `series` 依此 dict 的順序。
+    - `period`：`periods.PERIODS` 之一，否則 `ValueError`。
+    - 原值 ≤ 0 的點被剔除並揭露（`SeriesResult.excluded_nonpositive_dates`／`last_obs_shifted`）；
+      序列因剔除而不能畫時狀態標 `STATUS_NONPOSITIVE_EXCLUDED`（以「剔除點若有效」的反事實重算判定）。
+    """
+    result, dropped = _normalize(series, period)
+    if not any(dropped.values()):
+        return result
+    cf, _ = _normalize(series, period, counterfactual=True)
+    cf_by_key = {r.key: r for r in cf.series}
+    new_series, reasons = [], {}
+    for r in result.series:
+        days = dropped.get(r.key, ())
+        status = r.status
+        if days and r.status != STATUS_OK and (r.status == SERIES_MISSING or cf_by_key[r.key].status == STATUS_OK):
+            status = STATUS_NONPOSITIVE_EXCLUDED           # 剔除前可畫（或整條被剔光＝missing）、剔除後不可畫：專用碼，不落「歷史不足」等
+            reasons[r.status] = status
+        shifted = bool(days) and r.last_obs_date is not None and days[-1] > r.last_obs_date
+        new_series.append(dataclasses.replace(r, status=status, excluded_nonpositive_dates=days, last_obs_shifted=shifted))
+    status = result.status
+    if status != STATUS_OK and cf.status == STATUS_OK:
+        status = STATUS_NONPOSITIVE_EXCLUDED
+    fallback_reason = result.fallback_reason
+    if fallback_reason is not None:
+        # fallback_reason ＝被排除那條序列的 status（不變量）：以新序列狀態為準
+        excluded = [r.status for r in new_series if r.status not in (STATUS_OK,) and not r.points]
+        if STATUS_NONPOSITIVE_EXCLUDED in excluded:
+            fallback_reason = STATUS_NONPOSITIVE_EXCLUDED
+    return dataclasses.replace(result, status=status, series=tuple(new_series), fallback_reason=fallback_reason)
 
 
 def _single(keys, sliced, key, period, other, mode, missing=(), fallback_reason=None) -> NormalizedComparison:
