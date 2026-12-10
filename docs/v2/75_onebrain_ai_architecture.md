@@ -87,11 +87,11 @@ OneBrain 只能讀取**已取得且可追溯的現有資料**。禁止 OneBrain�
 | 項目 | 現況 | 衝突／缺口 |
 |---|---|---|
 | Provider priority | `infra/llm.py` 預設 chain 為 `gemini → anthropic → openai` | 未來 OneBrain 方向為 **Claude Primary**；但本輪不改 runtime chain |
-| Provider abstraction | 目前是函式＋字串回傳，provider 名稱／模型常數直接存在 `infra/llm.py` | 尚未形成穩定 Provider interface / typed request / typed response |
+| Provider abstraction | **現況（2026-12-10，main `990a1bba`）**：離線切片已有 typed interface／request／outcome（`services/onebrain/provider_interface.py`、`provider_types.py`）；沒有預設 Provider、工廠或設定選擇器，fake provider 只在 `tests/fixtures/onebrain/`；`infra/llm.py` 仍是函式＋字串回傳，名稱／模型常數仍在其中 | 正式 Provider 接線、config policy 仍未做（不改 runtime chain） |
 | Model config | 模型名稱直接存在 infra 常數 | 未來應由 configuration / policy 管理，不得進 domain logic |
 | AI output | 主要仍是自由文字；舊 service 直接回傳 LLM 字串 | 尚未建立正式 schema-based OneBrain output contract |
 | Trace | 本輪盤點未找到正式 `analysis_id` / source references / prompt_version / policy_version / data_hash / usage / cost / fallback trace 契約 | 缺正式 trace / audit contract |
-| Cache | 本輪盤點未找到 OneBrain `data_hash` / analysis fingerprint 驅動的 AI cache 契約 | UI reload 不能等價於新 AI 分析，需新增 fingerprint/cache |
+| Cache | **現況（2026-12-10）**：證據包有確定性指紋輸入（`services/onebrain/evidence_input.py::bundle_canonical_form`、`FINGERPRINT_VERSION`）與內容鍵（`ui_v3/adapters/onebrain_bundle.py::evidence_key`）；沒有 AI cache 契約，指紋亦未納入 Digest schema／prompt／policy／rule version（皆不存在；見 `docs/v2/67` 第 8.12 節） | UI reload 不能等價於新 AI 分析；cache、TTL、持久化仍待設計 |
 | Budget | 現有 provider transport 有 retry / timeout / quota error，但未見正式 monthly soft/hard cap、per-analysis cap、per-feature budget 契約 | 缺 budget control |
 | Prompt governance | prompt 有集中檔，但未形成 version + purpose + required inputs + output schema + missing behavior + policy version 的正式契約 | 缺版本化治理 |
 | Old AI semantics | `analyze_portfolio_mk_advisor` / `build_mk_advisor_prompt` 舊線含方向性配置／減碼語意；`docs/v2/71` 已判為 replace | 不得直接升格為 OneBrain；留待 BL-0528／後續 controlled migration |
