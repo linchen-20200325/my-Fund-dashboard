@@ -16,19 +16,27 @@
 from __future__ import annotations
 
 import html
+import logging
 import re
 
 import streamlit as st
 
-from .. import health_view, page_health, plain, readonly, sections, symbols
+from .. import health, health_view, page_health, plain, readonly, sections, symbols
 from ..unloaded import render_unloaded
 from . import live, logic, theme
+
+_LOG = logging.getLogger(__name__)
 
 _MAX_PROBE_WIDTH = 2000
 
 
+_NEWLINE_RUN = re.compile(r"[ \t]*[\r\n\f\v][ \t\r\n\f\v]*")
+
+
 def _esc(value) -> str:
-    return html.escape(str(value), quote=True)
+    # BL-0231：上游原文可帶空行；Markdown 遇到空行會結束 HTML 區塊，後半就被當 Markdown 解析（標題、表格、截斷版面）。
+    # 只把「含換行的空白段」折成一個空格（HTML 本來就會把換行當空白顯示，可見字不變）；其餘字元照舊只做 HTML escape。
+    return html.escape(_NEWLINE_RUN.sub(" ", str(value)), quote=True)
 
 
 def _tone(value) -> str:
@@ -369,7 +377,13 @@ def _live_save(block: dict, key: str, ctx) -> None:
     values = {f["name"]: st.session_state.get(f"{key}_{f['name']}") for f in block["inputs"]}
     results = {}
     for name, value, kind in live.changed_settings(block["inputs"], values):
-        results[name] = {**ctx["save_live"](name, value, kind), "attempted": value}
+        try:
+            outcome = ctx["save_live"](name, value, kind)
+        except Exception as exc:  # noqa: BLE001 —— 同 `_live_refetch`（BL-0007）：改走既有的「失敗」結果，不露出堆疊
+            _LOG.warning("set 存檔拋出例外：%s", type(exc).__name__)
+            outcome = {"status": "failed", "key": name,
+                       "message": health.load_failure_line(exc, ctx.get("mask_error"), lambda message: message)}
+        results[name] = {**outcome, "attempted": value}
     st.session_state["_set_live_save_results"] = results
     st.rerun()
 
@@ -405,7 +419,14 @@ def _live_refetch(picked, key: str, ctx) -> None:
         st.button(running["label"], key=f"{key}_set5_btn_running", disabled=True,
                   help=running["disabled_reason"])
         _html(f'<div class="set-line">{_esc(running["disabled_reason"])}</div>')
-    st.session_state["_set_live_refetch_result"] = ctx["refetch_live"](picked)
+    try:
+        result = ctx["refetch_live"](picked)
+    except Exception as exc:  # noqa: BLE001 —— 不是吞：改畫既有的失敗行（BL-0007），不露出 Streamlit 例外框／堆疊
+        # L2 約定「寫表以外的例外照樣往上拋」；到了畫面層一律轉成失敗結果行（訊息經 `mask_error`；遮蔽壞了／沒給只寫型別）。
+        _LOG.warning("set 重新取數拋出例外：%s", type(exc).__name__)   # log 只記型別，不記訊息
+        result = {"tier": picked, "fetched": 0,
+                  "log_message": health.load_failure_line(exc, ctx.get("mask_error"), lambda message: message)}
+    st.session_state["_set_live_refetch_result"] = result
     st.rerun()
 
 
@@ -682,6 +703,7 @@ def render(*, load_live=None, save_live=None, refetch_live=None, mask_error=None
             "save_live": save_live,
             "refetch_live": refetch_live,
             "refetch_result": st.session_state.pop("_set_live_refetch_result", None),
+            "mask_error": mask_error,
         }
         key = "live"
 

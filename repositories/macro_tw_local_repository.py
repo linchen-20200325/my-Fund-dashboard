@@ -34,6 +34,7 @@ __version__ = "1.0.0"
 
 # v19.223 P1-2:FinMind URL 收口至 shared/api_endpoints.py SSOT
 from shared.api_endpoints import FINMIND_BASE
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 # v19.385 T1 拔毒:`_finmind_macro_series` + `_NDC_SIGNAL_KEYS` / `_TW_PMI_KEYS`
 # 三者為 dataset `TaiwanMacroEconomics`(FinMind 不存在,v19.342 查證)遺留,production
@@ -75,7 +76,7 @@ def _finmind_business_indicator(months_back: int = 18,
             error_out['error'] = msg
         return None
 
-    today = _dt.date.today()
+    today = _taipei_today()
     params: dict = {
         'dataset':    'TaiwanBusinessIndicator',
         'start_date': (today - _dt.timedelta(days=int(months_back * 31))
@@ -446,7 +447,7 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         'prev_streak': None, 'inflection': '⬜ 資料不足',
         'date_latest': '', 'source': None, 'error': None,
     }
-    today    = _dt.date.today()
+    today    = _taipei_today()
     end_dt   = today.strftime("%Y-%m-%d")
     start_dt = (today - _dt.timedelta(days=days_back)).strftime("%Y-%m-%d")
     params: dict = {
@@ -480,20 +481,24 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
         result['error'] = 'FinMind 無 Foreign_Investor 資料'
         return result
     df = pd.DataFrame(fi_rows)
-    # W5-3 §1: FII buy/sell 缺值處理 — to_numeric(errors='coerce') 把不可解析轉 NaN;
-    # 接 fillna(0) 視為「該方向無交易」(業務正確,FinMind 偶爾單向欄位缺漏)。加 log 透明化
-    _buy_num = pd.to_numeric(df.get('buy', 0), errors='coerce')
-    _sell_num = pd.to_numeric(df.get('sell', 0), errors='coerce')
-    _buy_nan = int(_buy_num.isna().sum())
-    _sell_nan = int(_sell_num.isna().sum())
-    if _buy_nan or _sell_nan:
-        print(f"[macro_tw_local_fetch FII] fillna(0): buy={_buy_nan}, sell={_sell_nan} 筆視為當日該向無交易")
-    df['net'] = _buy_num.fillna(0) - _sell_num.fillna(0)
+    # 2026-12-10（附錄 A §1／L2131：無 fillna(0)）：buy／sell 任一側缺值 → 該日 net 為缺值（NaN），**不再**把缺側當 0
+    # 而算出看似真實的淨買賣額。缺值日在連買／連賣判定中視為中斷（sign=0）；最新一筆缺值 → 明示 error。
+    _nan_s = pd.Series(float('nan'), index=df.index)
+    _buy_num = pd.to_numeric(df['buy'], errors='coerce') if 'buy' in df.columns else _nan_s
+    _sell_num = pd.to_numeric(df['sell'], errors='coerce') if 'sell' in df.columns else _nan_s
+    df['net'] = _buy_num - _sell_num
+    _n_incomplete = int(df['net'].isna().sum())
+    result['n_net_incomplete'] = _n_incomplete
+    if _n_incomplete:
+        print(f"[macro_tw_local_fetch FII] buy/sell 缺值：{_n_incomplete} 筆 net 視為缺值（不當 0）")
     df = df.sort_values('date').reset_index(drop=True)
     if len(df) < 2:
         result['error'] = '外資資料筆數不足'
         return result
     nets = df['net'].astype(float).tolist()
+    if nets[-1] != nets[-1]:   # 最新一筆 net 缺值（NaN）：不得 int()／判連買賣
+        result['error'] = '最新一筆外資買賣欄缺值'
+        return result
     last_sign = 1 if nets[-1] > 0 else (-1 if nets[-1] < 0 else 0)
     consec = 0
     for v in reversed(nets):

@@ -136,7 +136,15 @@ def analyze_portfolio_mk_advisor(api_key: str, portfolio_funds: list,
     # v18.88: dedup by code（同 code 跨保單 = 同基金，合併 invest_twd 省 token）
     #         19 條 → ~7 unique code，prompt 縮 ~60%
     loaded = [f for f in (portfolio_funds or []) if f.get("loaded")]
-    tot_inv_twd = sum(int(f.get("invest_twd", 0) or 0) for f in loaded)
+    # 2026-12-10（附錄 A §1 missing≠0）：未填／無法解析的本金是缺值(None)，不當 0 加總；缺幾檔另行揭露
+    def _inv_or_none(_f):
+        try:
+            _v = _f.get("invest_twd")
+            return None if _v is None or _v != _v else int(_v)
+        except (TypeError, ValueError):
+            return None
+    n_invest_missing = sum(1 for f in loaded if _inv_or_none(f) is None)
+    tot_inv_twd = sum((_inv_or_none(f) or 0) for f in loaded)
 
     # 按 code 聚合：同 code 多保單合併 invest_twd，policies 列表保留
     # 2026-10-10（級別三態）：聚合鍵 ~~`code`~~ → `(code, 級別)`。只依 code 聚合會拿第一筆的
@@ -149,10 +157,12 @@ def analyze_portfolio_mk_advisor(api_key: str, portfolio_funds: list,
         if _key not in _by_code:
             _by_code[_key] = {
                 "fund": f,   # 取第一個樣本當代表（NAV/配息等同 code 都一樣）
-                "total_inv": 0,
+                "total_inv": None,   # None＝這組皆未填本金（缺值）
                 "policies": [],
             }
-        _by_code[_key]["total_inv"] += int(f.get("invest_twd", 0) or 0)
+        _iv = _inv_or_none(f)
+        if _iv is not None:
+            _by_code[_key]["total_inv"] = (_by_code[_key]["total_inv"] or 0) + _iv
         _pid = str(f.get("policy_id") or "(未綁)").strip()
         if _pid not in _by_code[_key]["policies"]:
             _by_code[_key]["policies"].append(_pid)
@@ -166,7 +176,9 @@ def analyze_portfolio_mk_advisor(api_key: str, portfolio_funds: list,
         # AI 提示寫成「(USD)」;未知沿用本檔既有缺值寫法 'N/A'。
         ccy = str(f.get("currency") or "").strip() or "N/A"
         inv = _agg["total_inv"]
-        pct = round(inv / tot_inv_twd * 100, 1) if tot_inv_twd > 0 else 0
+        pct = round(inv / tot_inv_twd * 100, 1) if (inv is not None and tot_inv_twd > 0) else None
+        _inv_txt = f"NT${inv:,} ({pct}%)" if (inv is not None and pct is not None) else (
+            f"NT${inv:,}" if inv is not None else "N/A(未填投入金額)")
         # 2026-10-23 裁示 1B:1Y 含息與配息率一律走 SSOT(本地還原淨值法 / 近 12 個月實際配息),
         # 不再讀 perf["1Y"] / moneydj_div_yield 當值;unavailable → None + 標籤進 prompt,**不填 0**。
         _tr_r = resolve_1y_total_return(f)
@@ -186,11 +198,13 @@ def analyze_portfolio_mk_advisor(api_key: str, portfolio_funds: list,
         _pol_tag = f"｜跨 {_n_pol} 保單" if _n_pol > 1 else ""
         _lines.append(
             f"- [{is_core}] `{_c}` {nm} ({ccy})"
-            f"｜投入 NT${inv:,} ({pct}%){_pol_tag}"
+            f"｜投入 {_inv_txt}{_pol_tag}"
             f"｜配息率 {_adr_txt} / 1Y含息 {_tr1y_txt}"
             f"{eating}｜Sharpe {sharpe}"
         )
     pf_snap = "\n".join(_lines) if _lines else "(尚未載入任何基金)"
+    if n_invest_missing:
+        pf_snap += f"\n⚠️ 另有 {n_invest_missing} 檔未填／無法解析投入金額（缺值，未計入投入合計與占比）"
 
     # ── 關鍵總經指標摘要（3-5 個最具決策意義的）────────────────
     ind = indicators or {}

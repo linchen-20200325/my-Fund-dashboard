@@ -127,6 +127,7 @@ v19.536(總管 2026-08-26 裁示)—— **引擎推估邏輯一行沒動**:
 from __future__ import annotations
 
 import calendar as _calendar
+import logging as _logging
 import datetime as _dt
 import math as _math
 import statistics as _stats
@@ -1646,8 +1647,10 @@ def _tw_holidays():
             import holidays as _h
             _tw_holidays._cache = _h.country_holidays("TW")
         except Exception as _e:  # noqa: BLE001 — 套件缺 → 誠實退化(見 _pay_note 文案會跟著改)
-            print(f"[dividend_calendar] 無 holidays 套件({type(_e).__name__}),"
-                  "營業日僅跳週末、未扣國定假日")
+            # Fail Loud：降級要留紀錄（logging.warning，非 print）；下游旗標見 `holiday_calendar`＝"weekend_only"（§8 provenance）
+            _logging.getLogger(__name__).warning(
+                "[dividend_calendar] 無 holidays 套件(%s),營業日僅跳週末、未扣國定假日（holiday_calendar=weekend_only）",
+                type(_e).__name__)
             _tw_holidays._cache = None
     return _tw_holidays._cache
 

@@ -48,7 +48,7 @@ HOLDINGS_COLS: tuple[str, ...] = (
 
 # 台灣時間 (UTC+8)：repo 層不依賴 ui.helpers.tw_time（避免 repo→ui 反向依賴），
 # 固定 offset 即可（台灣無 DST）。
-_TW_TZ = _dt.timezone(_dt.timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as _TW_TZ  # noqa: E402  (台北 UTC+8 SSOT)
 
 SNAPSHOT_COLS: tuple[str, ...] = (
     "pk_str",
