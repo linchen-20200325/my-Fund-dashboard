@@ -371,6 +371,25 @@ def test_BL0081_DIRECT補充列最後核對日不合格_呼叫端記warning_只�
     assert "ZZ0001" not in msgs[0] and "ZZ0002" not in msgs[0] and "DIRECT 補充列" in msgs[0]
 
 
+def test_BL0081_DIRECT核對日不是日期_使用者輸入的原文不進log_只記原因類別(wired, caplog):
+    """D1 #1588：`check_date_problem` 可能帶出使用者在該欄輸入的原文（例：誤貼基金代號／保單編號）→ log 只記 `（` 之前的類別。
+    負控：改回記整串原因 → 轉紅。"""
+    import logging
+    leak = "ZZ0001-密鑰abc"
+    wired["tables"] = _tables(direct=[
+        {"tab": "_持倉補充", "row": 5, "policy_id": "DIRECT", "fund_code": "ZZ0001", "last_synced_at": None,
+         "check_date_problem": f"最後核對日：只收 YYYY-MM-DD 日期（{leak!r}）"},
+        {"tab": "_持倉補充", "row": 6, "policy_id": "DIRECT", "fund_code": "ZZ0002", "last_synced_at": None,
+         "check_date_problem": f"最後核對日：只收 YYYY-MM-DD 日期 ({leak})"},       # 半形括號也只留類別
+    ])
+    with caplog.at_level(logging.WARNING, logger=source.__name__):
+        source.load_live()
+    msgs = [r.getMessage() for r in caplog.records if r.name == source.__name__ and "DIRECT 補充列" in r.getMessage()]
+    assert len(msgs) == 2 and all("只收 YYYY-MM-DD 日期" in m for m in msgs), msgs
+    assert all("ZZ0001" not in m and "密鑰" not in m and "abc" not in m for m in msgs), msgs
+    assert "列=5" in msgs[0] and "列=6" in msgs[1]
+
+
 def test_設定讀不到_只標user_setting_其餘照常(wired):
     wired["settings"] = source.settings_store.SettingsSheetError("讀不到設定", code="api")
     out = source.load_live()
