@@ -1835,3 +1835,35 @@ def test_G1_幣別碼最多三個大寫字母_更長的大寫詞不算裝飾():
     assert ei._clean_ai_text("數值 -ABCDEFGH 3.2", _signed_view(-3.2)) == ""
     assert ei._clean_ai_text("數值 -USDT 3.2", _signed_view(-3.2)) == ""
     assert ei._clean_ai_text("數值 -usd 3.2", _signed_view(-3.2)) == ""       # 小寫不當幣別碼（保守）
+
+
+# ═════════ P1 c7586446954：獨立減號接不到數字、單字「比」、疊號、單點負控 ═════════
+@pytest.mark.parametrize("text", [
+    "數值 -, 3.2", "數值 -: 3.2", "數值 -:3.2", "數值 -; 3.2", "數值 -! 3.2", "數值 -[3.2]", "數值 -. 3.2", "數值 −， 3.2", "數值 －：3.2",
+    "數值 - , 3.2", "數值 -「3.2」",
+])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_P1_獨立減號接不到數字_歧義整段拒_無論證據正負(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+@pytest.mark.parametrize("text", ["數值 -+3.2", "數值 +-3.2", "數值 --3.2", "數值 −−3.2", "數值 ++3.2", "數值 −+3.2", "數值 +−3.2"])
+@pytest.mark.parametrize("ev", [(3.2,), (-3.2,)])
+def test_P1_疊號_號誌互相矛盾_拒(text, ev):
+    assert ei._clean_ai_text(text, _signed_view(*ev)) == ""
+
+
+def test_P1_單字比_比較結構_拒():
+    assert ei._clean_ai_text("3.2 比 4.8", _signed_view(3.2, 4.8)) == ""
+    assert ei._clean_ai_text("數值 比 3.2", _signed_view(3.2)) == ""
+
+
+@pytest.mark.parametrize("text", ["數值較 3.2", "較 3.2", "3.2 than 4.8", "than 3.2"])
+def test_P1_突變缺口負控_較單字與than(text):
+    # 這些字串**只含**該單一比較標記（不含前期／相比／vs 等其他標記），專鎖「較」單字與 than
+    assert ei._clean_ai_text(text, _signed_view(3.2, 4.8)) == ""
+
+
+def test_P1_單一正號與一般連字號不被疊號規則誤殺():
+    for t in ("數值 +3.2", "數值 3.2 與 4.8", "日期 2026-12-01 與 3-5"):
+        assert ei._clean_ai_text(t, _signed_view(3.2, 4.8, 2026, 12, 1, 3, 5)) == t, t

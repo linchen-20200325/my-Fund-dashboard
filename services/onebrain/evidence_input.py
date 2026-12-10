@@ -461,6 +461,7 @@ _AI_TEXT_FORBIDDEN = ("買進", "賣出", "加碼", "減碼", "持有", "停損"
                       "更多", "更少", "更大", "更小", "增", "升", "略高", "略低", "偏高", "偏低", "高出", "低出", "基準", "基期",
                       # 表負值或比較的位置詞（零下、以下、未達…）與極值詞：號誌不明或屬比較 → 拒
                       "零下", "以下", "以上", "未滿", "未達", "不足", "不到", "至少", "至多", "最多", "最少", "最高", "最低", "最大", "最小",
+                      "比",   # 單字「比」（3.2 比 4.8）＝比較結構；連帶攔下「比率／比例／百分比」——fail-closed，接線前以真實文字校準
                       "無虞", "放心", "安心", "不必擔心", "不用擔心", "毋須擔心", "無須擔心", "穩健", "穩穩")
 
 
@@ -564,6 +565,8 @@ def _boundary_summary(view: tuple) -> dict:
 #    不只列舉升降動詞）；可見字元**白名單**（西里爾／希臘／阿拉伯／箭頭／幾何／表情符號等非白名單字元整段拒）。
 # 8) 數字解析基線：`.5`＝0.5（不再讀成 5）；千分位只認「首組 1–3 位、其後每組恰 3 位」，`1,2,3`／`12,34`／`3,2`／`1.2.3` 無法解析 → 不造值、AI 文字整段拒。
 #    負號在**至多 40 字內**找（遇數字、句讀即停）；負號與數字之間只容許空白、貨幣符號、「約」、≈、~、≤3 字母的大寫幣別碼（NT、US…），夾其他詞（`-approximately 3.2`）＝號誌不明→拒；括號（會計負數）一律拒。**單位錯配（數字對得上但單位／期間／來源配錯）不在本批**。
+# 9) 可用性（誠實聲明）：fail-closed 的代價是**過度攔阻**——last／over／from／change／增／升／降／比（含「比率」「百分比」）…會讓一般英文／中文整段被捨棄；
+#    AI 預設關閉，正式接線前**必須以真實文字校準**黑名單（列為接線前置，C1 登記）。獨立減號後的句讀（`-, 3.2`）、疊號（`-+3.2`）一律號誌不明→拒。
 # ⚠️ **以上黑名單與結構檢查只是防線，不是「已完整驗證」**：已知限制——(a) 數字對得上某項證據但指標／單位／期間／來源配錯
 #    （主題錯配）無法判定，需 AI 輸出改為結構化宣告（claim＋metric id＋單位＝新 schema，停在 Gate）；(b) 單一中文數字（一、二…）
 #    與同形異字（西里爾字母等）無法在不誤殺下判斷；(c) 同義改寫、委婉語、其他語言可以繞過；(d) 拆字拆成 ≥4 段、夾入非標點字元（`b0y`）、同形異字（西里爾 `а`）仍可繞過——黑名單不可能窮盡，故 AI 預設關閉、正式接線前必須另有結構化輸出。AI 仍預設關閉、正式接線仍 HOLD。
@@ -790,8 +793,10 @@ _SIGN_DECOR = frozenset(" $€£¥￥₩₹₽¢₿約≈~")
 
 
 def _minus_with_foreign_words(folded: str, start: int) -> bool:
-    """負號字元在 `_SIGN_WINDOW` 內、但與數字之間夾了「裝飾以外的詞」（`-approximately 3.2`、`－大約是 3.2`）＝號誌不明。
-    容許的裝飾：空白、貨幣符號、約、≈、~、以及 ≤3 個大寫英文字母的幣別碼（NT／US／HK／USD…）；數字或句讀會中斷搜尋（與 `_token_is_negative` 同界線）。"""
+    """負號字元在 `_SIGN_WINDOW` 內、但與數字之間夾了「裝飾以外的東西」＝號誌不明：
+    `-approximately 3.2`、`－大約是 3.2`，以及**獨立減號接不到數字**（`-, 3.2`、`-:3.2`、`-[3.2]`——中間是句讀／括號）。
+    容許的裝飾：空白、貨幣符號、約、≈、~、以及 ≤3 個大寫英文字母的幣別碼（NT／US／HK／USD…）。
+    搜尋遇到**數字**或**換行／句號 `。`** 才停（句讀 `,` `.` `:` `;` `!` `[` 不停，否則 `-, 3.2` 會被當成沒有減號）；`3-5` 型分隔不算。"""
     j, steps = start - 1, 0
     while j >= 0 and steps < _SIGN_WINDOW:
         c = folded[j]
@@ -801,11 +806,17 @@ def _minus_with_foreign_words(folded: str, start: int) -> bool:
                 return False                                   # `3-5` 分隔，不是負號
             rest = "".join(ch for ch in between if ch not in _SIGN_DECOR)
             return bool(rest) and not (rest.isascii() and rest.isalpha() and rest.isupper() and len(rest) <= 3)
-        if c in _PLUS_CHARS or c in _DIGITS or c in _SIGN_STOP:
+        if c in _DIGITS or c in "\n。":
             return False
         j -= 1
         steps += 1
     return False
+
+
+def _has_stacked_signs(folded: str, start: int) -> bool:
+    """緊鄰數字前連續 ≥2 個正負號字元（`-+3.2`、`+-3.2`、`--3.2`、`−−3.2`）＝號誌互相矛盾／雙重否定 → 不明。"""
+    k = start - 1
+    return k >= 1 and folded[k] in _MINUS_CHARS + _PLUS_CHARS and folded[k - 1] in _MINUS_CHARS + _PLUS_CHARS
 
 
 def _has_sign_ambiguity(folded: str) -> bool:
@@ -826,7 +837,7 @@ def _has_sign_ambiguity(folded: str) -> bool:
                 break
             lo -= 1
             steps += 1
-        if _minus_with_foreign_words(folded, st):
+        if _minus_with_foreign_words(folded, st) or _has_stacked_signs(folded, st):
             return True
         j = st - 1
         while j >= 0 and folded[j] == " ":
