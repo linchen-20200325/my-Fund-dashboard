@@ -81,7 +81,7 @@ def _discover_fund_codes() -> list:
     try:
         codes |= _codes_from_sheet()
     except Exception as _e:
-        print(f"[codes] Sheet 同步略過：{_e}")
+        print(f"[codes] Sheet 同步略過：{_mask_text(_e)}")
     return sorted(c for c in codes if c)
 
 def is_domestic_code(code: str) -> bool:
@@ -141,7 +141,7 @@ def fetch_tdcc_all() -> dict:
         print(f"[TDCC 3-4] 取得 {len(result)} 筆最新淨值")
         return result
     except Exception as e:
-        print(f"[TDCC 3-4] 失敗: {e}")
+        print(f"[TDCC 3-4] 失敗: {_mask_text(e)}")
         return {}
 
 
@@ -163,7 +163,7 @@ def fetch_tdcc_basic() -> dict:
         print(f"[TDCC 3-2] 取得 {len(result)} 筆基本資料")
         return result
     except Exception as e:
-        print(f"[TDCC 3-2] 失敗: {e}")
+        print(f"[TDCC 3-2] 失敗: {_mask_text(e)}")
         return {}
 
 
@@ -207,7 +207,7 @@ def fetch_moneydj_history(code: str, domain: str = "www.moneydj.com") -> list:
         print(f"[MoneyDJ] {code}@{domain}: {len(rows)} 筆")
         return rows
     except Exception as e:
-        print(f"[MoneyDJ] {code}@{domain} 失敗: {e}")
+        print(f"[MoneyDJ] {code}@{domain} 失敗: {_mask_text(e)}")
         return []
 
 
@@ -237,7 +237,7 @@ def fetch_moneydj_30day(code: str, domain: str = "www.moneydj.com") -> list:
         print(f"[MoneyDJ-30] {code}@{domain}: {len(rows)} 筆")
         return rows
     except Exception as e:
-        print(f"[MoneyDJ-30] {code}@{domain} 失敗: {e}")
+        print(f"[MoneyDJ-30] {code}@{domain} 失敗: {_mask_text(e)}")
         return []
 
 
@@ -298,7 +298,7 @@ def fetch_allianzgi_history(code: str) -> list:
                 print(f"[AllianzGI] {code} JSON API 只得 {len(got)} 筆,續試 yp004002")
                 break
         except Exception as e:
-            print(f"[AllianzGI] {code} JSON API fail({list(_body.keys())}): {str(e)[:80]}")
+            print(f"[AllianzGI] {code} JSON API fail({list(_body.keys())}): {_mask_text(e)[:80]}")
 
     # 2) MoneyDJ yp004002 完整歷史頁(境內 yp010000)
     try:
@@ -329,7 +329,7 @@ def fetch_allianzgi_history(code: str) -> list:
                                 except ValueError:
                                     pass
         except Exception as e:
-            print(f"[AllianzGI] {code} yp004002 fail: {str(e)[:80]}")
+            print(f"[AllianzGI] {code} yp004002 fail: {_mask_text(e)[:80]}")
 
     out = sorted(({"date": d, "nav": v} for d, v in rows.items()),
                  key=lambda x: x["date"], reverse=True)
@@ -437,7 +437,7 @@ def fetch_cnyes_history(code: str) -> list:
                 print(f"[CnYES] {code}: {len(out)} 筆 ({url.rsplit('/', 1)[-1][:24]})")
                 return out
         except Exception as e:
-            print(f"[CnYES] {code} {url.rsplit('/', 1)[-1][:20]} err: {str(e)[:60]}")
+            print(f"[CnYES] {code} {url.rsplit('/', 1)[-1][:20]} err: {_mask_text(e)[:60]}")
     print(f"[CnYES] {code}: 0 筆 ⚠️ CnYES API 皆無資料")
     return []
 
@@ -497,7 +497,7 @@ def fetch_yahoo_finance_history(code: str) -> list:
         print(f"[Yahoo] {code} ({yf_symbol}): {len(rows)} 筆")
         return rows
     except Exception as e:
-        print(f"[Yahoo] {code} ({yf_symbol}) 失敗: {e}")
+        print(f"[Yahoo] {code} ({yf_symbol}) 失敗: {_mask_text(e)}")
         return []
 
 
@@ -537,6 +537,7 @@ def load_cache(code: str) -> dict:
 
 
 from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
 
 def _license_ok(source: str) -> tuple[bool, str]:
@@ -639,7 +640,7 @@ def _emit_coverage_alert(summary: list) -> dict:
                         f"- 完全無快取:{', '.join(no_data) or '（無）'}\n"
                     )
             except Exception as _e:
-                print(f"[step-summary] 寫入失敗:{_e}")
+                print(f"[step-summary] 寫入失敗:{_mask_text(_e)}")
     else:
         print(f"[coverage] ✅ {len(fresh)}/{total} 檔本次有新資料")
     return {"total": total, "fresh": fresh, "no_data": no_data,

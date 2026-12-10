@@ -57,7 +57,8 @@ if str(_ROOT) not in sys.path:
 
 
 def _log(msg: str) -> None:
-    print(f"[weekly_nav_backfill] {msg}", file=sys.stderr)
+    from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
+    print(f"[weekly_nav_backfill] {mask_text(msg)}", file=sys.stderr)
 
 
 # ── G-LOG-1：公開 repo 的 Actions log／Step Summary 不得外露持倉∪選股池代號 ──────────

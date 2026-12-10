@@ -36,6 +36,7 @@ from services.onebrain.evidence_input import (
     ApprovedEvidence,
     EvidenceBundle,
     RefusedEvidence,
+    has_usable_support,
 )
 
 PAGE_MARKET = "market"
@@ -91,7 +92,7 @@ class PageSlice:
     @property
     def status(self) -> str:
         """只有 `partial`／`insufficient`；**沒有任何『正常』『無異常』狀態**。"""
-        return STATUS_PARTIAL if any(a.support_refs for a in self.approved) else STATUS_INSUFFICIENT
+        return STATUS_PARTIAL if any(has_usable_support(a) for a in self.approved) else STATUS_INSUFFICIENT
 
 
 @dataclass(frozen=True)

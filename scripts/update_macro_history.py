@@ -77,6 +77,7 @@ FRED_SERIES_IDS: tuple = (
 DATASETS = ["fred_indicators", "vix_history", "spx_history", "twii_history"]
 
 from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
 
 # ════════════════════════════════════════════════════════════════
@@ -89,7 +90,7 @@ def _load_existing(name: str) -> pd.DataFrame | None:
     try:
         return pd.read_parquet(path)
     except Exception as e:
-        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {e}")
+        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -155,7 +156,7 @@ def _fetch_url_via_proxy(url: str, params: dict | None = None,
         return requests.get(url, params=params, timeout=timeout,
                             headers={"User-Agent": "Mozilla/5.0"})
     except Exception as e:
-        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_scrub_exc(e)}")
+        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -189,7 +190,7 @@ def _fred_get_single(series_id: str, start: _dt.date, end: _dt.date,
         try:
             r = requests.get(FRED_URL, params=params, timeout=30, headers=headers)
         except Exception as e:
-            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_scrub_exc(e)}")
+            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
             return pd.DataFrame()
         if r.status_code == 429:
             continue  # 重試
@@ -265,7 +266,7 @@ def _yf_fetch_close(ticker: str, start: _dt.date, end: _dt.date) -> pd.DataFrame
         print(f"[yf/{ticker}] ✅ {len(df)} rows ({start}~{end})")
         return df
     except Exception as e:
-        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {e}")
+        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return pd.DataFrame()
 
 

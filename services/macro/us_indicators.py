@@ -67,6 +67,7 @@ from services.macro._helpers import (  # noqa: F401
 # composite_score.py 只 import shared.colors(L0),同層 L2 互 import 無循環。
 from services.macro.composite_score import is_meta_key as _is_meta_key
 from services.macro.composite_score import is_superseded as _is_superseded
+from services.macro.composite_score import valid_score as _valid_score
 # 2026-09-04 第四輪稽核:產出端「證據支撐」契約(L2,純函式,不反向 import 本檔)。
 from services.macro.evidence import axis_supports as _axis_supports
 from services.macro.evidence import phase_support as _phase_support
@@ -1657,7 +1658,9 @@ def calc_macro_phase(indicators: dict) -> dict:
         if _is_meta_key(key) or not isinstance(ind, dict):
             continue   # v19.404:meta(如 _fred_sources)不是指標,禁止污染權重分母
         w = ind.get("weight", 1)
-        s = ind.get("score", 0)
+        s = _valid_score(ind.get("score"))
+        if s is None:
+            continue   # P1 PR-4b(2026-12-10):key 在但 score 缺／NaN／非數字 → 不補 0，且**權重不進分母**(舊式 0 分會把 norm 向中性 5 稀釋)
         # 確保 score 不超過 weight
         s = max(-w, min(w, s))
         total_w += w
@@ -2053,14 +2056,26 @@ def identify_regime(indicators: dict) -> dict:
     hy_v    = (indicators.get("HY_SPREAD") or {}).get("value")
 
     # ── 四象限判斷 ────────────────────────────────────────
+    # P1 PR-4b(2026-12-10)：舊式 `(cpi_v or 0)`、`(fed_v or 5)`、`(fed_p or 5)` 兩個錯誤——
+    #   ① 缺值被當 0／5 判象限（CPI 缺 → 「🟢 成長期」、Fed 缺 → 「🔵 復甦期」）＝捏造；
+    #   ② `or` 會把**真實的 0**（零利率、CPI 0%）當缺值吃掉（FED_RATE=0 被當 5）。
+    # 現改 `is None` 判斷：判象限所需的值缺 → 「未知」（同 `pmi_v is None` 既有處理）；真 0 保留為 0。
     if pmi_v is None:
         regime = "未知"; regime_color = TRAFFIC_NEUTRAL
-    elif pmi_v >= _PMI_REGIME_STRONG and (cpi_v or 0) < _CPI_REGIME_OVERHEAT:
-        regime = "🟢 成長期"; regime_color = MATERIAL_GREEN
-    elif pmi_v >= _PMI_REGIME_STRONG and (cpi_v or 0) >= _CPI_REGIME_OVERHEAT:
-        regime = "🟡 過熱期"; regime_color = MATERIAL_ORANGE
-    elif pmi_v < _PMI_REGIME_CONTRACT and (fed_v or 5) <= (fed_p or 5):
-        regime = "🔵 復甦期"; regime_color = MD_BLUE_500
+    elif pmi_v >= _PMI_REGIME_STRONG:
+        if cpi_v is None:
+            regime = "未知"; regime_color = TRAFFIC_NEUTRAL          # 無 CPI 無法分「成長／過熱」
+        elif cpi_v < _CPI_REGIME_OVERHEAT:
+            regime = "🟢 成長期"; regime_color = MATERIAL_GREEN
+        else:
+            regime = "🟡 過熱期"; regime_color = MATERIAL_ORANGE
+    elif pmi_v < _PMI_REGIME_CONTRACT:
+        if fed_v is None or fed_p is None:
+            regime = "未知"; regime_color = TRAFFIC_NEUTRAL          # 無利率前後值無法分「復甦／衰退」
+        elif fed_v <= fed_p:
+            regime = "🔵 復甦期"; regime_color = MD_BLUE_500
+        else:
+            regime = "🔴 衰退期"; regime_color = MATERIAL_RED
     else:
         regime = "🔴 衰退期"; regime_color = MATERIAL_RED
 

@@ -30,6 +30,15 @@ NAV_SOURCE_UNITS: dict[str, str] = {
     "bank_platform": "bank_platform:nav",
     "cnyes": "cnyes:nav",
     "sitca": "sitca:nav",
+    "morningstar": "morningstar:nav",
+}
+
+# 匯率來源（`get_latest_fx_with_meta` 回傳的 source 標籤）→ 單位。`fred:<SERIES>` 依實際 series 展開為 `fred_macro:<SERIES>`
+# （逐 series 明列，不借萬用）。未列名來源 → `unlisted_source:<name>`（必判未登記＝擋）。
+FX_SOURCE_UNITS: dict[str, str] = {
+    "yahoo_chart": "fx_rate:yahoo_chart",
+    "open.er-api": "fx_rate:open.er-api",
+    "frankfurter": "fx_rate:frankfurter",
 }
 
 
@@ -43,6 +52,14 @@ def macro_units(dataset: str, fred_series: Iterable[str] = ()) -> list[str]:
 def nav_unit(source: str) -> str:
     """NAV 來源名 → 單位；未列名來源（含 cache_only／unknown／空字串）→ `unlisted_source:<name>`（必判未登記＝擋）。"""
     return NAV_SOURCE_UNITS.get(str(source or "").strip(), f"unlisted_source:{source}")
+
+
+def fx_unit(source: str) -> str:
+    """匯率來源標籤 → 單位（`fred:<S>` → `fred_macro:<S>`）；未列名／空 → `unlisted_source:<name>`（必判未登記＝擋）。"""
+    src = str(source or "").strip()
+    if src.startswith("fred:") and len(src) > len("fred:"):
+        return f"fred_macro:{src[len('fred:'):]}"
+    return FX_SOURCE_UNITS.get(src, f"unlisted_source:{source}")
 
 
 def check_units(units: Iterable[str], reg: dict[str, Any] | None = None) -> dict[str, tuple[bool, str]]:
