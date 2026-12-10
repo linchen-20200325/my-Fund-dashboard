@@ -312,6 +312,102 @@ def test_BL0007_存檔拋出非SettingsSheetError_轉成failed結果_不外拋(m
     assert result["message"] == "RuntimeError：寫壞了 ***" and _BOOM_SECRET not in result["message"]
 
 
+def _control_flow_excs():
+    from streamlit.runtime.scriptrunner import RerunException, StopException
+    return [KeyboardInterrupt(), SystemExit(1), StopException(), RerunException(None)]
+
+
+@pytest.mark.parametrize("exc", _control_flow_excs(), ids=lambda e: type(e).__name__)
+def test_BL0007_存檔_控制流例外原樣外拋_不產生失敗行(monkeypatch, exc):
+    """`except Exception` 不得被擴成 `BaseException`：KeyboardInterrupt／SystemExit／Streamlit 的 StopException／
+    RerunException 是控制流，必須原樣外拋，且不得寫入任何「failed」結果。負控：except 改 BaseException → 轉紅。"""
+    state = {}
+    monkeypatch.setattr(page, "st", types.SimpleNamespace(button=lambda *a, **k: True, session_state=state,
+                                                          rerun=lambda: None))
+    monkeypatch.setattr(live, "changed_settings", lambda inputs, values: [("set_max_age_days", "9", "int")])
+
+    def _save(_key, _value, _kind):
+        raise exc
+
+    block = {"buttons": [{"label": "存檔", "_enabled": True, "disabled_reason": ""}], "inputs": []}
+    with pytest.raises(type(exc)):
+        page._live_save(block, "live", {"save_live": _save})
+    assert "_set_live_save_results" not in state
+
+
+@pytest.mark.parametrize("exc", _control_flow_excs(), ids=lambda e: type(e).__name__)
+def test_BL0007_重新取數_控制流例外原樣外拋_不產生失敗行(monkeypatch, exc):
+    state = {}
+
+    class _Slot:
+        def button(self, *a, **k):
+            return True
+
+        def container(self):
+            import contextlib
+            return contextlib.nullcontext()
+
+    monkeypatch.setattr(page, "st", types.SimpleNamespace(empty=lambda: _Slot(), button=lambda *a, **k: True,
+                                                          session_state=state, rerun=lambda: None))
+    monkeypatch.setattr(page, "_html", lambda *a, **k: None)
+    monkeypatch.setattr(live, "refetch_button",
+                        lambda picked, notes, running=False: {"label": "x", "_enabled": True, "disabled_reason": ""})
+
+    def _refetch(_tier):
+        raise exc
+
+    with pytest.raises(type(exc)):
+        page._live_refetch("市場指標", "live", {"notes": {}, "refetch_live": _refetch})
+    assert "_set_live_refetch_result" not in state
+
+
+def test_BL0007_log只記例外型別_不含例外全文(monkeypatch, caplog):
+    """log 只記型別（避免 URL／憑證／試算表 ID 進 log）。負控：`_LOG.warning(..., exc)` 印全文 → 轉紅。"""
+    import logging
+    state = {}
+    monkeypatch.setattr(page, "st", types.SimpleNamespace(button=lambda *a, **k: True, session_state=state,
+                                                          rerun=lambda: None))
+    monkeypatch.setattr(live, "changed_settings", lambda inputs, values: [("set_max_age_days", "9", "int")])
+
+    def _save(_key, _value, _kind):
+        raise RuntimeError(f"寫壞了 {_BOOM_SECRET}")
+
+    block = {"buttons": [{"label": "存檔", "_enabled": True, "disabled_reason": ""}], "inputs": []}
+    with caplog.at_level(logging.WARNING, logger=page.__name__):
+        page._live_save(block, "live", {"save_live": _save})
+    logged = "\n".join(r.getMessage() for r in caplog.records)
+    assert "RuntimeError" in logged and _BOOM_SECRET not in logged and "寫壞了" not in logged
+
+
+def test_BL0007_重新取數_log只記例外型別_不含例外全文(monkeypatch, caplog):
+    import contextlib
+    import logging
+
+    class _Slot:
+        def button(self, *a, **k):
+            return True
+
+        def container(self):
+            return contextlib.nullcontext()
+
+    state = {}
+    monkeypatch.setattr(page, "st", types.SimpleNamespace(empty=lambda: _Slot(), button=lambda *a, **k: True,
+                                                          session_state=state, rerun=lambda: None))
+    monkeypatch.setattr(page, "_html", lambda *a, **k: None)
+    monkeypatch.setattr(live, "refetch_button",
+                        lambda picked, notes, running=False: {"label": "x", "_enabled": True, "disabled_reason": ""})
+
+    def _refetch(_tier):
+        raise ValueError(f"內含 {_BOOM_SECRET}")
+
+    with caplog.at_level(logging.WARNING, logger=page.__name__):
+        page._live_refetch("市場指標", "live", {"notes": {}, "refetch_live": _refetch,
+                                              "mask_error": lambda t: t.replace(_BOOM_SECRET, "***")})
+    logged = "\n".join(r.getMessage() for r in caplog.records)
+    assert "ValueError" in logged and _BOOM_SECRET not in logged and "內含" not in logged
+    assert state["_set_live_refetch_result"]["fetched"] == 0
+
+
 def test_重新取數_淨值層按下後只記一筆fetch_log_SET1淨值列印時間與新句(real, monkeypatch):
     """客戶 2026-10-09 裁示 Q2～Q4 ＋ 53 §7 第 4 列：淨值層可按；按下後只記一筆 `淨值` 層 `fetch_log`、
     不寫任何其他分頁；重新整理後 SET-1 淨值列印時間並在下一行印新句。"""
