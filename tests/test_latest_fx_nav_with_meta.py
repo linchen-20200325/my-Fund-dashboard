@@ -24,6 +24,13 @@ def _clean():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _frozen_today(monkeypatch):
+    import datetime as _d
+    monkeypatch.setattr(FM, "_fx_today", lambda: _d.date(2026, 12, 10))   # 固定時鐘：fixture 日期不隨真實時間過期
+    yield
+
+
 def _yf(series):
     return lambda pair, range_="5d", interval="1d": series
 
@@ -153,3 +160,37 @@ def test_nav_wrapper_has_no_second_cache_layer(monkeypatch):
     assert RF.get_latest_nav("ZZ_ONE", "USD") == 2.0           # 仍在 meta 快取內
     RF.get_latest_nav.cache_clear()
     assert RF.get_latest_nav("ZZ_ONE", "USD") == 9.0
+
+
+# ── BL-0304：FX 新鮮度上限（沿用 ffill_bounds 日頻容忍 5 天）──────────────
+def _yahoo_last(monkeypatch, last_day: str):
+    idx = pd.date_range(end=last_day, periods=3)
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close",
+                        _yf(pd.Series([31.5, 32.0, 32.1], index=idx)))
+
+
+def test_fx_freshness_within_tolerance_is_current(monkeypatch):
+    _yahoo_last(monkeypatch, "2026-12-05")                    # 距今 5 天＝容忍邊界，仍視為現值
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (pytest.approx(32.1), "2026-12-05", "yahoo_chart")
+
+
+def test_fx_freshness_beyond_tolerance_is_stale_none_keeps_meta(monkeypatch):
+    _yahoo_last(monkeypatch, "2026-12-04")                    # 距今 6 天 → stale
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, "2026-12-04", "yahoo_chart")
+    assert RF.get_latest_fx("USDTWD=X") is None               # 相容包裝同步 None（不當現值）
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, "2026-12-04", "yahoo_chart")   # 快取命中同樣 stale
+
+
+def test_fx_freshness_unknown_asof_keeps_value(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    bad = {"result": "success", "rates": {"TWD": 31.5}, "time_last_update_utc": "垃圾"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(bad))
+    v, a, _ = RF.get_latest_fx_with_meta("USDTWD=X")
+    assert v == pytest.approx(31.5) and a is None             # 無從判斷 → 不推翻來源數值
+
+
+def test_fx_freshness_uses_ffill_bounds_daily_constant(monkeypatch):
+    from shared import ffill_bounds as FB
+    monkeypatch.setitem(FB.FREQ_TOLERANCE_DAYS, "daily", 1)   # 常數單一來源：改它即連動
+    _yahoo_last(monkeypatch, "2026-12-08")                    # 距今 2 天 > 1
+    assert RF.get_latest_fx_with_meta("USDTWD=X")[0] is None

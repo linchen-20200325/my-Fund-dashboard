@@ -191,12 +191,41 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
     return get_latest_fx_with_meta(currency_pair, fred_api_key)[0]
 
 
+def _fx_today():
+    """台灣日期的今天（獨立函式以便測試固定時鐘）。"""
+    from repositories.fund.nav_metrics import _tw_today
+    return _tw_today()
+
+
+def _apply_fx_freshness_cap(rate, as_of, source):
+    """BL-0304：報價日距今超過 `shared.ffill_bounds` 日頻容忍天數 → 不當現值（rate→None，as_of／source 保留供呈現 stale）。
+
+    - 容忍天數＝`FREQ_TOLERANCE_DAYS["daily"]`（既有口徑，不新增常數）。
+    - as_of 未知（None／無法解析）→ 無從判斷，維持原值（Missing≠0：不以猜測推翻來源數值）。
+    - as_of 在未來 → 不視為過期（時區／來源宣告差異），維持原值。
+    """
+    if rate is None or not as_of:
+        return (rate, as_of, source)
+    try:
+        import datetime as _d
+        from shared.ffill_bounds import FREQ_TOLERANCE_DAYS
+        _age = (_fx_today() - _d.date.fromisoformat(str(as_of)[:10])).days
+    except Exception:
+        return (rate, as_of, source)
+    if _age > FREQ_TOLERANCE_DAYS["daily"]:
+        print(f"[get_latest_fx] ⛔ 報價日 {as_of} 距今 {_age} 天 > 容忍 {FREQ_TOLERANCE_DAYS['daily']} 天"
+              f"（{source}）→ 不當現值（stale）")
+        return (None, as_of, source)
+    return (rate, as_of, source)
+
+
 def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tuple[float | None, str | None, str | None]":
     """抓最新匯率（v18.275 精簡版）；回 `(rate, as_of, source)`——**資料層單一權威實作**。
 
     - `as_of`：來源報價日，ISO `YYYY-MM-DD`（非抓取時間；解析失敗 → None，數值照回、不猜日期）。
       Yahoo＝序列最後一筆日期；FRED＝df 末列日期；open.er-api＝`time_last_update_utc`（RFC 1123，**取其宣告的 UTC 日期**，
       不另換時區）；Frankfurter＝`date`。
+    - **新鮮度上限（BL-0304）**：`as_of` 距今 > `FREQ_TOLERANCE_DAYS["daily"]`（5 天）→ `rate=None`、`as_of`／`source` 保留（stale，不當現值）。
     - `source`：`yahoo_chart`／`fred:<SERIES_ID>`／`open.er-api`／`frankfurter`；全敗 → `(None, None, None)`。
 
     Chain：
@@ -234,7 +263,8 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
     _cache_key = (pair, fred_api_key or "")
     _hit = _FX_CACHE.get(_cache_key)
     if _hit and (_t_fx.time() - _hit[0]) < _FX_CACHE_TTL:
-        return (_hit[1], _hit[2] if len(_hit) > 2 else None, _hit[3] if len(_hit) > 3 else None)
+        return _apply_fx_freshness_cap(
+            _hit[1], _hit[2] if len(_hit) > 2 else None, _hit[3] if len(_hit) > 3 else None)
 
     # 解 ccy_base / ccy_quote：前 3 / 後 3 碼
     _stripped = pair.replace("=X", "")
@@ -244,7 +274,7 @@ def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tupl
 
     def _store(rate: float, as_of: "str | None" = None, source: "str | None" = None):
         _FX_CACHE[_cache_key] = (_t_fx.time(), rate, as_of, source)
-        return (rate, as_of, source)
+        return _apply_fx_freshness_cap(rate, as_of, source)   # BL-0304：快取存原值，回傳時套新鮮度上限
 
     # 1. Yahoo Chart API (走 NAS proxy via fetch_yf_close 既有路徑)
     try:
