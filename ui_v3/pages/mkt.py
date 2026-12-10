@@ -480,22 +480,24 @@ def source_limits_html(model: MarketPageModel) -> str:
         if note.source:
             parts.append(f'<div class="uv3-note">{W.span("source_line", label=label, source=note.source)}</div>')
         if note.fetched_at:
-            parts.append(f'<div class="uv3-note">{W.span("fetched_at_line", label=label, stamp=_taipei(note.fetched_at))}</div>')
+            parts.append(f'<div class="uv3-note">{_fetched_at_line_html(label, note.fetched_at)}</div>')
     parts.append(f'<div class="uv3-note">{W.span("limits_taiex")}</div>')
     parts.append(f'<div class="uv3-note">{W.span("limits_obs_date")}</div>')
     parts.append(f'<div class="uv3-note">{W.span("rates_obs_note")}</div>')
     return "".join(parts)
 
 
-def _taipei(stamp: str) -> str:
-    """ISO 取得時間 → 台北時間字串（只換時區與格式；無時區就原樣輸出，不猜）。"""
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
+def _fetched_at_line_html(label: str, stamp: str) -> str:
+    """「{label} 取得時間 {stamp}（台北時間）」一行（無法判定時為「{label} 取得時間 ⬜ 無法判定」，**不掛時區後綴**）。換算走 `chrome.format_taipei`（全站取得時間單一實作，D3 收斂）：
+    不帶時區／無法解析 → 規則表「無法判定」字樣（不原樣輸出、不猜、不 raise）。"""
+    from ui_v3.pages import chrome
 
-    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    if moment.tzinfo is None:
-        return stamp
-    return moment.astimezone(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M")
+    shown = chrome.format_taipei(stamp, full=True)
+    if shown is None:
+        entry = rules.entry("undetermined")
+        undetermined = f'<span data-status-key="undetermined">{escape(entry.wording)}</span>'
+        return W.span_html("fetched_at_line_undetermined", label=escape(label), stamp=undetermined)   # 無「（台北時間）」後綴
+    return W.span("fetched_at_line", label=label, stamp=shown)
 
 
 def forget_all_filters(session) -> tuple:

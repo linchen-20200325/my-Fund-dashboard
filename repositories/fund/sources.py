@@ -370,14 +370,24 @@ _ALLIANZ_NAV_API = "https://tw.allianzgi.com/api/sitecore/fund/GetFundNav"
 
 
 def _infer_year_for_mmdd(mo: int, da: int, today) -> int:
-    """「近30日」頁 MM/DD 條目補年份:MM/DD ≤ 今日 → 今年,否則 → 去年。
+    """「近30日」頁 MM/DD 條目補年份:取離 `today` 最近的候選年(去年／今年／明年),**晚於今天一律拒收**。
 
-    v19.333 review F5 抽出成純函式(可測)。`today` 必須是 **TW 時區**的
-    date(§4.5 慣例) — 用 UTC today 會在「TW 已跨日、UTC 未跨日」的 8 小時窗
-    把當日條目錯置到去年(≈365 天位移)。跨年語意本身正確:1 月讀到 12/28
-    → 去年 12/28(近30日窗內最近的一個 12/28)。
+    與 `nav_metrics._parse_nav_html` 共用同一個純函式 `_mmdd_nearest_candidate`(SSOT,2026-12-10 D7 收斂)。
+    `today` 必須是 **TW 時區**的 date(§4.5 慣例) — 用 UTC today 會在「TW 已跨日、UTC 未跨日」的 8 小時窗
+    把當日條目錯置到去年(≈365 天位移)。
+
+    回傳年份;**無法補出合法且不晚於今天的日期 → raise ValueError**(兩個 caller 已有 `except Exception` ＋ 留痕,
+    等於「該筆不寫」,不造假)。舊規則「晚於今天就推回去年」會把未來日期變成一筆合理的去年假歷史
+    (今天 7/10 讀到 7/11 → 去年 7/11),且 12/30 讀到 01/02 會補成今年 01/02(約一年前);改後兩者皆拒收。
+    跨年語意照舊:1 月讀到 12/28 → 去年 12/28。已知代價:距今天約半年以上的 MM/DD 條目會被拒收(近30日窗不受影響)。
     """
-    return today.year if (mo, da) <= (today.month, today.day) else today.year - 1
+    from repositories.fund.nav_metrics import _mmdd_nearest_candidate   # 延遲 import:nav_metrics 頂層 import 本模組
+    cand = _mmdd_nearest_candidate(mo, da, today)
+    if cand is None:
+        raise ValueError(f"MM/DD {mo:02d}/{da:02d} 在 {today.year - 1}～{today.year + 1} 皆無此日期")
+    if cand > today:
+        raise ValueError(f"MM/DD {mo:02d}/{da:02d} 最近候選 {cand} 晚於今天 {today}(頁面不應有未來日期)")
+    return cand.year
 
 
 def _src_allianzgi_nav(code: str) -> pd.Series:
