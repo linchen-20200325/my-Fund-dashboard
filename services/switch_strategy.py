@@ -291,23 +291,10 @@ def replacement_candidate(sell_category, candidates) -> "dict | None":
         return None
 
     def _rank(c: dict) -> float:
-        # 2026-12-10（P1 一級盤點 A3；Missing≠0）：Sortino 缺值**不是 0**——原本以 0.0 參與加權，會讓「沒有 Sortino」
-        # 排在有正 Sortino 者之後、卻高於負 Sortino 者（排序偏誤、無揭露）。缺的項目整項剔除，其餘權重重新正規化到
-        # 與全項相同的總權重（全項齊備時與舊公式逐位元相同；缺項時與齊備者仍在同一量級可比）。
-        _terms = (
-            (_num(c.get("Sharpe 1Y")), SWITCH_REPLACE_W_SHARPE),
-            # v19.449 M2:含息 % 先除 SCALE 拉到與 Sharpe 同量級,免報酬項獨大變追報酬
-            (None if _num(c.get("1Y 含息 %")) is None
-             else _num(c.get("1Y 含息 %")) / SWITCH_REPLACE_RETURN_SCALE, SWITCH_REPLACE_W_RETURN),
-            (_num(c.get("Sortino")), SWITCH_REPLACE_W_SORTINO),
-        )
-        _w_all = sum(w for _v, w in _terms)
-        _present = [(v, w) for v, w in _terms if v is not None]
-        _w_present = sum(w for _v, w in _present)
-        if not _present or _w_present <= 0:
-            return float("-inf")            # 無任何可用指標：排最後（不以 0 參與排名）
-        _raw = sum(v * w for v, w in _present)
-        return _raw if _w_present == _w_all else _raw * (_w_all / _w_present)
+        return ((_num(c.get("Sharpe 1Y")) or 0.0) * SWITCH_REPLACE_W_SHARPE
+                # v19.449 M2:含息 % 先除 SCALE 拉到與 Sharpe 同量級,免報酬項獨大變追報酬
+                + (_num(c.get("1Y 含息 %")) or 0.0) / SWITCH_REPLACE_RETURN_SCALE * SWITCH_REPLACE_W_RETURN
+                + (_num(c.get("Sortino")) or 0.0) * SWITCH_REPLACE_W_SORTINO)
 
     return max(_pool, key=_rank)
 
