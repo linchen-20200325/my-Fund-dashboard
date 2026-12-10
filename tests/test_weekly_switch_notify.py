@@ -260,3 +260,34 @@ def test_main_actionable_dry_run_pushes(monkeypatch):
                         lambda msg, **k: _calls.append((msg, k)) or {"sent": False, "reason": "dry-run"})
     assert M.main(["--dry-run"]) == 0
     assert _calls and _calls[0][0] == "有建議" and _calls[0][1].get("dry_run") is True
+
+
+# ── --with-macro：零有效指標不得傳 0.0（缺≠0）──────────────
+def _patch_macro(monkeypatch, ind):
+    import infra.config as C
+    import services.macro.us_indicators as UI
+    monkeypatch.setattr(C, "get_secret", lambda k, *a, **kw: "k")
+    monkeypatch.setattr(UI, "fetch_all_indicators", lambda key: ind)
+
+
+def test_macro_composite_zero_scored_is_none_not_0_0(monkeypatch):
+    _patch_macro(monkeypatch, {"VIX": {"value": 15.0, "weight": 1.0}, "_meta": {}})   # 有值無 score
+    assert M._macro_composite() is None
+
+
+def test_macro_composite_zero_scored_flows_to_advisor_as_not_obtained(monkeypatch):
+    from services.switch_advisor import advise_holding
+    _patch_macro(monkeypatch, {})
+    m = M._macro_composite()
+    import numpy as np
+    held = {"code": "G", "type_override": "成長", "σ rank": "-0.20σ",
+            "nav_series": pd.Series(np.linspace(200, 100, 150),
+                                    index=pd.date_range("2022-01-03", periods=150, freq="B"))}
+    r = advise_holding(held, [], macro_composite=m)
+    assert m is None and "總經分數未取得" in r["reason"] and "未看衰" not in r["reason"]
+
+
+def test_macro_composite_real_scores_still_numeric(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _patch_macro(monkeypatch, {k: {"score": 1, "weight": 1.0} for k in W})
+    assert isinstance(M._macro_composite(), float)
