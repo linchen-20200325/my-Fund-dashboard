@@ -526,13 +526,9 @@ def fetch_foreign_consecutive_days(days_back: int = 30, token: str = "") -> dict
     consec, _gaps_a, _used_a = _run(list(reversed(nets)), last_sign)
     prev_streak = 0
     _gaps_b = 0
+    # `_run` 結尾遇到的缺值日已計入 _used_a／_gaps_a；其後第一個元素必為非 NaN（連續段是被已知的反向／0 值截斷），
+    # 因此不需再跳過「連續段前」的缺值日（舊 _lead 迴圈恆為 0，D1 突變體證實是死碼）。
     _before_desc = list(reversed(nets))[_used_a:]
-    # 先跳過緊接在連續段之前的缺值日（記缺口），再以第一個已知值決定前一段的方向
-    _lead = 0
-    while _lead < len(_before_desc) and _before_desc[_lead] != _before_desc[_lead]:
-        _lead += 1
-    _gaps_b += _lead
-    _before_desc = _before_desc[_lead:]
     if _before_desc:
         _pv = _before_desc[0]
         prev_sign = 1 if _pv > 0 else (-1 if _pv < 0 else 0)
