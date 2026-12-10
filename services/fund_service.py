@@ -436,6 +436,10 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     std_dict = {}
     for yrs, lb in [(1,"1年"),(2,"2年"),(3,"3年"),(5,"5年")]:
         n = yrs * TRADING_DAYS_PER_YEAR
+        # 附錄 A §1：3 年／5 年窗口資料不足 → 不給值（None），不得拿全序列冒充該窗口；
+        # 1 年／2 年維持既有行為（短資料以全序列計，另有 std_reason 揭露；是否收緊待裁示）
+        if yrs >= 3 and len(log_ret) < n:
+            continue
         base = log_ret.tail(n) if len(log_ret) >= n else log_ret
         if len(base) >= 20:  # ← 降低門檻 60→20
             std_dict[lb] = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
@@ -464,6 +468,8 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         if len(_wb07_vals) <= 1:
             for yrs, lb in [(1,"1Y"),(2,"2Y"),(3,"3Y"),(5,"5Y")]:
                 n = yrs * TRADING_DAYS_PER_YEAR
+                if yrs >= 3 and len(log_ret) < n:      # 同上：3Y／5Y 窗口不足不補值（保留 wb07 官方值或缺）
+                    continue
                 base = log_ret.tail(n) if len(log_ret) >= n else log_ret
                 if len(base) >= 20:
                     _nav_std = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
@@ -1118,7 +1124,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         std_multi_cn={
             "1年": std_dict.get("1Y", std_1y),
             "2年": std_dict.get("2Y", std_dict.get("3Y", std_2y)),
-            "3年": std_dict.get("3Y", std_2y),
+            "3年": std_dict.get("3Y", std_dict.get("3年")),     # 不再退用 std_2y 冒充 3 年
             "5年": std_dict.get("5Y"),
         }, std_amount=std_amt,
         high_1y=h1y,high_date_1y=hd1,low_1y=l1y,low_date_1y=ld1,
