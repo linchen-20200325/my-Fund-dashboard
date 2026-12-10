@@ -335,3 +335,34 @@ def test_execution_advice_covers_all_lights():
     assert "暫停" in execution_advice(YELLOW)
     assert "續抱" in execution_advice(GREEN)
     assert "資料不足" in execution_advice(GRAY)
+
+
+# ── P1 PR-4c（2026-12-10）：排名因子缺值不得以 0 參與 ───────────────────────
+def test_replacement_missing_sortino_is_excluded_not_ranked_as_zero():
+    from services.switch_strategy import replacement_candidate_ex
+    # NOSORT 其他欄位最強，但 Sortino 缺：舊式以 0 參與仍會勝出；現排除並揭露
+    pool = [_cand("NOSORT", "股票型", 3.0, 30.0, None),
+            _cand("OK", "股票型", 1.0, 8.0, 0.5)]
+    r = replacement_candidate_ex("股票型", pool)
+    assert r["candidate"]["code"] == "OK" and r["excluded_missing"] == ["NOSORT"] and r["eligible"] == 1
+    assert replacement_candidate("股票型", pool)["code"] == "OK"
+
+
+def test_replacement_missing_return_factor_is_excluded_too():
+    from services.switch_strategy import replacement_candidate_ex
+    pool = [_cand("NORET", "股票型", 3.0, None, 2.0)]
+    r = replacement_candidate_ex("股票型", pool)
+    # 1Y 含息缺 → 同時過不了 _is_healthy_candidate（總報酬須 > 0）→ 不在可排名池也不在 excluded（健康檢查先擋）
+    assert r["candidate"] is None and r["eligible"] == 0
+
+
+def test_replacement_all_excluded_returns_none_with_disclosure():
+    from services.switch_strategy import replacement_candidate_ex
+    r = replacement_candidate_ex("股票型", [_cand("A", "股票型", 1.0, 8.0, None), _cand("B", "股票型", 1.2, 9.0, float("nan"))])
+    assert r["candidate"] is None and sorted(r["excluded_missing"]) == ["A", "B"]
+
+
+def test_replacement_real_zero_sortino_still_ranks():
+    from services.switch_strategy import replacement_candidate_ex
+    r = replacement_candidate_ex("股票型", [_cand("Z", "股票型", 1.0, 8.0, 0.0)])
+    assert r["candidate"]["code"] == "Z" and r["excluded_missing"] == []

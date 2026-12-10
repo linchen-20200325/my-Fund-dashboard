@@ -275,28 +275,50 @@ def _is_healthy_candidate(c: dict) -> bool:
     )
 
 
+def replacement_candidate_ex(sell_category, candidates) -> dict:
+    """`replacement_candidate` 的完整版：回 `{"candidate": dict|None, "excluded_missing": [code…], "eligible": n}`。
+
+    P1 PR-4c(2026-12-10)：排名三因子（Sharpe 1Y／1Y 含息 %／Sortino）**任一缺值 → 該候選排除出排名**，不再以 0 參與
+    （舊式 `(x or 0.0)` 讓缺 Sortino 的候選拿 0 分、與「真 Sortino＝0」無法區分）。被排除者代號列在 `excluded_missing`，
+    供呼叫端原位揭露「有 k 檔因資料不足未列入排名」。全被排除 → `candidate=None`（§1 不硬湊）。真 0 照常參與。
+    """
+    _cat = str(sell_category or "").strip()
+    out: dict = {"candidate": None, "excluded_missing": [], "eligible": 0}
+    if not _cat:
+        return out
+    _pool = [c for c in (candidates or [])
+             if str(c.get("基金類別") or "").strip() == _cat and _is_healthy_candidate(c)]
+    _rankable = []
+    for c in _pool:
+        _f = (_num(c.get("Sharpe 1Y")), _num(c.get("1Y 含息 %")), _num(c.get("Sortino")))
+        if any(v is None for v in _f):
+            out["excluded_missing"].append(str(c.get("code") or ""))
+        else:
+            _rankable.append((c, _f))
+    out["eligible"] = len(_rankable)
+    if not _rankable:
+        return out
+
+    def _rank(item) -> float:
+        _sh, _tr, _so = item[1]
+        # v19.449 M2:含息 % 先除 SCALE 拉到與 Sharpe 同量級,免報酬項獨大變追報酬
+        return (_sh * SWITCH_REPLACE_W_SHARPE
+                + _tr / SWITCH_REPLACE_RETURN_SCALE * SWITCH_REPLACE_W_RETURN
+                + _so * SWITCH_REPLACE_W_SORTINO)
+
+    out["candidate"] = max(_rankable, key=_rank)[0]
+    return out
+
+
 def replacement_candidate(sell_category, candidates) -> "dict | None":
     """紅燈檔的「一對一替換」:**同資產類別**內 argmax(Sharpe·0.4 + 1Y含息·0.4 + Sortino·0.2)。
 
     候選須通過 `_is_healthy_candidate`(綠燈/健康 + Sharpe≥0.5 + 總報酬>0 + 費用率<1.5%)。
     無同類健康候選 → None(§1 不硬湊「換到更爛的」)。candidates 每檔含
     code/基金名/基金類別/Sharpe 1Y/1Y 含息 %/Sortino/費用率 %/策略燈號/吃本金燈號 (1Y · )。
+    **排名因子缺值的候選不參與排名**（2026-12-10 PR-4c；需要被排除清單請用 `replacement_candidate_ex`）。
     """
-    _cat = str(sell_category or "").strip()
-    if not _cat:
-        return None
-    _pool = [c for c in (candidates or [])
-             if str(c.get("基金類別") or "").strip() == _cat and _is_healthy_candidate(c)]
-    if not _pool:
-        return None
-
-    def _rank(c: dict) -> float:
-        return ((_num(c.get("Sharpe 1Y")) or 0.0) * SWITCH_REPLACE_W_SHARPE
-                # v19.449 M2:含息 % 先除 SCALE 拉到與 Sharpe 同量級,免報酬項獨大變追報酬
-                + (_num(c.get("1Y 含息 %")) or 0.0) / SWITCH_REPLACE_RETURN_SCALE * SWITCH_REPLACE_W_RETURN
-                + (_num(c.get("Sortino")) or 0.0) * SWITCH_REPLACE_W_SORTINO)
-
-    return max(_pool, key=_rank)
+    return replacement_candidate_ex(sell_category, candidates)["candidate"]
 
 
 def market_regime_alert(rows, category=None) -> dict:
