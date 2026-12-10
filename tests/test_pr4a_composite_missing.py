@@ -210,3 +210,13 @@ def test_n_zero_guard_is_independent_of_witness_check_off_table_negative_key():
     assert ev.has_proven_negative_observation(ind) and ev.composite_coverage(ind)[0] == 0
     v = ev.composite_covered_verdict(ind, -16.0)
     assert v["undetermined"] is True and v["level"] == "無法判定" and v["would_be"] in ev.COMPOSITE_ALARM_LEVELS
+
+
+def test_meta_key_negative_score_is_not_a_witness():
+    """`_meta` 等 meta key 不是指標：其負分不算已證負分觀測，total 被外部給成極端負也不得出警報（拿掉 is_meta_key 略過必紅）。"""
+    ind = {"PMI": {"score": 1, "weight": 1.0}, "_meta": {"score": -9, "weight": 1.0}}
+    assert ev.is_meta_key("_meta")
+    assert not ev.has_proven_negative_observation(ind)
+    v = ev.composite_covered_verdict(ind, -20.0)
+    assert v["would_be"] in ev.COMPOSITE_ALARM_LEVELS and v["undetermined"] is True and v["level"] == "無法判定"
+    assert ev.has_proven_negative_observation({**ind, "VIX": {"score": -1, "weight": 1.0}})
