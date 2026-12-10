@@ -235,3 +235,39 @@ def test_skip_log_strips_query_string(monkeypatch, capsys):
         G.guarded_get("https://h6.test/x?apikey=SECRETKEY&q=abc")
     out = capsys.readouterr().out
     assert "SECRETKEY" not in out and "apikey" not in out
+
+
+# ═════ 第 2 批：nav_metrics 5 處＋fund_orchestration 3 處 ═════
+def test_no_bare_http_calls_left_in_batch2_files():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "repositories" / "fund"
+    for name in ("nav_metrics.py", "fund_orchestration.py"):
+        code = "\n".join(l for l in (root / name).read_text(encoding="utf-8").splitlines()
+                         if not l.lstrip().startswith("#"))
+        assert not re.search(r"\brequests\.(get|post)\(", code), name
+
+
+def test_batch2_nav_fetchers_skip_in_cooldown_and_return_failure_shape(monkeypatch):
+    """被冷卻跳過 → 與既有失敗相同（None），不發封包。"""
+    import requests
+    import repositories.fund.nav_metrics as NM
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: (calls.append(a), _R403())[1])
+    first = NM._fetch_nav_moneydj_history("TLZF9")      # 403 → 失敗＋進冷卻
+    n_first = len(calls)
+    assert first is None and n_first >= 1
+    second = NM._fetch_nav_moneydj_history("TLZF9")     # 冷卻中 → 不發封包
+    assert second is None and len(calls) == n_first
+
+
+def test_batch2_search_moneydj_skips_in_cooldown(monkeypatch):
+    import requests
+    import repositories.fund.fund_orchestration as FO
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: (calls.append(a), _R403())[1])
+    r1 = FO.search_moneydj_by_name("安聯收益成長")
+    n1 = len(calls)
+    r2 = FO.search_moneydj_by_name("安聯收益成長")
+    assert n1 >= 1 and len(calls) == n1
+    assert list(r1) == list(r2) == []
