@@ -110,11 +110,11 @@ def fetch_fund_by_code(insurance_code: str, gemini_key: str = "",
 #   get_latest_nav("VWO")     -> float | None
 # ══════════════════════════════════════════════════════════════════════
 
-# v18.275：手動 positive-only cache（避免 None 被 5min TTL 鎖住）
-# 經 user Tab5 診斷證實：Yahoo + er-api 都能拿到值（31.29 / 31.48），但 Tab2
-# widget 仍顯示「都暫無」是因為 @_ttl_cache 把更早一次失敗的 None 鎖了 5 分鐘。
-# 改為手動字典 cache：只快取正值，None 不入 cache → 下次仍重試。
-_FX_CACHE: dict[tuple[str, str], tuple] = {}   # (ts, rate, as_of, source)；[0]/[1] 位置不變   # (pair, key_hash) -> (timestamp, rate)
+# 匯率快取（現行行為）：手動字典，key＝(幣對, API key)，value＝(存入時間, rate, as_of, source)，TTL 見 `_FX_CACHE_TTL`。
+# - 只快取「通過新鮮度上限的正值」：None（取數失敗）與 stale（報價日超過容忍，BL-0304）都不入快取，下次仍重試；
+#   原因：@_ttl_cache 曾把早一次失敗的 None 鎖 5 分鐘，使 Tab2 顯示「暫無」（v18.275，Tab5 診斷證實 Yahoo／er-api 實際可取）。
+# - 快取命中時仍重新套新鮮度上限（項目在 TTL 內跨過容忍天數即回 stale）。
+_FX_CACHE: dict[tuple[str, str], tuple] = {}
 _FX_CACHE_TTL = 300.0
 
 
@@ -186,8 +186,10 @@ def _erapi_asof(payload) -> "str | None":
 
 
 def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
-    """抓最新匯率——數值相容包裝（簽名、回傳型別、None 語意與舊版逐字相同）；
-    as_of／來源請用 `get_latest_fx_with_meta`。"""
+    """抓最新匯率——數值包裝（簽名、回傳型別 `float | None` 不變）；as_of／來源請用 `get_latest_fx_with_meta`。
+
+    回 None 的情況：幣對不完整、全部來源失敗，**以及（BL-0304 新增）所有可用來源的報價日都超過日頻容忍天數**
+    （`shared.ffill_bounds.FREQ_TOLERANCE_DAYS["daily"]`）——過期報價不當現值。呼叫端需以 `is None` 判斷。"""
     return get_latest_fx_with_meta(currency_pair, fred_api_key)[0]
 
 
