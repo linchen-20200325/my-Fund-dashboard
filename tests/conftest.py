@@ -84,6 +84,7 @@ def _reset_source_backoff():
 # `ConnectionError`（等同「連線失敗」，與漏 mock 時在受限網路的行為相同；程式既有的降級路徑照常走）。
 # loopback（Streamlit AppTest／瀏覽器測試自起的本機 server）不受影響。
 # 確需連網的測試須自行標 `@pytest.mark.allow_network` 並說明理由（目前 0 支）。
+import errno as _errno
 import os as _os
 import socket as _socket
 from urllib.parse import urlparse as _urlparse
@@ -104,15 +105,37 @@ def _proxy_ports() -> "set[int]":
 
 
 _LOOPBACK = ("127.0.0.1", "::1", "localhost", "0.0.0.0")
-_REAL_CONNECT = _socket.socket.connect
+_REAL_CONNECT = _socket.socket.connect          # 本檔被載入時（任何 fixture 之前）的真實函式
+_REAL_CONNECT_EX = _socket.socket.connect_ex
+_BLOCKED: "list[tuple[str, str]]" = []          # (測試 nodeid, 被擋位址)：結尾彙總，讓「被擋但仍通過」的測試看得見
+_CURRENT = {"id": ""}
+
+
+def _is_blocked(address) -> bool:
+    if isinstance(address, tuple) and address:
+        _host, _port = address[0], (address[1] if len(address) > 1 else None)
+        return str(_host) not in _LOOPBACK or _port in _proxy_ports()
+    return False
 
 
 def _guarded_connect(self, address, *args, **kwargs):
-    if isinstance(address, tuple) and address:
-        _host, _port = address[0], (address[1] if len(address) > 1 else None)
-        if str(_host) not in _LOOPBACK or _port in _proxy_ports():
-            raise ConnectionError(f"[tests 斷網守衛] 測試不得對外連線：{address!r}（需連網請標 allow_network）")
+    if _is_blocked(address):
+        _BLOCKED.append((_CURRENT["id"], repr(address)))
+        raise ConnectionError(f"[tests 斷網守衛] 測試不得對外連線：{address!r}（需連網請標 allow_network）")
     return _REAL_CONNECT(self, address, *args, **kwargs)
+
+
+def _guarded_connect_ex(self, address, *args, **kwargs):
+    if _is_blocked(address):
+        _BLOCKED.append((_CURRENT["id"], repr(address)))
+        return _errno.ECONNREFUSED                 # connect_ex 慣例：回錯誤碼而非丟例外
+    return _REAL_CONNECT_EX(self, address, *args, **kwargs)
+
+
+def pytest_configure(config):
+    # 供守衛自測取用「守衛安裝前」的真實函式（不經 `import tests.conftest`，那會在守衛安裝後才載入第二份）
+    config._real_socket_connect = _REAL_CONNECT
+    config._real_socket_connect_ex = _REAL_CONNECT_EX
 
 
 @_pytest.fixture(autouse=True)
@@ -120,11 +143,25 @@ def _no_network_in_tests(request):
     if request.node.get_closest_marker("allow_network"):
         yield
         return
+    _CURRENT["id"] = request.node.nodeid
     _socket.socket.connect = _guarded_connect
+    _socket.socket.connect_ex = _guarded_connect_ex
     try:
         yield
     finally:
         _socket.socket.connect = _REAL_CONNECT
+        _socket.socket.connect_ex = _REAL_CONNECT_EX
+        _CURRENT["id"] = ""
+
+
+def pytest_terminal_summary(terminalreporter):
+    _own = "tests/test_no_network_guard.py"          # 守衛自測是刻意去撞，不列入
+    _hits = [(t, a) for t, a in _BLOCKED if not t.startswith(_own)]
+    if _hits:
+        _tests = sorted({t for t, _ in _hits})
+        terminalreporter.write_sep("-", f"斷網守衛攔下 {len(_hits)} 次對外連線（{len(_tests)} 支測試；靠既有降級路徑通過，非 skip）")
+        for _t in _tests[:50]:
+            terminalreporter.write_line(f"  {_t}")
 
 
 # No-Fake 硬規則（#7368586709）：ui_v2 五頁的假資料夾具只住 `tests/fixtures/ui_v2_fixtures/`，
