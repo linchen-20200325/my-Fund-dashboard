@@ -190,26 +190,37 @@ def _decompose_credential(v: str) -> tuple:
     cs: list = []
     ci: list = []
     try:
-        if "://" in v:
-            from urllib.parse import unquote, urlsplit
-            p = urlsplit(v)
-            user, pw = p.username or "", p.password or ""
-            tail = p.netloc.rsplit("@", 1)[-1]                       # 原樣取 netloc 片段（`p.hostname` 會轉小寫）；比對時不分大小寫
-            host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
-            pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
-            user_forms = [user, unquote(user)]
-            cs += [x for x in pw_forms if len(x) >= 6]
-            ci += [x for x in user_forms if len(x) >= 8]
-            ci += [x for x in (host, tail, p.netloc) if len(x) >= 8]
-            for u in user_forms:
-                for w in pw_forms:
-                    if u and w and len(f"{u}:{w}") >= 8:
-                        cs.append(f"{u}:{w}")
-            try:
-                if host and p.port:
-                    ci.append(f"{host}:{p.port}")
-            except ValueError:
-                pass
+        if not v.lstrip().startswith("{") and ("://" in v or ("@" in v and ":" in v.rpartition("@")[0])):
+            from urllib.parse import unquote
+            # 手動拆 netloc（不用 `urlsplit`：帳號／host 含 `[` `]` 等字元時 urlsplit 會 raise ValueError，
+            # 整個分解被丟棄＝fail-open 漏遮；遮罩寧可多拆不可少拆）。
+            # 保守候選：①有 `://` 者取首個 `://` 之後；②另以整串當「無 scheme」再拆一次（涵蓋 scheme-less `user:pass@host`，
+            # 及密碼本身含 `://`）。userinfo＝最後一個 `@` 左側（密碼可含未編碼的 `@` `/` `?` `#`），host＝右側至首個 `/?#`。
+            rests = ([v.split("://", 1)[1]] if "://" in v else []) + ([v] if "@" in v else [])
+            for rest in rests:
+                userinfo, _at, after = rest.rpartition("@")
+                tail = after.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0] if _at else ""
+                # netloc 含 userinfo（`user:pass@host:port`）：整段候選，極短憑證（如 `ab:cd`）也不得退為 `ab:cd@‹已遮蔽›`
+                netloc = f"{userinfo}@{tail}" if _at else rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+                if not _at:
+                    tail = netloc
+                user, _c, pw = userinfo.partition(":") if _at else ("", "", "")
+                host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
+                # 密碼：整串、URL 解碼形、以及以 `: / ? # @` 切出的各段（只洩漏任一段同樣等於洩漏）；URL 編碼形（p%40ssw0rd9）與解碼形都要遮
+                pw_forms = [pw, unquote(pw)] + [seg for seg in re.split(r"[:/?#@]+", pw) if seg and seg != pw]
+                user_forms = [user, unquote(user)]
+                cs += [x for x in pw_forms if len(x) >= 6]
+                ci += [x for x in user_forms if len(x) >= 8]
+                ci += [x for x in (host, tail, netloc) if len(x) >= 8]
+                if _at and len(f"{userinfo}@{host}") >= 8:
+                    ci.append(f"{userinfo}@{host}")                   # 輸出不含埠號時：`ab:cd@host` 整段也要遮（短憑證不得殘留）
+                for u in user_forms:
+                    for w in pw_forms:
+                        if u and w and len(f"{u}:{w}") >= 8:
+                            cs.append(f"{u}:{w}")
+                _port = tail.rsplit(":", 1)[1] if (":" in tail and not tail.endswith("]")) else ""
+                if host and _port.isdigit():
+                    ci.append(f"{host}:{_port}")
         elif v.lstrip().startswith("{"):
             import json
             d = json.loads(v)
@@ -279,8 +290,10 @@ def mask_text(text, sheet_ids=()) -> str:
         _cs, _ci = _env_credentials()
         for _cred in sorted(_cs, key=len, reverse=True):                     # 已設定的機密值：精確取代（長者優先）
             out = out.replace(_cred, _CRED_MASK)
-        for _cred in sorted(_ci, key=len, reverse=True):                     # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
-            out = re.sub(re.escape(_cred), _CRED_MASK, out, flags=re.I)
+        if _ci:                                                              # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
+            # 單次掃描的交替式（長者在前，同一位置優先取最長）；逐片段各掃一次全文在 1MB 輸入＋多片段時會線性放大 N 倍。
+            # 語意：片段彼此部分重疊時取「最左者」（最長優先），與逐片段循序遮罩僅在對抗性重疊輸入上有字元級差異（常態等價）。
+            out = re.sub("|".join(re.escape(_c) for _c in sorted(_ci, key=len, reverse=True)), _CRED_MASK, out, flags=re.I)
         out = _mask_pem_complete(out)
         out = _CRED_PEM_TRUNC_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK, out)
         for _rx in (_CRED_AUTH_RE, _CRED_BEARER_RE, _CRED_FIELD_RE, _CRED_SIG_RE):   # 第三批：憑證形（Authorization 先於一般欄位，避免只遮到 scheme）
