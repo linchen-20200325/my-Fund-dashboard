@@ -1,0 +1,80 @@
+"""invest_twd 缺值不當 0（附錄 A §1）：空白／無法解析 → None；services 排除缺金額並揭露檔數。"""
+from __future__ import annotations
+
+import pandas as pd
+
+from repositories.policy._helpers import (
+    _normalize_invest_twd, _normalize_invest_twd_or_none, normalize_invest_twd_column, parse_invest_twd,
+    reset_invest_twd_parse_errors,
+)
+from services.policy_advisor_service import recommend_policy
+
+
+def setup_function(_):
+    reset_invest_twd_parse_errors()
+
+
+def test_parse_table():
+    assert parse_invest_twd(None) == (None, None)
+    assert parse_invest_twd("") == (None, None)
+    assert parse_invest_twd("  ") == (None, None)
+    assert parse_invest_twd(float("nan")) == (None, None)
+    assert parse_invest_twd("0") == (0, None)
+    assert parse_invest_twd("1,000") == (1000, None)
+    assert parse_invest_twd(1000.9) == (1000, None)
+    assert parse_invest_twd("NT$1,000")[0] is None and parse_invest_twd("NT$1,000")[1]
+    assert parse_invest_twd(float("inf"))[0] is None
+
+
+def test_or_none_normalizer_and_write_path_unchanged():
+    assert _normalize_invest_twd_or_none("") is None
+    assert _normalize_invest_twd_or_none("1000元") is None
+    assert _normalize_invest_twd_or_none("0") == 0
+    assert _normalize_invest_twd_or_none("2,000") == 2000
+    # 寫入 Sheet 的路徑（待 GPT）維持回 0
+    assert _normalize_invest_twd("") == 0 and _normalize_invest_twd("1000元") == 0
+
+
+def test_column_none_object_dtype_not_nan():
+    df = pd.DataFrame({"invest_twd": [1000, "", "NT$5"]})
+    normalize_invest_twd_column(df)
+    assert list(df["invest_twd"]) == [1000, None, None]
+    assert df["invest_twd"].dtype == object                  # NaN 會讓 int(x or 0) 丟 ValueError
+    assert [int(v or 0) for v in df["invest_twd"]] == [1000, 0, 0]   # Old UI 的寫法不炸（但仍當 0，已知殘留）
+
+
+def test_v1_sync_aggregates_none_not_zero():
+    from repositories.policy.v1 import sync_policies_to_portfolio_funds
+    df = pd.DataFrame([
+        {"policy_id": "P1", "policy_name": "n", "fund_url": "http://x/a.djhtm?a=AAA", "invest_twd": None,
+         "invest_date": "", "currency": "USD", "fx_at_buy": "31", "notes": "", "policy_tier": ""},
+        {"policy_id": "P1", "policy_name": "n", "fund_url": "http://x/a.djhtm?a=BBB", "invest_twd": 500,
+         "invest_date": "", "currency": "USD", "fx_at_buy": "31", "notes": "", "policy_tier": ""},
+    ])
+    funds, _ = sync_policies_to_portfolio_funds(df, [])
+    by = {f["code"]: f for f in funds}
+    assert by["AAA"]["invest_twd"] is None and by["AAA"]["invest_twd_missing"] is True
+    assert by["BBB"]["invest_twd"] == 500 and by["BBB"]["invest_twd_missing"] is False
+
+
+def test_policy_advisor_excludes_missing_and_discloses():
+    funds = [{"invest_twd": 100, "is_core": True}, {"invest_twd": None, "is_core": False},
+             {"invest_twd": float("nan"), "is_core": True}]
+    r = recommend_policy(funds, target_core_pct=75.0)
+    assert "另 2 檔未填投入金額（缺值，未計入比例）" in r["text"]
+
+
+def test_policy_advisor_all_missing_is_empty_not_crash():
+    r = recommend_policy([{"invest_twd": None}, {}], target_core_pct=75.0)
+    assert r["code"] == "POLICY_EMPTY"
+
+
+def test_ai_service_none_not_crash_and_disclosed(monkeypatch):
+    import services.ai_service as A
+    seen = {}
+    monkeypatch.setattr(A, "call_llm", lambda prompt, **k: seen.setdefault("p", prompt) or "ok")
+    funds = [{"loaded": True, "code": "AAA", "name": "a", "currency": "USD", "invest_twd": None, "metrics": {}},
+             {"loaded": True, "code": "BBB", "name": "b", "currency": "USD", "invest_twd": 1000, "metrics": {}}]
+    A.analyze_portfolio_mk_advisor("k", funds, {"phase": "x", "score": 1, "allocation": {}})
+    p = seen["p"]
+    assert "N/A(未填投入金額)" in p and "另有 1 檔未填" in p and "NT$1,000 (100.0%)" in p

@@ -167,7 +167,17 @@ def recommend_policy(
     回傳: {text, code, color}
     """
     funds = [f for f in (funds_in_policy or []) if isinstance(f, dict)]
-    total_amt = sum(float(f.get("invest_twd", 0) or 0) for f in funds)
+    # 2026-12-10（附錄 A §1）：投入金額缺值(None／NaN)不當 0 加總；缺幾檔於結論後綴揭露
+    def _amt(_f):
+        try:
+            _v = _f.get("invest_twd")
+            if _v is None or _v != _v:
+                return None
+            return float(_v)
+        except (TypeError, ValueError):
+            return None
+    _n_amt_missing = sum(1 for f in funds if _amt(f) is None)
+    total_amt = sum((_amt(f) or 0.0) for f in funds)
 
     if total_amt <= 0:
         return {
@@ -179,8 +189,8 @@ def recommend_policy(
     # 2026-10-10（客戶裁示：級別三態、方案 B）：~~`core_amt / total_amt`（未設定算非核心、進分母）~~
     # → 分母只算已設定級別（is_core 嚴格 True/False）的本金。全部已設定時 classified_amt 與
     # total_amt 以同序加總，結果逐位元相同。分母為 0 → 不算比例、不給 P1/P2/P5。
-    core_amt = sum(float(f.get("invest_twd", 0) or 0) for f in funds if f.get("is_core") is True)
-    classified_amt = sum(float(f.get("invest_twd", 0) or 0) for f in funds
+    core_amt = sum((_amt(f) or 0.0) for f in funds if f.get("is_core") is True)
+    classified_amt = sum((_amt(f) or 0.0) for f in funds
                          if f.get("is_core") is True or f.get("is_core") is False)
     if classified_amt > 0:
         core_pct = round(core_amt / classified_amt * 100.0, 1)
@@ -192,6 +202,8 @@ def recommend_policy(
     # DG-1 A(2026-10-23):位置 ⬜ 檔數(只揭露,不參與 P1/P2/P4 判定)。
     unknown_n = sum(1 for _f in funds if _position_unknown(_f))
     _unk_sfx = f"；另 {unknown_n} 檔基金位置無法判定（資料不足）" if unknown_n else ""
+    if _n_amt_missing:   # 2026-12-10：缺本金檔數揭露（缺值，未計入比例；不當 0）
+        _unk_sfx += f"；另 {_n_amt_missing} 檔未填投入金額（缺值，未計入比例）"
 
     # ── 規則 P1：核心過重（>target + 10%） ────────────────────────────
     if diff is not None and diff > 10.0:
