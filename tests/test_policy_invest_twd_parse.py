@@ -55,15 +55,20 @@ def test_parse_truncates_decimal_documented_behaviour():
 
 # ── parse_invest_twd：未填 vs 解析失敗要分得開 ─────────────────────────
 @pytest.mark.parametrize("raw", [None, "", "   ", float("nan")])
-def test_parse_blank_is_zero_not_an_error(raw):
-    """空白 = 「這列沒填本金」，屬正常業務狀態，不該進錯誤清單。
+def test_parse_blank_is_missing_none_not_an_error(raw):
+    """空白 = 「這列沒填本金」＝缺值(None，2026-12-10 起不再是 0)，屬正常業務狀態，不該進錯誤清單。
 
     NaN 一併視為空白：它幾乎都來自 pandas 對空儲存格的表示，
     報成錯誤會製造假警報、淹掉真正的格式問題。
     """
     val, err = parse_invest_twd(raw)
-    assert val == 0
+    assert val is None      # 缺值，不是 0（附錄 A §1 missing≠0）
     assert err is None
+
+
+def test_parse_real_zero_is_kept_as_zero():
+    assert parse_invest_twd(0) == (0, None)
+    assert parse_invest_twd("0") == (0, None)
 
 
 @pytest.mark.parametrize("raw", [
@@ -124,8 +129,8 @@ def test_column_normalizer_reports_row_number_and_identity():
     assert bad[0]["policy_id"] == "P1"
     assert bad[0]["fund_url"] == "u2"
     assert bad[0]["source"] == "v1/Policies"
-    # 值本身仍寫回 int，下游算式不炸
-    assert list(df["invest_twd"]) == [1000, 0, 2000]
+    # 失敗列寫 None（缺值，不以 0 冒充）；可解析者仍為 int
+    assert list(df["invest_twd"]) == [1000, None, 2000]
 
 
 def test_column_normalizer_writes_attrs_and_registry():
@@ -138,7 +143,8 @@ def test_column_normalizer_writes_attrs_and_registry():
 def test_column_normalizer_all_good_returns_empty():
     df = _df([1, "2", "3,000", "", None])
     assert normalize_invest_twd_column(df) == []
-    assert list(df["invest_twd"]) == [1, 2, 3000, 0, 0]
+    assert list(df["invest_twd"]) == [1, 2, 3000, None, None]   # 空白＝缺值（None），非 0
+    assert df["invest_twd"].dtype == object                       # 不用 NaN：NaN truthy → int(nan or 0) 會炸
 
 
 def test_column_normalizer_empty_dataframe():
@@ -203,7 +209,7 @@ def test_load_policies_surfaces_bad_invest_twd_rows():
         _row("P1", "BBB", "NT$2,000"),
     ])
     df = load_policies(client, "FAKE_ID")
-    assert list(df["invest_twd"]) == [1000, 0]
+    assert list(df["invest_twd"]) == [1000, None]
 
     errs = get_invest_twd_parse_errors()
     assert len(errs) == 1

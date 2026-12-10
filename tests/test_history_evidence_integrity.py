@@ -48,7 +48,7 @@ def check_blocks(text: str, label: str) -> list:
     return errs
 
 
-BLOCK_FLOOR = 338   # 現況區塊數；新增區塊時才調升（須註明理由），不得調降
+BLOCK_FLOOR = 343   # 現況區塊數；新增區塊時才調升（須註明理由），不得調降。2026-12-10 甲27 新增 3 列（BL-0557／BL-0102／BL-0194 取代前原列）：338→341；BL-0570／BL-0017 結案新增 2 列：341→343
 
 
 def block_total(files, override=None) -> int:
