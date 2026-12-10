@@ -850,10 +850,11 @@ def load_points(code: str | None = None, *, _sheet: Any = None,
     except Exception as e:
         if _actor:
             from infra.gspread_retry import record_gspread_failure
+            from infra.source_backoff import mask_key
             _k, _cd = record_gspread_failure(_actor, _sid, e)
             if _k:
                 import sys as _sys
-                print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={_k}):"
+                print(f"[nav_history_gs] 讀取失敗 → 登記冷卻 {_cd}s(key={mask_key(_k)}):"
                       f"{type(e).__name__}: {str(e)[:120]}", file=_sys.stderr)
         raise NavHistoryError(f"nav_history load 失敗:{e}") from e
     if _actor:
