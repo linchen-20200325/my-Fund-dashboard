@@ -162,3 +162,10 @@ def test_short_credentials_not_left_beside_masked_host(monkeypatch, proxy, text)
     monkeypatch.setenv("PROXY_URL", proxy)
     out = sb.mask_text(text)
     assert "ab:cd" not in out and "gateway.corp.example.com" not in out.lower(), out
+
+
+@pytest.mark.parametrize("text", ["via ab:cd@gateway.corp.example.com failed", "via AB:CD@GATEWAY.CORP.EXAMPLE.COM failed"])
+def test_short_credentials_without_port_not_left_beside_masked_host(monkeypatch, text):
+    monkeypatch.setenv("PROXY_URL", "http://ab:cd@gateway.corp.example.com:3128")
+    out = sb.mask_text(text)
+    assert "ab:cd" not in out.lower() and "gateway.corp.example.com" not in out.lower(), out

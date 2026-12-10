@@ -212,6 +212,8 @@ def _decompose_credential(v: str) -> tuple:
                 cs += [x for x in pw_forms if len(x) >= 6]
                 ci += [x for x in user_forms if len(x) >= 8]
                 ci += [x for x in (host, tail, netloc) if len(x) >= 8]
+                if _at and len(f"{userinfo}@{host}") >= 8:
+                    ci.append(f"{userinfo}@{host}")                   # 輸出不含埠號時：`ab:cd@host` 整段也要遮（短憑證不得殘留）
                 for u in user_forms:
                     for w in pw_forms:
                         if u and w and len(f"{u}:{w}") >= 8:
@@ -288,8 +290,9 @@ def mask_text(text, sheet_ids=()) -> str:
         _cs, _ci = _env_credentials()
         for _cred in sorted(_cs, key=len, reverse=True):                     # 已設定的機密值：精確取代（長者優先）
             out = out.replace(_cred, _CRED_MASK)
-        for _cred in sorted(_ci, key=len, reverse=True):                     # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
-            out = re.sub(re.escape(_cred), _CRED_MASK, out, flags=re.I)
+        if _ci:                                                              # host／帳號／信箱：不分大小寫取代（涵蓋原形／全小寫／全大寫／首字大寫／任意混合）
+            # 單次掃描的交替式（長者在前，同一位置優先取最長）；逐片段各掃一次全文在 1MB 輸入＋多片段時會線性放大 N 倍
+            out = re.sub("|".join(re.escape(_c) for _c in sorted(_ci, key=len, reverse=True)), _CRED_MASK, out, flags=re.I)
         out = _mask_pem_complete(out)
         out = _CRED_PEM_TRUNC_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK, out)
         for _rx in (_CRED_AUTH_RE, _CRED_BEARER_RE, _CRED_FIELD_RE, _CRED_SIG_RE):   # 第三批：憑證形（Authorization 先於一般欄位，避免只遮到 scheme）
