@@ -47,7 +47,7 @@ def test_control_group_fetch_url_path_skips_second_call_after_403(monkeypatch):
         monkeypatch.setattr(P, "_build_session", lambda *a, **k: _Sess(), raising=False)
     except Exception:
         pytest.skip("infra.proxy 內部 session 建構點與預期不同；對照組不適用")
-    SB.record_failure(SB.source_key("https://example-cooldown.test/x"), "blocked_403")
+    SB.record_failure(SB.source_key("https://example-cooldown.test/x"), "blocked")
     assert SB.should_skip(SB.source_key("https://example-cooldown.test/x"))[0] is True
     assert P.fetch_url("https://example-cooldown.test/x", retries=1) is None
     assert calls == []          # 冷卻中一個封包都不發
@@ -66,15 +66,78 @@ def _count_cnyes_calls(monkeypatch):
     return calls
 
 
-def test_current_behaviour_direct_requests_get_is_called_every_rerun(monkeypatch):
-    """現況（釘住，不代表正確）：`fetch_div_cnyes` 直呼 `requests.get`，403 之後下一次仍會再打。"""
+def test_second_call_is_skipped_after_403_and_host_enters_cooldown(monkeypatch):
+    """修好後（原 strict xfail 轉正常測試）：`fetch_div_cnyes` 403 後 host 進冷卻，第二次一個封包都不發。"""
     host_key = SB.source_key(S._CNYES_FUND_API)
     calls = _count_cnyes_calls(monkeypatch)
-    assert len(calls) == 2
-    assert SB.should_skip(host_key)[0] is False     # 沒有任何東西把它打進冷卻
-
-
-@pytest.mark.xfail(strict=True, reason="BL-0298：直呼來源未經主機冷卻；修好（改走 fetch_url 或記錄冷卻）後此條 XPASS→請改一般測試")
-def test_desired_second_call_is_skipped_after_403(monkeypatch):
-    calls = _count_cnyes_calls(monkeypatch)
     assert len(calls) == 1
+    assert SB.should_skip(host_key)[0] is True
+    assert SB.should_skip(host_key)[2] == "blocked"
+
+
+def test_skipped_call_returns_the_existing_failure_shape_not_zero(monkeypatch):
+    """被冷卻跳過時，回傳與該函式既有「失敗」相同（空清單＋failed 狀態），不得回 0 或舊值。"""
+    calls = []
+    monkeypatch.setattr(S.requests, "get", lambda *a, **k: (calls.append(a), _R403())[1])
+    first = S.fetch_div_cnyes("TLZF9")          # 403 → 失敗＋進冷卻
+    second = S.fetch_div_cnyes("TLZF9")         # 冷卻中 → 不發封包
+    assert len(calls) == 1
+    assert list(first) == [] and list(second) == []
+    assert getattr(second, S.DIV_FETCH_ATTR)["status"] == S.DIV_STATUS_FAILED
+
+
+def test_success_clears_cooldown_and_returns_response_unchanged(monkeypatch):
+    from infra import guarded_http as G
+
+    class _OK:
+        status_code = 200
+
+    ok = _OK()
+    monkeypatch.setattr(G, "_call", G._call)      # 不替換，確保走真實包裝
+    import requests
+    monkeypatch.setattr(requests, "get", lambda *a, **k: ok)
+    SB.record_failure(SB.source_key("https://h.test/x"), "server_error")
+    SB.reset_all()                                # 冷卻已過／被清
+    assert G.get("https://h.test/x") is ok        # 回傳同一物件
+    assert SB.should_skip(SB.source_key("https://h.test/x"))[0] is False
+
+
+def test_exception_records_unreachable_and_reraises(monkeypatch):
+    from infra import guarded_http as G
+    import requests
+
+    def boom(*a, **k):
+        raise requests.ConnectionError("x")
+
+    monkeypatch.setattr(requests, "get", boom)
+    with pytest.raises(requests.ConnectionError):
+        G.get("https://h2.test/x")
+    assert SB.should_skip(SB.source_key("https://h2.test/x"))[0] is True
+
+
+def test_urlopen_httperror_403_enters_cooldown_and_next_call_skips(monkeypatch):
+    import urllib.error
+    import urllib.request
+    from infra import guarded_http as G
+    n = {"c": 0}
+
+    def fake_urlopen(req, timeout=None):
+        n["c"] += 1
+        raise urllib.error.HTTPError("https://h3.test/x", 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    req = urllib.request.Request("https://h3.test/x")
+    with pytest.raises(urllib.error.HTTPError):
+        G.urlopen(req, timeout=5)
+    with pytest.raises(G.SourceCooldownSkip):
+        G.urlopen(req, timeout=5)
+    assert n["c"] == 1
+
+
+def test_no_bare_http_calls_left_in_sources_py():
+    """守衛：sources.py 不得再有直呼 requests.get/post 或 urlopen（nav_metrics／fund_orchestration 下一批）。"""
+    import re
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "repositories" / "fund" / "sources.py").read_text(encoding="utf-8")
+    assert not re.search(r"\brequests\.(get|post)\(", src)
+    assert not re.search(r"\b(?!_guarded_http)\w+\.urlopen\(", src)
