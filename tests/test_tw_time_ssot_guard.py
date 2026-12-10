@@ -163,6 +163,7 @@ NAIVE_CLOCK_ALLOWED: dict[str, tuple[int, str]] = {
     "repositories/fund/fund_orchestration.py": (1, "`_moneydj_fetched_at` 顯示／下游解析用的 naive 時間字串；消費端格式未驗證，保留"),
     "services/macro/turning_points.py": (1, "美國總經序列的窗口終點（US 資料日曆）；『台北今天』不是其語意，保留並待 GPT 定語意"),
     "services/macro/validation.py": (1, "同上：美國總經序列驗證的窗口終點"),
+    "repositories/macro/alternate.py": (2, "AAII 週結日／ISM PMI 新鮮度（美國資料日曆）；『台北今天』不是其語意，與 turning_points 同類，保留並待 GPT 定語意"),
     "services/risk_radar.py": (1, "CBOE Put/Call（美國市場）新鮮度：以美國資料日曆比對，保留"),
     "repositories/external_market_repository.py": (1, "CBOE Put/Call（美國市場）新鮮度，同上"),
     "infra/cache.py": (3, "檔案 mtime 年齡：`datetime.now().timestamp()` 與 `getmtime`（epoch）比對，與時區無關"),
@@ -222,6 +223,14 @@ def test_naive_clock_known_leaks_documented():
     """已知漏網（文件化）：函式別名、getattr。補強偵測時此測試轉紅提醒更新限制說明。"""
     assert not _naive_clock_calls("from datetime import datetime\nnow = datetime.now\nx = now()")
     assert not _naive_clock_calls("import datetime\nx = getattr(datetime.date, 'today')()")
+    # D1 退修 1 列的漏網寫法（2026-12-10；文件化、不宣稱涵蓋）：
+    assert not _naive_clock_calls("from datetime import date as d\nx = d.today()")                 # 別名名稱不含 dt/date/time/pd 字樣
+    assert not _naive_clock_calls("import datetime\nx = datetime.datetime.now(tz=None)")           # 帶 tz=None 關鍵字＝仍是 naive，但被「有引數」放行
+    assert not _naive_clock_calls("import pandas as pd\nx = pd.Timestamp('today')")                # 字串引數形式
+    # arrow／pendulum：repo 未使用（`git grep -E "import (arrow|pendulum)"` 為空），不適用，不另設偵測。
+    # scripts/：9 處 naive 呼叫（fetch_nav_cache 3、compare_inception_years 2、calibrate_macro_score 2、diagnose_ret_3y_fallback 1、
+    #   update_macro_history 1）**不在本棘輪掃描範圍**（`SCOPE` 只含 repositories／services／infra／shared／app.py）：
+    #   scripts/ 是本機／CI 腳本，執行時區由執行者決定（日誌時間戳、校準紀錄），不屬 Streamlit Cloud 的「台北今天」語意；另案處理。
 
 
 # ── 跨午夜等價：UTC 15:59／16:00 對應台北 23:59／00:00（converge 後的呼叫點確實依「台北今天」換日）──
