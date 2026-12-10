@@ -103,3 +103,45 @@ def test_ai_service_none_not_crash_and_disclosed(monkeypatch):
     A.analyze_portfolio_mk_advisor("k", funds, {"phase": "x", "score": 1, "allocation": {}})
     p = seen["p"]
     assert "N/A(未填投入金額)" in p and "另有 1 檔未填" in p and "NT$1,000 (100.0%)" in p
+
+
+# ═════════ #1543 後續（O1 N-1／N-2）：頻率釘樁與月頻對齊 ═════════
+
+def test_sloos_is_published_quarterly_in_the_frequency_map():
+    """N-1：SLOOS 為季頻（季中月承接前期值的有界 as-of 容忍 ≤120 天依此設計）；
+    被改成 monthly／daily 會讓有界容忍與實際發布頻率脫鉤。"""
+    from services.macro.explain import INDICATOR_FREQ_MAP
+    assert INDICATOR_FREQ_MAP["SLOOS"] == "quarterly"
+
+
+def test_build_macro_df_aligns_three_daily_series_on_month_start_labels():
+    """N-2：`build_macro_df` 內 `_to_monthly` 對日／週頻改 resample('MS')；三條輸入皆日頻時標籤一致，
+    concat 後不因標籤錯位而丟月（月底／月中標籤的月頻序列若混入才會錯位——目前三個輸入都是日頻，故不成立）。"""
+    import pandas as pd
+    from services.precision_service import PrecisionStrategyEngine
+    idx = pd.date_range("2022-01-03", periods=900, freq="B")
+    ind = {k: {"series": pd.Series(range(len(idx)), index=idx, dtype=float)}
+           for k in ("VIX", "HY_SPREAD", "YIELD_10Y2Y")}
+    out = PrecisionStrategyEngine().build_macro_df(ind)
+    assert not out.empty and list(out.columns) == ["VIX", "HY_Spread", "Yield_Curve_10Y_2Y"]
+    assert all(d.day == 1 for d in out.index)                 # 全是月初標籤
+    months = pd.period_range(out.index[0], out.index[-1], freq="M")
+    assert len(out) == len(months)                            # 沒有任何月份因錯位被丟
+
+
+def test_build_macro_df_mid_month_labelled_monthly_series_would_be_dropped_documented():
+    """N-2 反例（記錄現況，不是核准）：若混入月頻且標籤落在月中的序列，avg_days≥20 不做 resample，
+    與其他 'MS' 序列做 concat→dropna 會整段對不上而回空表（Fail-Loud 的空表，不會造假）。
+    目前 build_macro_df 的三個輸入都是日頻，故此情境尚未發生；日後新增月頻輸入須先對齊標籤。"""
+    import pandas as pd
+    from services.precision_service import PrecisionStrategyEngine
+    d_idx = pd.date_range("2022-01-03", periods=900, freq="B")
+    m_idx = pd.date_range("2022-01-15", periods=40, freq="MS") + pd.Timedelta(days=14)   # 每月 15 日
+    ind = {"VIX": {"series": pd.Series(1.0, index=m_idx)},
+           "HY_SPREAD": {"series": pd.Series(2.0, index=d_idx)},
+           "YIELD_10Y2Y": {"series": pd.Series(3.0, index=d_idx)}}
+    out = PrecisionStrategyEngine().build_macro_df(ind)
+    assert out.empty
+    # 對照：同一月頻序列改成月初標籤 → 對得上、不為空（證明上面的空表是標籤錯位造成，不是筆數不足）
+    ind["VIX"] = {"series": pd.Series(1.0, index=pd.date_range("2022-02-01", periods=40, freq="MS"))}
+    assert not PrecisionStrategyEngine().build_macro_df(ind).empty
