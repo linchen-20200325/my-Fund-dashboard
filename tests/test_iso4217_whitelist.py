@@ -48,3 +48,12 @@ def test_diagnose_keeps_raw_and_does_not_map_aliases():
     c = diagnose_ccy("cnh")
     assert c["code"] == "CNH" and c["status"] == "offshore_extra" and "CNY" in c["reason"]
     assert diagnose_ccy(None)["status"] == "unknown" and diagnose_ccy(None)["raw"] is None
+
+
+@pytest.mark.parametrize("sneaky", ["ſEK", "ıDR", "ＵＳＤ", "US\u0130", "ſek", "usd\u200b"])
+def test_non_ascii_lookalikes_are_unknown_not_folded_by_upper(sneaky):
+    """"ſEK".upper()＝"SEK"、"ıDR".upper()＝"IDR"：須先對原字串判 ASCII，非 ASCII 一律 unknown（不得被判為 known／match）。"""
+    assert known_or_empty(sneaky) == ""
+    d = diagnose_ccy(sneaky)
+    assert d["code"] == "" and d["status"] == "unknown" and d["raw"] == sneaky
+    assert ccy_relation(sneaky, "SEK") == "unknown" and ccy_relation("IDR", sneaky) == "unknown"

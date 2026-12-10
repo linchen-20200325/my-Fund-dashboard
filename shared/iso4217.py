@@ -3,7 +3,7 @@
 為什麼：只驗「三個大寫字母」會把 `XYZ`、`ABC` 當成幣別接受，之後匯率查詢／換算會以假幣別運作。
 規則：不在白名單 → 一律當「未知」（呼叫端自行 Missing／拒收，不猜、不當 TWD、不改寫）。
 - 純函式、零依賴（L0）；不讀檔、不連網。
-- 來源：ISO 4217 現行有效碼（含資金碼 XAU 等貴金屬／特別提款權不收：它們不是基金計價幣別，故不列入）。
+- 來源：ISO 4217 現行有效碼。**不收**資金碼／貴金屬／特別提款權（XAU、XDR 等）：它們不是基金計價幣別，故不列入名單。
 - `CNH`（離岸人民幣）非 ISO 碼，但本專案資料源（境外基金）會自報；列入 `EXTRA_ACCEPTED`，不混進 ISO 名單。
 白名單權威版本／來源（GPT #1296 c7576682714 要求保留）：名單依 ISO 4217（維護機構 SIX，List One「現行有效碼」）整理，
 **本檔未對照官方原文逐碼核驗＝NV**；異動（增刪幣別）須附官方公告版本與日期於本段，未附者不得宣稱已核。
@@ -34,8 +34,11 @@ def is_valid_ccy(code: object) -> bool:
 
 def known_or_empty(raw: object) -> str:
     """寬容正規化（去前後空白、大寫）後，在白名單 → 回碼；否則回 ""（未知）。"""
-    u = str(raw or "").strip().upper()
-    return u if (u.isascii() and is_valid_ccy(u)) else ""
+    t = str(raw or "").strip()
+    if not t.isascii():           # 先對原字串判 ASCII：避免 "ſEK"／"ıDR" 經 upper() 變成 SEK／IDR 而誤判已知
+        return ""
+    u = t.upper()
+    return u if is_valid_ccy(u) else ""
 
 
 def diagnose_ccy(raw: object) -> dict:
@@ -44,10 +47,11 @@ def diagnose_ccy(raw: object) -> dict:
     status：`known`（ISO 4217 現行碼）／`offshore_extra`（CNH：非 ISO、資料源自報，與 CNY 為不同 instrument）／`unknown`。
     unknown 時 `code==""`，**不猜、不映射別名**（RMB／NTD 在無權威來源前一律 unknown）；`raw` 原樣保留供呼叫端揭露。
     """
-    u = str(raw or "").strip().upper()
-    if u.isascii() and u in ISO_4217_CODES:
+    t = str(raw or "").strip()
+    u = t.upper() if t.isascii() else ""          # 非 ASCII 一律未知（upper() 會把 ſ／ı 折成 S／I）
+    if u and u in ISO_4217_CODES:
         return {"raw": raw, "code": u, "status": "known", "reason": ""}
-    if u.isascii() and u in EXTRA_ACCEPTED:
+    if u and u in EXTRA_ACCEPTED:
         return {"raw": raw, "code": u, "status": "offshore_extra",
                 "reason": "非 ISO 4217；與 CNY 為不同 instrument，不得收斂或共用匯率"}
     return {"raw": raw, "code": "", "status": "unknown",
