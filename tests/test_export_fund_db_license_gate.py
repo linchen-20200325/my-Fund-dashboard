@@ -339,7 +339,7 @@ def test_real_registry_fund_universe_split_matches_g_conclusion():
     assert not SL.is_public_allowed("fund_universe:ACCP138", reg)
 
 
-def test_third_party_identifier_nv_not_in_isolated_classes_local_unaffected():
+def test_nv_class_not_in_isolated_classes_and_local_also_fails_closed_via_status_quo_exclusion():
     """NV 類不被登記進隔離類別（isolated_classes）；本機亦 fail-closed 由 #1531 的 status_quo 清單排除 *_nv 達成，不創設本機權利例外。"""
     reg = SL.load_registry()
     iso = set(reg.get("isolation", {}).get("isolated_classes", []))
@@ -690,3 +690,46 @@ def test_real_registry_main_exits_3_all_core_empty_both_scopes(tmp_path, scope, 
     assert meta["scope"] == scope and meta["all_core_tables_empty"] is True
     assert sorted(meta["empty_by_license"]) == ["fred_macro", "fund_universe", "global_index"]
     assert "全部核心表" in capsys.readouterr().out
+
+
+# ── export_meta 鍵集 pin（docs/v2/10_db_inventory.md §2.18.1）──────────────────────
+_META_KEYS = {"scope", "tables", "all_core_tables_empty", "empty_by_license", "excluded_by_license",
+              "attribution", "registry", "review_by_expiring_soon"}
+
+
+def _meta_keysets(tmp_path, scope):
+    db = tmp_path / f"{scope}.db"
+    E.export_all(db, live=False, scope=scope)
+    conn = sqlite3.connect(str(db))
+    table_keys = {r[0] for r in conn.execute("SELECT key FROM export_meta")}
+    conn.close()
+    return table_keys, set(json.loads(E._meta_path(db).read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("scope", ["public", "local"])
+def test_export_meta_keyset_is_pinned_table_and_sidecar(tmp_path, scope):
+    table_keys, side_keys = _meta_keysets(tmp_path, scope)
+    assert table_keys == _META_KEYS and side_keys == _META_KEYS
+
+
+@pytest.mark.parametrize("mutation", ["add", "drop"])
+def test_mutant_export_meta_keyset_change_is_caught(tmp_path, monkeypatch, mutation):
+    """突變：多一鍵／少一鍵（包 `_write_meta` 改 meta 字典）→ 鍵集 pin 必紅。"""
+    real = E._write_meta
+    
+    def mutated(conn, db_path, scope, result, excluded):
+        meta = real(conn, db_path, scope, result, excluded)
+        if mutation == "add":
+            conn.execute("INSERT INTO export_meta(key,value) VALUES('extra_key','1')")
+            side = E._meta_path(db_path)
+            d = json.loads(side.read_text(encoding="utf-8")); d["extra_key"] = 1
+            side.write_text(json.dumps(d), encoding="utf-8")
+        else:
+            conn.execute("DELETE FROM export_meta WHERE key='registry'")
+            side = E._meta_path(db_path)
+            d = json.loads(side.read_text(encoding="utf-8")); d.pop("registry"); side.write_text(json.dumps(d), encoding="utf-8")
+        return meta
+
+    monkeypatch.setattr(E, "_write_meta", mutated)
+    table_keys, side_keys = _meta_keysets(tmp_path, "public")
+    assert not (table_keys == _META_KEYS and side_keys == _META_KEYS)    # 突變確使鍵集偏離 → 上測必紅
