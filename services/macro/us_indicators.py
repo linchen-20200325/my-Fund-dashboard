@@ -134,9 +134,22 @@ _PMI_SCALE_MIN = 30.0
 _PMI_SCALE_MAX = 70.0
 
 
+def _finite_num(v):
+    """數值有效性（單一判定）：numbers.Real（排除 bool；含 np.float32／np.int64）且有限 → float；否則 None（Missing，不拋例外）。
+
+    舊式 `isinstance(v, (int, float))` 會把 np.float32／np.int64 誤判為缺值；字串等非數值直接進 `<` 比較會 TypeError。
+    """
+    import math
+    from numbers import Real
+    if isinstance(v, bool) or not isinstance(v, Real):
+        return None
+    f = float(v)
+    return f if math.isfinite(f) else None
+
+
 def _detect_inflection(indicators):
     signals = []; score = 0
-    def _chk(key, attr="value"): return indicators.get(key,{}).get(attr)
+    def _chk(key, attr="value"): return _finite_num((indicators.get(key) or {}).get(attr))   # 非數值／非有限→None（Missing）
 
     pmi_v = _chk("PMI"); pmi_p = _chk("PMI","prev")
     if pmi_v and pmi_p:
@@ -148,7 +161,7 @@ def _detect_inflection(indicators):
             signals.append({"type":"warn","text":f"PMI {pmi_v:.1f} 高位回落，景氣可能見頂"}); score -= 1
 
     y22 = indicators.get("YIELD_10Y2Y",{})
-    v22 = y22.get("value"); p22 = y22.get("prev")
+    v22 = _finite_num(y22.get("value")); p22 = _finite_num(y22.get("prev"))
     if v22 is not None:
         if v22 < 0: signals.append({"type":"warn","text":f"10Y-2Y 倒掛 {v22:.3f}%，衰退信號"}); score -= 2
         elif v22 >= 0 and p22 is not None and p22 < 0:
@@ -156,7 +169,7 @@ def _detect_inflection(indicators):
         elif v22 > 0.5: signals.append({"type":"bull","text":f"10Y-2Y 正斜率 {v22:.3f}%"}); score += 1
 
     y3m = indicators.get("YIELD_10Y3M",{})
-    v3m = y3m.get("value"); p3m = y3m.get("prev")
+    v3m = _finite_num(y3m.get("value")); p3m = _finite_num(y3m.get("prev"))
     if v3m is not None:
         if v3m < 0: signals.append({"type":"warn","text":f"10Y-3M 倒掛 {v3m:.3f}%"}); score -= 2
         elif v3m >= 0 and p3m is not None and p3m < 0:
@@ -1482,7 +1495,7 @@ def calc_growth_inflation_axis(indicators: dict) -> dict:
       衰退 (Recession)      : 成長↓ 通膨↓
     """
     def _get(key, attr="value"):
-        return (indicators.get(key) or {}).get(attr)
+        return _finite_num((indicators.get(key) or {}).get(attr))     # 非數值／非有限→None（Missing，不崩潰）
 
     # ── Growth signals（正=成長向上，負=成長向下）
     growth_signals = []
@@ -1699,7 +1712,8 @@ def calc_macro_phase(indicators: dict) -> dict:
     sp3m = indicators.get("YIELD_10Y3M", {}).get("value")
     rec_prob = None
     # 缺／非數值（含 bool、NaN、inf）→ rec_prob 維持 None（Missing），不以 NaN 靜默通過 `> 60` 比較
-    if isinstance(sp3m, (int, float)) and not isinstance(sp3m, bool) and sp3m == sp3m and sp3m not in (float("inf"), float("-inf")):
+    sp3m = _finite_num(sp3m)
+    if sp3m is not None:
         import math
         logit = RECESSION_LOGIT_COEF_SPREAD * sp3m + RECESSION_LOGIT_COEF_INTERCEPT
         rec_prob = round(1 / (1 + math.exp(-logit)) * 100, 1)
@@ -1712,9 +1726,7 @@ def calc_macro_phase(indicators: dict) -> dict:
     # 現改：輸入缺／非有限數 → 該項**不評**，名稱記入 `alerts_unevaluated`（schema-additive）；有值者判斷門檻一字不改。
     def _alert_in(key: str, field: str = "value"):
         _v = (indicators.get(key) or {}).get(field) if isinstance(indicators.get(key) or {}, dict) else None
-        if isinstance(_v, bool) or not isinstance(_v, (int, float)) or _v != _v or _v in (float("inf"), float("-inf")):
-            return None
-        return float(_v)
+        return _finite_num(_v)
     alerts_unevaluated: list[str] = []
     _y = _alert_in("YIELD_10Y2Y")
     if _y is None:

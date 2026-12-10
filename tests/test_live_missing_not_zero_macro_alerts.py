@@ -111,3 +111,38 @@ def test_recession_probability_present_is_evaluated_and_threshold_unchanged():
     out = calc_macro_phase(ind)
     assert out["rec_prob"] is not None and out["alerts_unevaluated"] == []
     assert out["rec_prob"] > 60 and any("衰退機率" in a for a in out["alerts"])
+
+
+@pytest.mark.parametrize("key", ["YIELD_10Y2Y", "YIELD_10Y3M", "HY_SPREAD", "PMI", "VIX", "CPI", "M2"])
+@pytest.mark.parametrize("bad", ["abc", "", "1.5", [1], {"x": 1}, object()])
+def test_non_numeric_input_is_missing_not_crash(key, bad):
+    """輸入型別防呆：字串／容器等非數值 → Missing（該項未評），不得 TypeError 崩潰；不被當成有效值比較。"""
+    ind = _benign()
+    ind[key] = {"value": bad, "prev": bad}
+    out = calc_macro_phase(ind)                                          # 舊碼：字串進 `<` 比較 → TypeError
+    assert isinstance(out, dict)
+    if key in _KEYS:
+        assert key in out["alerts_unevaluated"] or key == "YIELD_10Y3M"
+    if key == "YIELD_10Y3M":
+        assert out["rec_prob"] is None and "REC_PROB" in out["alerts_unevaluated"]
+
+
+def test_numpy_scalars_are_valid_numbers_not_missing():
+    """np.float32／np.int64 是有效數值（numbers.Real），不得被 isinstance(int,float) 誤判為缺值。"""
+    import numpy as np
+    ind = _benign()
+    ind.update({"VIX": {"value": np.float32(60.0)}, "CPI": {"value": np.int64(5)}, "YIELD_10Y3M": {"value": np.float32(0.5)}})
+    out = calc_macro_phase(ind)
+    assert out["alerts_unevaluated"] == [] and out["rec_prob"] is not None
+    txt = "\n".join(out["alerts"])
+    assert "VIX" in txt and "通膨偏高" in txt                              # 門檻照常觸發
+
+
+@pytest.mark.parametrize("spread,expect_alert", [(-0.75, False), (-0.80, False), (-0.81, True), (-0.90, True)])
+def test_recession_probability_threshold_60_is_pinned(spread, expect_alert):
+    """N7：rec_prob 門檻 60 的邊界釘（logit=-1.5·s-0.8）：s=-0.80→59.9（不警示）、s=-0.81→60.2（警示）；
+    改門檻（50／70 等）必轉紅：-0.75≈58% 不得警示、-0.90≈63% 必須警示。"""
+    ind = _benign()
+    ind["YIELD_10Y3M"] = {"value": spread}
+    out = calc_macro_phase(ind)
+    assert any("衰退機率" in a for a in out["alerts"]) is expect_alert, (spread, out["rec_prob"])
