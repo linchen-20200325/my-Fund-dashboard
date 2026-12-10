@@ -64,8 +64,9 @@ class TestInferYearForMmdd:
         註解錨點(PROCESS.md §4 點名型態)—— 一併改成守新 alias。
         """
         src = (_REPO / "repositories" / "fund" / "sources.py").read_text(encoding="utf-8")
-        assert "_dtt.timezone(_dtt.timedelta(hours=8))" in src, (
-            "_src_nav_30day 的 MM/DD 補年份必須用 TW(UTC+8)今日")
+        # P1 PR-5a-1(有意識更正)：+8 內嵌寫法收斂為 shared.tw_time.taipei_today；守衛改守新 SSOT 呼叫
+        assert "_taipei_today()" in src and "from shared.tw_time import taipei_today as _taipei_today" in src, (
+            "_src_nav_30day 的 MM/DD 補年份必須用 TW(UTC+8)今日(shared.tw_time.taipei_today)")
         assert "_today = _dtt.date.today()" not in src, (
             "不可退回裸 date.today() —— Streamlit Cloud 是 UTC，"
             "「TW 已跨日、UTC 未跨日」的 8 小時窗會把當日條目推回去年同日（≈365 天錯置）")

@@ -71,7 +71,8 @@ def _tw_today():
     """台灣日期(UTC+8)的今天 — 與 sources.py `_src_nav_30day` /
     fund_orchestration legacy 近30日取法一致(§4.5)。獨立成函式以便測試固定日期。"""
     from shared.tw_time import taipei_today
-    return taipei_today()
+    # 以模組內 `_dt_mod` 取 UTC 現在再換台北日：保留測試固定時鐘的注入縫（monkeypatch `_dt_mod`）
+    return taipei_today(_dt_mod.datetime.now(_dt_mod.timezone.utc))
 
 
 def _mmdd_nearest_candidate(mo: int, da: int, today):
