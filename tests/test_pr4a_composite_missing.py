@@ -173,3 +173,40 @@ def test_coverage_at_or_above_threshold_still_discloses_n_over_m_not_a_formal_co
     cov = composite_covered_verdict(_full(1), 10.0)
     assert cov["n"] == cov["m"] and cov["undetermined"] is False
     assert cov["coverage_text"].startswith("僅含") and f"{cov['n']}／{cov['m']}" in cov["coverage_text"]   # 達門檻也帶 N／M，不是無條件正式結論
+
+
+# ── D1 覆驗缺口（2026-12-10）：n==0 ＋ 極端負 total、警報必須有已證負分觀測 ──────────────
+def test_n_zero_with_extreme_negative_total_is_undetermined_not_alarm():
+    """沒有任何有效 score（n==0）時，即使外部給了極端負 total 也不出警報：total 不是證據（拿掉 `n == 0` 判斷必紅）。"""
+    for total in (-16.0, -35.0, -1e9):
+        v = ev.composite_covered_verdict({}, total)
+        assert v["undetermined"] is True and v["level"] == "無法判定" and v["icon"] == "⬜", total
+        assert v["would_be"] in ev.COMPOSITE_ALARM_LEVELS, total          # 前提：未遮蔽時原結論確為警報（否則此測不成立）
+    v2 = ev.composite_covered_verdict({"VIX": {"weight": 5.0}, "PMI": {"score": float("nan"), "weight": 1.0}}, -20.0)
+    assert v2["undetermined"] is True and v2["n"] == 0
+
+
+def test_alarm_requires_explicit_proven_negative_observation_even_with_coverage():
+    """有覆蓋（n>0）但全是非負 score，而 total 被外部給成負：沒有已證負分觀測 → 不得出警報（明確檢查，不靠 total 建構方式）。"""
+    ind = mk(_first(20), 1.0)                                                # 20／27 皆 +1，無任何負分
+    assert not ev.has_proven_negative_observation(ind)
+    v = ev.composite_covered_verdict(ind, -20.0)
+    assert v["would_be"] in ev.COMPOSITE_ALARM_LEVELS and v["undetermined"] is True and v["level"] == "無法判定"
+    witnessed = {**ind, "VIX": {"score": -2, "weight": 5.0}}
+    assert ev.has_proven_negative_observation(witnessed)
+    assert ev.composite_covered_verdict(witnessed, -20.0)["undetermined"] is False
+
+
+def test_proven_negative_observation_rejects_missing_like_and_zero():
+    for bad in (None, float("nan"), float("-inf"), True, "abc", 0, 0.0):
+        assert not ev.has_proven_negative_observation({"VIX": {"score": bad, "weight": 1.0}}), bad
+    assert not ev.has_proven_negative_observation(None) and not ev.has_proven_negative_observation({"VIX": 3})
+    assert ev.has_proven_negative_observation({"VIX": {"score": "-1", "weight": 1.0}})
+
+
+def test_n_zero_guard_is_independent_of_witness_check_off_table_negative_key():
+    """不在權重表的 key 有負分（witness 為真）但覆蓋 n==0：仍不得出警報（`n == 0` 判斷自成一道，拿掉必紅）。"""
+    ind = {"ZZ_NOT_IN_TABLE": {"score": -9, "weight": 1.0}}
+    assert ev.has_proven_negative_observation(ind) and ev.composite_coverage(ind)[0] == 0
+    v = ev.composite_covered_verdict(ind, -16.0)
+    assert v["undetermined"] is True and v["level"] == "無法判定" and v["would_be"] in ev.COMPOSITE_ALARM_LEVELS

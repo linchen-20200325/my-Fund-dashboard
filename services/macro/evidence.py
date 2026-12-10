@@ -548,6 +548,19 @@ def composite_coverage(indicators) -> tuple[int, int]:
     return n, m
 
 
+def has_proven_negative_observation(indicators) -> bool:
+    """是否存在至少一個「有效 score < 0」的已證觀測（缺／NaN／inf／bool／非數字不算；真 0 不算負）。"""
+    if not isinstance(indicators, dict):
+        return False
+    for k, v in indicators.items():
+        if is_meta_key(k) or not isinstance(v, dict):
+            continue
+        sc = valid_score(v.get("score"))
+        if sc is not None and sc < 0:
+            return True
+    return False
+
+
 def coverage_sufficient(n: int, m: int) -> bool:
     """n ≥ ⌈m × MIN_COVERAGE_RATIO⌉（m ≤ 0 或 n ≤ 0 → False）。整數運算避免浮點邊界。"""
     if m <= 0 or n <= 0:
@@ -568,7 +581,10 @@ def composite_covered_verdict(indicators, total: float) -> dict:
     n, m = composite_coverage(indicators)
     icon, level, color, action = composite_verdict(total)
     text = f"僅含 {n}／{m} 項"
-    undetermined = n == 0 or (level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
+    # 警報必須有「已證的負分觀測」見證：total 單獨為負不構成證據（沒有任何有效負 score → 不出警報，缺≠風險）。明確檢查，不靠 total 的建構方式剛好成立。
+    alarm_witnessed = level in COMPOSITE_ALARM_LEVELS and has_proven_negative_observation(indicators)
+    undetermined = n == 0 or (level in COMPOSITE_ALARM_LEVELS and not alarm_witnessed) or (
+        level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
     out = {"icon": icon, "level": level, "color": color, "action_text": action,
            "n": n, "m": m, "coverage_text": text, "undetermined": undetermined, "would_be": level}
     if undetermined:
