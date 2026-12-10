@@ -1078,7 +1078,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 #### 不一致
 1. 我的頁 V1.0 必達但 registered=False：`ui_v3/shell/registry.py:64`
 2. LINE 定 V1.1 但舊站已外送：`.github/workflows/weekly_switch_notify.yml:10`
-3. 冷卻交易日／日曆日 vs 僅小時：`ui_v3/viewmodels/reminder_events.py:396-417`
+3. 冷卻交易日／日曆日 vs 僅小時：`ui_v3/viewmodels/reminder_events.py:396-416`
 4. 事件去重需歷次觀測，無保存層：`ui_v3/viewmodels/reminder_events.py:156-158`
 5. status 缺值被映成 WATCHING：`repositories/pool_repository.py:62-64`
 6. 讀失敗與空清單同形（回 []）：`scripts/weekly_switch_notify.py:135-146`

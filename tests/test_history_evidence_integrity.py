@@ -231,3 +231,51 @@ def test_negative_control_deleting_any_limit_point_is_caught(n):
 def test_negative_control_editing_an_anchor_word_is_caught():
     sec = limit_section(RULES.read_text(encoding="utf-8"))
     assert check_limits(sec.replace("客戶語言", "客戶用語", 1))
+
+
+def _readme_part_table(readme: pathlib.Path) -> dict:
+    """解析 README 的 part 表：`part-NN.jsonl.gz` | 則數 | bytes | sha256。"""
+    out = {}
+    for m in re.finditer(r"\|\s*`(part-\d+\.jsonl\.gz)`\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*`([0-9a-f]{64})`", readme.read_text(encoding="utf-8")):
+        out[m.group(1)] = (int(m.group(2)), int(m.group(3)), m.group(4))
+    return out
+
+
+def check_readme_part_table(arch: pathlib.Path) -> list:
+    """README 表列的各 part 檔則數／bytes／sha256 須與實檔及 manifest 一致（遮蔽或重寫 part 後 README 必須同步）。"""
+    errs = []
+    table = _readme_part_table(arch / "README.md")
+    rows = list(csv.DictReader((arch / "manifest.tsv").open(encoding="utf-8", newline=""), delimiter="\t"))
+    counts: dict = {}
+    for r in rows:
+        counts[r["part"]] = counts.get(r["part"], 0) + 1
+    for part in sorted(arch.glob("part-*.jsonl.gz")):
+        raw = part.read_bytes()
+        if part.name not in table:
+            errs.append(f"{part.name}: README 未列")
+            continue
+        n, size, sha = table[part.name]
+        if size != len(raw):
+            errs.append(f"{part.name}: README bytes {size}≠實檔 {len(raw)}")
+        if sha != hashlib.sha256(raw).hexdigest():
+            errs.append(f"{part.name}: README sha256 與實檔不符")
+        if n != counts.get(part.name, 0):
+            errs.append(f"{part.name}: README 則數 {n}≠manifest {counts.get(part.name, 0)}")
+    return errs
+
+
+def test_readme_part_table_matches_files_and_manifest():
+    for arch in (ARCH, ARCH_1435):
+        assert not check_readme_part_table(arch), (arch.name, check_readme_part_table(arch)[:5])
+
+
+def test_negative_control_readme_part_table_changed_value_is_caught(tmp_path):
+    import shutil
+    for arch in (ARCH_1435,):
+        dst = tmp_path / arch.name
+        shutil.copytree(arch, dst)
+        assert not check_readme_part_table(dst)
+        txt = (dst / "README.md").read_text(encoding="utf-8")
+        m = re.search(r"\| `part-02\.jsonl\.gz` \| \d+ \| (\d+) \|", txt)
+        (dst / "README.md").write_text(txt[: m.start(1)] + str(int(m.group(1)) + 1) + txt[m.end(1):], encoding="utf-8")
+        assert check_readme_part_table(dst), "README bytes 改值未被攔截"
