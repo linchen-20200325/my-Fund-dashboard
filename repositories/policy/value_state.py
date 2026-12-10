@@ -137,16 +137,25 @@ def parse_cost_unit_with_div(raw: Any, *, units: Any = None, via_ledger: bool = 
                                 zero_reason="zero_impossible_cost_with_div_holding")
 
 
-def parse_div_cash_pct(raw: Any) -> ParsedValue:
-    """配息現金給付%：缺／空白／None → missing（不猜 100）；0～100 → value（確證 0% 仍是 0）；超界或無法解析 → unknown（不 clip）。"""
+def parse_div_cash_pct(raw: Any, *, confirmed: bool = False) -> ParsedValue:
+    """配息現金給付%：缺／空白／None → missing（不猜 100）。
+
+    - 0 < x < 100 → value（中間值不可能是寫入側的填充值）。
+    - **恰為 0 或 100** → 預設 unknown（`indistinguishable_from_fill`）：寫入側會把空白存成 100（舊填充），
+      讀回後無法區分「使用者真設 0%／100%」與「舊填充」，不進公式（GPT c7574800446 第 2 點）。
+      呼叫端若握有確證（例如同一次操作中使用者剛明確輸入）才以 `confirmed=True` 升為 value。
+    - 超界或無法解析 → unknown（不 clip）。
+    """
     f, kind = _classify_raw(raw)
     if kind == "blank":
         return ParsedValue(None, STATE_MISSING, raw, "blank")
     if kind == "bad":
         return ParsedValue(None, STATE_UNKNOWN, raw, "unparseable")
-    if 0.0 <= f <= 100.0:
-        return ParsedValue(f, STATE_VALUE, raw)
-    return ParsedValue(f, STATE_UNKNOWN, raw, "out_of_range")
+    if f < 0.0 or f > 100.0:
+        return ParsedValue(f, STATE_UNKNOWN, raw, "out_of_range")
+    if f in (0.0, 100.0) and not confirmed:
+        return ParsedValue(f, STATE_UNKNOWN, raw, "indistinguishable_from_fill")
+    return ParsedValue(f, STATE_VALUE, raw)
 
 
 def classify_policy_row(row: Any) -> dict:

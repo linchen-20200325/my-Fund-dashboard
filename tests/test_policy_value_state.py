@@ -45,15 +45,24 @@ def test_cost_unit_with_div_only_holding_ledger():
 
 
 @pytest.mark.parametrize("raw,state", [("", "missing"), (None, "missing"), (float("nan"), "missing"),
-                                       (0, "value"), (100, "value"), (35, "value"),
+                                       (0, "unknown"), (100, "unknown"), (0.0, "unknown"), ("100", "unknown"),
+                                       (35, "value"), (0.5, "value"), (99.9, "value"),
                                        (120, "unknown"), (-5, "unknown"), ("x", "unknown")])
 def test_div_cash_pct_states(raw, state):
     assert parse_div_cash_pct(raw).state == state
 
 
-def test_div_cash_pct_zero_stays_true_zero():
-    p = parse_div_cash_pct(0)
-    assert p.usable and p.value == 0.0
+def test_div_cash_pct_zero_and_100_unknown_without_proof_value_with_proof():
+    """寫入側會把空白存成 100：0／100 無確證＝unknown（不進公式）；有確證（confirmed=True）才是 value，0% 仍是 0。"""
+    for raw in (0, 100):
+        p = parse_div_cash_pct(raw)
+        assert p.state == "unknown" and not p.usable and p.reason == "indistinguishable_from_fill"
+        c = parse_div_cash_pct(raw, confirmed=True)
+        assert c.state == "value" and c.usable and c.value == float(raw)
+    # 中間值不受 confirmed 影響；超界／無法解析即使 confirmed 也仍 unknown
+    assert parse_div_cash_pct(35).state == "value"
+    assert parse_div_cash_pct(120, confirmed=True).state == "unknown"
+    assert parse_div_cash_pct("x", confirmed=True).state == "unknown"
 
 
 def test_classify_frame_uses_raw_before_normalisation():
@@ -96,7 +105,8 @@ def test_estimate_split_default_matches_main_for_old_callers(bad):
 def test_estimate_split_state_is_attached_not_replaced():
     assert estimate_dividend_split(1e5, 6, None, 1, 30, 30, 1)["div_cash_pct_state"] == "missing"
     assert estimate_dividend_split(1e5, 6, float("nan"), 1, 30, 30, 1)["div_cash_pct_raw"] != 0
-    assert estimate_dividend_split(1e5, 6, 0, 1, 30, 30, 1)["div_cash_pct_state"] == "value"
+    assert estimate_dividend_split(1e5, 6, 0, 1, 30, 30, 1)["div_cash_pct_state"] == "unknown"      # 無確證的 0
+    assert estimate_dividend_split(1e5, 6, 35, 1, 30, 30, 1)["div_cash_pct_state"] == "value"
 
 
 def test_estimate_split_opt_in_missing_as_none():
@@ -105,5 +115,14 @@ def test_estimate_split_opt_in_missing_as_none():
         assert r["div_cash_pct_state"] == "missing"
         assert r["cash_twd"] is None and r["reinvest_twd"] is None and r["cash_pct"] is None
         assert r["annual_div_twd"] == pytest.approx(6000.0)
-    z = estimate_dividend_split(100000, 6, 0, 1, 30, 30, 1, missing_as_none=True)
-    assert z["cash_pct"] == 0.0 and z["reinvest_twd"] == pytest.approx(6000.0)
+    # 無確證的 0／100（可能是舊填充）＝unknown：不得猜全再投（0）也不得猜全配（100）
+    for amb in (0, 100, 120, "x"):
+        u = estimate_dividend_split(100000, 6, amb, 1, 30, 30, 1, missing_as_none=True)
+        assert u["div_cash_pct_state"] == "unknown"
+        assert u["cash_twd"] is None and u["reinvest_twd"] is None and u["new_units"] is None
+        assert u["cash_pct"] is None and u["unit_pct"] is None
+        assert u["annual_div_twd"] == pytest.approx(6000.0)          # 不依賴拆分的總額照給
+    # 正控：中間值仍正常拆分
+    ok = estimate_dividend_split(100000, 6, 35, 1, 30, 30, 1, missing_as_none=True)
+    assert ok["div_cash_pct_state"] == "value" and ok["cash_pct"] == 35.0
+    assert ok["cash_twd"] == pytest.approx(2100.0) and ok["reinvest_twd"] == pytest.approx(3900.0)
