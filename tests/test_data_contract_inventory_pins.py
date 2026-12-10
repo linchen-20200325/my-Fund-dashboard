@@ -69,12 +69,14 @@ def test_demand_identity_overlap_is_exactly_yahoo_vix():
 
 
 def test_category_mapping_covers_only_five_sourced_domains_today():
+    """KNOWN-GAP PIN：合法補類別時同步改本測。"""
     assert set(sh.DEFAULT_ROW_CATEGORY) == set(_DOMAIN_DEMAND)
     assert set(sh.DEFAULT_ROW_CATEGORY) <= set(mv.DOMAIN_ORDER)
     uncategorised_domains = set(mv.DOMAIN_ORDER) - set(sh.DEFAULT_ROW_CATEGORY)
     assert uncategorised_domains == set(mv._MISSING_DOMAINS)      # 7 個
     # INDICATOR_SPECS 七鍵（含 fx／NDC 領先同時指標）沒有任何類別對映（缺口；不在此替它們指定）
-    assert not set(mi.INDICATOR_SPECS) & set(sh.DEFAULT_ROW_CATEGORY)
+    assert not set(mi.INDICATOR_SPECS) & set(sh.DEFAULT_ROW_CATEGORY), (
+        "KNOWN-GAP PIN：合法補類別時同步改本測")
 
 
 def test_fx_and_macro_cycle_have_existing_spec_keys_though_f5_says_no_list():
@@ -82,4 +84,5 @@ def test_fx_and_macro_cycle_have_existing_spec_keys_though_f5_says_no_list():
     assert {"fx_twd_per_usd", "leading_index", "coincident_index"} <= set(mi.INDICATOR_SPECS)
     assert "fx" in sh.HEALTH_CATEGORY_KEYS and "macro_cycle" in sh.HEALTH_CATEGORY_KEYS
     assert sh.PHASE_1A_COVERAGE["fx"] == sh.COVERAGE_NOT_EVALUATED
-    assert sh.PHASE_1A_COVERAGE["macro_cycle"] == sh.COVERAGE_NOT_EVALUATED
+    assert sh.PHASE_1A_COVERAGE["macro_cycle"] == sh.COVERAGE_NOT_EVALUATED, (
+        "KNOWN-GAP PIN：合法補類別時同步改本測")

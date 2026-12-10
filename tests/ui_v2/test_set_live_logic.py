@@ -756,7 +756,7 @@ def test_alo_basis_試算表上已存的舊值不在可選值內_SET3照印型�
 def test_示範模式_alo_basis仍放空_畫面不變():
     model = logic.build_page_model(fixtures.scenario("ok"))
     row = [r for r in _b(model, "SET-3")["_rows"] if r["_key"] == "alo_basis"][0]
-    assert row["kind_text"] == "⬜" and row["value_text"] == "cost"
+    assert row["kind_text"] == "⬜" and row["value_text"] == "成本"   # BL-0015：示範值由舊值 cost 改合法值「成本」，型別欄仍放空
     assert dict(fixtures.SPEC_SETTING_KEYS)["alo_basis"] is None
 
 
