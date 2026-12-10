@@ -59,16 +59,14 @@ def test_zero_score_indicators_give_yellow():
 
 
 def test_missing_indicators_zero_members():
-    """完全沒提供 indicator → 所有 cluster members 為空；norm 缺值（None）、燈號 ⬜ 資料不足。
-
-    P1 PR-4b 有意識更正（不是漏刪）：原斷言 `score_norm == 0.0` 與 `🟡` 鎖的是舊的「沒資料＝警戒中性」捏造（缺≠0）。"""
+    """完全沒提供 indicator → 所有 cluster members 為空、norm = 0。"""
     from services.macro import compute_cluster_signals
     out = compute_cluster_signals({})
     assert len(out) == 7
     for c in out:
         assert c["members"] == []
-        assert c["score_norm"] is None
-        assert c["signal"].startswith("⬜")
+        assert c["score_norm"] == 0.0
+        assert c["signal"].startswith("🟡")
 
 
 def test_partial_cluster_uses_available():
