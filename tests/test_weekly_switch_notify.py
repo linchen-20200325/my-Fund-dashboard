@@ -6,6 +6,7 @@ main 退出碼(缺 secret→2 / 無持倉→2 / 全抓失敗→1 / 無建議→0
 """
 from __future__ import annotations
 
+import pytest
 import sys
 from pathlib import Path
 
@@ -303,6 +304,16 @@ def _one_scored(extra: dict) -> dict:
 def test_macro_composite_inf_weight_with_zero_score_returns_none(monkeypatch):
     """score=0 × weight=inf → 0*inf=NaN；覆蓋判定仍算有效，總分卻非有限 → 必須 None（否則 advisor 走「總經未看衰」）。"""
     _patch_macro(monkeypatch, _one_scored({"VIX": {"score": 0, "weight": float("inf")}}))
+    assert M._macro_composite() is None
+
+
+@pytest.mark.parametrize("bad", [True, False, "1.5", None, float("nan"), float("inf")])
+def test_macro_composite_non_numeric_score_returns_none(monkeypatch, bad):
+    """總分型別防呆：bool（True 會被 float() 變 1.0＝偽造分數）／字串／None／非有限值 → 一律 None。
+    拿掉 `not isinstance(_v, bool)` 時 True 會回 1.0 → 此測試轉紅。"""
+    import services.macro.composite_score as CS
+    _patch_macro(monkeypatch, _one_scored({}))
+    monkeypatch.setattr(CS, "calculate_composite_score", lambda ind: {"score": bad})
     assert M._macro_composite() is None
 
 
