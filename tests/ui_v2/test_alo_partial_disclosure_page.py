@@ -56,7 +56,8 @@ def test_nofx收起路徑_畫面也出現已證1比3類揭露():
 
 def test_full全有值_畫面沒有部分揭露句():
     shown = _rendered("full")
-    assert "占比非全體" not in shown
+    assert "ALO-2" in shown or "目標" in shown          # 前提：本塊有畫出來（否則下面「不含」恆為真）
+    assert "占比不代表全部" not in shown and "僅含已確認" not in shown   # 新字樣；舊字樣「占比非全體」已不存在，不可再當斷言
 
 
 def test_突變_頁面改回直接畫原卡尾_揭露消失():

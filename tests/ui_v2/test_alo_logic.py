@@ -1797,6 +1797,26 @@ def test_ALO2_M含未分類():
     assert "已確認 1／2 類" in line
 
 
+@pytest.mark.parametrize("values, expect_n", [
+    ({"甲": {"value": 1.0}, "乙": {"value": None}}, "1／2"),                        # n=1=m-1：兩端邊界同時成立
+    ({"甲": {"value": 1.0}, "乙": {"value": 2.0}, "丙": {"value": None}}, "2／3"),   # n=m-1
+    ({"甲": {"value": 1.0}, "乙": {"value": None}, "丙": {"value": None}}, "1／3"),  # n=1
+])
+def test_ALO2_邊界_0小於n小於m_有揭露(values, expect_n):
+    (line,) = logic.alo2_tail_lines(_synthetic_block(values))
+    assert f"已確認 {expect_n} 類" in line
+
+
+@pytest.mark.parametrize("values", [
+    {"甲": {"value": None}, "乙": {"value": None}},                  # n=0：沒有任何已確認類別 → 無可歸一分母，不寫「已確認 0／M」
+    {"甲": {"value": 1.0}, "乙": {"value": 2.0}},                    # n=m：全有值 → 不加揭露（用合成值，不靠舊字樣）
+    {"甲": {"value": 0.0}, "乙": {"value": 0.0}},                    # n=m 且全為確證 0
+])
+def test_ALO2_邊界_n為0或n等於m_不加揭露(values):
+    block = _synthetic_block(values)
+    assert logic.alo2_tail_lines(block) == block["tail_lines"]
+
+
 @pytest.mark.parametrize("mark", [{"_omitted_rows": (("保單", 3, "X"),)}, {"_skipped_tabs": ("保單",)}])
 def test_ALO2_母集未知_不給比例或計數(mark):
     """持倉列被略過／保單分頁被略過 → 已識別類別數不是全部 → 不寫 N／M，也不寫任何數字。"""
