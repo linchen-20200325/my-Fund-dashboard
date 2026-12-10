@@ -77,6 +77,146 @@ def _reset_source_backoff():
     _sb.reset_all()
 
 
+# ── 測試斷網守衛（2026-12-10）──────────────────────────────────────────
+# 目的：測試絕不對外連線。已實測 main 上有 8 支測試漏 mock，實際打出 HTTPS（經本機 proxy），
+# 在受限環境被 403、在開放環境則會真的取數，並使結果依賴外部資料／網路。
+# 作法：session 層攔 socket.connect —— 非 loopback 位址、以及 HTTP(S)_PROXY 指向的 proxy 埠一律丟
+# `ConnectionError`（等同「連線失敗」，與漏 mock 時在受限網路的行為相同；程式既有的降級路徑照常走）。
+# loopback（Streamlit AppTest／瀏覽器測試自起的本機 server）不受影響。
+# 確需連網的測試須自行標 `@pytest.mark.allow_network` 並說明理由（目前 0 支）。
+import errno as _errno
+import os as _os
+import socket as _socket
+from urllib.parse import urlparse as _urlparse
+
+
+def _proxy_ports() -> "set[int]":
+    ports: "set[int]" = set()
+    for _k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        _v = _os.environ.get(_k)
+        if _v:
+            try:
+                _p = _urlparse(_v if "//" in _v else "//" + _v).port
+            except ValueError:
+                _p = None
+            if _p:
+                ports.add(_p)
+    return ports
+
+
+_LOOPBACK = ("127.0.0.1", "::1", "localhost", "0.0.0.0")
+_REAL_CONNECT = _socket.socket.connect          # 本檔被載入時（任何 fixture 之前）的真實函式
+_REAL_CONNECT_EX = _socket.socket.connect_ex
+_BLOCKED: "list[tuple[str, str]]" = []          # (測試 nodeid, 被擋位址)：結尾彙總，讓「被擋但仍通過」的測試看得見
+_CURRENT = {"id": ""}
+
+
+def _is_blocked(address) -> bool:
+    if isinstance(address, tuple) and address:
+        _host, _port = address[0], (address[1] if len(address) > 1 else None)
+        return str(_host) not in _LOOPBACK or _port in _proxy_ports()
+    return False
+
+
+def _guarded_connect(self, address, *args, **kwargs):
+    if _is_blocked(address):
+        _BLOCKED.append((_CURRENT["id"], repr(address)))
+        raise ConnectionError(f"[tests 斷網守衛] 測試不得對外連線：{address!r}（需連網請標 allow_network）")
+    return _REAL_CONNECT(self, address, *args, **kwargs)
+
+
+def _guarded_connect_ex(self, address, *args, **kwargs):
+    if _is_blocked(address):
+        _BLOCKED.append((_CURRENT["id"], repr(address)))
+        return _errno.ECONNREFUSED                 # connect_ex 慣例：回錯誤碼而非丟例外
+    return _REAL_CONNECT_EX(self, address, *args, **kwargs)
+
+
+_STRICT_EXEMPT_PREFIX = "tests/test_no_network_guard.py"     # 守衛自測刻意去撞，不套嚴格模式
+
+
+def _strict_violations(nodeid: str) -> "list[str]":
+    """該測試本次被擋下的對外連線位址（守衛自測檔豁免）。"""
+    if nodeid.startswith(_STRICT_EXEMPT_PREFIX):
+        return []
+    return [a for t, a in _BLOCKED if t == nodeid]
+
+
+def pytest_configure(config):
+    config._strict_violations = _strict_violations
+    # 供守衛自測取用「守衛安裝前」的真實函式（不經 `import tests.conftest`，那會在守衛安裝後才載入第二份）
+    config._real_socket_connect = _REAL_CONNECT
+    config._real_socket_connect_ex = _REAL_CONNECT_EX
+
+
+@_pytest.fixture(autouse=True)
+def _no_network_in_tests(request):
+    if request.node.get_closest_marker("allow_network"):
+        yield
+        return
+    _CURRENT["id"] = request.node.nodeid
+    _socket.socket.connect = _guarded_connect
+    _socket.socket.connect_ex = _guarded_connect_ex
+    try:
+        yield
+    finally:
+        _socket.socket.connect = _REAL_CONNECT
+        _socket.socket.connect_ex = _REAL_CONNECT_EX
+        _CURRENT["id"] = ""
+    # 嚴格模式（2026-12-10 AI2 裁示）：任何對外嘗試＝該測試失敗，不再「攔下並列出、靠降級路徑通過」。
+    # 於 teardown 判定（測試本體可能吞掉 ConnectionError）；守衛自測檔刻意去撞，豁免。
+    _viol = _strict_violations(request.node.nodeid)
+    if _viol:
+        _pytest.fail(f"[tests 斷網守衛・嚴格模式] 測試對外連線 {len(_viol)} 次：{_viol[:3]}"
+                     "（改為 stub 該來源，或確需連網者標 allow_network 並說明理由）", pytrace=False)
+
+
+class _OfflineSession:
+    """顯式「網路失敗」替身：get／post 一律丟 requests.ConnectionError（與離線／被擋時真實行為同形）。"""
+
+    def get(self, *a, **k):
+        import requests
+        raise requests.exceptions.ConnectionError("tests offline_http：網路被顯式 stub 為失敗")
+
+    post = get
+
+
+@_pytest.fixture
+def offline_http(monkeypatch):
+    """測試密閉用（需顯式採用）：把 `infra.proxy` 的共用 Session 換成「必失敗」替身。
+
+    給「本意不驗網路、但整頁／整鏈渲染會順帶觸發取數」的測試：取數照走既有降級路徑，但 0 次對外嘗試
+    （不靠斷網守衛攔下）。要驗成功路徑的測試請自行 stub 對應來源，不要用本 fixture。
+    """
+    import infra.proxy as _proxy
+    import requests as _rq
+    monkeypatch.setattr(_proxy, "_get_thread_session", lambda: _OfflineSession())
+
+    def _offline_request(self, *a, **k):    # requests.get／post／任何 Session（含模組級 SESSION）都經此 → 顯式失敗
+        raise _rq.exceptions.ConnectionError("tests offline_http：網路被顯式 stub 為失敗")
+
+    monkeypatch.setattr(_rq.sessions.Session, "request", _offline_request)
+
+    import urllib.error as _ue
+    import urllib.request as _ur
+
+    def _offline_urlopen(*a, **k):          # urllib 直連（如 TDCC openapi）→ 顯式失敗
+        raise _ue.URLError("tests offline_http：網路被顯式 stub 為失敗")
+
+    monkeypatch.setattr(_ur, "urlopen", _offline_urlopen)
+    yield
+
+
+def pytest_terminal_summary(terminalreporter):
+    _own = "tests/test_no_network_guard.py"          # 守衛自測是刻意去撞，不列入
+    _hits = [(t, a) for t, a in _BLOCKED if not t.startswith(_own)]
+    if _hits:
+        _tests = sorted({t for t, _ in _hits})
+        terminalreporter.write_sep("-", f"斷網守衛攔下 {len(_hits)} 次對外連線（{len(_tests)} 支測試；靠既有降級路徑通過，非 skip）")
+        for _t in _tests[:50]:
+            terminalreporter.write_line(f"  {_t}")
+
+
 # No-Fake 硬規則（#7368586709）：ui_v2 五頁的假資料夾具只住 `tests/fixtures/ui_v2_fixtures/`，
 # 測試以 `from ui_v2_fixtures import <頁> as fixtures` 取用（含 AppTest 腳本與 visual_fidelity 的子行程腳本之外的行程內匯入）。
 # 產品樹沒有、也不得 import 本套件。

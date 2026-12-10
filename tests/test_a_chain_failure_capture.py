@@ -43,7 +43,14 @@ CHANGED_METRICS_KEYS_1B = frozenset({"annual_div", "monthly_div", "annual_div_ra
                                      # （3Y 含息年化 = Calmar 分子同值、3Y 窗天數、3Y 窗內配息筆數）。黃金檔是
                                      # 3A 前錄的、沒有這些鍵，**不得重產**；兩邊同時拿掉。新鍵語意由
                                      # `tests/test_ssot_3a_333.py` 正面釘住。
-                                     "ret_3y_ann_tr", "ret_3y_window_days", "ret_3y_div_count"})
+                                     "ret_3y_ann_tr", "ret_3y_window_days", "ret_3y_div_count",
+                                     # 2026-12-10 D1/D2/D10（缺值不當 0）：`calc_metrics` 新增一級鍵（std 缺值原因、
+                                     # 12M 年化配息涵蓋天數／是否未滿窗）。黃金檔不得重產；新鍵語意由
+                                     # `tests/test_missing_not_zero_d1_d2_d9_d10.py` 正面釘住。
+                                     "std_reason", "annual_div_rate_coverage_days", "annual_div_rate_partial",
+                                     # 2026-12-10：3 年／5 年窗口資料不足 → None（原退用 std_2y／全序列冒充）。黃金檔是修前錄的、
+                                     # 不得重產；`std_multi_cn` 兩邊同時拿掉，新語意由 `tests/test_std_window_insufficient_is_none.py` 釘住。
+                                     "std_multi_cn", "std_multi"})
 
 
 def _strip(value, keys: frozenset):

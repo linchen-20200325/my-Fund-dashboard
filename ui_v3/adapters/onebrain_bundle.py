@@ -78,21 +78,17 @@ def session_bundle(session_state, mode: str = MODE_REAL) -> SessionBundle:
 
 
 def evidence_key(bundle) -> str:
-    """證據包的內容鍵：**含獲准卡與被拒收卡**（只看獲准卡的指紋會忽略拒收／版本變動）。純函式，供失效檢查與診斷。"""
+    """證據包的內容鍵／畫面指紋的**唯一函式**（D7）：規範化字串來自 `bundle_canonical_form`（含獲准卡、被拒收卡與版本）。純函式。"""
     import hashlib
 
-    parts = [repr(("A", a.card_id, a.support_refs, a.contradicting_evidence_refs, a.contradiction_search, a.data_gaps,
-                   sorted(a.credibility_boundary.items()))) for a in bundle.approved]
-    parts += [repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.data_gaps), tuple(r.lens))) for r in bundle.refused]
-    parts.append(repr(("G", tuple(bundle.data_gaps))))
-    return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
+    from services.onebrain import evidence_input as ei
+
+    return hashlib.sha256(ei.bundle_canonical_form(bundle).encode()).hexdigest()[:12]
 
 
 def view_from_bundle(bundle, state: str, *, provider=None, enabled: bool = False):
     """同一份 bundle ＋ 狀態 → `AiDemoView`（純組裝；不 admit、不造卡、不取數）。`provider`／`enabled` 只給測試夾具注入失敗替身；產品路徑恆 `None`／`False`（AI 關閉）。
     狀態不在 `VIEW_STATES` → ValueError。"""
-    import hashlib
-
     from services.onebrain import evidence_input as ei
     from ui_v3.viewmodels.ai_demo import EMPTY_FINGERPRINT, LENSES, VIEW_STATES, AiDemoView, RefusedCard, TopicView
 
@@ -101,9 +97,8 @@ def view_from_bundle(bundle, state: str, *, provider=None, enabled: bool = False
     if tuple(ei.LENSES) != LENSES:
         raise RuntimeError("三主題代碼與 OneBrain 核心不一致")
     briefs = {lens: ei.brief_for_lens(bundle, lens, provider, enabled=enabled) for lens in LENSES}
-    parts = [repr((a.card_id, a.support_refs, a.contradicting_evidence_refs, a.contradiction_search, a.data_gaps,
-                   sorted(a.credibility_boundary.items()))) for a in bundle.approved]
-    fingerprint = hashlib.sha256("|".join(parts).encode()).hexdigest()[:12] if bundle.approved else EMPTY_FINGERPRINT
+    # D7：與 `evidence_key` 同一個指紋函式；完全空包（無獲准、無拒收）仍是「缺指紋」占位
+    fingerprint = evidence_key(bundle) if (bundle.approved or bundle.refused) else EMPTY_FINGERPRINT
     topics = tuple(TopicView(
         lens=lens, conclusion=b.conclusion, evidence_notes=tuple(str(r.get("note", "")) for r in b.evidence),
         contradiction_text="；".join(b.contradiction_summary), data_gaps=tuple(b.data_gaps),

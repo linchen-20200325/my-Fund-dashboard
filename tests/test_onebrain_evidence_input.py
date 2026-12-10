@@ -41,8 +41,8 @@ def card(card_id="C-1", lens=(ei.LENS_RISK, ei.LENS_CASHFLOW), rights=None, **kw
     d = dict(
         card_id=card_id,
         lens=lens,
-        support_refs=({"metric": "check_333_principle", "status": "computed", "result": "not_met"},
-                      {"metric": "classify_eating_principal", "status": "no_dividend"}),
+        support_refs=({"metric": "check_333_principle", "status": "computed", "result": "not_met", "source": "test_src", "as_of": "2026-12-01"},
+                      {"metric": "classify_eating_principal", "status": "no_dividend", "source": "test_src", "as_of": "2026-12-01"}),
         contradicting_evidence_refs=({"type": "source", "idx": 1},),
         contradiction_search="found",
         rejected_metrics=({"metric": "x_metric", "reason_codes": ["RJ4:required_input_missing:a"]},),
@@ -240,7 +240,7 @@ def test_no_evidence_means_provider_not_called():
 
 
 def test_provider_only_receives_approved_evidence_never_refused_content():
-    good = card("GOOD", support_refs=({"metric": "m_good", "status": "computed"},))
+    good = card("GOOD", support_refs=({"metric": "m_good", "status": "computed", "source": "test_src", "as_of": "2026-12-01"},))
     bad = card("BAD", rights=grants(R4=BAD_GRANTS["deny"]), support_refs=({"metric": "m_bad", "status": "computed"},))
     spy = SpyProvider()
     ei.explain(admit_synthetic([good, bad]), ei.LENS_RISK, spy, enabled=True)
@@ -1226,3 +1226,258 @@ def test_briefing_provenance_rows_carry_their_own_lens_on_both_sides():
     for lens, (brief, sup, cnt) in _briefing(_consume_bundle()).items():
         assert brief.lens == lens
         assert all(r.lens == lens for r in sup + cnt)
+
+
+# ═════════ D4／D5：證據准入自洽與 partial 判定（OneBrain 離線缺陷修正） ═════════
+_D_OK = {"metric": "m", "source": "src", "as_of": "2026-12-01"}
+
+
+def _d_card(card_id="C", *, support=(_D_OK,), counter=(), search="not_searched", status="partial", lens=(ei.LENS_RISK,)):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=tuple(support),
+                           contradicting_evidence_refs=tuple(counter), contradiction_search=search,
+                           credibility_boundary={"n_sources": 1}, rights=grants(), card_status=status)
+
+
+def _d_admit(*cards):
+    return admit_synthetic(list(cards))
+
+
+# ───────── D4 ─────────
+def test_D4_not_found卻帶反證_拒收():
+    b = _d_admit(_d_card(search="not_found_in_window", counter=({"type": "source"},)))
+    assert b.approved == () and b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,)
+
+
+def test_D4_found卻無反證_拒收():
+    b = _d_admit(_d_card(search="found", counter=()))
+    assert b.approved == () and b.refused[0].reason_codes == (ei.REASON_INCONSISTENT,)
+
+
+@pytest.mark.parametrize("search,counter", [("found", ({"type": "s"},)), ("not_found_in_window", ()),
+                                            ("not_evaluable", ()), ("not_searched", ())])
+def test_D4_自洽組合照常准入(search, counter):
+    assert len(_d_admit(_d_card(search=search, counter=counter)).approved) == 1
+
+
+# ───────── D5 ─────────
+@pytest.mark.parametrize("ref", [
+    {"metric": "m"},                                              # 都缺
+    {"metric": "m", "as_of": "2026-12-01"},                       # 缺 source
+    {"metric": "m", "source": "src"},                             # 缺 as_of
+    {"metric": "m", "source": "  ", "as_of": "2026-12-01"},       # source 空白
+    {"metric": "m", "source": "src", "as_of": "2026-13-40"},      # as_of 壞值
+])
+def test_D5_support缺或壞_source_as_of_不判partial(ref):
+    b = _d_admit(_d_card(support=(ref,)))
+    assert len(b.approved) == 1 and b.status == "insufficient"          # 證據原樣保留、只是不撐起 partial
+    brief = ei.brief_for_lens(b, ei.LENS_RISK)
+    assert brief.conclusion == ei.CONCLUSION_INSUFFICIENT and brief.evidence == (ref,)
+    from services.onebrain import page_slice
+    sl = page_slice.project_pages(b, {"C": (page_slice.PAGE_MARKET,)}).page(page_slice.PAGE_MARKET)
+    assert sl.status == "insufficient"                                    # 頁投影同口徑
+
+
+def test_D5_有效source與as_of_判partial():
+    b = _d_admit(_d_card())
+    assert b.status == "partial" and ei.brief_for_lens(b, ei.LENS_RISK).conclusion == ei.CONCLUSION_PARTIAL
+
+
+def test_D5_card_status_insufficient卻帶support_不判partial():
+    b = _d_admit(_d_card(status="insufficient"))
+    assert b.status == "insufficient"
+    assert ei.brief_for_lens(b, ei.LENS_RISK).conclusion == ei.CONCLUSION_INSUFFICIENT
+
+
+def test_D5_一筆有效即可_混合時判partial():
+    assert _d_admit(_d_card(support=({"metric": "x"}, _D_OK))).status == "partial"
+
+
+def test_D5_AI只在有可用證據時被呼叫():
+    class Spy:
+        calls = 0
+
+        def invoke(self, request):
+            Spy.calls += 1
+            raise RuntimeError
+
+    ei.explain(_d_admit(_d_card(support=({"metric": "x"},))), ei.LENS_RISK, Spy(), enabled=True)
+    assert Spy.calls == 0
+
+
+
+
+def test_D7_規範化字串決定性_納入版本與拒收卡_不含UI狀態():
+    base = _d_admit(_d_card())
+    form = ei.bundle_canonical_form(base)
+    assert form == ei.bundle_canonical_form(_d_admit(_d_card())) and form.startswith(ei.FINGERPRINT_VERSION)
+    assert ei.bundle_canonical_form(_d_admit(_d_card(lens=(ei.LENS_TREND,)))) != form
+    assert ei.bundle_canonical_form(_d_admit(_d_card(status="insufficient"))) != form
+    quiet = ei.RefusedEvidence(card_id="Q", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
+    assert ei.bundle_canonical_form(ei.EvidenceBundle(approved=base.approved, refused=(quiet,))) != form
+
+
+# ═════════ D6：AI 附帶文字的結構性檢查（數字須對得上證據；中英文黑名單；AI 仍恆關） ═════════
+def _d6_view(**boundary):
+    ref = {"metric": "nav_range", "source": "src", "as_of": "2026-12-01", "value": 3.2, "note": "近 30 日 NAV 區間 1,234.50"}
+    return (ei.ApprovedEvidence(card_id="V", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                credibility_boundary=boundary or {"window_hours": 72}, card_status="partial"),)
+
+
+@pytest.mark.parametrize("text", [
+    "S&P 500 本週上漲 3.2%，美債殖利率 4.8%",                  # 3.2 對得上，但 500／4.8 是自己生成
+    "VIX 25.3 代表高波動",                                    # 25.3 不在證據
+    "市場情緒轉佳，風險有限，但 NAV 是 99",                     # 99 不在證據
+    "You should BUY the fund",                                # 英文買進建議
+    "Reduce exposure now",                                    # 英文減碼
+    "Consider to hold this position",                         # hold
+    "Looks SAFE and risk-free",                               # 保證／安全
+    "本期預估上漲三成",                                        # 中文數詞＋單位
+    "報酬是兩倍",
+    "ＮＡＶ 上漲 ９９％",                                        # 全形數字不能繞過
+    "ｂｕｙ now",                                              # 全形英文不能繞過
+])
+def test_D6_捏造數字或中英文建議_整段捨棄(text):
+    assert ei._clean_ai_text(text, _d6_view()) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "觀察到近 30 日 NAV 區間 1,234.50，資料日期 2026-12-01",       # 數字都在證據裡（含千分位）
+    "數值 3.20 與證據 3.2 相同",                                 # 尾零等值
+    "窗口 72 小時",                                           # 可信邊界的數字
+    "The household address is unchanged",                     # household／address 含 hold／add 字樣但不是單字
+    "資料來源 src",
+    "只描述證據，沒有數字",
+])
+def test_D6_數字對得上證據或無數字_且無黑名單字_照常保留(text):
+    assert ei._clean_ai_text(text, _d6_view()) == text
+
+
+def test_D6_沒有證據時任何數字都是捏造():
+    assert ei._clean_ai_text("近 30 日", ()) == ""
+    assert ei._clean_ai_text("沒有數字的描述", ()) == "沒有數字的描述"
+
+
+def test_D6_bool與NaN不當數字證據():
+    ref = {"metric": "m", "flag": True, "x": float("nan")}
+    mk = lambda cid: ei.ApprovedEvidence(card_id=cid, lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                                         contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                         credibility_boundary={}, card_status="partial")
+    view = (mk("V1"), mk("V2"))   # 兩卡：彙總的卡數＝2，所以「1」只可能來自 bool True（不得當數字）
+    assert ei._clean_ai_text("數值 1", view) == ""
+
+
+def test_D6_整合_brief回text_rejected且證據結論不變():
+    b = _shared_bundle()
+    for bad in ("S&P 500 本週上漲 3.2%，美債殖利率 4.8%", "You should BUY the fund", "報酬是兩倍"):
+        br = ei.brief_for_lens(b, ei.LENS_RISK, SpyProvider(text=bad), enabled=True)
+        assert br.ai_status == "text_rejected" and br.ai_text == ""
+        assert br.conclusion == ei.CONCLUSION_PARTIAL and br.evidence
+
+
+def test_D6_AI預設仍恆關_不呼叫Provider():
+    spy = SpyProvider()
+    br = ei.brief_for_lens(_shared_bundle(), ei.LENS_RISK, spy)
+    assert spy.calls == 0 and br.ai_status == "disabled" and br.ai_text == ""
+
+
+def test_D6_整合_文字數字對得上本主題證據_brief保留文字():
+    br = ei.brief_for_lens(_shared_bundle(), ei.LENS_RISK, SpyProvider(text="窗口 72 小時，來源 2 個"), enabled=True)
+    assert br.ai_status == "ok" and br.ai_text == "窗口 72 小時，來源 2 個"
+
+
+# ═════════ 指紋確定性（卡順序、dict 鍵序不影響）與支持不可用的固定缺口碼 ═════════
+def _fp_card(card_id, refs=None, boundary=None, lens=(ei.LENS_RISK, ei.LENS_CASHFLOW)):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=tuple(refs or ({"metric": "m", "source": "s", "as_of": "2026-12-01"},)),
+                           contradiction_search="not_searched", data_gaps=("g",), credibility_boundary=boundary or {"n_sources": 1, "window_hours": 24},
+                           rights=grants(), card_status="partial")
+
+
+def test_指紋與獲准卡順序無關():
+    a, b = _fp_card("A"), _fp_card("B")
+    assert ei.bundle_canonical_form(admit_synthetic([a, b])) == ei.bundle_canonical_form(admit_synthetic([b, a]))
+    assert ei.bundle_canonical_form(admit_synthetic([a, b])) != ei.bundle_canonical_form(admit_synthetic([a]))
+
+
+def test_指紋與拒收卡順序無關():
+    def refused(i):
+        return ei.RefusedEvidence(card_id=f"X{i}", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
+    base = admit_synthetic([_fp_card("A")]).approved
+    x = ei.EvidenceBundle(approved=base, refused=(refused(1), refused(2)))
+    y = ei.EvidenceBundle(approved=base, refused=(refused(2), refused(1)))
+    assert ei.bundle_canonical_form(x) == ei.bundle_canonical_form(y)
+
+
+def test_指紋與support_refs及可信邊界的dict鍵序無關_但值或refs順序有差則不同():
+    base = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 1},), boundary={"n_sources": 1, "window_hours": 24})
+    swapped = _fp_card("A", refs=({"value": 1, "as_of": "2026-12-01", "source": "s", "metric": "m"},), boundary={"window_hours": 24, "n_sources": 1})
+    assert ei.bundle_canonical_form(admit_synthetic([base])) == ei.bundle_canonical_form(admit_synthetic([swapped]))
+    changed = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 2},), boundary={"n_sources": 1, "window_hours": 24})
+    assert ei.bundle_canonical_form(admit_synthetic([base])) != ei.bundle_canonical_form(admit_synthetic([changed]))
+    r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+
+
+def test_指紋與lens宣告順序無關():
+    x = ei.bundle_canonical_form(admit_synthetic([_fp_card("A", lens=(ei.LENS_RISK, ei.LENS_TREND))]))
+    y = ei.bundle_canonical_form(admit_synthetic([_fp_card("A", lens=(ei.LENS_TREND, ei.LENS_RISK))]))
+    assert x == y
+
+
+def test_支持證據不可用時_結論證據不足_並帶固定缺口碼_可用時沒有():
+    unusable = _d_admit(_d_card("U", support=({"metric": "m"},)))
+    br = ei.brief_for_lens(unusable, ei.LENS_RISK)
+    assert br.conclusion == ei.CONCLUSION_INSUFFICIENT and br.evidence and "U:support_unusable" in br.data_gaps
+    insuf = ei.brief_for_lens(_d_admit(_d_card("I", status="insufficient")), ei.LENS_RISK)
+    assert insuf.conclusion == ei.CONCLUSION_INSUFFICIENT and "I:support_unusable" in insuf.data_gaps
+    ok = ei.brief_for_lens(_d_admit(_d_card("G")), ei.LENS_RISK)
+    assert ok.conclusion == ei.CONCLUSION_PARTIAL and not any(g.endswith(":support_unusable") for g in ok.data_gaps)
+    nosup = ei.brief_for_lens(_d_admit(_d_card("N", support=(), status="insufficient")), ei.LENS_RISK)
+    assert not any(g.endswith(":support_unusable") for g in nosup.data_gaps)   # 根本沒支持項：沒有「不可用」可言
+
+
+# ═════════ D13：可信邊界的「來源數」＝本主題證據項實際出現的相異來源數（不再把各卡宣告值加總）═════════
+def _src_card(card_id, sources, *, declared=1, counter=()):
+    return ei.AdmittedCard(
+        card_id=card_id, lens=(ei.LENS_RISK,),
+        support_refs=tuple({"metric": f"m{i}", "source": s, "as_of": "2026-12-01"} for i, s in enumerate(sources)),
+        contradicting_evidence_refs=tuple({"metric": "c", "source": s, "as_of": "2026-12-01"} for s in counter),
+        contradiction_search="found" if counter else "not_searched", data_gaps=(),
+        credibility_boundary={"n_sources": declared, "window_hours": 24}, rights=grants(), card_status="partial")
+
+
+def _n_sources(cards):
+    return ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK).credibility_boundary["n_sources"]
+
+
+def test_D13_同一來源被多張卡引用只算一次():
+    assert _n_sources([_src_card("A", ["MoneyDJ", "FRED"], declared=2), _src_card("B", ["MoneyDJ", "FRED"], declared=2)]) == 2   # 舊：加總＝4
+
+
+def test_D13_相異來源逐一計入且包含反證項的來源():
+    assert _n_sources([_src_card("A", ["MoneyDJ"]), _src_card("B", ["FRED"], counter=["TWSE"])]) == 3
+
+
+def test_D13_卡自己宣告的n_sources不影響彙總():
+    assert _n_sources([_src_card("A", ["MoneyDJ"], declared=99)]) == 1
+
+
+def test_D13_缺有效來源的證據項不計入_不補不猜():
+    card = ei.AdmittedCard(card_id="A", lens=(ei.LENS_RISK,), support_refs=({"metric": "m", "as_of": "2026-12-01"}, {"metric": "m", "source": "", "as_of": "2026-12-01"}),
+                           contradiction_search="not_searched", data_gaps=(), credibility_boundary={"n_sources": 5, "window_hours": 24},
+                           rights=grants(), card_status="partial")
+    assert _n_sources([card]) == 0
+
+
+def test_D13_與卡順序無關():
+    a, b = _src_card("A", ["MoneyDJ", "FRED"]), _src_card("B", ["FRED", "TWSE"])
+    assert _n_sources([a, b]) == _n_sources([b, a]) == 3
+
+
+def test_D13_AI文字數字檢查納入彙總後的來源數():
+    """彙總出來顯示的數字（相異來源數、卡數）也算獲准證據的數字：AI 文字引用它們不會被當成自己生成的數字。"""
+    cards = [_src_card("A", ["MoneyDJ", "FRED", "TWSE"], declared=1), _src_card("B", ["MoneyDJ"], declared=1)]
+    br = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 3 個、卡片 2 張"), enabled=True)
+    assert br.credibility_boundary["n_sources"] == 3 and br.ai_status == "ok"
+    br2 = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 9 個"), enabled=True)
+    assert br2.ai_status == "text_rejected"      # 9 不在任何證據或彙總裡＝AI 自己生成

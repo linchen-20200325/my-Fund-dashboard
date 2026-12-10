@@ -105,3 +105,8 @@ def test_winning_page_parses_holdings():
     assert any("NVIDIA" in n for n in _names)
     _sectors = {s.get("name", "") for s in (out.get("sector_alloc") or [])}
     assert any("資訊科技" in s for s in _sectors)
+
+
+import pytest as _pytest_offline  # noqa: E402
+
+pytestmark = _pytest_offline.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）

@@ -207,6 +207,14 @@ def test_總表件數與頁首另有對得上_總表含主要原因那一項():
     assert sum(PH.other_counts(items).values()) == total - 1
 
 
+def test_記錄時間_讀不懂或沒有時區_標無法判定_可解析者不變():
+    # 2026-12-10 標示更正：舊式原樣放回（把時區不明字串標成台北時間）→「⬜ 無法判定」
+    assert PH.recorded_time_text("2026-10-19T23:05:00+08:00") == "23:05"
+    assert PH.recorded_time_text("2026-10-19T15:05:00+00:00") == "23:05"
+    for bad in ("2026-10-19T23:05:00", "昨天", "", None):
+        assert PH.recorded_time_text(bad) == PH.TIME_UNDETERMINED_TEXT == "⬜ 無法判定"
+
+
 def test_記錄時間_台北時分_整格覆寫():
     state: dict = {}
     PH.record(state, "hld", [_stale()], as_of="2026-09-18", now=_NOW)

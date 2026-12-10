@@ -686,6 +686,7 @@ def _process_policy_tab(title: str, raw_records: list):
     from gspread.utils import numericise
     from repositories.policy import _helpers as H
     from repositories.policy import v2 as V
+    from repositories.policy.value_state import parse_div_cash_pct
 
     rows, parse_errors = [], []
     if not raw_records:
@@ -718,7 +719,14 @@ def _process_policy_tab(title: str, raw_records: list):
         row = {k: _native(v) for k, v in record.items()}
         for col in ("units", "avg_nav", "avg_fx"):
             row[col] = H._normalize_float(row[col])
-        row["div_cash_pct"] = V._normalize_div_cash_pct(row["div_cash_pct"])
+        # 2026-12-10（P1 一級盤點 A1；Missing≠0）：不再把缺值／無法解析填成 100（「全部現金給付」）。
+        # 三態解析（`repositories/policy/value_state.py`，與 #1569 同規則）：只有 state=value 才給數值；
+        # 缺值／不明（含恰為 0／100 且無確證、超界、無法解析）→ None，並附 `div_cash_pct_state`／`div_cash_pct_raw` 供上游揭露。
+        # 寫入側（`v2._normalize_div_cash_pct`）不動；本檔只讀。
+        _dcp = parse_div_cash_pct(row["div_cash_pct"])
+        row["div_cash_pct_raw"] = _dcp.raw
+        row["div_cash_pct_state"] = _dcp.state
+        row["div_cash_pct"] = _dcp.value if _dcp.usable else None
         raw_invest = row["invest_twd"]
         value, reason = _invest_twd_from_text(raw_invest)
         row["invest_twd"] = value

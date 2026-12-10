@@ -76,6 +76,9 @@ FRED_SERIES_IDS: tuple = (
 
 DATASETS = ["fred_indicators", "vix_history", "spx_history", "twii_history"]
 
+from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
+
 
 # ════════════════════════════════════════════════════════════════
 # I/O Helpers
@@ -87,7 +90,7 @@ def _load_existing(name: str) -> pd.DataFrame | None:
     try:
         return pd.read_parquet(path)
     except Exception as e:
-        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {e}")
+        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -153,7 +156,7 @@ def _fetch_url_via_proxy(url: str, params: dict | None = None,
         return requests.get(url, params=params, timeout=timeout,
                             headers={"User-Agent": "Mozilla/5.0"})
     except Exception as e:
-        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_scrub_exc(e)}")
+        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -187,7 +190,7 @@ def _fred_get_single(series_id: str, start: _dt.date, end: _dt.date,
         try:
             r = requests.get(FRED_URL, params=params, timeout=30, headers=headers)
         except Exception as e:
-            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_scrub_exc(e)}")
+            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
             return pd.DataFrame()
         if r.status_code == 429:
             continue  # 重試
@@ -213,7 +216,7 @@ _FRED_INTER_CALL_SLEEP_SEC: float = 1.0  # 順序呼叫間隔，避免觸發 rat
 
 
 def fetch_fred_indicators(start: _dt.date, end: _dt.date,
-                          api_key: str) -> pd.DataFrame:
+                          api_key: str, series_ids: tuple | None = None) -> pd.DataFrame:
     """抓所有 FRED series → 長格式 (date, series_id, value).
 
     任一 series 失敗：log 警告，跳過該 series 但不中止其他 series。
@@ -221,7 +224,7 @@ def fetch_fred_indicators(start: _dt.date, end: _dt.date,
     （8 series × 1 秒 = +8 秒 cron 時間，可接受換抓滿全 8 series）。
     """
     frames = []
-    for i, sid in enumerate(FRED_SERIES_IDS):
+    for i, sid in enumerate(FRED_SERIES_IDS if series_ids is None else series_ids):
         if i > 0:
             time.sleep(_FRED_INTER_CALL_SLEEP_SEC)
         df = _fred_get_single(sid, start, end, api_key)
@@ -263,7 +266,7 @@ def _yf_fetch_close(ticker: str, start: _dt.date, end: _dt.date) -> pd.DataFrame
         print(f"[yf/{ticker}] ✅ {len(df)} rows ({start}~{end})")
         return df
     except Exception as e:
-        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {e}")
+        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return pd.DataFrame()
 
 
@@ -311,6 +314,19 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
         print(f"[{name}] ⏭ 跳過：{meta['last_error']}")
         return meta
 
+    # 2026-12-10 權利閘（G1 #1435 c7573777551 §3／§4；fail-closed）：data_cache/ 為 repo 可公開路徑，
+    # 落地前讀 config/source_license.json；未登記／tos_restricted／third_party_licensed／NV → 不取數、不寫檔。
+    # 受限來源恢復寫入的唯一路徑＝登記簿依 GPT 裁示更新（不在此繞道）。
+    verdict = _LC.check_units(_LC.macro_units(name, FRED_SERIES_IDS))
+    allowed_units = [u for u, (ok, _w) in verdict.items() if ok]
+    blocked = {u: w for u, (ok, w) in verdict.items() if not ok}
+    if not allowed_units:
+        meta["skipped_by_license"] = blocked
+        meta["all_blocked_no_fetch"] = True    # 僅此情況（全擋且完全沒取數）才可沿用前版 metadata
+        print(f"[{name}] ⛔ 權利閘 fail-closed：{len(blocked)} 個單位皆不得寫入公開路徑，不取數、不寫檔")
+        return meta
+    if blocked:   # fred 逐 series：部分放行時，被擋者明列（缺值明示，不當 0 列）
+        meta["skipped_by_license"] = blocked
     existing = None if bootstrap else _load_existing(name)
     last = _last_date(existing)
     if last is None or bootstrap:
@@ -325,7 +341,10 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
 
     print(f"[{name}] 抓 {start} ~ {today} ...")
     try:
-        new = fn(start, today, api_key)
+        if name == "fred_indicators":
+            new = fn(start, today, api_key, series_ids=tuple(u.split(":", 1)[1] for u in allowed_units))
+        else:
+            new = fn(start, today, api_key)
     except Exception as e:
         meta["last_error"] = f"{type(e).__name__}: {e}"
         print(f"[{name}] ❌ {meta['last_error']}")
@@ -343,6 +362,30 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
     _write_parquet(name, merged)
     meta["last_updated"] = _last_date(merged).isoformat()
     meta["row_count"] = len(merged)
+    return meta
+
+
+def _keep_prev_meta_if_license_skipped(meta: dict, name: str) -> dict:
+    """權利閘全擋的 dataset：不把 last_updated=None／row_count=0 寫進 metadata.json（那會讓下游把「未更新」讀成「0 列」）。
+
+    保留原 metadata 的 last_updated／row_count（**不沿用 last_error**，本次錯誤狀態以本次為準）；原本就沒有 → 明確標 "unknown"（缺值，非 0）。
+    """
+    # 只在「所有單位皆被擋、且本次完全沒取數」時才動；部分放行（本次有取數）的 last_error／last_updated 一律保留本次值。
+    if not meta.get("all_blocked_no_fetch"):
+        return meta
+    prev = {}
+    try:
+        prev = ((json.loads(META_PATH.read_text(encoding="utf-8")) or {}).get("datasets") or {}).get(name) or {}
+    except (OSError, ValueError):
+        prev = {}
+    if prev.get("last_updated"):
+        meta["last_updated"] = prev.get("last_updated")
+        meta["row_count"] = prev.get("row_count")   # last_error 不沿用前版（本次沒有錯誤也不得被前版錯誤蓋掉或洗掉）
+        meta["metadata_source"] = "preserved_from_previous"
+    else:
+        meta["last_updated"] = "unknown"
+        meta["row_count"] = "unknown"
+        meta["metadata_source"] = "unknown_no_previous"
     return meta
 
 
@@ -371,7 +414,8 @@ def main():
             print(f"[main] 未知 dataset: {name}")
             continue
         print(f"\n── {name} ──")
-        metadata[name] = update_one(name, today, args.bootstrap, args.years, api_key)
+        metadata[name] = _keep_prev_meta_if_license_skipped(
+            update_one(name, today, args.bootstrap, args.years, api_key), name)
 
     # 寫 metadata.json
     payload = {

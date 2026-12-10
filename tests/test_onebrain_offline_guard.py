@@ -862,3 +862,39 @@ def test_repo_fake_reference_scan_is_not_vacuous(tmp_path):
     _write(tmp_path, "tests/b.py", "from fixtures.onebrain." + "fake" + "_provider import X\n")   # tests/ 豁免
     _write(tmp_path, "ui/ok.py", "import os\n")
     assert set(scan_repo_for_fake_references(tmp_path)) == {"ui/a.py"}
+
+
+# ═════════ BL-0527／67 §6.5–6.6 命名守衛（P1 D14／E-5）：AI 不讀畫面、AI 輸出不回寫 canonical ═════════
+# 結構性保證（原本只是間接覆蓋）：`services/onebrain` 的 import 白名單不含任何 UI／寫入／網路層。本組測試把這兩條規則點名，
+# 並確保「放寬白名單去 import 這些層」或「直接 import 它們」都會轉紅。只釘 services/onebrain；正式接線仍 HOLD。
+_UI_READ_LAYERS = frozenset({"streamlit", "ui", "ui_v2", "ui_v3"})                       # 67 §6.5：AI 不讀畫面
+_CANONICAL_WRITE_LAYERS = frozenset({"repositories", "infra", "gspread", "requests", "sqlite3", "pandas", "shared"})   # 67 §6.6：AI 不回寫 canonical
+
+
+def test_BL0527_命名守衛_白名單與UI及寫入層不相交():
+    assert PKG_ALLOWED_TOP_LEVEL.isdisjoint(_UI_READ_LAYERS | _CANONICAL_WRITE_LAYERS)
+
+
+def test_BL0527_命名守衛_套件實際import不含UI或寫入層():
+    roots: set[str] = set()
+    for p in _pkg_py_files():
+        for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Import):
+                roots.update(a.name.split(".")[0] for a in n.names)
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                roots.add(n.module.split(".")[0])
+    assert roots, "掃描不得空轉"
+    assert roots.isdisjoint(_UI_READ_LAYERS | _CANONICAL_WRITE_LAYERS), sorted(roots & (_UI_READ_LAYERS | _CANONICAL_WRITE_LAYERS))
+
+
+@pytest.mark.parametrize("src", [
+    "import streamlit as st\n", "from ui_v3.pages import ai\n", "import ui_v2\n",
+    "from repositories.fund import x\n", "import gspread\n", "from infra.cache import y\n", "import sqlite3\n", "import requests\n",
+])
+def test_BL0527_命名守衛_負控_直接import任何UI或寫入層都被報出(src):
+    assert scan_package_source(src), src
+
+
+def test_BL0527_命名守衛_負控_放寬白名單會被不相交斷言抓到():
+    loosened = PKG_ALLOWED_TOP_LEVEL | {"streamlit"}
+    assert not loosened.isdisjoint(_UI_READ_LAYERS | _CANONICAL_WRITE_LAYERS)

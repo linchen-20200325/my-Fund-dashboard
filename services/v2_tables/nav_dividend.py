@@ -55,7 +55,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A）。
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 import pandas as pd
@@ -110,7 +110,7 @@ CACHE_FALLBACK_SOURCE_PREFIX = "GitHubActions:cache/nav/"
 MIN_VALID_DATE = date(1900, 1, 1)
 # 「未來日期」以台灣的日曆日判定：L1 以台灣日期建索引，台灣日期可能比世界協調時間的日期早一天進位。
 # 晚於「當下的台灣日期」→ 不寫。
-MARKET_DATE_TZ = timezone(timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as MARKET_DATE_TZ  # noqa: E402  (台北 UTC+8 SSOT)
 # `fetched_at`／`cache_updated_at` 晚於當下超過此秒數 → 不寫（取得時間不可能在未來）。
 # 容差 300 秒（第三輪小修）：預存舊序列的 `cache_updated_at` 由另一台機器（GitHub Actions）寫入，
 # 兩台機器的時鐘可能有偏差；L1 即時那一支的 `fetched_at` 也可能與本機時鐘有些微落差。

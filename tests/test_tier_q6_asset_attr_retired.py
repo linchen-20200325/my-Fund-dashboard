@@ -27,6 +27,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：整頁／整鏈渲染順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 _HELPERS = "ui/helpers/macro/helpers.py"

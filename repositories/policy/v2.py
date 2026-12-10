@@ -40,6 +40,7 @@ from ._helpers import (
     normalize_invest_twd_column,
     reset_invest_twd_parse_errors,
 )
+from .value_state import classify_policy_frame, parse_div_cash_pct
 
 
 #     用於既有 Policies 平面 schema；新使用者建議用以下 API
@@ -695,6 +696,7 @@ def estimate_dividend_split(
     avg_fx: float = 0.0,
     current_fx: float = 0.0,
     current_nav: float = 0.0,
+    missing_as_none: bool = False,
 ) -> dict[str, float]:
     """v18.160：依 user 設定的「現金給付%」拆分年配息估算。
 
@@ -711,6 +713,10 @@ def estimate_dividend_split(
         avg_fx: 平均買入匯率
         current_fx: 配息發放當下匯率（傳 0 視為「等同 avg_fx」）
         current_nav: 配息發放當下 NAV（用於再投入新單位數，傳 0 → 用 avg_nav）
+        missing_as_none: 預設 False＝回傳與改動前相同（舊 UI 呼叫端依賴 float 回傳）。True（新消費端 opt-in）：
+            `div_cash_pct` 為 missing 或 unknown 時，現金／再投入拆分一律回 None；為 value 時以 parse 出的數值計算
+            （如 "50%" → 50.0）。**本函式刻意不傳 `confirmed`**：目前沒有任何「使用者確實明確輸入 0／100」的確證來源，
+            故恰為 0 或 100 一律 unknown（日後若有確證來源，再由呼叫端以 parse_div_cash_pct(confirmed=True) 先判）。
 
     Returns:
         dict 含：
@@ -721,6 +727,29 @@ def estimate_dividend_split(
         - cash_pct / unit_pct: echo back
         - fx_ratio:        current_fx / avg_fx（>1 為新台幣貶值對配息有利）
     """
+    # 4B：三態只以「附加欄位」標記；預設維持現況回傳（舊 UI 呼叫端 data_editor 清格會傳 NaN／None，
+    # 其算術路徑依賴 float 回傳；舊 UI 凍結不得改，故預設不改型別與數值＝仍沿用現況猜值）。
+    # 新消費端以 `missing_as_none=True` opt-in：缺值或無確證（unknown：恰為 0／100 無法與舊填充區分、超界、無法解析）時
+    # 現金／再投入拆分回 None（Missing≠0，不猜 0、不猜 100、不猜全配或全再投）。
+    _dcp_state = parse_div_cash_pct(div_cash_pct)
+    if missing_as_none and _dcp_state.state in ("missing", "unknown"):
+        try:
+            _inv_m = float(invest_twd or 0)
+            _rate_m = float(annual_div_rate_pct or 0)
+            _afx_m = float(avg_fx or 0)
+            _cfx_m = float(current_fx or 0)
+        except (TypeError, ValueError):
+            _inv_m = _rate_m = _afx_m = _cfx_m = 0.0
+        _eff_m = _cfx_m if _cfx_m > 0 else _afx_m
+        _ratio_m = (_eff_m / _afx_m) if (_afx_m > 0 and _eff_m > 0) else 1.0
+        return {
+            "annual_div_twd": _inv_m * _rate_m / 100.0 * _ratio_m,
+            "cash_twd": None, "reinvest_twd": None, "new_units": None,
+            "fx_ratio": _ratio_m, "cash_pct": None, "unit_pct": None,
+            "div_cash_pct_state": _dcp_state.state, "div_cash_pct_raw": div_cash_pct,
+        }
+    if missing_as_none and _dcp_state.state == "value":
+        div_cash_pct = _dcp_state.value      # opt-in 路徑：數值必須用 parse 出的值（如 "50%" → 50.0），與狀態一致
     try:
         inv = float(invest_twd or 0)
         rate = float(annual_div_rate_pct or 0)
@@ -761,6 +790,8 @@ def estimate_dividend_split(
         "fx_ratio": fx_ratio,
         "cash_pct": cash_pct,
         "unit_pct": 100.0 - cash_pct,
+        "div_cash_pct_state": _dcp_state.state,
+        "div_cash_pct_raw": div_cash_pct,
     }
 
 
@@ -821,6 +852,9 @@ def load_policy_v2(client: Any, sheet_id: str, policy_id: str) -> pd.DataFrame:
         if c not in df.columns:
             df[c] = ""
     df = df[list(ALL_COLS_V2)].copy()
+    # 4B（讀取側）：正規化之前先留下三態＋原值（value／missing／unknown）；不覆寫、不改 Sheet；
+    # 下方 `_normalize_*` 的輸出（0／100 預設）維持原樣，寫入側不動。消費端以 `df.attrs["value_states"]` 判斷哪些 0／100 不可當真。
+    _value_states = classify_policy_frame(df)
     df["units"]            = df["units"].map(_normalize_float)
     df["avg_nav"]          = df["avg_nav"].map(_normalize_float)
     df["avg_fx"]           = df["avg_fx"].map(_normalize_float)
@@ -829,6 +863,7 @@ def load_policy_v2(client: Any, sheet_id: str, policy_id: str) -> pd.DataFrame:
         df, source=f"v2/{policy_id}", id_cols=("policy_id", "fund_code"))
     # v18.160：div_cash_pct 預設 100（全現金給付）；舊 Sheet 缺欄補 100；超界 clip
     df["div_cash_pct"]     = df["div_cash_pct"].map(_normalize_div_cash_pct)
+    df.attrs["value_states"] = _value_states
     return df
 
 
@@ -1231,6 +1266,7 @@ def load_all_policies_v2_with_error(
     # §1：本次載入的本金解析失敗清單為 replace 語意（跨分頁累加），開始逐分頁前清空
     reset_invest_twd_parse_errors()
     frames: list[pd.DataFrame] = []
+    _all_states: list[dict] = []
     skipped: list[dict] = []
     for ws in tabs:
         try:
@@ -1258,6 +1294,7 @@ def load_all_policies_v2_with_error(
             if c not in df_one.columns:
                 df_one[c] = ""
         df_one = df_one[list(ALL_COLS_V2)].copy()
+        _states_one = classify_policy_frame(df_one)   # 4B：正規化之前先留三態＋原值
         df_one["units"]            = df_one["units"].map(_normalize_float)
         df_one["avg_nav"]          = df_one["avg_nav"].map(_normalize_float)
         df_one["avg_fx"]           = df_one["avg_fx"].map(_normalize_float)
@@ -1267,10 +1304,12 @@ def load_all_policies_v2_with_error(
             id_cols=("policy_id", "fund_code"))
         df_one["div_cash_pct"]     = df_one["div_cash_pct"].map(_normalize_div_cash_pct)
         frames.append(df_one)
+        _all_states.extend(_states_one)
     if not frames:
         _out = pd.DataFrame(columns=list(ALL_COLS_V2))
     else:
         _out = pd.concat(frames, ignore_index=True)
+    _out.attrs["value_states"] = _all_states
     if _key is None:
         return _out, skipped
     if not skipped:
@@ -1290,8 +1329,8 @@ def copy_sheet_as_backup(
         src_title = get_sheet_title(client, src_sheet_id) or "Fund Dashboard"
     except Exception:
         src_title = "Fund Dashboard"
-    import datetime as _dt
-    backup_title = f"{src_title}{backup_suffix} {_dt.datetime.now().strftime('%Y%m%d_%H%M')}"
+    from shared.tw_time import taipei_now   # 備份標題的時間標記用台北時間（SSOT）
+    backup_title = f"{src_title}{backup_suffix} {taipei_now().strftime('%Y%m%d_%H%M')}"
     try:
         new_sh = client.copy(src_sheet_id, title=backup_title, copy_permissions=False)
     except Exception as e:

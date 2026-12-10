@@ -96,7 +96,34 @@ def test_標題為空視為讀不到(env):
     book._title = ""
     with pytest.raises(R.SettingsSheetError) as err:
         R.load_sheet_title(mask=mask)
-    assert err.value.code == "api" and "試算表標題為空" in str(err.value)
+    # BL-0005：標題為空是「內容條件」（試算表打開成功），不是上游失敗 → code 為 title_empty，不再走通用 api 路徑；畫面字樣不變。
+    assert err.value.code == "title_empty" and str(err.value) == "RuntimeError: 試算表標題為空"
+
+
+def test_標題為空_不登記冷卻_閘門仍可寫_下一次照常打上游(env):
+    """BL-0005：空標題不得讓整本設定試算表進入「暫停重試」。"""
+    book, _s = env
+    book._title = ""
+    for _ in range(3):                                       # 連續多次（超過任何冷卻門檻）仍不冷卻
+        with pytest.raises(R.SettingsSheetError) as err:
+            R.load_sheet_title(mask=mask)
+        assert err.value.code == "title_empty"
+    gate = R.gate_status(mask=mask)
+    assert gate["state"] != "cooling", gate
+    assert len(_opens(book)) == 3                            # 每次都真的打了上游（沒有被冷卻擋下）
+    # 同一本試算表的其他讀寫不受影響
+    book._title = "客戶的設定本"
+    assert R.load_sheet_title(mask=mask) == "客戶的設定本"      # 標題補上後立即恢復
+
+
+def test_標題為空_退避鍵未被登記失敗(env):
+    """直接問退避層：空標題後 `should_skip_gspread` 不得 skip（試算表鍵與憑證鍵都沒有失敗紀錄）。"""
+    book, _s = env
+    book._title = ""
+    with pytest.raises(R.SettingsSheetError):
+        R.load_sheet_title(mask=mask)
+    skip, left, kind = GR.should_skip_gspread(R.ACTOR, SHEET)
+    assert skip is False and left == 0 and kind in ("", None), (skip, left, kind)
 
 
 def test_沒設ID_標題與閘門都是同一句(env):

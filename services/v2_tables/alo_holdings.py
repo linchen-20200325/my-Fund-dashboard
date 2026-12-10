@@ -57,7 +57,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A；**�
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Callable
 
 from repositories import personal_drive_repository as personal_drive
@@ -76,7 +76,7 @@ DIRECT_UNWRITTEN_COLUMNS = ("issuer", "ccy", "opened_on")
 
 # R1＝B：當日 12:00 台灣時間（UTC+8）。
 CHECK_DATE_LOCAL_HOUR = 12
-TAIPEI = timezone(timedelta(hours=8))
+from shared.tw_time import TAIPEI_TZ as TAIPEI, taipei_today  # noqa: E402  (台北 UTC+8 SSOT)
 
 TAB_SUPPLEMENT = repo.TAB_HOLDING_SUPPLEMENT
 TAB_PROFILE = repo.TAB_POLICY_PROFILE
@@ -97,13 +97,36 @@ def masker(secret_values) -> Callable[[str], str]:
     return make_masker(secret_values, render=lambda message, values: mask_message(message, values))
 
 
-def last_synced_at_from_check_date(text) -> str:
+# BL-0081：最後核對日的合理範圍。晚於「台北今天」＝未來日（新鮮度會被灌水成比今天還新）；早於 1900-01-01＝不可能的舊日。
+MIN_CHECK_DATE = date(1900, 1, 1)
+
+
+def check_date_problem(text, today: "date | None" = None):
+    """最後核對日不合格的原因（`str`），合格回 None。格式（只收 `YYYY-MM-DD`、真實存在）＋範圍（BL-0081）。
+
+    字樣沿用既有「最後核對日：…」略過原因體例（`policy_supplement_repository` 的格式錯誤同一寫法）；不新增畫面字樣。
+    `today`：台北今天（預設 `shared.tw_time.taipei_today()`；測試可注入）。**當天**算合格（只拒絕未來日）。
+    """
+    if not isinstance(text, str) or not repo.is_iso_date(text):
+        return f"只收 YYYY-MM-DD 日期（{text!r}）"
+    day = date.fromisoformat(text)
+    if day < MIN_CHECK_DATE:
+        return f"早於 {MIN_CHECK_DATE.isoformat()}（{text}）"
+    if day > (taipei_today() if today is None else today):
+        return f"晚於今天（{text}），未來日不當作核對日"
+    return None
+
+
+def last_synced_at_from_check_date(text, today: "date | None" = None) -> str:
     """R1＝B：`YYYY-MM-DD` → 當日 12:00 台灣時間的世界協調時間字串 `YYYY-MM-DDT04:00:00Z`。
 
     只收整格恰好 `YYYY-MM-DD` 且真實存在的日期；其他一律 ValueError，不猜、不截掉時間、不補零。
+    BL-0081：另拒收未來日（晚於台北今天）與早於 1900-01-01，同樣 ValueError（Fail Loud）；
+    本函式是純轉換，**呼叫端（`build_alo_tables`）先用 `check_date_problem` 判斷並把該列列入略過原因**，不讓整批崩潰。
     """
-    if not isinstance(text, str) or not repo.is_iso_date(text):
-        raise ValueError(f"最後核對日只收 YYYY-MM-DD 日期（{text!r}）")
+    problem = check_date_problem(text, today)
+    if problem is not None:
+        raise ValueError(f"最後核對日{problem}")
     day = date.fromisoformat(text)
     local = datetime(day.year, day.month, day.day, CHECK_DATE_LOCAL_HOUR, 0, 0, tzinfo=TAIPEI)
     return local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -227,7 +250,7 @@ def _group(records, key_fn, tab):
     return unique, duplicates
 
 
-def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_parse_errors=()) -> dict:
+def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_parse_errors=(), today=None) -> dict:
     """純函式：三個來源 → `44` `holding`／`policy` 的列，外加每一種不寫入的原因。
 
     `policy_rows`：保單分頁的列（`ALL_COLS_V2` 欄名，L1 `load_policy_holding_rows()["rows"]`）。
@@ -280,10 +303,16 @@ def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_par
         if rec["policy_id"].strip() == DIRECT:
             # U9「這三欄」不寫入；規格組讀法（`49` 6.1 Q4 U9）指 `policy` 的三欄，不是本分頁的三欄：
             # DIRECT 持倉的持有起始日、最後核對日、類別照常讀、照常換算；只是不產生 `holding` 列。
+            # BL-0081：最後核對日超出範圍（未來日／早於 1900）→ `last_synced_at` 留 None 並附原因，不當成有效時間。
+            _dprob = check_date_problem(rec["last_checked_on"], today)
+            # 這一筆 DIRECT 列本來就不寫入、畫面不讀它的 `last_synced_at`（hld 只數保單分頁那種）；原因放進回傳的
+            # `direct[].check_date_problem`（位置＝分頁、列號），由可記 log 的呼叫端（`ui_v2/alo/source.py`）記 warning——
+            # 本層只准標準庫與 L0／L1、不記 log（`test_v2_tables只import標準庫與L0_L1` 白名單，不放寬）。
             direct.append({"source": TAB_SUPPLEMENT, "tab": TAB_SUPPLEMENT, "row": rec["_row"], "policy_id": DIRECT,
                            "fund_code": rec["fund_code"].strip(), "opened_on": rec["opened_on"],
-                           "last_synced_at": last_synced_at_from_check_date(rec["last_checked_on"]),
-                           "bucket": rec["bucket"] if rec["bucket"] else None})
+                           "last_synced_at": (None if _dprob else last_synced_at_from_check_date(rec["last_checked_on"], today)),
+                           "bucket": rec["bucket"] if rec["bucket"] else None,
+                           **({"check_date_problem": f"最後核對日：{_dprob}"} if _dprob else {})})
             warnings.append(_direct_warning(TAB_SUPPLEMENT, tab=TAB_SUPPLEMENT, row=rec["_row"], policy_id=DIRECT,
                                             fund_code=rec["fund_code"].strip()))
         else:
@@ -360,6 +389,11 @@ def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_par
         if reasons:
             skipped.append({**where, "policy_id": pid, "fund_code": code, "reasons": reasons})
             continue
+        _cprob = check_date_problem(extra["last_checked_on"], today)
+        if _cprob:
+            # BL-0081：最後核對日超出範圍 → 該列不寫入，原因進略過清單（沿用既有略過原因體例，不新增畫面字樣）。
+            skipped.append({**where, "policy_id": pid, "fund_code": code, "reasons": [f"最後核對日：{_cprob}"]})
+            continue
         out = {
             "holding_id": holding_id,
             "policy_id": pid,
@@ -371,7 +405,7 @@ def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_par
             "cost_twd": fields["cost_twd"],
             "opened_on": extra["opened_on"],
             "bucket": extra["bucket"] if extra["bucket"] else None,   # 空白＝未分類（空值）
-            "last_synced_at": last_synced_at_from_check_date(extra["last_checked_on"]),
+            "last_synced_at": last_synced_at_from_check_date(extra["last_checked_on"], today),
         }
         problems = contract.holding_row_problems(out)
         if problems:

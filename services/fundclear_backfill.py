@@ -17,6 +17,7 @@ import logging
 import re
 from datetime import date
 from typing import Optional
+from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +259,7 @@ def download_and_store(organize_code: str, fund_code: str, class_code: str,
     """
     from repositories import fundclear_offshore as fc
     _start = start or date(2000, 1, 1)             # spec §3.5:早於成立日不報錯,只回實際區間
-    _end = end or date.today()
+    _end = end or _taipei_today()
     df = fc.get_nav_history(organize_code, fund_code, class_code, _start, _end)
     if df.empty:
         return {"ok": False, "count": 0, "reason": "FundClear 查無資料(級別/三碼可能不符)"}
