@@ -375,6 +375,10 @@ def install_global_urllib_proxy() -> None:
 # infra.proxy 都會觸發，零額外配置）
 install_global_urllib_proxy()
 
+# 受限／NV 來源主機層出口守衛（可逆：RESTRICTED_SOURCES_ISOLATION=off）
+from shared.restricted_sources import install_egress_guard  # noqa: E402
+install_egress_guard()
+
 
 # v18.278：429 rate-limit 重試間隔（鏡像 scripts/update_macro_history.py 的
 # `_FRED_429_BACKOFF_SEC`）。FRED / Yahoo / er-api 等公開 endpoint 在 burst
