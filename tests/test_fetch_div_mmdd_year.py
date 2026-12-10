@@ -52,7 +52,7 @@ def test_skipped_rows_are_counted_not_silent(monkeypatch):
     assert [d["date"] for d in out] == ["2025-12-01"]
     sk = out.skipped
     assert sk["mmdd_rejected"] == 1 and sk["no_amount"] == 1
-    assert sk["date_unparsed"] >= 1             # 壞日期；民國年視 pandas 解析結果而定，但不得被猜成西元
+    assert sk["date_unparsed"] == 2             # 民國年 1 ＋ 壞日期 1（精確計數；不依賴 pandas 版本行為）
     assert isinstance(out, list)                 # 回傳形狀不變
 
 
@@ -64,3 +64,13 @@ def test_clean_page_has_zero_skipped(monkeypatch):
 def test_roc_year_is_never_guessed_into_a_gregorian_date(monkeypatch):
     out = _run(monkeypatch, _page(("113/12/10", "0.05")))
     assert [d["date"] for d in out if d["date"].startswith("2024-12-10")] == []
+
+
+@pytest.mark.parametrize("cell", ["113/12/10", "113/1/5"])
+def test_roc_year_counted_exactly_and_no_gregorian_row_even_if_pandas_parses(monkeypatch, cell):
+    """明確規則：3 位數年份一律拒收並計入 date_unparsed；即使 pandas.to_datetime 能解析也不產出任何西元列。"""
+    import repositories.fund.nav_metrics as NM
+    real = NM.pd.to_datetime
+    monkeypatch.setattr(NM.pd, "to_datetime", lambda *a, **k: real("2024-12-10"))   # 模擬「某版 pandas 不拋例外」
+    out = _run(monkeypatch, _page((cell, "0.05")))
+    assert list(out) == [] and out.skipped["date_unparsed"] == 1

@@ -784,6 +784,10 @@ def fetch_div(full_key: str, portal: str = "") -> list:
                                     print(f"[div] MM/DD {_c0} 晚於台灣今天或無合法年份 → 此筆不收")
                                     continue
                                 d = pd.Timestamp(_cand)
+                            elif re.match(r"^\d{3}/\d{1,2}/\d{1,2}$", _c0):
+                                # 民國年（3 位數年份，如 113/12/10）：不猜、不轉換，且不依賴 pandas 版本對它是否拋例外
+                                _skipped["date_unparsed"] += 1
+                                continue
                             else:
                                 d = pd.to_datetime(cols[0])
                         except (ValueError, TypeError, AttributeError, IndexError, KeyError):
