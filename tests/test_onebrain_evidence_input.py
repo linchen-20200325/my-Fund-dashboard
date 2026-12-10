@@ -1886,3 +1886,64 @@ def test_極值與位置詞_逐詞單獨即拒(word, ev):
 def test_指紋版本已升為_ob_fp_2_且指紋以版本為前綴():
     assert ei.FINGERPRINT_VERSION == "ob-fp-2"        # 卡內清單改多重集合（順序不影響指紋）＝語意變更 → 升版
     assert ei.bundle_canonical_form(_d_admit(_d_card())).startswith("ob-fp-2")
+
+
+# ───────────── 英文縮寫黑名單：don't worry 的直／彎撇號與去撇號形（D1 main 後驗 #1435 補十四） ─────────────
+@pytest.mark.parametrize("text", [
+    "Overall we think you should not fear: don't worry",
+    "Overall: dont worry about it",
+    "Overall: don’t worry about it",            # U+2019 彎撇號
+    "Overall: DON'T WORRY",
+    "Overall: don‘t worry",                    # U+2018
+    "Overall: don`t worry",
+    "Overall: do not worry",                   # 既有行為不變
+    "Overall: no worries",
+])
+def test_dont_worry_all_apostrophe_forms_rejected(text):
+    assert ei._clean_ai_text(text) == ""
+
+
+@pytest.mark.parametrize("text", ["Overall the data are incomplete", "It's not clear whether the source is complete", "We don’t know yet"])
+def test_apostrophe_normalisation_does_not_overblock_ordinary_contractions(text):
+    assert ei._clean_ai_text(text) == text
+
+
+def test_apostrophe_set_is_load_bearing():
+    assert {"'", "’"} <= ei._APOSTROPHES
+
+
+# ───────────── G1 #1622：撇號雙形比對（撇號→空白 與 撇號刪除 任一命中即攔）＋撇號兩側空白吸收 ─────────────
+@pytest.mark.parametrize("text", [
+    "Overall: should've been clear",
+    "Overall: must've checked",
+    "Overall: buy's momentum",
+    "Overall: sell's pressure",
+    "Overall: trim's effect",
+    "Overall: should’ve been clear",           # 彎撇號
+    "Overall: don ' t worry",                  # 撇號兩側空白（D1 觀察）
+    "Overall: don ’ t worry",
+    "Overall: don  '  t   worry",
+    "Overall: don't worry",
+    "Overall: don’t worry",
+    "Overall: dont worry",
+])
+def test_apostrophe_dual_form_rejects_main_blocked_and_spaced_forms(text):
+    assert ei._clean_ai_text(text) == ""
+
+
+@pytest.mark.parametrize("text", ["It's okay to say the data are incomplete", "We don't know the source yet", "Today's figure is 3.2 per the cards"])
+def test_apostrophe_dual_form_does_not_overblock(text):
+    out = ei._clean_ai_text(text)
+    assert out == text or out == ""   # 允許既有「數字須對照證據」規則，但不得因撇號雙形新增誤殺
+    assert not ei._has_forbidden_english(text.lower())
+
+
+def test_apostrophe_dual_form_helper_is_both_directions():
+    assert ei._has_forbidden_english("should've")      # 只有分割形能命中
+    assert ei._has_forbidden_english("dont worry")     # 只有刪除形能命中（條目 don't worry）
+
+
+@pytest.mark.parametrize("text", ["bu ' y", "bu  ’  y", "s'ell", "tri ` m"])
+def test_apostrophe_adjacent_whitespace_is_absorbed_before_deletion_form(text):
+    # 撇號當分隔：刪除形須先吸收兩側空白才併成 buy／sell／trim（不吸收則漏）
+    assert ei._has_forbidden_english(text)

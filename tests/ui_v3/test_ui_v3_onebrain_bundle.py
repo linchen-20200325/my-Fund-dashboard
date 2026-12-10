@@ -353,15 +353,17 @@ def test_apptest_market_page_renders_exactly_one_static_slot_without_evidence_an
     assert ob.SESSION_KEY not in at.session_state.filtered_state            # 🌍 不再建立／讀取任何 OneBrain bundle
 
 
-def test_apptest_real_exp_page_never_shows_a_slot_and_never_writes_the_bundle_record():
+def test_apptest_real_exp_page_shows_one_static_slot_without_evidence_and_never_writes_the_bundle_record():
     from streamlit.testing.v1 import AppTest
     script = f"import sys\nsys.path.insert(0, {str(_ROOT)!r})\nfrom ui_v3.app_preview import _render_exp\n_render_exp()\n"      # 預設即 unwired（No-Fake）
     at = AppTest.from_string(script, default_timeout=90).run()
-    assert not at.exception and 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)
+    h0 = "".join(m.value for m in at.markdown)   # P-2（r06）：靜態槽位頁底恆在、恰一個、不帶證據
+    assert not at.exception and h0.count('data-block="onebrain-slot"') == 1 and "data-evidence" not in h0
     at.text_input[0].set_value("ABC123")
     at.button[0].click().run()
     assert not at.exception, at.exception
-    assert 'data-block="onebrain-slot"' not in "".join(m.value for m in at.markdown)
+    h1 = "".join(m.value for m in at.markdown)
+    assert h1.count('data-block="onebrain-slot"') == 1 and "data-evidence" not in h1
     from exp_page_support import exp_key_ok   # old→new（D-F3 接線）：額外允許 `uv3_keep__fl_*` 影子鍵（精確規則與負控在 test_ui_v3_exp_browse_page）；`ob_bundle` 等其他鍵仍一律不准
     keys = {k for k in at.session_state.filtered_state if not k.startswith(("fl_", "FormSubmitter:fl_")) and not (k.startswith("uv3_keep__fl_") and exp_key_ok(k))}
     assert keys == set(), keys                                                                              # 🔍 不再碰共用根鍵 `ob_bundle`；只有 fl_ 系

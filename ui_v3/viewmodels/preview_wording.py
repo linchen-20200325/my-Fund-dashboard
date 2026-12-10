@@ -116,7 +116,7 @@ _LIST = (
     # D4（2026-12-10，P1 增量；字樣待 GPT 最終驗收、可原位改字）：側欄「n／m 項已取得」同列之後的範圍說明（原位接字，不新增 row）。{total} 與計數同源，不寫死。
     _w("side_status_scope", "（{total} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）", _SRC_EXEC),
     _w("health_scope_note", "「取得」不代表資料可用或齊全；其餘類別本頁尚未評估。", _SRC_EXEC),
-    _w("health_tally", "取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 尚未評估 {undet}", _SRC_EXEC),
+    _w("health_tally", "取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 無法判定 {undet}", _SRC_EXEC),
     _w("health_state_ok", "取得", _SRC_EXEC),
     _w("health_field_source", "來源", _SRC_EXEC),
     _w("health_field_as_of", "資料日", _SRC_EXEC),
@@ -141,7 +141,7 @@ _LIST = (
     _w("health_cat_dividend", "配息類", _SRC_EXEC),
     _w("health_cat_fx", "匯率類", _SRC_EXEC),
     _w("health_cat_macro_cycle", "景氣循環類", _SRC_EXEC),
-    _w("health_cat_tally", "共 {n} 項：取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 尚未評估 {undet}", _SRC_EXEC),
+    _w("health_cat_tally", "共 {n} 項：取得 {ok} ｜ 缺資料 {gone} ｜ 取數失敗 {fail} ｜ 尚未設定 {unset} ｜ 無法判定 {undet}", _SRC_EXEC),
     _w("health_cat_note", "「取得」只表示這次拿到了資料，不代表可用、齊全或最新；沒有列出數字的類別是本頁沒有可計數的資料，不是 0 項。", _SRC_EXEC),
     _w("health_cov_not_evaluated", "本頁尚未評估", _SRC_EXEC),
     _w("health_cov_not_wired", "資料來源尚待建立", _SRC_EXEC),
