@@ -655,6 +655,9 @@ def test_char_agreement_c7_fx_gate_is_closed_so_vnext_writes_no_usd_row_while_le
     assert [r for r in table["rows"] if r["indicator_key"] == "fx_twd_per_usd"] == []
     assert ("USDTWD=X",) not in calls
     monkeypatch.setattr(mr, "fetch_yf_close", lambda t, range_="2y", interval="1d": bars)
+    # BL-0304：固定時鐘為最後一根 bar 的隔天，使其落在新鮮度容忍內（替身日期不隨真實時間過期）
+    monkeypatch.setattr("repositories.fund.fx_and_main._fx_today",
+                        lambda: bars.index[-1].date() + __import__("datetime").timedelta(days=1))
     assert get_latest_fx("USDTWD") == 31.4
 
 

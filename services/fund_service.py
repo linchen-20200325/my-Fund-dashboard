@@ -1564,6 +1564,22 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
     return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
 
 
+def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(rate, as_of, source)`（資料層單一權威＝L1 `get_latest_fx_with_meta`；as_of 為來源報價日 ISO）。
+
+    全敗 → `(None, None, None)`；as_of 解析失敗 → None 但數值照回（不猜日期）。"""
+    from repositories.fund import get_latest_fx_with_meta as _l1_impl
+    return _l1_impl(currency_pair, fred_api_key)
+
+
+def get_latest_nav_with_meta(fund_ticker: str, expected_ccy: "str | None" = None) -> "tuple[float | None, str | None, str | None]":
+    """L2 facade：`(nav, as_of, source)`（資料層單一權威＝L1 `get_latest_nav_with_meta`）。語意同 `get_latest_nav`。"""
+    from repositories.fund import get_latest_nav_with_meta as _l1_impl
+    if expected_ccy is None:
+        return _l1_impl(fund_ticker)
+    return _l1_impl(fund_ticker, expected_ccy=expected_ccy)
+
+
 def get_latest_vix() -> "float | None":
     """VIX 最新值(整組共用單值,供 235 加碼引擎)。thin L2 facade 包 L1 fetch_yf_close("^VIX")。
 
