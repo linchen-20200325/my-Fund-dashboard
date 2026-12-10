@@ -211,14 +211,14 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 
 | 項 | 適用語意 | 已決（出處） | 仍 NV（誰裁） |
 |---|---|---|---|
-| 1 狀態字彙對照 | 唯讀對照、不是 Digest 狀態集；Missing／Unavailable／Not evaluated／Stale／Conflict 不得壓成同一種「缺」；「未定義」≠「無法判定」；不得 Missing→0、unavailable→neutral／HOLD、not evaluated→safe | 〔已決〕本檔第 5.4／6.5 節；`DEC-2026-11-02-01` | 〔NV＋N1〕Digest 內部是否分五態；`not_evaluated`／`conflict` 無核准字樣（GPT／客戶） |
+| 1 狀態字彙對照 | 唯讀對照、不是 Digest 狀態集；Missing／Unavailable／Not evaluated／Stale／Conflict 不得壓成同一種「缺」；「未定義」≠「無法判定」；不得 Missing → 0；Missing → neutral；not evaluated → safe；unavailable → HOLD（客戶原話，第 5.4 節第 1 點） | 〔已決〕本檔第 5.4 節、第 6 節第 5 點；`DEC-2026-11-02-01` | 〔NV＋N1〕Digest 內部是否分五態；`not_evaluated`／`conflict` 無核准字樣（GPT／客戶） |
 | 2 逐項 provider | 每個市場指標回溯到唯一具體來源名（`INDICATOR_SPECS` 的 `source`）；缺＝如實標「來源未提供」 | 〔已決〕第 8.5 節「來源未提供不虛構」 | 〔NV＋G1／B1〕Provider 是否升格為契約欄；逐項清單 |
-| 3 as_of／stale | `as_of`＝觀測日；`release_date`＝公布日（來源不提供則「來源未提供」）；`retrieved_at`＝取得時間；延遲＝取得日−資料日（不是距今、不是新舊判定）；`stale` 只在有已核門檻時才判，無門檻＝「⬜ 門檻待裁示」 | 〔已決〕第 8.5 節；F5 ③；`DEC-2026-11-02-07` UI-8 A | 〔NV＋Threshold Gate〕`stale_after` 值；PIT 取 `release_date` 或 `obs_date`；`[STALE: XXd]` 是否沿用 |
+| 3 as_of／stale | `as_of`＝觀測日；`release_date`＝公布日（來源不提供則「來源未提供」）；`retrieved_at`＝取得時間；延遲＝取得日−資料日（不是距今、不是新舊判定）；`stale` 只在有已核門檻時才判，無門檻＝「⬜ 門檻待裁示」，不稱新鮮亦不稱過期 | 〔已決〕第 8.5 節；F5 ③；`DEC-2026-11-02-07` UI-8 A | 〔NV＋Threshold Gate〕`stale_after` 值；PIT 取 `release_date` 或 `obs_date`；`[STALE: XXd]` 是否沿用 |
 | 4 規則結果來源層 | 只能引用已核正式規則；現行僅有使用者門檻驅動比較（HLD-0／ALO-0／EXP，在 L3），不得當正式 deterministic rule；`rule_ref` 在正式規則存在前只能「未定義」，不得自造 Rule ID／rule_version | 〔已決〕第 5.2 節第 3 點、第 8.7 節 | 〔NV＋UI-10 格式 Gate〕Rule ID／rule_version／threshold 引用格式；規則是否下沉 domain／service 層 |
 | 5 跨類別 identifier | 同一標的跨表／頁指向同一 canonical identifier；resolved／unresolved 兩態，unresolved 不與任何 resolved 合併（不猜、不模糊匹配）；三層身份 canonical 化前 `domain`／`indicator_key`／`fund_code`／`holding_id` 並存、不宣稱已統一 | 〔已決〕第 8.6 節 Identity 群；DG-2 方向 | 〔NV＋B1／C1／本人〕統一格式與 DG-2 實作 |
 | 6 「查看依據」 | 每句至少對應一個可回溯項（Digest 欄位→Rule Result→Rule ID→Canonical Data→source／as_of，第 8.7 節五段鏈）；對不到依據的句子不得輸出（輸出「無法判定」並列缺什麼） | 〔已決〕第 8.7 節 | 〔NV〕句子→項目對映格式（`AI-3`）；「最大反證」定義（見 `docs/v2/75` 兩義分名） |
-| 7 Risk Cap | 只能「未定義」，任何層不得補值、不得推論門檻；「本期行動」在正式定義前只能輸出「⬜ 無法判定」＋缺什麼 | 〔已決〕第 5.4 節第 2／3 點、第 8.3／8.4 節 | 〔NV＋客戶／GPT〕BL-0495／0496 輸入／輸出／觸發 |
-| 兩守衛 | AI 不讀畫面（不從 widget 文字／顏色／展開狀態反推事實）；AI 輸出不回寫 canonical 表 | 〔已決〕第 6.5–6.6 節 | 現況：`test_onebrain_offline_guard` 的 AST import 白名單結構性間接覆蓋，無專門守衛；Phase 7 實作批前補 |
+| 7 Risk Cap | 只能「未定義」，任何層不得補值、不得推論門檻；「本期行動」在正式定義前只能輸出「⬜ 無法判定」＋缺什麼；不得出現「可維持」類結論蓋過上層 | 〔已決〕第 5.4 節第 2／3 點、第 8.3／8.4 節 | 〔NV＋客戶／GPT〕BL-0495／0496 輸入／輸出／觸發 |
+| 兩守衛 | AI 不讀畫面（不從 widget 文字／顏色／展開狀態反推事實）；AI 輸出不回寫 canonical 表 | 〔已決〕第 6 節第 5／6 點 | 現況：`test_onebrain_offline_guard` 的 AST import 白名單結構性間接覆蓋，無專門守衛；Phase 7 實作批前補 |
 
 ### 5.7 實作前的 Stop Gate（客戶第十五、十六節）
 
