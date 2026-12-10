@@ -74,6 +74,8 @@ _LIST = (
     _w("limits_taiex", "台股來源為 Yahoo Finance ^TWII（非 TWSE 官方）；只作指數價格，不延伸成交量與市場統計", "`DEC-2026-10-27-43` 既有說明"),
     _w("limits_obs_date", "資料日為觀測日；取得時間為本頁取數時間，不是公布時間", _SRC_EXEC),
     _w("fetched_at_line", "{label} 取得時間 {stamp}（台北時間）", _SRC_EXEC),
+    # D3 退修（2026-12-10）：取得時間無法判定（無時區／壞字串）時不得掛「（台北時間）」——對未知時區的值掛台北標示＝誤標。
+    _w("fetched_at_line_undetermined", "{label} 取得時間 {stamp}", _SRC_EXEC),
     _w("source_line", "{label} 來源 {source}", _SRC_EXEC),
     # Secondary
     _w("secondary_vix_title", "風險｜VIX", _SRC_UIV2),

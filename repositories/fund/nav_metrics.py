@@ -101,14 +101,9 @@ def _parse_nav_html(html: str) -> pd.Series:
     YYYY/MM/DD 條目不經此推斷,行為不變:值不變;回傳的 Series 一律多帶
     attrs['mmdd_rejected'](YYYY/MM/DD 時為 0)。
 
-    為什麼不再重用 sources.py 的 `_infer_year_for_mmdd`:那條規則把「晚於今天」
-    一律推回去年,於是比今天晚的條目(最多可晚到「今天到年底的天數」,
-    例如 1 月 1 日時為 364 天)會變成一筆看起來合理的
-    去年假歷史值(例:10/02 讀到 11/03 → 去年 11/03)。
-    同一條規則還有另一種跨年失效,不是「推回去年」造成的:它只比月日,
-    12/30 讀到 01/02 時不認為 01/02 晚於今天,於是補成今年 01/02(約一年前)。
-    `sources.py::_src_nav_30day` 與 fund_orchestration 的 legacy 近30日路徑
-    仍用那條規則,有同樣風險,待登記(尚未寫入交接本)、本處未動。
+    sources.py 的 `_infer_year_for_mmdd`(`_src_nav_30day` 與 fund_orchestration legacy 近30日路徑使用)
+    自 2026-12-10(D7)起改為取同一個 `_mmdd_nearest_candidate`、晚於今天即 raise,與本函式同一規則;
+    舊規則「晚於今天一律推回去年」會把未來條目變成去年假歷史、12/30 讀到 01/02 補成今年 01/02,已移除。
 
     已知代價:條目若早於今天約半年以上,最近候選會落在下一年(未來)而被拒收 ——
     那筆會少列,但不會造假。MoneyDJ 的 MM/DD 頁實際涵蓋多少天,未查證。
