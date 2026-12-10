@@ -320,7 +320,7 @@ ADR_LABEL_NO_DIVIDEND = "—"                  # 完全無配息跡象(非配息
 def resolve_dividend_rate_12m(fund: dict) -> dict:
     """年化配息率 SSOT 解析(2026-10-23 裁示 1B,**唯一算法**)。
 
-    公式:近 12 個月**實際**配息合計 ÷ 最新淨值 × 100;窗口 (anchor − 365 天, anchor],
+    公式:近 12 個月**實際**配息合計 ÷ 最新淨值 × 100;窗口 (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),
     anchor = 最後一筆 NAV 日(有 series),否則今天。
 
     取數順序(同一公式的兩個住址,不是兩種算法):
@@ -407,7 +407,7 @@ def resolve_dividend_rate_12m(fund: dict) -> dict:
     if _anchor is None:
         _anchor = _dt.datetime.now()
     _window_end = _anchor.date().isoformat()
-    _cutoff = _anchor - _dt.timedelta(days=365)
+    from shared.dividend_window import in_window as _in_adr_window    # 12 個月＝日曆月（DEC-2026-10-23-02）
     _sum = 0.0
     _cnt = 0
     for _dd in _divs:
@@ -426,7 +426,7 @@ def resolve_dividend_rate_12m(fund: dict) -> dict:
         _af = _safe_float(_a)
         if _af is None or _af <= 0:
             continue
-        if _cutoff < _dt_p <= _anchor:
+        if _in_adr_window(_dt_p, _anchor):
             _sum += _af
             _cnt += 1
     if _cnt == 0:
