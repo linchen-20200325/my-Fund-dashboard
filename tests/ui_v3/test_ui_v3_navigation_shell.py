@@ -125,6 +125,17 @@ def test_shell_chrome_has_no_chip_form_elements_or_core_number_elements(st):
         assert "uv3-chip" not in html and "uv3-evidence" not in html, html
 
 
+_MAIN_DATA_OVERREACH = re.compile("主要資料" + "(?!序列)")
+
+
+def test_main_data_overreach_regex_negative_control():
+    """負控：「主要資料」後面不是「序列」一律抓；核准的「主要資料序列」不誤報。"""
+    for bad in ("主要資料" + "皆已齊備", "主要資料" + "缺失", "主要資料" + "齊全", "主要資料", "（5 條主要資料" + "已備）"):
+        assert _MAIN_DATA_OVERREACH.search(bad), bad
+    for ok in ("（5 條主要資料序列；未包含期限利差）", "本次 4 條主要資料序列"):
+        assert not _MAIN_DATA_OVERREACH.search(ok), ok
+
+
 def test_status_counts_cover_only_the_registered_items_actually_checked_and_never_claim_system_wide_health():
     """客戶裁示第四項：分母必須是明確、已登錄且本次檢查涵蓋的項目；文字不得暗示涵蓋超過實際檢查的五條主要序列。"""
     from ui_v3.adapters import shell_status
@@ -135,9 +146,10 @@ def test_status_counts_cover_only_the_registered_items_actually_checked_and_neve
     for level_status in (status(LEVEL_PARTIAL, 3, 5, 2), status(LEVEL_NONE, 0, 5, 0), status()):
         text = re.sub(r"<[^>]+>", " ", chrome.status_bar_html(level_status) + chrome.sidebar_status_html(level_status))
         # 2026-12-10（GPT #1296 c7574517829，有意識更正）：側欄範圍字「N 條主要資料序列；未包含…」為核准範圍揭露字樣，
-        # 故不再整詞禁「主要資料」，改禁其越權用法（主要資料缺失／齊全）。
-        for overreach in ("全系統", "全站", "整體", "所有資料", "全部資料", "主要資料" + "缺失", "主要資料" + "齊全", "系統健康", "健康度"):
+        # 故不再整詞禁「主要資料」，改以 regex「主要資料(?!序列)」禁其任何越權用法（缺失／齊全／皆已齊備…），只放行「主要資料序列」。
+        for overreach in ("全系統", "全站", "整體", "所有資料", "全部資料", "系統健康", "健康度"):
             assert overreach not in text, overreach
+        assert not _MAIN_DATA_OVERREACH.search(text), _MAIN_DATA_OVERREACH.search(text)
     # 負控（記憶體內現編）：model 多一項已登錄項目，分母必須跟著變
     from dataclasses import replace
     bigger = replace(model, statuses=model.statuses + (model.statuses[0],))
