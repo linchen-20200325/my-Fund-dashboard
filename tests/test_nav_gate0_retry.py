@@ -104,7 +104,8 @@ def gs(monkeypatch):
     orig = cfg.get_secret
     monkeypatch.setattr(
         cfg, "get_secret",
-        lambda k, *a, **kw: (sa if k == "google_service_account" else orig(k, *a, **kw)))
+        lambda k, *a, **kw: (sa if k == "google_service_account"
+                               else "FAKE_NAV_BOOK" if k == "NAV_SHEET_ID" else orig(k, *a, **kw)))
     monkeypatch.setattr(cfg, "require_secret", lambda k: sa)
 
     def make(fail_times, status=500):
