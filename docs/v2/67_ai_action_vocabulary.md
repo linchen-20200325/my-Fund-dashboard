@@ -207,6 +207,19 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 6. 「查看依據」：句子 → Digest 項目的對映格式（規格 `AI-3`）。
 7. Risk Cap 欄位：只能是未定義（第 5.4 節）。
 
+**七項的適用語意（唯讀候選，來源 P1 [`7579278057`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7579278057)；單人結果、未經第二組驗證；不是契約、不新增欄名／schema、不選方案；標〔已決＋出處〕者有核准出處，標〔NV＋誰裁〕者仍待裁）**：
+
+| 項 | 適用語意 | 已決（出處） | 仍 NV（誰裁） |
+|---|---|---|---|
+| 1 狀態字彙對照 | 唯讀對照、不是 Digest 狀態集；Missing／Unavailable／Not evaluated／Stale／Conflict 不得壓成同一種「缺」；「未定義」≠「無法判定」；不得 Missing→0、unavailable→neutral／HOLD、not evaluated→safe | 〔已決〕本檔第 5.4／6.5 節；`DEC-2026-11-02-01` | 〔NV＋N1〕Digest 內部是否分五態；`not_evaluated`／`conflict` 無核准字樣（GPT／客戶） |
+| 2 逐項 provider | 每個市場指標回溯到唯一具體來源名（`INDICATOR_SPECS` 的 `source`）；缺＝如實標「來源未提供」 | 〔已決〕第 8.5 節「來源未提供不虛構」 | 〔NV＋G1／B1〕Provider 是否升格為契約欄；逐項清單 |
+| 3 as_of／stale | `as_of`＝觀測日；`release_date`＝公布日（來源不提供則「來源未提供」）；`retrieved_at`＝取得時間；延遲＝取得日−資料日（不是距今、不是新舊判定）；`stale` 只在有已核門檻時才判，無門檻＝「⬜ 門檻待裁示」 | 〔已決〕第 8.5 節；F5 ③；`DEC-2026-11-02-07` UI-8 A | 〔NV＋Threshold Gate〕`stale_after` 值；PIT 取 `release_date` 或 `obs_date`；`[STALE: XXd]` 是否沿用 |
+| 4 規則結果來源層 | 只能引用已核正式規則；現行僅有使用者門檻驅動比較（HLD-0／ALO-0／EXP，在 L3），不得當正式 deterministic rule；`rule_ref` 在正式規則存在前只能「未定義」，不得自造 Rule ID／rule_version | 〔已決〕第 5.2 節第 3 點、第 8.7 節 | 〔NV＋UI-10 格式 Gate〕Rule ID／rule_version／threshold 引用格式；規則是否下沉 domain／service 層 |
+| 5 跨類別 identifier | 同一標的跨表／頁指向同一 canonical identifier；resolved／unresolved 兩態，unresolved 不與任何 resolved 合併（不猜、不模糊匹配）；三層身份 canonical 化前 `domain`／`indicator_key`／`fund_code`／`holding_id` 並存、不宣稱已統一 | 〔已決〕第 8.6 節 Identity 群；DG-2 方向 | 〔NV＋B1／C1／本人〕統一格式與 DG-2 實作 |
+| 6 「查看依據」 | 每句至少對應一個可回溯項（Digest 欄位→Rule Result→Rule ID→Canonical Data→source／as_of，第 8.7 節五段鏈）；對不到依據的句子不得輸出（輸出「無法判定」並列缺什麼） | 〔已決〕第 8.7 節 | 〔NV〕句子→項目對映格式（`AI-3`）；「最大反證」定義（見 `docs/v2/75` 兩義分名） |
+| 7 Risk Cap | 只能「未定義」，任何層不得補值、不得推論門檻；「本期行動」在正式定義前只能輸出「⬜ 無法判定」＋缺什麼 | 〔已決〕第 5.4 節第 2／3 點、第 8.3／8.4 節 | 〔NV＋客戶／GPT〕BL-0495／0496 輸入／輸出／觸發 |
+| 兩守衛 | AI 不讀畫面（不從 widget 文字／顏色／展開狀態反推事實）；AI 輸出不回寫 canonical 表 | 〔已決〕第 6.5–6.6 節 | 現況：`test_onebrain_offline_guard` 的 AST import 白名單結構性間接覆蓋，無專門守衛；Phase 7 實作批前補 |
+
 ### 5.7 實作前的 Stop Gate（客戶第十五、十六節）
 
 1. Decision Digest 契約定義前，不寫 prompt 或 LLM glue。
@@ -237,6 +250,7 @@ Raw Sources → Canonical Data → Rules / Indicators / Risk Cap → Decision Di
 3. **各頁責任**：市場／標的／持有頁頁底用白話回答目前變化、為何、短中長展望、支持與反證、本人影響、替代與風險、下一步與重新評估時點（r06 §6；摘要五項內、每項 1–2 句為候選呈現，非硬限）。「我的」承接跨頁綜合決策（候選池、觀察、提醒、本人風險期限偏好）。第 6 節第 3 點的固定輸出語句（市場、資產、持股、候選基金各一句；主要風險 1～3 點；本期行動至多 3 項）作為綜合決策輸出的候選格式，對映格式仍待定（`AI-3`）。
 4. **新查詢標的**：無有效快取時，先呈現確定性數據與圖表，OneBrain 分析由使用者手動點擊才觸發；瀏覽、翻頁、跨頁跳轉、搜尋不自動呼叫（r06 §6）。按需觸發仍須原 caller、權利與額度 Gate，按鈕不是放行。
 5. **導覽與實作邊界**：導覽以 r06 §2 與 S0 為準；`ui_v2/app_preview.py::PAGES` 與頁數頁序守衛不因本小節改動；Phase 7 實作 OneBrain 前須另過線框與 Gate。
+6a. **離線切片頁集合對照（P1 [`7579278057`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1435#issuecomment-7579278057) D1；只標對照、不改切片、不宣稱現行頁集）**：`services/onebrain/page_slice.PAGES`＝`(market, assets, fund_search)` 三頁，無「我的」，命名亦非現行頁名（`assets`≈持有、`fund_search`≈標的）；現行頁集合以 r06 §2、逐字導覽以 S0 §3 為準；ui_v3 實有槽為 mkt／exp_lookup／assets 三處。「我的」上線序、Auth 與 G1 仍待核（r06 §9）。
 6. **本小節沒有查證的部分**：「各頁槽不計各頁塊數」「我的承接綜合決策的細節」「Brain 輸入母集的 Required／Optional／Excluded」為讀法或待核項（r06 §10），可被客戶推翻；四區版面見第 8.9 節。
 
 ### 6.2 六個行動詞與 r06 §7 動作清單的對映（只對映，不新增語意）
