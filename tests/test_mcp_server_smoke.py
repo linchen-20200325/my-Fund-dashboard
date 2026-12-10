@@ -179,6 +179,33 @@ def test_snapshot_no_scored_indicator_is_undetermined_not_neutral(monkeypatch):
     assert snap["phase"]["score_10"] is None and snap["phase"]["name"] is None
 
 
+def test_snapshot_zero_scored_returns_none_not_0_0(monkeypatch):
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators", lambda key: {"_meta": {"x": 1}})
+    snap = build_macro_snapshot(fred_api_key="k")                          # reconcile 走真實實作
+    assert snap["composite_score"] is None
+    assert snap["reconciliation"]["weighted_total"] is None
+    assert snap["reconciliation"]["status"] == "no_data"
+
+
+def test_snapshot_rec_prob_is_independent_of_phase_score(monkeypatch):
+    # 只有 YIELD_10Y3M 有值（無 score）→ phase None，但衰退機率由利差獨立算出，保留
+    _real_l2(monkeypatch, {"YIELD_10Y3M": {"value": -1.0}})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["phase"]["score_10"] is None
+    assert snap["phase"]["rec_prob_pct"] is not None
+
+
+def test_snapshot_full_coverage_keeps_numeric_composite_and_weighted_total(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _real_l2(monkeypatch, {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    monkeypatch.undo()
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators",
+                        lambda key: {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert isinstance(snap["composite_score"], float)
+    assert snap["reconciliation"]["weighted_total"] == snap["composite_score"]
+
+
 def test_snapshot_keys_without_score_are_not_scored_as_zero(monkeypatch):
     _real_l2(monkeypatch, {"VIX": {"value": 15.0, "weight": 1.0}})            # 有值無 score
     snap = build_macro_snapshot(fred_api_key="k")

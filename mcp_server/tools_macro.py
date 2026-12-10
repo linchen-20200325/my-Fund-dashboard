@@ -43,6 +43,15 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
         reconciliation / alerts / provenance。**尚未** JSON 正規化,
         交給 `error_envelope`→`to_json_safe` 在邊界統一處理。
 
+        Optional／coverage 契約(P1 PR-4d；key 只增不減)：
+        · `verdict.coverage = {n, m, text, undetermined}`：n＝有**有效 score** 的指標格數，m＝期望格數(27)；
+          `undetermined=True` 表結論為 ⬜ 無法判定(n==0，或覆蓋不足且非警報)。悲觀警報照出並附 coverage。
+        · `composite_score`、`reconciliation.weighted_total`：n==0 → **None**(不再回 0.0)。
+        · `phase.score_10`／`name`／`phase_en`：景氣位階證據不足 → **None**(分母為零的預設 5.0 非量測)。
+        · `phase.rec_prob_pct`：獨立來源＝10Y-3M 殖利率利差的 logit 模型(不依賴指標 score)，
+          缺 YIELD_10Y3M 才為 None；與 phase None 無關。
+        消費端須以 `is None` 判斷，不得 `or 0`。
+
     Raises:
         MacroSnapshotError: 缺 FRED key,或 `fetch_all_indicators` 回空
                             (全來源失敗)—— §1 不以半空假分數矇混。
@@ -79,8 +88,13 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
     regime = identify_regime(ind)
     recon = reconcile_composite_score(ind)
 
+    # 零可計分指標：total 只是「分母為零」的 0.0，不是量測 → composite_score／weighted_total 皆 None（缺≠0）
+    no_scored = cov["n"] == 0
+    if no_scored and isinstance(recon, dict):
+        recon = dict(recon, weighted_total=None)
+
     return {
-        "composite_score": total,
+        "composite_score": None if no_scored else total,
         "verdict": {"icon": icon, "level": level, "action": action_text,
                     "coverage": {"n": cov["n"], "m": cov["m"], "text": cov["coverage_text"],
                                  "undetermined": cov["undetermined"]}},
