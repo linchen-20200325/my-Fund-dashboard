@@ -57,6 +57,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A；**�
 from __future__ import annotations
 
 import math
+import logging
 from datetime import date, datetime, timezone
 from typing import Callable
 
@@ -67,6 +68,8 @@ from services.v2_tables import contract, personal_session
 from services.v2_tables.masking import make_masker, mask_message
 
 PolicySupplementError = repo.PolicySupplementError
+
+_LOG = logging.getLogger(__name__)
 
 DIRECT = contract.DIRECT_POLICY_ID
 # U9：客戶逐字給出的警示字樣。
@@ -305,6 +308,11 @@ def build_alo_tables(policy_rows, tabs: dict, *, skipped_tabs=(), invest_twd_par
             # DIRECT 持倉的持有起始日、最後核對日、類別照常讀、照常換算；只是不產生 `holding` 列。
             # BL-0081：最後核對日超出範圍（未來日／早於 1900）→ `last_synced_at` 留 None 並附原因，不當成有效時間。
             _dprob = check_date_problem(rec["last_checked_on"], today)
+            if _dprob:
+                # 這一筆 DIRECT 列本來就不寫入、畫面不讀它的 `last_synced_at`（hld 只數保單分頁那種）；原因至少進 log，不靜默。
+                # 只記位置（分頁、列號）與原因類別，不記基金代號、保單編號。
+                _LOG.warning("DIRECT 補充列最後核對日不合格，last_synced_at 留空：分頁=%s 列=%s 原因=%s",
+                             TAB_SUPPLEMENT, rec["_row"], _dprob)
             direct.append({"source": TAB_SUPPLEMENT, "tab": TAB_SUPPLEMENT, "row": rec["_row"], "policy_id": DIRECT,
                            "fund_code": rec["fund_code"].strip(), "opened_on": rec["opened_on"],
                            "last_synced_at": (None if _dprob else last_synced_at_from_check_date(rec["last_checked_on"], today)),
