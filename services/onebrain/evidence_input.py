@@ -879,22 +879,51 @@ def _evidence_numbers(view: tuple) -> set:
     return nums
 
 
-_APOSTROPHES = frozenset("'’‘ʼ＇`´")   # 直／彎撇號等：英文縮寫（don't／don’t）以「去撇號」併成同一詞（dont），不切成 don／t
+_APOSTROPHES = frozenset("'’‘ʼ＇`´")   # 直／彎撇號等
+def _apos_sub(text: str, repl: str) -> str:
+    """把撇號連同其兩側空白換成 `repl`（離線守衛白名單不含 re，故手寫掃描）。"""
+    out: list = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] in _APOSTROPHES:
+            while out and out[-1].isspace():
+                out.pop()
+            out.append(repl)
+            i += 1
+            while i < n and text[i].isspace():
+                i += 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
-def _has_forbidden_english(folded: str) -> bool:
+def _letter_hay(text: str) -> str:
+    """只留 a-z 字母段、以單一空白相接（前後各補一空白）。"""
     words, cur = [], ""
-    for c in folded.lower() + " ":
-        if c in _APOSTROPHES:
-            continue                          # 去撇號形：don't／don’t／dont 同為 "dont"，黑名單條目同樣去撇號後比對
+    for c in text + " ":
         if "a" <= c <= "z":
             cur += c
         else:
             if cur:
                 words.append(cur)
             cur = ""
-    hay = " " + " ".join(words) + " "
-    return any(" " + "".join(ch for ch in w if ch not in _APOSTROPHES).replace("-", " ") + " " in hay for w in _AI_TEXT_FORBIDDEN_EN)
+    return " " + " ".join(words) + " "
+
+
+def _has_forbidden_english(folded: str) -> bool:
+    """撇號雙形比對（任一命中即攔；只留單一形會漏或誤殺）：
+    ① 撇號→空白（don't→"don t"；should've→"should ve"；buy's→"buy s"，與 main 既有切法一致，黑名單單字 buy／sell／trim 照舊命中）；
+    ② 撇號刪除（don't／don’t／dont／don ' t→"dont"，涵蓋黑名單條目 "don't worry"）。條目同形處理。"""
+    low = folded.lower()
+    hay_split = _letter_hay(_apos_sub(low, " "))
+    hay_join = _letter_hay(_apos_sub(low, ""))
+    for w in _AI_TEXT_FORBIDDEN_EN:
+        a = " " + _letter_hay(_apos_sub(w, " ")).strip().replace("-", " ") + " "
+        b = " " + _letter_hay(_apos_sub(w, "")).strip().replace("-", " ") + " "
+        if a in hay_split or b in hay_join:
+            return True
+    return False
 
 
 _CN_MULTIPLIERS = "十百千萬万億亿"
