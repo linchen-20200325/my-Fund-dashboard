@@ -58,6 +58,7 @@ def compute_realtime_dashboard(
         "cluster_consensus": {"n_green": 0, "n_yellow": 0, "n_red": 0, "total": 0, "verdict": ""},
         "fund_actions": [],
         "actions_summary": summarize_actions([]),
+        "coverage": None,                       # P1 PR-4a:未評估覆蓋（沒有指標輸入）
     }
 
     if not indicators or not isinstance(indicators, dict):
@@ -75,14 +76,29 @@ def compute_realtime_dashboard(
     ind_after = apply_weight_overrides(indicators)
 
     score = float(calculate_composite_score(ind_after) or 0.0)
-    icon, level, color, action_text = composite_verdict(score)
+
+    # P1 PR-4a(2026-12-10):缺值不代 0——沒有任何可計分指標時不得用 score=0.0 造出「🟡 中性」；
+    # 覆蓋不足(< ⌈M/2⌉)且結論非警報 → ⬜ 無法判定；悲觀側警報照出（沿用 evidence 既有不對稱政策）。一律揭露「僅含 N／M 項」。
+    from services.macro.evidence import composite_covered_verdict
+    cov = composite_covered_verdict(ind_after, score)
+    coverage = {"n": cov["n"], "m": cov["m"], "text": cov["coverage_text"]}
+    if cov["n"] == 0:
+        empty_dashboard["verdict_level"] = "無法判定"
+        empty_dashboard["verdict_icon"] = "⬜"
+        empty_dashboard["verdict_action_text"] = cov["action_text"]
+        empty_dashboard["coverage"] = coverage
+        return empty_dashboard
+    icon, level, color, action_text = cov["icon"], cov["level"], cov["color"], cov["action_text"]
+    if not cov["undetermined"]:
+        # 與舊行為逐字相同:結論仍由 composite_verdict 決定(測試以此名稱替身)
+        icon, level, color, action_text = composite_verdict(score)
 
     clusters = compute_cluster_signals(ind_after) or []
     consensus = summarize_cluster_consensus(clusters) if clusters else \
         {"n_green": 0, "n_yellow": 0, "n_red": 0, "total": 0, "verdict": ""}
 
     fund_list = list(funds) if funds else []
-    actions = verdict_to_actions(level, score, fund_list)
+    actions = [] if cov["undetermined"] else verdict_to_actions(level, score, fund_list)   # ⬜ 不出燈 → 不據以給處置
     actions_summary = summarize_actions(actions)
 
     return {
@@ -96,6 +112,7 @@ def compute_realtime_dashboard(
         "cluster_consensus": consensus,
         "fund_actions": actions,
         "actions_summary": actions_summary,
+        "coverage": coverage,
     }
 
 

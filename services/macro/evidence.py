@@ -22,7 +22,9 @@ from shared.evidence_support import (
     EvidenceSupport, all_of, combine, net_margin, summed_verdict, weighted_verdict,
     witnessed,
 )
-from services.macro.composite_score import coerce_weight, is_meta_key
+from services.macro.composite_score import (
+    COMPOSITE_ALARM_LEVELS, coerce_weight, composite_verdict, is_meta_key, valid_score,
+)
 
 # ══════════════════════════════════════════════════════════════════════
 # 1. 計分權重表 —— `fetch_all_indicators` 每個 key 的 `weight=` 字面值
@@ -506,3 +508,61 @@ def action_light_support(indicators, *, override_keys: Sequence[str],
         phase_support(indicators, phase_score),
         _light_band,
     )
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 綜合健康度的「覆蓋」揭露與樂觀／中性閘門（P1 PR-4a，2026-12-10；門檻交 GPT 最終驗收，可原位改）
+# ══════════════════════════════════════════════════════════════════════
+#: 覆蓋門檻：有值項數 n < ⌈M × 本值⌉ 時，**樂觀／中性**結論 ⬜ 不出燈。**單一常數、集中此處**（GPT 可改）。
+#: 悲觀側警報（`COMPOSITE_ALARM_LEVELS`）**不受此限**：沿用本模組既有政策——半套證據可以升警、不可把警報灰掉。
+MIN_COVERAGE_RATIO: float = 0.5
+
+#: M2 月頻／週頻是同一個經濟因子的主備兩源（`MACRO_CORRELATED_FAMILIES["M2"]`），覆蓋計數視為**一格**。
+_M2_FAMILY: tuple[str, str] = ("M2", "M2_WEEKLY")
+
+
+def composite_coverage(indicators) -> tuple[int, int]:
+    """綜合健康度的覆蓋 `(n, m)`：m＝期望計分格數（權重表 key 數，M2 主備併成一格）；n＝其中有**有效 score** 的格數。
+
+    不在權重表的 key（測試／外掛指標）不計入 n 也不計入 m；score 缺／NaN／非數字不算有值（缺≠0）。
+    """
+    if not isinstance(indicators, dict):
+        indicators = {}
+
+    def _valued(k) -> bool:
+        v = indicators.get(k)
+        return isinstance(v, dict) and valid_score(v.get("score")) is not None
+
+    slots = [k for k in MACRO_INDICATOR_SCORING_WEIGHTS if k not in _M2_FAMILY]
+    m = len(slots) + 1
+    n = sum(1 for k in slots if _valued(k)) + (1 if any(_valued(k) for k in _M2_FAMILY) else 0)
+    return n, m
+
+
+def coverage_sufficient(n: int, m: int) -> bool:
+    """n ≥ ⌈m × MIN_COVERAGE_RATIO⌉（m ≤ 0 或 n ≤ 0 → False）。整數運算避免浮點邊界。"""
+    if m <= 0 or n <= 0:
+        return False
+    need = -(-int(round(m * MIN_COVERAGE_RATIO * 1000)) // 1000)       # ⌈m×ratio⌉（先放大取整，避免 13.5000001 之類）
+    return n >= need
+
+
+def composite_covered_verdict(indicators, total: float) -> dict:
+    """`composite_verdict(total)` ＋ 覆蓋揭露。回傳 dict：icon／level／color／action_text／n／m／coverage_text／undetermined。
+
+    · n == 0 → ⬜ 無法判定（沒有任何可計分指標，不得用 total=0.0 造出「🟡 中性」）；
+    · 覆蓋不足且結論非警報 → ⬜ 無法判定（原結論保留在 `would_be`，供對帳）；
+    · 結論是警報（悲觀／極度悲觀）→ 照出，只附「僅含 N／M 項」。
+    """
+    from shared.colors import TRAFFIC_NEUTRAL
+
+    n, m = composite_coverage(indicators)
+    icon, level, color, action = composite_verdict(total)
+    text = f"僅含 {n}／{m} 項"
+    undetermined = n == 0 or (level not in COMPOSITE_ALARM_LEVELS and not coverage_sufficient(n, m))
+    out = {"icon": icon, "level": level, "color": color, "action_text": action,
+           "n": n, "m": m, "coverage_text": text, "undetermined": undetermined, "would_be": level}
+    if undetermined:
+        out.update(icon="⬜", level="無法判定", color=TRAFFIC_NEUTRAL,
+                   action_text=f"資料不足（{text}）：缺值不以 0 代入，不出燈號")
+    return out

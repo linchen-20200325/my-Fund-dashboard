@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""P1 PR-4a（2026-12-10）：綜合健康度「缺 score 不當 0」與覆蓋揭露。
+
+守的事實：
+1. `valid_score`：None／NaN／inf／bool／非數字 → None；真的 0 與數字字串照常。
+2. `calculate_composite_score`：score 缺的指標不參與、不計入 n_indicators，記入 provenance `skipped`；`total` 與「該 key 不存在」相同；
+   真的 score==0 照常計入 n_indicators（缺≠0 兩者可區分）。
+3. `reconcile_composite_score`：缺 score 不進 n_zero／n_valid（不稀釋 net_ratio 分母）；真 0 仍算 n_zero。
+4. 覆蓋 `(n, m)`、門檻 ⌈m/2⌉ 邊界（13／27 不足、14／27 足夠）、M2 主備併一格、不在權重表的 key 不計。
+5. `composite_covered_verdict`：n==0 → ⬜；樂觀／中性＋覆蓋不足 → ⬜；悲觀警報不灰掉；覆蓋足夠 → 原結論。
+"""
+from __future__ import annotations
+
+import pytest
+
+from services.macro import composite_score as cs
+from services.macro import evidence as ev
+
+W = ev.MACRO_INDICATOR_SCORING_WEIGHTS
+
+
+def mk(keys, score, weight=1.0):
+    return {k: {"score": score, "weight": weight} for k in keys}
+
+
+@pytest.mark.parametrize("raw", [None, float("nan"), float("inf"), float("-inf"), True, False, "", "abc", [], {}])
+def test_valid_score_rejects_missing_like_values(raw):
+    assert cs.valid_score(raw) is None
+
+
+@pytest.mark.parametrize("raw,want", [(0, 0.0), (0.0, 0.0), (-1.5, -1.5), ("2", 2.0), (3, 3.0)])
+def test_valid_score_keeps_real_numbers_including_zero(raw, want):
+    assert cs.valid_score(raw) == want
+
+
+def test_calculate_skips_missing_score_and_discloses_in_provenance():
+    ind = {"PMI": {"score": 2.0, "weight": 2.0}, "LEI": {"weight": 1.0}, "VIX": {"score": None, "weight": 1.0},
+           "DXY": {"score": float("nan"), "weight": 1.0}}
+    prov: dict = {}
+    total = cs.calculate_composite_score(ind, provenance_out=prov)
+    assert total == cs.calculate_composite_score({"PMI": ind["PMI"]}) == 4.0
+    assert prov["n_indicators"] == 1 and set(prov["contributions"]) == {"PMI"}
+    assert sorted(prov["skipped"]) == ["DXY:score_missing", "LEI:score_missing", "VIX:score_missing"]
+
+
+def test_real_zero_score_still_counts_unlike_missing():
+    prov: dict = {}
+    cs.calculate_composite_score({"PMI": {"score": 0, "weight": 2.0}}, provenance_out=prov)
+    assert prov["n_indicators"] == 1 and prov["skipped"] == []
+
+
+def test_reconcile_missing_score_does_not_dilute_vote_denominator():
+    base = mk(["a", "b", "c"], 1.0)
+    diluted_before = dict(base, x={"weight": 1.0}, y={"score": None, "weight": 1.0}, z={"weight": 1.0})
+    r0 = cs.reconcile_composite_score(base)
+    r1 = cs.reconcile_composite_score(diluted_before)
+    assert r1["n_pos"] == r0["n_pos"] == 3 and r1["n_zero"] == 0 and r1["vote_net_ratio"] == r0["vote_net_ratio"] == 1.0
+    assert sorted(s for s in r1["skipped"] if s.endswith("score_missing")) == ["x:score_missing", "y:score_missing", "z:score_missing"]
+
+
+def test_reconcile_real_zero_is_still_counted():
+    r = cs.reconcile_composite_score(dict(mk(["a", "b"], 1.0), c={"score": 0, "weight": 1.0}))
+    assert r["n_zero"] == 1 and r["vote_net_ratio"] == pytest.approx(2 / 3, abs=1e-3)
+
+
+# ── 覆蓋 ─────────────────────────────────────────────
+def test_coverage_counts_valued_slots_with_m2_family_as_one():
+    assert ev.composite_coverage({}) == (0, 27)
+    assert ev.composite_coverage(None) == (0, 27)
+    assert ev.composite_coverage({"M2": {"score": 1}, "M2_WEEKLY": {"score": 1}}) == (1, 27)   # 同因子不重複計
+    assert ev.composite_coverage({"M2_WEEKLY": {"score": 1}}) == (1, 27)                       # 月頻缺、週頻遞補＝仍一格
+    assert ev.composite_coverage({"PMI": {"score": None}, "VIX": {"weight": 1}}) == (0, 27)    # 缺 score 不算有值
+    assert ev.composite_coverage({"NOT_IN_TABLE": {"score": 1}, "_fred_sources": {}}) == (0, 27)
+
+
+def test_coverage_threshold_is_ceil_half_and_boundaries():
+    assert ev.MIN_COVERAGE_RATIO == 0.5
+    assert [ev.coverage_sufficient(n, 27) for n in (0, 1, 13, 14, 27)] == [False, False, False, True, True]
+    assert [ev.coverage_sufficient(n, 28) for n in (13, 14)] == [False, True]
+    assert ev.coverage_sufficient(5, 0) is False
+
+
+def _first(n):
+    return [k for k in W if k not in ("M2", "M2_WEEKLY")][:n]
+
+
+def test_covered_verdict_all_missing_is_undetermined_not_neutral():
+    v = ev.composite_covered_verdict({}, 0.0)
+    assert v["undetermined"] and v["level"] == "無法判定" and v["icon"] == "⬜" and v["would_be"] == "中性"
+    assert v["coverage_text"] == "僅含 0／27 項"
+
+
+def test_covered_verdict_sparse_optimistic_is_undetermined_but_alarm_is_kept():
+    opt = ev.composite_covered_verdict(mk(_first(3), 5.0), 15.0)
+    assert opt["undetermined"] and opt["would_be"] == "極度樂觀"
+    alarm = ev.composite_covered_verdict(mk(_first(2), -8.0), -16.0)
+    assert not alarm["undetermined"] and alarm["level"] == "極度悲觀" and alarm["coverage_text"] == "僅含 2／27 項"
+    mild = ev.composite_covered_verdict(mk(_first(2), -3.0), -6.0)     # 悲觀（-10 < t < -5）
+    assert not mild["undetermined"] and mild["level"] == "悲觀"
+
+
+def test_covered_verdict_threshold_boundary_13_vs_14_of_27():
+    low = ev.composite_covered_verdict(mk(_first(13), 0.0), 0.0)
+    high = ev.composite_covered_verdict(mk(_first(14), 0.0), 0.0)
+    assert low["undetermined"] and not high["undetermined"] and high["level"] == "中性"

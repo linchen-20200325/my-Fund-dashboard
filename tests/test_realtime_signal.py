@@ -72,7 +72,10 @@ def test_v19_15_dashboard_full_path_with_funds(
         "verdict": "🟢 多數綠燈"
     }
 
-    indicators = {"VIX": {"score": 1.0, "weight": 1.0}}
+    # P1 PR-4a 有意識更正：原 fixture 只有 1 項 VIX（覆蓋 1／27）仍斷言「樂觀」＝鎖舊的「缺值當 0 仍出燈」行為；
+    # 樂觀結論現須覆蓋 ≥ ⌈M/2⌉，故此測改用覆蓋足夠的 fixture（結論分支本身不變）。
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS
+    indicators = {k: {"score": 0.0, "weight": 1.0} for k in MACRO_INDICATOR_SCORING_WEIGHTS}
     funds = [
         {"code": "C1", "is_core": True},
         {"code": "S1", "is_core": False},
@@ -80,6 +83,7 @@ def test_v19_15_dashboard_full_path_with_funds(
 
     d = compute_realtime_dashboard(indicators, funds)
     assert d["ready"] is True
+    assert d["coverage"]["n"] == d["coverage"]["m"] == 27
     assert d["score"] == 8.5
     assert d["verdict_level"] == "樂觀"
     assert d["verdict_icon"] == "🟢"
@@ -141,3 +145,44 @@ def test_v19_15_dashboard_no_funds_returns_ready_with_empty_actions(
     assert d["ready"] is True
     assert d["fund_actions"] == []
     assert d["actions_summary"]["n_total"] == 0
+
+
+
+# ════════════════════════════════════════════════
+# P1 PR-4a：缺值不代 0／覆蓋揭露／不對稱政策（不 mock，走真實聚合）
+# ════════════════════════════════════════════════
+def _ind(keys, score):
+    return {k: {"score": score, "weight": 1.0} for k in keys}
+
+
+def test_pr4a_no_scorable_indicator_is_undetermined_not_neutral():
+    """只有 meta、或 score 缺／NaN／None 的指標 → 過去 total=0.0 → 「🟡 中性」＋可執行的建議；現在 ⬜ 無法判定。"""
+    d = compute_realtime_dashboard({"_fred_sources": {}, "PMI": {"weight": 2.0}, "VIX": {"score": None, "weight": 1.0},
+                                    "DXY": {"score": float("nan"), "weight": 1.0}})
+    assert d["ready"] is False and d["verdict_level"] == "無法判定" and d["verdict_icon"] == "⬜"
+    assert d["verdict_level"] != "中性" and d["fund_actions"] == []
+    assert d["coverage"]["n"] == 0 and "僅含 0／27 項" in d["verdict_action_text"]
+
+
+def test_pr4a_sparse_optimistic_or_neutral_is_undetermined_with_disclosure():
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    keys = list(W)[:3]
+    d = compute_realtime_dashboard(_ind(keys, 5.0), funds=[{"code": "C1", "is_core": True}])   # total=15 → 原本「極度樂觀」
+    assert d["verdict_level"] == "無法判定" and d["fund_actions"] == []
+    assert d["coverage"] == {"n": 3, "m": 27, "text": "僅含 3／27 項"}
+
+
+def test_pr4a_sparse_pessimistic_alarm_is_not_greyed_out():
+    """沿用 evidence 既有政策：悲觀側警報不因覆蓋不足灰掉（半套證據可以升警）；照出並揭露「僅含 N／M 項」。"""
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    keys = list(W)[:2]
+    d = compute_realtime_dashboard(_ind(keys, -8.0))                 # total=-16 → 極度悲觀
+    assert d["verdict_level"] == "極度悲觀" and d["coverage"]["text"] == "僅含 2／27 項"
+    assert d["fund_actions"] == [] or d["verdict_level"] != "無法判定"
+
+
+def test_pr4a_enough_coverage_keeps_the_original_verdict():
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    keys = [k for k in W if k != "M2_WEEKLY"]
+    d = compute_realtime_dashboard(_ind(keys, 0.5))                  # 26 項 + M2 家族 → 覆蓋 27／27，total=13 → 極度樂觀
+    assert d["coverage"]["n"] == 27 and d["verdict_level"] in ("極度樂觀", "樂觀")
