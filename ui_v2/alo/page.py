@@ -33,8 +33,13 @@ _log = logging.getLogger(__name__)
 _MAX_PROBE_WIDTH = 2000
 
 
+_NEWLINE_RUN = re.compile(r"[ \t]*[\r\n\f\v][ \t\r\n\f\v]*")
+
+
 def _esc(value) -> str:
-    return html.escape(str(value), quote=True)
+    # BL-0231：上游原文可帶空行；Markdown 遇到空行會結束 HTML 區塊，後半就被當 Markdown 解析（標題、表格、截斷版面）。
+    # 只把「含換行的空白段」折成一個空格（HTML 本來就會把換行當空白顯示，可見字不變）；其餘字元照舊只做 HTML escape。
+    return html.escape(_NEWLINE_RUN.sub(" ", str(value)), quote=True)
 
 
 def _tone(value) -> str:
