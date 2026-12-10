@@ -111,6 +111,12 @@ def _sheet_digest(sheet_id: str) -> str:
 _SHEET_URL_ID_RE = re.compile(r"(/spreadsheets/(?:u/\d+/)?(?:d/(?:e/)?)?)([A-Za-z0-9_-]{20,})")
 
 
+# BL-0600 後續（G1 #1435）：query 形 `?key=<ID>`／`&id=<ID>`；錯誤 JSON 內 `"spreadsheetId": "<ID>"`（含被跳脫成 `\\"` 的字串形）。
+# 與 URL 路徑形同一雜湊、同一長度邊界（≥20，過短當一般文字）；`?keyword=`、`monkey=` 這類不相干參數不會被誤殺（`=` 緊接 key／id 且前綴為 ? 或 &）。
+_SHEET_QUERY_ID_RE = re.compile(r"([?&](?:key|id)=)([A-Za-z0-9_-]{20,})")
+_SHEET_JSON_ID_RE = re.compile(r'(\\?"spreadsheetId\\?"\s*:\s*\\?")([A-Za-z0-9_-]{20,})')
+
+
 def mask_text(text, sheet_ids=()) -> str:
     """**對外輸出的例外文字**遮罩（BL-0600）：把夾帶的試算表 ID／URL 以 `mask_key` 同一雜湊（`#<sha8>`）取代。
 
@@ -123,7 +129,9 @@ def mask_text(text, sheet_ids=()) -> str:
             sid = str(sid or "")
             if len(sid) >= 8:                      # 過短的字串（空值／占位）不當 ID，避免誤殺一般文字
                 out = out.replace(sid, _sheet_digest(sid))
-        return _SHEET_URL_ID_RE.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
+        for _rx in (_SHEET_URL_ID_RE, _SHEET_QUERY_ID_RE, _SHEET_JSON_ID_RE):
+            out = _rx.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
+        return out
     except Exception:  # noqa: BLE001
         return "<masked>"
 

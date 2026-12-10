@@ -50,7 +50,8 @@ def main() -> int:
     try:
         pool = list_pool()
     except Exception as e:  # noqa: BLE001
-        print(f"[fill_pool_currency] 讀取選股池失敗:{type(e).__name__}: {e}", file=sys.stderr)
+        from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL（BL-0600 同一遮罩函式）
+        print(f"[fill_pool_currency] 讀取選股池失敗:{type(e).__name__}: {mask_text(e)}", file=sys.stderr)
         return 1
     if not pool:
         print("[fill_pool_currency] 選股池空,無可補", file=sys.stderr)

@@ -60,7 +60,8 @@ _DEFAULT_US_IDS = ["NVDA", "AMD", "TSM", "AAPL", "MSFT", "SPY", "QQQ"]
 
 
 def _log(msg: str) -> None:
-    print(msg, file=sys.stderr, flush=True)
+    from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
+    print(mask_text(msg), file=sys.stderr, flush=True)
 
 
 def _read_parquet(name: str, cols: list[str]) -> pd.DataFrame:
