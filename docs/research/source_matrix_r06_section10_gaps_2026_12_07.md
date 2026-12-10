@@ -91,6 +91,8 @@
 | 12 | `www.fundclear.com.tw/`、`www.tdcc.com.tw/` | 首頁無頁尾條款連結（FundClear 首頁僅標題文字；TDCC 頁尾無使用條款，有隱私／資安／個資 PDF） | 兩者使用條款＝NV |
 | 13 | `www.tdcc.com.tw/portal/zh/stats/openData`（開放資料專區） | 列出「期信基金資訊」（約 16 項，含期貨信託基金淨值 id=5-4）與「境外基金」（約 40 項，含境外基金淨值 id=3-4、配息資訊、基金總覽）；**未見境內基金淨值**（境內基金淨值只以外部連結指向 fundclear.com.tw，該連結不在開放資料專區內，是否為開放資料頁面未說明）；另有集中保管類月／週統計表 | 更新頻率、格式、授權說明頁面未載；各資料集歷史深度＝NV |
 | 14 | `data.gov.tw/`、`/datasets/search`（B1 以網頁工具讀） | 回 200 但搜尋結果由 JavaScript 渲染、頁面顯示「無資料」，B1 **未能**讀到資料集說明頁（基金淨值、PMI、上市公司月營收資料集 metadata 仍 NV）；**資料集頁由 G1 以資料集編號讀到，見 §1.7** | B 不猜網址 |
+| 15 | TDCC 開放資料專區細目（`…/stats/openData`）與 `…/front/sitemap` | 「境外基金資訊」區列有「境外基金淨值」(3-4)、「境外基金配息資訊」(3-5)，以及依幣別／類型的「基金總覽」(3-16～3-30)；各項連結**直接指向 `opendata.tdcc.com.tw/getOD.ashx?id=…` 資料端點**（依規定未讀）；頁面**無獨立資料集說明**，欄位／頻率／歷史深度／格式／授權／是否分級別幣別／配息欄位（除息日、基準日、發放日、金額、幣別、級別）皆頁面未載；頁尾僅「Copyright © 2024 … All rights reserved」，無資料使用／著作權／網站使用聲明連結；另列外部連結 `fundclear.com.tw/offshore/nav-profit/fund-nav`（未讀） | 境外基金淨值與配息資料集存在（以名稱判斷），其授權與欄位＝NV；**境內基金淨值不在專區內**（§1.5-13） |
+| 16 | SITCA `www.sitca.org.tw`（含 `index_pc.aspx`、境外基金統計頁 IN3001） | 首頁僅版權句；頁尾有「網站條款」文字但擷取未得 href → **條款內容未讀**；首頁連結清單未見基金淨值／配息公告頁；境外基金統計頁稱資料「由集保提供」、與基金資訊觀測站同步公布、「一檔基金發行 N 種股別仍以一檔計算」（＝**該統計不分級別**）；月份選單約 2006/03～2026/10 | 淨值／配息逐日資料＝非該站已證內容；條款 NV |
 
 **交 G1／P1 的點（B1 不判）**：TWSE 使用條款第 6 點與 AI 服務條款第 4 條第 1 項第 7 款（禁自動化存取、建立資料庫）與現行 probe／任何排程取數的關係、第 8 點「政府資料開放平臺」例外是否涵蓋 OpenAPI 端點、FRED 條款禁儲存／快取／訓練 ML 與 Cboe「須簽署授權合約」對「免費官方替代 VIX」的影響（G1）；`openapi` 與 `rwd` 同日雜湊不一致時哪一個為準、`出表日期` 能否作 as-of（P1）。
 
@@ -134,7 +136,7 @@
 | 拆併／重複 | 同日重複配息使 left-merge 膨脹 → **回退原始 `s`**（`fund_service.py:314-315`） | 回退只印 stderr，**無旗標**表示「此指標是原始 NAV 基準、非總報酬基準」 |
 | **缺事件不假補** | `divs` 空／全 ≤0／不可解析 → 「無配息事件 → 逐點等於 `s`」（`fund_service.py:312-313`）；fetch 層已有 `dividends_fetch_outcome`：`rows`／`none_confirmed`／`failed`／`undetermined`（`fund_orchestration.py:505-510`） | **`calc_metrics` 不讀 outcome**（`services/fund_service.py` 無 `dividends_fetch_outcome` 引用）：`failed`／`undetermined`（未取得配息）與 `none_confirmed`（確證無配息）在風險計算被同樣當成「無配息」，**配息型基金會以未還原 NAV 算 σ／MaxDD 而無標記**——與 GPT「缺事件不假補、共同指標未評」直接衝突（B 線差額；**不改碼，列為待 P1 契約／A1 共用 domain 承接**） |
 | 窗口 | σ：≥20 報酬筆；3Y／5Y 窗不足不給值；1Y／2Y 短資料以全序列計並另揭露（`fund_service.py:445-452` 註解） | 與 GPT「資料不足不冒完整窗口」一致處：3Y／5Y；**1Y／2Y 以全序列計**與該句張力＝待 P1 對拍（B 不改） |
-| 來源權利 | 配息／NAV 來源瀑布含 MoneyDJ 等；登記簿 `moneydj:*`＝tos_restricted、`yahoo_finance:nav`＝tos_restricted、`morningstar:nav`＝unknown；FundClear／TDCC／Cnyes 無登記（G c7478810655 §1：未評估）；wb07（MoneyDJ 風險表）屬未核權利覆寫（GPT：不作正式來源） | 能提供「同級別、事件日、金額、幣別」逐欄的**合法**來源＝**目前沒有已核者**（缺口，不縮分母、不接 caller）；TDCC 開放資料專區列有境外基金「配息資訊」「淨值」資料集但頁面未載頻率／格式／授權（§1.5-13，NV） |
+| 來源權利 | 配息／NAV 來源瀑布含 MoneyDJ 等；登記簿 `moneydj:*`＝tos_restricted、`yahoo_finance:nav`＝tos_restricted、`morningstar:nav`＝unknown；FundClear／TDCC／Cnyes 無登記（G c7478810655 §1：未評估）；wb07（MoneyDJ 風險表）屬未核權利覆寫（GPT：不作正式來源） | 能提供「同級別、事件日、金額、幣別」逐欄的**合法**來源＝**目前沒有已核者**（缺口，不縮分母、不接 caller）；TDCC 開放資料專區列有境外基金「配息資訊」(3-5)「淨值」(3-4) 資料集但頁面未載頻率／格式／授權／級別與配息欄位（§1.5-13、15，NV）；SITCA 境外基金統計不分級別（§1.5-16）；FundClear 首頁無連結、條款讀不到 |
 
 **B1 結論**：①事件資料契約缺「級別、幣別、事件類型、拆併」欄＋回退／略過無對外旗標＋`calc_metrics` 不消費 outcome，三者使「同級別、缺事件不假補」目前**無法由 repo 證明成立**；②合法事件來源無已核者；③以上不構成算法／門檻核准，正式金融算法／Copy／真 caller 仍依原本人 Gate；建議 P1 契約對拍時以 `none_confirmed` vs `failed／undetermined` 為必要案例，C1 在 49 §9 記為現況差額（B 不直接改現行公式）。
 
