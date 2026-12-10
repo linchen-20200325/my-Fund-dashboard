@@ -843,7 +843,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | EXP-05 | 成立日 | MoneyDJ「成立日期」→`inception_on` | 未定義 | 同 EXP-03 | `services/v2_tables/exp_profile.py:275-297`；`ui_v3/adapters/fund_lookup.py:100` | tos_restricted | 無 | 單一來源 |
 | EXP-06 | 配息方式（配息型／累積型） | MoneyDJ「配息頻率」→對照表→`dividend_policy` | 未定義 | 同 EXP-03 | `services/v2_tables/exp_profile.py:78-87`；`exp_lookup.py:52,291-292` | tos_restricted | 無 | 對照表寫法 NV（自述未實測） |
 | EXP-07 | 基金類型／資產類型／投資區域 | L1 已解析、exp L2 不讀：`category／fund_type／fund_region…` | 未定義 | L1 隨 chain，15 分鐘快取 | `repositories/fund/fund_orchestration.py:1630-1640`；`services/v2_tables/exp_profile.py:65-67` | tos_restricted；欄位定義與權利未核 | 無 | L1 有值但 exp 無欄位契約 |
-| EXP-08 | 風險等級與風險指標欄 | `risk_level`；wb07 σ／Sharpe／Beta→`risk_table／peer_compare／yearly_stats` | 未定義 | `fetch_risk_metrics`＋`@_daily_cache`；retries=2 timeout=25 | `repositories/fund/fund_orchestration.py:1628`；`nav_metrics.py:1033-1035,1053` | tos_restricted | 無 | exp 無欄位；風險與條件欄全缺 |
+| EXP-08 | 風險等級與風險指標欄 | `risk_level`；wb07 σ／Sharpe／Beta→`risk_table／peer_compare／yearly_stats` | 未定義 | `fetch_risk_metrics`＋`@_daily_cache`；retries=2 timeout=25 | `repositories/fund/fund_orchestration.py:1628`；`repositories/fund/nav_metrics.py:1033-1035,1053` | tos_restricted | 無 | exp 無欄位；風險與條件欄全缺 |
 | EXP-09 | 費用（經理／保管／總費用率／申贖費） | `mgmt_fee_rate_pct` 恆 None；L1 有 `mgmt_fee／custody_fee／total_expense_ratio`；申贖費無來源 | 未定義 | 無 | `services/v2_tables/exp_profile.py:573`；`ui_v2/exp/logic.py:322`；`ui_v3/adapters/fund_lookup.py:206-207` | MoneyDJ tos_restricted；申贖費無來源 | 無 | 費用面無有效來源 |
 | EXP-10 | 基金基準指數 | 無來源 | 未定義 | 無 | 僅註解 `repositories/fund/fund_orchestration.py:2025` | 無 | 無 | 無欄位、無來源 |
 | EXP-11 | 最新淨值與淨值日 | chain 瀑布（allianzgi／fundclear／cnyes／tcb／sitca／moneydj／bank_platform／morningstar／yahoo 等）；退回 `cache/nav/{code}.json`→`nav_date／nav_orig_ccy／ccy／fetched_at` | 未定義（池內且 EXP-2 會列出的代碼） | L2NAV 成功 900／失敗 300 秒；L1 日快取；chain 15 分；最壞約 30 分 | `ui_v2/exp/source.py:130`；`services/v2_tables/exp_nav.py:65-66`；`ui_v3/adapters/exp_nav.py:59-73`（無 producer） | moneydj／yahoo_finance:nav tos_restricted；morningstar:nav unknown；TDCC／FundClear／cnyes／sitca／allianz／bank_platform 無 entry | 無 | P3 無資料；發布節奏 NV；執行期不查權利 |
@@ -1213,7 +1213,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 - **F5 正確性檢查（每項獨立、缺證不 PASS、與權利獨立）**：身分、日期、schema、單位、幣別、合理性、對帳。現況：只有 NAV 幣別閘（`shared/data_quality.py::nav_currency_verdict`）與部分 schema／日期守衛有程式；身分、單位、合理性、對帳無統一實作（合理範圍屬待 GPT 核，見 BL-0546）。未取得證據者一律「無法判定」，不得顯示通過。
 - **新鮮度對照（候選，無核准門檻者維持「無法判定」）**：需對每來源補齊「發布周期／資料日／發布日／取得日／效期」。repo 內可佐證者僅：基金淨值 T+1～T+3 公布（`shared/signal_thresholds.py:117-121` 註解，MJ_FRESH 2／7 日）、FRED 日頻／月頻序列（頻率 spec 見 `services/macro/explain.py::INDICATOR_FREQ_MAP`；填補容許天數見 `shared/ffill_bounds.py::FREQ_TOLERANCE_DAYS`）、NDC 景氣指標無公布日欄（MKT-20／21 pending）；其餘發布周期、休市日曆＝NV。
-- **OneBrain 准入（F6，與 P1 #1616 對齊）**：`approved`／`refused` 僅表示證據**准入**狀態，**不是應讀母集**；應讀母集＝本節需求 ID。
+- **OneBrain 准入（F6，與 P1 #1616 對齊）**：`approved`／`refused` 僅表示准入，不是應讀母集；需求身分與來源映射＝本節需求 ID；本次應分析合格證據母集（分母）由 67 §8.12 ④ 定義，不在此雙寫。
 
 ### 9.8 文件間不一致（本普查發現，未解凍前只登記）
 
