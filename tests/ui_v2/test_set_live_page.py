@@ -254,6 +254,64 @@ def test_重新取數_配息停用_市場指標按下後寫紀錄並畫結果行
     assert real.writes() == []
 
 
+_BOOM_SECRET = "tok" + _rnd.token_hex(8)
+
+
+def _raising_refetch(exc):
+    def _refetch(_tier):
+        raise exc
+    return _refetch
+
+
+def test_BL0007_重新取數拋出非SettingsSheetError_不顯示Streamlit錯誤畫面_走既有失敗行(real):
+    """BL-0007：「重新取數」注入函式拋出寫表以外的例外（L2 約定「照樣往上拋」）時，頁面不得露出 Streamlit 例外框／堆疊，
+    改畫既有「⛔ 取數失敗：<型別>：<遮蔽後訊息>」失敗行（不新增字樣）；訊息經 `mask_error` 遮蔽。
+    負控：`ui_v2/set/page.py::_live_refetch` 拿掉 try／except → 轉紅（at.exception 非空）。"""
+    harness.LOADERS["refetch_live"] = _raising_refetch(RuntimeError(f"上游壞了 {_BOOM_SECRET}"))
+    harness.LOADERS["mask_error"] = lambda text: text.replace(_BOOM_SECRET, "***")
+    at = _run()
+    at.radio(key="live_set5_tier").set_value("市場指標").run()
+    [b for b in at.button if b.label == "重新取數"][0].click()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    text = "\n".join(_rendered(at))
+    assert "⛔ 取數失敗：RuntimeError：上游壞了 ***" in text, text[-600:]
+    assert _BOOM_SECRET not in text
+
+
+def test_BL0007_重新取數拋例外_遮蔽函式壞掉或沒給_只寫型別不帶訊息(real):
+    for mask in (None, lambda text: 1 / 0):
+        harness.LOADERS["refetch_live"] = _raising_refetch(ValueError(f"內含 {_BOOM_SECRET}"))
+        harness.LOADERS["mask_error"] = mask
+        at = _run()
+        at.radio(key="live_set5_tier").set_value("市場指標").run()
+        [b for b in at.button if b.label == "重新取數"][0].click()
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        text = "\n".join(_rendered(at))
+        assert "⛔ 取數失敗：ValueError" in text and _BOOM_SECRET not in text
+
+
+def test_BL0007_存檔拋出非SettingsSheetError_轉成failed結果_不外拋(monkeypatch):
+    """`_live_save`（SET-4 目前第一階段不畫，但寫入開放後會走到）：注入的 save_live 拋例外 → 該鍵記為 failed、訊息遮蔽，不外拋。
+    不經 AppTest（SET-4 整塊被 `readonly` 拿掉，畫面上按不到）：以替身 `st` 直接驅動。
+    負控：`_live_save` 拿掉 try／except → 例外外拋 → 轉紅。"""
+    state = {}
+    fake_st = types.SimpleNamespace(button=lambda *a, **k: True, session_state=state, rerun=lambda: None)
+    monkeypatch.setattr(page, "st", fake_st)
+    monkeypatch.setattr(live, "changed_settings", lambda inputs, values: [("set_max_age_days", "9", "int")])
+
+    def _save(_key, _value, _kind):
+        raise RuntimeError(f"寫壞了 {_BOOM_SECRET}")
+
+    block = {"buttons": [{"label": "存檔", "_enabled": True, "disabled_reason": ""}], "inputs": []}
+    ctx = {"save_live": _save, "mask_error": lambda text: text.replace(_BOOM_SECRET, "***")}
+    page._live_save(block, "live", ctx)
+    result = state["_set_live_save_results"]["set_max_age_days"]
+    assert result["status"] == "failed" and result["attempted"] == "9"
+    assert result["message"] == "RuntimeError：寫壞了 ***" and _BOOM_SECRET not in result["message"]
+
+
 def test_重新取數_淨值層按下後只記一筆fetch_log_SET1淨值列印時間與新句(real, monkeypatch):
     """客戶 2026-10-09 裁示 Q2～Q4 ＋ 53 §7 第 4 列：淨值層可按；按下後只記一筆 `淨值` 層 `fetch_log`、
     不寫任何其他分頁；重新整理後 SET-1 淨值列印時間並在下一行印新句。"""
