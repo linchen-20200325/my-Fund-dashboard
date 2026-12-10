@@ -83,13 +83,14 @@ def status_bar_html(status: ShellStatus, *, today=None) -> str:
 def sidebar_status_html(status: ShellStatus) -> str:
     """側欄資料狀態區：取得計數（事實）＋缺資料／失敗說明＋最後更新時間（取得時間，完整）。純文字，不放 chip。"""
     counts = W.span("shell_status_counts", ok=status.ok_count, total=status.total)
+    scope = f" {W.span('side_status_scope', total=status.total)}"     # D4：同列、計數之後原位接範圍字（不新增 row／div）
     extra = ""
     if status.level != LEVEL_OK:
         extra = f'<div class="uv3-row">{status_phrase_html(status)}</div>'
     stamp = format_taipei(status.last_fetched_at, full=True)
     when = escape(stamp) if stamp else _missing_text()
     return (f'<div class="uv3-side-block" data-shell="side-status">'
-            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_data_status_label")}</span>{counts}</div>{extra}'
+            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_data_status_label")}</span>{counts}{scope}</div>{extra}'
             f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_updated_label")}</span>{when}</div></div>')
 
 
