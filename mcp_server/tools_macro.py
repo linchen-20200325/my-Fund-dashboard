@@ -21,9 +21,10 @@ from services.macro import (
 )
 from services.macro.composite_score import (  # composite_score 未在 __init__ re-export
     calculate_composite_score,
-    composite_verdict,
+    composite_verdict,  # noqa: F401  # 保留供既有測試 monkeypatch；實際判定走 composite_covered_verdict
     reconcile_composite_score,
 )
+from services.macro.evidence import composite_covered_verdict
 
 
 class MacroSnapshotError(RuntimeError):
@@ -61,11 +62,18 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
     # 加權健康度總分 + opt-in provenance 側車(§2.2)
     prov: dict = {}
     total = calculate_composite_score(ind, provenance_out=prov)
-    icon, level, _color, action_text = composite_verdict(total)
+    # P1 PR-4d：缺值不當 0／不當中性——無可計分指標時不得輸出「🟡 中性」，覆蓋不足的非警報結論改 ⬜ 無法判定
+    cov = composite_covered_verdict(ind, total)
+    icon, level, action_text = cov["icon"], cov["level"], cov["action_text"]
 
     # 景氣位階(0-10)→ 餵買賣燈
     phase = calc_macro_phase(ind) or {}
     phase_score = phase.get("score")
+    _sup = phase.get("support")
+    # 證據不足(分母為零時的預設 5.0 不是量測) → 分數與名稱不外洩，買賣燈走既有「None → 資料不足」路徑
+    phase_ok = getattr(_sup, "sufficient", True) is not False
+    if not phase_ok:
+        phase_score = None
     light = macro_action_light(ind, phase_score)
 
     regime = identify_regime(ind)
@@ -73,11 +81,13 @@ def build_macro_snapshot(fred_api_key: str | None = None) -> dict:
 
     return {
         "composite_score": total,
-        "verdict": {"icon": icon, "level": level, "action": action_text},
+        "verdict": {"icon": icon, "level": level, "action": action_text,
+                    "coverage": {"n": cov["n"], "m": cov["m"], "text": cov["coverage_text"],
+                                 "undetermined": cov["undetermined"]}},
         "phase": {
             "score_10": phase_score,
-            "name": phase.get("phase"),
-            "phase_en": phase.get("phase_en"),
+            "name": phase.get("phase") if phase_ok else None,
+            "phase_en": phase.get("phase_en") if phase_ok else None,
             "rec_prob_pct": phase.get("rec_prob"),
         },
         "action_light": light,

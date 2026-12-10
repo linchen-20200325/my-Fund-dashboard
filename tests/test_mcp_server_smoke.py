@@ -112,8 +112,12 @@ def test_all_sources_down_raises(monkeypatch):
 def _patch_l2(monkeypatch):
     """monkeypatch 全部 L2 依賴,回傳含 NaN / Timestamp / numpy 的結構(輸入#3)。"""
     def _fetch(key):
-        return {"VIX": {"value": np.float64(15.0), "score": 1, "weight": 1,
-                        "source": "yahoo", "fetched_at": "2026-07-25T00:00:00"}}
+        # PR-4d：覆蓋門檻起作用，快樂路徑需足量有效 score（全 28 key）才不被判「⬜ 無法判定」
+        from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as _W
+        d = {k: {"value": 1.0, "score": 1, "weight": 1} for k in _W}
+        d["VIX"] = {"value": np.float64(15.0), "score": 1, "weight": 1,
+                    "source": "yahoo", "fetched_at": "2026-07-25T00:00:00"}
+        return d
 
     def _score(ind, *, provenance_out=None):
         if provenance_out is not None:
@@ -159,3 +163,31 @@ def test_snapshot_through_envelope_is_json_safe(monkeypatch):
     assert data["regime"]["conf"] is None                    # NaN → None
     assert data["regime"]["as_of"] == pd.Timestamp("2026-07-25").isoformat()
     json.dumps(env)                                           # 不可炸
+
+
+# ─────────────── P1 PR-4d：零／稀疏資料不外洩假中性、假 5.0 ───────────────
+def _real_l2(monkeypatch, ind):
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators", lambda key: ind)
+    monkeypatch.setattr(tools_macro, "reconcile_composite_score", lambda i: {"status": "n/a"})
+
+
+def test_snapshot_no_scored_indicator_is_undetermined_not_neutral(monkeypatch):
+    _real_l2(monkeypatch, {"_meta": {"x": 1}})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["level"] == "無法判定" and snap["verdict"]["icon"] == "⬜"
+    assert snap["verdict"]["coverage"]["n"] == 0 and snap["verdict"]["coverage"]["undetermined"] is True
+    assert snap["phase"]["score_10"] is None and snap["phase"]["name"] is None
+
+
+def test_snapshot_keys_without_score_are_not_scored_as_zero(monkeypatch):
+    _real_l2(monkeypatch, {"VIX": {"value": 15.0, "weight": 1.0}})            # 有值無 score
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["level"] == "無法判定" and snap["phase"]["score_10"] is None
+
+
+def test_snapshot_real_scores_keep_normal_verdict_and_phase(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _real_l2(monkeypatch, {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["coverage"]["undetermined"] is False
+    assert snap["verdict"]["level"] != "無法判定" and snap["phase"]["score_10"] is not None
