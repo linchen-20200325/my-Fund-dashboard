@@ -168,6 +168,9 @@ def test_mode_none_iff_both_missing():
         D(mode="none", status="insufficient", base_date=None, base_value=None, series_issues=issues)
     with pytest.raises(ValueError):
         D(mode="pair", status="both_missing", base_date=None, base_value=None, series_issues=issues)
+    # nonpositive_excluded（原值 ≤ 0 被剔除）允許 mode=none，並保留具體原因碼（不改寫成 both_missing）
+    d2 = D(mode="none", status="nonpositive_excluded", base_date=None, window_start=None, base_value=None, series_issues=issues)
+    assert not d2.comparable and d2.status == "nonpositive_excluded"
 
 
 def test_series_issue_keys_only_and_unique():

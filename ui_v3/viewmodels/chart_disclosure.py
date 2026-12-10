@@ -37,9 +37,10 @@ NORMALIZATION_MODES = (MODE_PAIR, MODE_SINGLE, MODE_FALLBACK, MODE_NONE)
 
 COMPARISON_STATUS_OK = "ok"
 COMPARISON_STATUS_BOTH_MISSING = "both_missing"
+COMPARISON_STATUS_NONPOSITIVE_EXCLUDED = "nonpositive_excluded"   # 原值 ≤ 0 被剔除而畫不出（L2 `STATUS_NONPOSITIVE_EXCLUDED`；契約測試鎖）
 COMPARISON_STATUSES = (
     COMPARISON_STATUS_OK, "insufficient", "no_common_base", "too_few_common_days", "too_few_points",
-    "nonpositive_excluded", COMPARISON_STATUS_BOTH_MISSING,
+    COMPARISON_STATUS_NONPOSITIVE_EXCLUDED, COMPARISON_STATUS_BOTH_MISSING,
 )
 
 FREQUENCY_DAILY = "daily"
@@ -117,8 +118,12 @@ class NormalizationDisclosure:
         elif self.base_value is not None:
             raise ValueError("沒有基準日時 base_value 必須是 None")
 
-        if (self.mode == MODE_NONE) != (self.status == COMPARISON_STATUS_BOTH_MISSING):
-            raise ValueError("mode == 'none' ⇔ status == 'both_missing'")
+        # mode == 'none'（兩條都畫不出）的原因只能是 both_missing（兩條都缺）或 nonpositive_excluded（原值 ≤ 0 被剔除；保留具體原因碼揭露，
+        # 不改寫成 both_missing）；both_missing 一定是 mode == 'none'。nonpositive_excluded 也可出現在其他 mode（例：pair 兩條都被剔除而不可畫）。
+        if self.mode == MODE_NONE and self.status not in (COMPARISON_STATUS_BOTH_MISSING, COMPARISON_STATUS_NONPOSITIVE_EXCLUDED):
+            raise ValueError("mode == 'none' 時 status 必須是 'both_missing' 或 'nonpositive_excluded'")
+        if self.status == COMPARISON_STATUS_BOTH_MISSING and self.mode != MODE_NONE:
+            raise ValueError("status == 'both_missing' ⇒ mode == 'none'")
         if self.mode == MODE_PAIR and drawn:
             if self.series_issues:
                 raise ValueError("pair 比較成立時不得有 series_issues")
