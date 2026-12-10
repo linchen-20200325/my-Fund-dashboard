@@ -65,7 +65,13 @@ def check_spec_vs_observed(spec_freq: Optional[str], s: pd.Series) -> Optional[d
 
 
 def tolerance_days(spec_freq: Optional[str], s: pd.Series) -> int:
-    """容忍天數＝max(spec 頻率對應, 觀測節奏對應)，上限 120；兩者皆無 → 日頻 5（最嚴）。"""
+    """容忍天數＝max(spec 頻率對應, 觀測節奏對應)，上限 120；兩者皆無 → 日頻 5（最嚴）。
+
+    **刻意只放寬、不收緊**（Level-2 ②決定）：spec 比觀測嚴（如 spec daily、實際月頻）若依 spec 收緊到 5 天，
+    整條月頻序列的月底對齊會全部超界變 NaN（把「spec 寫錯」放大成「整條指標消失」）；改以觀測節奏為準＋
+    `check_spec_vs_observed` 一律揭露不一致（fail loud）。負控：`tests/test_ffill_spec_mismatch_fail_loud.py::
+    test_tolerance_numbers_unchanged`（daily spec＋月頻序列 → 45）與 `test_stricter_spec_is_not_tightened_and_still_reports`。
+    """
     a = FREQ_TOLERANCE_DAYS.get(spec_freq or "", 0)
     b = FREQ_TOLERANCE_DAYS.get(infer_freq(s) or "", 0)
     return min(max(a, b, FREQ_TOLERANCE_DAYS["daily"]), _MAX_TOL)

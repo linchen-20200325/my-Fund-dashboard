@@ -94,6 +94,9 @@ def error_envelope(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> dict:
     except Exception as e:  # noqa: BLE001 — 邊界層:所有例外翻成結構化信封回報
         # §3.3:except 至少要 log + 回 fail token。stdio MCP 的 stdout 走協定,
         # log **必須**走 stderr,否則污染 protocol frame。
-        print(f"[mcp_server] {type(e).__name__}: {e}", file=sys.stderr)
-        return {"ok": False, "error": str(e), "error_type": type(e).__name__}
+        # G1：例外文字可能夾帶試算表 ID／URL → error 與 log 一律先經 BL-0600 同一遮罩（`mask_text`，與 `mask_key` 同雜湊）
+        from infra.source_backoff import mask_text
+        safe = mask_text(e)
+        print(f"[mcp_server] {type(e).__name__}: {safe}", file=sys.stderr)
+        return {"ok": False, "error": safe, "error_type": type(e).__name__}
     return {"ok": True, "data": to_json_safe(result)}

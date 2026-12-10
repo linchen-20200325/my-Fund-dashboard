@@ -406,4 +406,6 @@ def test_示範模式SET與MKT模型_只差BL0371那兩句_其餘逐位元組不
     assert mkt_entries and _restore_old_page_title(mkt_entries, "🌍 市場與趨勢", "市場總覽") == len(mkt_entries)   # 每個模型恰一格
     digest = hashlib.md5(json.dumps(_without_batch3b_marks(restored), ensure_ascii=False, sort_keys=True,
                                     default=default).encode()).hexdigest()
-    assert digest == "e44fc6ade09b98d81979ff1ace6174c2", digest
+    # 2026-12-10 BL-0015：示範資料 `alo_basis` 由非法舊值 "cost" 改為合法值「成本」（只動 fixture、不動正式畫面字樣）；
+    # 已逐行比對：新舊模型只差 `_value`／`value_text` 的 "cost"→"成本"，其餘逐位元組不變。基準值同步更新為 6b55c644…。
+    assert digest == "6b55c64449a56a90109d5e0caa839e4a", digest
