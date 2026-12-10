@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ALO-2 部分缺值占比揭露：渲染層（卡尾那一行）真的畫出「僅含已證 N／M 類，占比非全體；未涵蓋金額無法計算（不是 0）」。
+"""ALO-2 部分缺值占比揭露：渲染層（卡尾那一行）真的畫出「僅含已確認 N／M 類，占比不代表全部；其餘金額無法計算（不是 0）」。
 
 直接渲染 `ui_v2.alo.page._render_alo2`（以 fixtures 的 `nofx`／`full` 模型的 ALO-2 卡），不依賴 `app_alo.py`（已不存在）。
 需要 streamlit；整檔 slow（畫面測試不進 fast lane，同 `test_alo_page.py`）。
@@ -43,7 +43,7 @@ def _rendered(scenario: str, quiet_view: bool = False) -> str:
 def test_nofx部分缺值_畫面出現已證1比3類揭露():
     shown = _rendered("nofx")
     assert "合計未涵蓋" in shown
-    assert "僅含已證 1／3 類，占比非全體；未涵蓋金額無法計算（不是 0）" in shown
+    assert "僅含已確認 1／3 類，占比不代表全部；其餘金額無法計算（不是 0）" in shown
 
 
 def test_nofx收起路徑_畫面也出現已證1比3類揭露():
@@ -51,7 +51,7 @@ def test_nofx收起路徑_畫面也出現已證1比3類揭露():
     shown = _rendered("nofx", quiet_view=True)
     assert "暫時收起" in shown
     assert "合計未涵蓋" in shown
-    assert "僅含已證 1／3 類，占比非全體；未涵蓋金額無法計算（不是 0）" in shown
+    assert "僅含已確認 1／3 類，占比不代表全部；其餘金額無法計算（不是 0）" in shown
 
 
 def test_full全有值_畫面沒有部分揭露句():

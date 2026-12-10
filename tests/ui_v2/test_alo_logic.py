@@ -1067,17 +1067,17 @@ def test_ALO2部分類別缺基準值_有值的類別照判內外_缺值的類�
     assert any(line.startswith("合計未涵蓋") for line in card["tail_lines"])
 
 
-def test_ALO2部分缺值_卡尾揭露僅含已證N比M類_占比非全體_未涵蓋金額不是0():
+def test_ALO2部分缺值_卡尾揭露僅含已證N比M類_占比不代表全部_未涵蓋金額不是0():
     """GPT c7572497738 第 1 點：有類別缺值時，有值列占比以已證類別為分母歸一，須明示非全體。
     `nofx`：核心、衛星缺匯率（2 類缺）、現金有值 → 已證 1／3 類。有值列數字（現金 100.0%）與模型輸出一字不動（黃金檔不變）。"""
     card = _block(_model("nofx"), "ALO-2")
     rows = {r["_bucket"]: r for r in card["_rows"]}
     assert rows[fixtures.CASH]["current_text"] == "100.0%"                          # 數字不改
-    assert not any("占比非全體" in l for l in card["tail_lines"])                    # 模型輸出不改（揭露只在顯示層）
+    assert not any("占比不代表全部" in l for l in card["tail_lines"])                    # 模型輸出不改（揭露只在顯示層）
     shown = logic.alo2_tail_lines(card)
     line = next(l for l in shown if l.startswith("合計未涵蓋"))
     assert line.endswith(logic.PARTIAL_DISCLOSURE.format(n=1, m=3)), line           # N／M 正確：有值 1／共 3
-    assert "占比非全體" in line and "不是 0" in line
+    assert "占比不代表全部" in line and "不是 0" in line
     assert shown[: len(shown)] != card["tail_lines"] and len(shown) == len(card["tail_lines"])   # 只改該行，不增減行
 
 
@@ -1106,12 +1106,12 @@ def test_ALO2所有情境_顯示層只可能多出揭露句_其餘行與模型�
 
 
 def test_ALO2部分缺揭露_突變拿掉揭露必紅():
-    """變異：把揭露常數清空（等同拿掉揭露）→ 部分缺情境的顯示行不再含「占比非全體」，上面的斷言必紅。"""
+    """變異：把揭露常數清空（等同拿掉揭露）→ 部分缺情境的顯示行不再含「占比不代表全部」，上面的斷言必紅。"""
     original = logic.PARTIAL_DISCLOSURE
     try:
         logic.PARTIAL_DISCLOSURE = ""
         line = next(l for l in logic.alo2_tail_lines(_block(_model("nofx"), "ALO-2")) if l.startswith("合計未涵蓋"))
-        assert "占比非全體" not in line
+        assert "占比不代表全部" not in line
     finally:
         logic.PARTIAL_DISCLOSURE = original
 
@@ -1776,3 +1776,33 @@ def test_第7點_ALO3列尾不適用推導的卡片色是中性灰(rows, tail):
     assert not any(t.startswith("⬜ 資料未備") for t in tails), tails  # 不讓別的灰蓋住這一條
     assert card["placeholder"] is None
     assert card["_tone"] == "灰"
+
+
+# ── GPT #1296 c7574517829：N／M 語意（N＝完整合格值類別，確證 0 可計；M＝已識別有持倉類別；母集未知不給計數）──
+def _synthetic_block(values, **marks):
+    return {"placeholder": None, "_no_denominator": False, "_values": values,
+            "tail_lines": ["合計未涵蓋 甲、乙"], **marks}
+
+
+def test_ALO2_N含確證為0的類別_部分金額的類別不計入N():
+    # 甲：確證 0（value=0.0）→ 計入 N；乙：有值 100；丙：只有部分金額（slot 值為 None）→ 不計入；M＝3（含未分類在內的已識別類別）
+    block = _synthetic_block({"甲": {"value": 0.0}, "乙": {"value": 100.0}, "丙": {"value": None}})
+    (line,) = logic.alo2_tail_lines(block)
+    assert line.endswith("；僅含已確認 2／3 類，占比不代表全部；其餘金額無法計算（不是 0）")
+
+
+def test_ALO2_M含未分類():
+    block = _synthetic_block({"核心": {"value": 10.0}, logic.UNCLASSIFIED: {"value": None}})
+    (line,) = logic.alo2_tail_lines(block)
+    assert "已確認 1／2 類" in line
+
+
+@pytest.mark.parametrize("mark", [{"_omitted_rows": (("保單", 3, "X"),)}, {"_skipped_tabs": ("保單",)}])
+def test_ALO2_母集未知_不給比例或計數(mark):
+    """持倉列被略過／保單分頁被略過 → 已識別類別數不是全部 → 不寫 N／M，也不寫任何數字。"""
+    block = _synthetic_block({"甲": {"value": 1.0}, "乙": {"value": None}}, **mark)
+    (line,) = logic.alo2_tail_lines(block)
+    assert line.endswith(logic.PARTIAL_DISCLOSURE_UNKNOWN_BASE)
+    import re
+    assert not re.search(r"\d\s*／\s*\d", line) and "已確認 1" not in line     # 無 N／M 計數
+    assert "不是 0" in line

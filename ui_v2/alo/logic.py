@@ -381,7 +381,11 @@ TEXT_NOT_READY = "⬜ 資料未備"
 # 「⬜ 資料未備：‹資料類›」（正式模式 ◇），資料類取 `page_health.DATA_CLASSES["holding"]`；同 `ui_v2/hld/logic.py::OMITTED_SUMMARY`。
 TEXT_OMITTED_COUNT = f"{TEXT_NOT_READY}：{page_health.DATA_CLASSES['holding']}"
 # 部分缺揭露句（暫擬；揭露字樣交 GPT 最終驗收，可原位改字）：接在 ALO-2 卡尾「合計未涵蓋 …」之後。N＝有值類別數、M＝全部類別數。
-PARTIAL_DISCLOSURE = "；僅含已證 {n}／{m} 類，占比非全體；未涵蓋金額無法計算（不是 0）"
+# GPT #1296 c7574517829（2026-12-10）：N＝該口徑下有「完整合格值」的持有類別（確證為 0 的可計入；只有部分金額＝該類算缺，不計入）；
+# M＝全部實際已識別、有持倉的類別（含未分類）。母集本身未知（有持倉列被略過／整個保單分頁被略過）→ 不給比例或計數。
+# 字樣為暫擬，交 GPT 最終驗收，可原位改字。
+PARTIAL_DISCLOSURE = "；僅含已確認 {n}／{m} 類，占比不代表全部；其餘金額無法計算（不是 0）"
+PARTIAL_DISCLOSURE_UNKNOWN_BASE = "；僅含已確認的類別，占比不代表全部（部分持倉未納入，總類別數未知）；其餘金額無法計算（不是 0）"
 TEXT_NA_NO_TARGET = "⬜ 不適用：尚未設定目標"
 TEXT_NA_NO_BASIS = "⬜ 不適用：尚未選定比重基準"
 TEXT_NA_OVERFLOW = "⬜ 不適用：假設金額超出該類別現值"
@@ -887,7 +891,7 @@ def _row_order(targets, bucket_names, values):
 
 def alo2_tail_lines(block: dict) -> list:
     """ALO-2 卡尾的**顯示用**行：有類別缺值、其餘有值（部分缺）時，在「合計未涵蓋 …」那一行補揭露
-    「僅含已證 N／M 類，占比非全體；未涵蓋金額無法計算（不是 0）」（GPT 2026-12-10 第 1 點：未證分母不得讓部分歸一的占比看起來像全體）。
+    「僅含已確認 N／M 類，占比不代表全部；其餘金額無法計算（不是 0）」（GPT 2026-12-10 第 1 點：未證分母不得讓部分歸一的占比看起來像全體）。
 
     只讀 block（`_values`、`_no_denominator`、`placeholder`），**不回寫、不改 `build_page_model` 的輸出**（黃金檔不動）；
     有值列的占比、差額、容許帶內外一字不改。全缺（沒有分母／整塊空狀態）或全有值時回原樣。
@@ -896,11 +900,14 @@ def alo2_tail_lines(block: dict) -> list:
     values = block.get("_values") or {}
     if block.get("placeholder") is not None or block.get("_no_denominator") or not values:
         return lines
-    n = sum(1 for v in values.values() if v.get("value") is not None)
+    n = sum(1 for v in values.values() if v.get("value") is not None)   # 完整合格值（含確證 0）；部分金額的類別 value 為 None，不計入
     m = len(values)
     if not 0 < n < m:
         return lines
-    return [line + PARTIAL_DISCLOSURE.format(n=n, m=m) if line.startswith("合計未涵蓋") else line for line in lines]
+    # 母集未知（持倉列被略過／保單分頁被略過）→ m 只是「已識別」類別數、不是全部 → 不給 N／M
+    unknown_base = bool(block.get("_omitted_rows")) or bool(block.get("_skipped_tabs"))
+    tail = PARTIAL_DISCLOSURE_UNKNOWN_BASE if unknown_base else PARTIAL_DISCLOSURE.format(n=n, m=m)
+    return [line + tail if line.startswith("合計未涵蓋") else line for line in lines]
 
 
 def _build_alo2(dataset) -> dict:
