@@ -95,7 +95,7 @@ def test_two_sessions_never_share_a_bundle():
 
 def test_the_evidence_key_covers_refused_cards_even_when_the_approved_only_fingerprint_is_equal():
     b0, b2 = _demo("0"), _demo("2")
-    assert onebrain_demo.view_from_bundle(b0, "0").fingerprint == onebrain_demo.view_from_bundle(b2, "2").fingerprint   # 顯示用指紋只計獲准卡（既有行為，不變）
+    assert onebrain_demo.view_from_bundle(b0, "0").fingerprint != onebrain_demo.view_from_bundle(b2, "2").fingerprint   # D7：顯示指紋與 evidence_key 同一函式，含拒收卡
     assert ob.evidence_key(b0) != ob.evidence_key(b2)                        # 失效／診斷用的鍵含拒收卡
     assert ob.evidence_key(_demo("3")) not in {ob.evidence_key(b0), ob.evidence_key(b2)}
     assert ob.evidence_key(b0) == ob.evidence_key(_demo("0"))                # 決定性
@@ -365,3 +365,71 @@ def test_apptest_real_exp_page_never_shows_a_slot_and_never_writes_the_bundle_re
     from exp_page_support import exp_key_ok   # old→new（D-F3 接線）：額外允許 `uv3_keep__fl_*` 影子鍵（精確規則與負控在 test_ui_v3_exp_browse_page）；`ob_bundle` 等其他鍵仍一律不准
     keys = {k for k in at.session_state.filtered_state if not k.startswith(("fl_", "FormSubmitter:fl_")) and not (k.startswith("uv3_keep__fl_") and exp_key_ok(k))}
     assert keys == set(), keys                                                                              # 🔍 不再碰共用根鍵 `ob_bundle`；只有 fl_ 系
+
+
+# ═════════ D7：兩處指紋單一來源（`evidence_key` 與 `view_from_bundle` 同一函式） ═════════
+from _onebrain_fixtures import admit_synthetic as _d7_admit_synthetic  # noqa: E402
+
+_D7_OK = {"metric": "m", "source": "src", "as_of": "2026-12-01"}
+
+
+def _d7_grants():
+    g = ei.RightGrant(state="ALLOWED", basis_ref="b", scope=ei.RIGHT_AXES, synthetic=True)
+    return {a: g for a in ei.RIGHT_AXES}
+
+
+def _card(card_id="C", *, status="partial", lens=(ei.LENS_RISK,)):
+    return ei.AdmittedCard(card_id=card_id, lens=lens, support_refs=(_D7_OK,), contradiction_search="not_searched",
+                           credibility_boundary={"n_sources": 1}, rights=_d7_grants(), card_status=status)
+
+
+def _admit(*cards):
+    return _d7_admit_synthetic(list(cards))
+
+
+def test_D7_兩處指紋同一來源():
+    b = _admit(_card())
+    assert ob.evidence_key(b) == ob.evidence_key(b)
+    assert ob.view_from_bundle(b, "0").fingerprint == ob.evidence_key(b)
+
+
+def test_D7_新增拒收卡_兩邊同時改變且一致():
+    a = _admit(_card())
+    bad = ei.AdmittedCard(card_id="BAD", lens=(ei.LENS_RISK,), support_refs=(_D7_OK,), rights={}, card_status="partial")
+    b = _admit(_card(), bad)
+    assert ob.evidence_key(a) != ob.evidence_key(b)
+    assert ob.view_from_bundle(a, "0").fingerprint != ob.view_from_bundle(b, "0").fingerprint
+    assert ob.view_from_bundle(b, "0").fingerprint == ob.evidence_key(b)
+
+
+def test_D7_只改lens或card_status_指紋必變():
+    base = ob.evidence_key(_admit(_card()))
+    assert ob.evidence_key(_admit(_card(lens=(ei.LENS_TREND,)))) != base
+    assert ob.evidence_key(_admit(_card(status="insufficient"))) != base
+
+
+def test_D7_決定性且納入版本():
+    b = _admit(_card())
+    before = ob.evidence_key(b)
+    assert before == ob.evidence_key(_admit(_card()))
+    old = ei.FINGERPRINT_VERSION
+    try:
+        ei.FINGERPRINT_VERSION = "ob-fp-next"
+        assert ob.evidence_key(b) != before          # 版本升級→指紋不與舊版相等
+    finally:
+        ei.FINGERPRINT_VERSION = old
+
+
+def test_D7_空包仍是缺指紋占位():
+    from ui_v3.viewmodels.ai_demo import EMPTY_FINGERPRINT
+    assert ob.view_from_bundle(ei.admit([]), "0").fingerprint == EMPTY_FINGERPRINT
+
+
+def test_D7_只多一張不帶缺口的拒收卡_兩邊仍同時改變():
+    base = _admit(_card())
+    quiet = ei.RefusedEvidence(card_id="Q", reason_codes=(ei.REASON_INCONSISTENT,), rights_detail=(), data_gaps=(), lens=())
+    b = ei.EvidenceBundle(approved=base.approved, refused=(quiet,))
+    assert b.data_gaps == base.data_gaps
+    assert ob.evidence_key(b) != ob.evidence_key(base)
+    assert ob.view_from_bundle(b, "0").fingerprint != ob.view_from_bundle(base, "0").fingerprint
+    assert ob.view_from_bundle(b, "0").fingerprint == ob.evidence_key(b)

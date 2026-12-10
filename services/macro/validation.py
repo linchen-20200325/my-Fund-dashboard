@@ -169,6 +169,12 @@ def load_indicators_from_parquet(
     Returns: {key: {"series": pd.Series with DatetimeIndex}} — series 已轉換為 score
              可直接吃的格式；缺檔/缺 series → 對應 key 不存在。
     """
+    from shared.restricted_sources import isolation_on, isolation_message
+    if isolation_on():
+        # 受限來源隔離：parquet 內全為 FRED／Yahoo 受限序列，不再作為依賴運算輸入。
+        # 回 {}＝既有「缺檔／缺 series → 對應 key 不存在」語意（缺≠0、不補值）。
+        print(f"[macro_validation/load_parquet] {isolation_message('data_cache parquet（FRED／Yahoo）')}")
+        return {}
     out: dict[str, dict] = {}
 
     fred_path = cache_dir / "fred_indicators.parquet"
@@ -270,6 +276,7 @@ def calc_macro_score_series(
 
     # 對齊每個 indicator series 到 date_range（forward-fill 取≤該日期最後已知值）
     aligned: dict[str, pd.Series] = {}
+    _freq_mismatch: dict[str, dict] = {}   # 頻率 spec 與觀測不符的 key（fail loud：隨結果 attrs 回傳，不只寫 stderr）
     for key in SCORE_RULES:
         ind = sources.get(key)
         if not ind:
@@ -289,6 +296,8 @@ def calc_macro_score_series(
                 continue
         s = s.sort_index()
         aligned[key] = bounded_asof(s.sort_index(), date_range, INDICATOR_FREQ_MAP.get(key), label=f"align/{key}")
+        if aligned[key].attrs.get("freq_mismatch"):
+            _freq_mismatch[key] = aligned[key].attrs["freq_mismatch"]
 
     rows = []
     for dt in date_range:
@@ -315,9 +324,10 @@ def calc_macro_score_series(
         })
 
     df = pd.DataFrame(rows)
+    df.attrs["freq_mismatch"] = _freq_mismatch
     if df.empty:
         return df
-    return df.set_index("date")
+    return df.set_index("date")        # attrs（freq_mismatch）由 set_index 沿用，不需重複指派
 
 
 @dataclass

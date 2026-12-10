@@ -58,7 +58,8 @@ if str(_ROOT) not in sys.path:
 
 
 def _log(msg: str) -> None:
-    print(f"[dividend_calendar_notify] {msg}", file=sys.stderr)
+    from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
+    print(f"[dividend_calendar_notify] {mask_text(msg)}", file=sys.stderr)
 
 
 _TZ_TW = _dt.timezone(_dt.timedelta(hours=8))
@@ -296,4 +297,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+    from infra.source_backoff import install_masking_excepthook   # 未捕獲例外的 traceback 也先遮罩（BL-0600 第三批）
+    install_masking_excepthook()
     sys.exit(main())

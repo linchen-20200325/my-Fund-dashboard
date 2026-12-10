@@ -5,11 +5,11 @@
 
 - 只鎖「現在程式實際做的事」，**不是**規格、**不是**核准口徑；並存的多套實作一律並列鎖住，**不判定哪個正確**。
 - `test_char_agreement_*`：兩條路徑今天一致；`test_char_divergence_*`：今天分歧，斷言的就是分歧；
-  `test_desired_*`：期望不變量，`xfail(strict=True)`（有人靜默修好會轉紅，逼人回來更新紀錄）。
+  `test_desired_*`：期望不變量；尚未修復者以 `xfail(strict=True)` 表達（有人靜默修好會轉紅，逼人回來更新紀錄），已修復者（std 短窗 None、不足 3 年 '3年' None）已轉為正常負控。
 - 硬約束：只新增 tests/、不改產品碼、全合成 fixture、不連網。數值以 `round`／`approx` 比對，不鎖浮點全位數。
 - C14 的行為層（`calc_macro_phase` 的 HY 警報）為本檔作者實跑核實的結果，不是讀碼推論。
-- 「calc_metrics 短窗 std=0」屬「缺值當零」（missing≠0），**不鎖 0 為預期值**：現況值以 `test_char_divergence_*` 描述事實，
-  期望（None）以 `xfail(strict=True)` 表達；該缺陷與 #1548 D1（<20 點→None）為同一函式 `services/fund_service.calc_metrics`。
+- 「calc_metrics 短窗 std=0」屬「缺值當零」（missing≠0），不鎖 0 為預期值；已由 #1548 D1（<20 點→None）修復，
+  期望（None）現為正常測試 `test_desired_std_short_window_is_none`（同函式 `services/fund_service.calc_metrics`）。
 """
 from __future__ import annotations
 
@@ -120,23 +120,22 @@ def test_char_divergence_c10c_ddof_three_points():
 def test_char_divergence_c10c_six_points_vol_pct_vs_pp():
     """描述現況，不代表核准現況語意。六點：vol_pct≈22.99、pp≈25.7（兩個實作的 σ 並存）。
 
-    ⚠️ `calc_metrics.std_1y` 在此窗為「缺值當零」(missing≠0)，**不鎖其值**；期望見下方 xfail。"""
+    `calc_metrics.std_1y` 在此窗不鎖其值（缺值應為 None，見下方 `test_desired_std_short_window_is_none`）。"""
     s = pd.Series([100, 102, 101, 103, 102, 104], index=pd.bdate_range("2025-01-01", periods=6), dtype=float)
     assert _vn().vol_pct(list(s.values)) == pytest.approx(22.989, abs=0.01)
     assert float(_pp().metrics_from_return_series(_rets(s))["ann_vol_pct"]) == pytest.approx(25.7, abs=0.01)
-    # 刻意不鎖 std_1y 的現況值：該值為「缺值當零」(missing≠0)，期望見 test_desired_std_short_window_is_none（xfail strict）
+    # 刻意不鎖 std_1y 的現況值：期望（None）見 test_desired_std_short_window_is_none
 
 
-@pytest.mark.xfail(strict=True, reason="missing≠0 待修：calc_metrics 短窗(<20 點) std 應為 None 而非 0（同函式＝#1548 D1 修正範圍）")
 def test_desired_std_short_window_is_none():
-    """期望不變量（非核准語意）：資料不足以估 σ 時不得回 0。#1548 合併後此測試會 XPASS(strict) 轉紅，屆時移除 xfail 即可。"""
+    """負控（#1548 D1 修復後由 strict xfail 轉為正常測試）：資料不足以估 σ（<20 點）時不得回 0，應為 None。"""
     s = pd.Series([100, 102, 101, 103, 102, 104], index=pd.bdate_range("2025-01-01", periods=6), dtype=float)
     assert _calc(s)["std_1y"] is None
 
 
 def test_char_divergence_c10d_window_label_multi_cn_1y_2y_values():
     """描述現況，不代表核准現況語意。F-NAV(300)（<3 年）：std_multi_cn 的 1年／2年值與 5年 缺值；
-    `std_3y` 此窗在輸出 dict 缺席。**不鎖 '3年' 欄的值**（見下方 xfail：以 2 年值冒充 3 年值屬 incomplete≠complete）。"""
+    `std_3y` 此窗在輸出 dict 缺席。'3年' 欄另見下方負控（不足 3 年一律 None）。"""
     m = _calc(X.nav_series())
     mc = m["std_multi_cn"]
     assert m.get("std_3y") is None                       # 輸出 dict 沒有 std_3y key（缺席／None 皆「未取得」）
@@ -144,9 +143,8 @@ def test_char_divergence_c10d_window_label_multi_cn_1y_2y_values():
     assert mc["5年"] is None
 
 
-@pytest.mark.xfail(strict=True, reason="incomplete≠complete 待修：<3 年資料時 std_multi_cn['3年'] 不應以 2 年窗值冒充，應為 None 或標示涵蓋不足")
 def test_desired_std_multi_cn_3y_is_none_when_history_under_3y():
-    """期望不變量（非核准語意）：300 點（~1.1 年）不足 3 年，'3年' 欄不得有數值。現況＝沿用 2 年窗值（fund_service.py:434-436）。"""
+    """負控（#1564 修復後由 strict xfail 轉為正常測試）：300 點（~1.1 年）不足 3 年，'3年' 欄不得有數值（不以 2 年窗值冒充）。"""
     mc = _calc(X.nav_series())["std_multi_cn"]
     assert mc["3年"] is None
 

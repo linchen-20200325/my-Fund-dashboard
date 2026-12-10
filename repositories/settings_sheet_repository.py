@@ -49,6 +49,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import struct
 import threading
 import time
 from datetime import date, datetime, timezone
@@ -863,8 +864,42 @@ VALUE_REL_TOL = 1e-9
 VALUE_ABS_TOL = 1e-12
 
 
+def _f32(x: float) -> Optional[float]:
+    """float64 → 以 float32 往返後的值；超出 float32 範圍（OverflowError）→ None。"""
+    try:
+        return struct.unpack("f", struct.pack("f", x))[0]
+    except (OverflowError, struct.error):
+        return None
+
+
+def _canon_value(x: float) -> float:
+    """比較前的值正規化（BL-0003）：把「float32 原生長尾值」還原成能回到同一個 float32 的**最短十進位**。
+
+    例：Yahoo close 的 `31.927799224853516`＝float32(31.9278) → 31.9278；與短小數 31.9278 判同。
+    只改「比較用的值」，不改儲存字面、不放寬容差、不改寫舊列。步驟：
+    1. x 不是有限值，或 `float32(x) != x`（非 float32 原生值）→ 原樣回傳（真 float64 值不被碰）。
+    2. `repr(x)` 有效位數 < 10（已是短小數）→ 原樣回傳。
+    3. 對 p = 1..9，`format(x, ".{p}g")` 第一個使 `float32(float(s)) == float32(x)` 者 → `float(s)`；找不到 → 原樣。
+    已知限制（實測）：有效位數 ≤7 的報價還原率 100%；8 位約 30%、9 位約 3%——超過 7 位的 float32 報價無法以此消除，
+    需依報價 tick 四捨五入＝寫入面，屬客戶 Gate，不在此處理。
+    """
+    if not math.isfinite(x):
+        return x
+    f = _f32(x)
+    if f is None or f != x:
+        return x
+    digits = len(repr(abs(x)).replace(".", "").replace("-", "").split("e")[0].lstrip("0").rstrip("0")) or 1
+    if digits < 10:
+        return x
+    for p in range(1, 10):
+        cand = float(format(x, f".{p}g"))
+        if _f32(cand) == f:
+            return cand
+    return x
+
+
 def _mi_same(a, b) -> bool:
-    return (math.isclose(a["value_num"], b["value_num"],
+    return (math.isclose(_canon_value(a["value_num"]), _canon_value(b["value_num"]),
                          rel_tol=VALUE_REL_TOL, abs_tol=VALUE_ABS_TOL)
             and a["value_unit"] == b["value_unit"] and a["source_tier"] == b["source_tier"])
 

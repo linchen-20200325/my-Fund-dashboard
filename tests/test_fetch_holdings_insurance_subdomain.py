@@ -103,3 +103,8 @@ def test_fetch_holdings_portals_chain_includes_both_yp013_and_wq06():
         f"jpmorgan portal 缺 yp013xxx 頁,實際 {_jpm_urls}"
     assert any("wq06" in u for u in _jpm_urls), \
         f"jpmorgan portal 缺 wq06 頁,實際 {_jpm_urls}"
+
+
+import pytest as _pytest_offline  # noqa: E402
+
+pytestmark = _pytest_offline.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）

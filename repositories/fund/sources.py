@@ -319,8 +319,10 @@ def _src_fundclear_div(code: str) -> list:
                 "ex_date":   str(d_str)[:10],
                 "pay_date":  str(d_str)[:10],
                 "amount":    amt,
+                # 2026-12-10 D9（附錄 A §1）：缺值→None（不再 `or 0` 捏造 0.0%）；真實 0 保留
                 "yield_pct": safe_float(
-                    item.get("DividendRate") or item.get("dividendRate"), 0) or 0,
+                    item.get("DividendRate") if item.get("DividendRate") not in (None, "")
+                    else item.get("dividendRate")),
                 "currency":  item.get("Currency") or item.get("currency") or "",  # 2026-10-10 未知≠USD
                 DIV_PROVENANCE_KEY: {   # 2026-10-13 新增鍵（只記錄取自哪個欄名，不改上面任何一個值）
                     "parser": DIV_PARSER_FUNDCLEAR,
@@ -850,7 +852,9 @@ def fetch_div_cnyes(code: str) -> list:
                         divs.append({
                             "date": str(d)[:10],
                             "amount": amt,
-                            "yield_pct": safe_float(item.get("yieldRate") or item.get("yield_pct"), 0),
+                            # D9：缺值→None（原 default 0 捏造 0.0%）；真實 0 保留
+                            "yield_pct": safe_float(item.get("yieldRate") if item.get("yieldRate") not in (None, "")
+                                                    else item.get("yield_pct")),
                             DIV_PROVENANCE_KEY: {"parser": DIV_PARSER_CNYES,
                                                  "date_field": _first_truthy_key(item, ("date", "exDate")),
                                                  "amount_field": _first_truthy_key(item, ("dividend", "amount"))},
@@ -1387,6 +1391,11 @@ def _src_cache_files(code: str) -> "pd.Series":
     """
     import json as _json
     from pathlib import Path as _Path
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():
+        # 受限來源隔離：cache/nav 為 MoneyDJ 衍生的持久化存量，不再作為依賴運算輸入（不刪不改檔）。
+        print(f"[cache_files] {isolation_message(f'cache/nav/{code}.json（MoneyDJ 衍生）')}")
+        return pd.Series(dtype=float)
     # v19.319 修路徑 bug:GitHub Actions 寫入 repo 根目錄 cache/nav/(scripts/fetch_nav_cache.py
     # CACHE_DIR = __file__.parent.parent / cache/nav)。本檔 = repositories/fund/sources.py,
     # 原 .parent 指到 repositories/fund/cache/nav(不存在)→ 永遠讀不到。parents[2] = repo 根。
@@ -3537,7 +3546,7 @@ def _src_tcb_div(code: str) -> list:
                     _amt = safe_float(_cols[4])
                     if _amt is None or _amt <= 0 or _amt > 1000:
                         continue
-                    _yld = safe_float(_cols[5]) or 0
+                    _yld = safe_float(_cols[5])   # D9：缺值→None（原 `or 0` 捏造 0.0%）；真實 0 保留
                     # ~~else ("TWD" if _is_dom else "")~~ —— 2026-10-11 客戶裁示 5:「境內 → TWD」
                     # 是推定、不是幣別證據 → 缺幣別欄一律空白(未知),境內外同。
                     _cur = (_cols[6].strip() if len(_cols) > 6 and _cols[6].strip()

@@ -321,7 +321,7 @@ ADR_LABEL_NO_DIVIDEND = "—"                  # 完全無配息跡象(非配息
 def resolve_dividend_rate_12m(fund: dict) -> dict:
     """年化配息率 SSOT 解析(2026-10-23 裁示 1B,**唯一算法**)。
 
-    公式:近 12 個月**實際**配息合計 ÷ 最新淨值 × 100;窗口 (anchor − 365 天, anchor],
+    公式:近 12 個月**實際**配息合計 ÷ 最新淨值 × 100;窗口 (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),
     anchor = 最後一筆 NAV 日(有 series),否則今天。
 
     取數順序(同一公式的兩個住址,不是兩種算法):
@@ -409,7 +409,7 @@ def resolve_dividend_rate_12m(fund: dict) -> dict:
         from shared.tw_time import taipei_now   # 無錨點退回台北現在（naive，與上面 strptime 的 naive 錨點同型）
         _anchor = taipei_now().replace(tzinfo=None)
     _window_end = _anchor.date().isoformat()
-    _cutoff = _anchor - _dt.timedelta(days=365)
+    from shared.dividend_window import in_window as _in_adr_window    # 12 個月＝日曆月（DEC-2026-10-23-02）
     _sum = 0.0
     _cnt = 0
     for _dd in _divs:
@@ -428,7 +428,7 @@ def resolve_dividend_rate_12m(fund: dict) -> dict:
         _af = _safe_float(_a)
         if _af is None or _af <= 0:
             continue
-        if _cutoff < _dt_p <= _anchor:
+        if _in_adr_window(_dt_p, _anchor):
             _sum += _af
             _cnt += 1
     if _cnt == 0:
@@ -779,3 +779,22 @@ def derive_ann_3y_for_333(fd: dict, metrics: Optional[dict] = None):
     """
     _r = resolve_ann_3y_for_333_detail(fd, metrics)
     return (_r["value_pct"] if _r["status"] == "ok" else None), _r["label"]
+
+
+def adr_coverage_note(metrics: object) -> str:
+    """年化配息率「涵蓋不足」說明句（D10；附錄 A §1）。未滿窗／筆數不足 → 句子；否則空字串。
+
+    讀 `metrics["annual_div_rate_partial"]`（True＝涵蓋 <335 天或窗內筆數 < 偵測頻率次/年）、
+    `annual_div_rate_coverage_days`、`annual_div_rate_div_count`。非 dict／鍵缺（舊快取）→ 空字串（不臆測）。
+    """
+    if not isinstance(metrics, dict) or metrics.get("annual_div_rate_partial") is not True:
+        return ""
+    days = metrics.get("annual_div_rate_coverage_days")
+    cnt = metrics.get("annual_div_rate_div_count")
+    parts = []
+    if isinstance(days, (int, float)) and not isinstance(days, bool):
+        parts.append(f"{int(days)} 天")
+    if isinstance(cnt, (int, float)) and not isinstance(cnt, bool):
+        parts.append(f"{int(cnt)} 筆")
+    scope = "／".join(parts) if parts else "不足 12 個月"
+    return f"僅涵蓋 {scope} 配息紀錄，未滿 12 個月，年化配息率可能低估"

@@ -457,12 +457,49 @@ def test_期間不合_ValueError_即使兩條都缺():
         nz.normalize_pair({"a": None, "b": None}, "2Y")
 
 
-def test_基準原值不為正_大聲失敗():
-    with pytest.raises(nz.NormalizationInputError, match="base value"):
-        nz.normalize_pair({"a": [P("2026-01-09", 1.0), P("2026-01-12", 0.0), P("2026-04-10", 3.0)],
+def test_基準原值不為正_逐列降級_不崩潰整頁():
+    # 3M／終點 04-10 → 視窗起點 01-10。a 在視窗內只剩 04-10 一個有效點（01-12 的 0 是缺口）→ 不拋例外，
+    # 退回單序列：b 照畫、a 標真正原因；整頁不失敗。
+    r = nz.normalize_pair({"a": [P("2026-01-09", 1.0), P("2026-01-12", 0.0), P("2026-04-10", 3.0)],
                            "b": [P("2026-01-09", 1.0), P("2026-01-12", 2.0), P("2026-04-10", 3.0)]}, "3M")
-    with pytest.raises(nz.NormalizationInputError, match="base value"):
-        nz.normalize_pair({"a": [P("2026-01-01", 1.0), P("2026-01-12", -2.0), P("2026-04-10", 3.0)], "b": None}, "3M")
+    assert r.status == nz.STATUS_OK and r.mode == nz.MODE_FALLBACK
+    assert r.series[0].status == nz.STATUS_NONPOSITIVE_EXCLUDED and r.series[0].points == ()   # 非「共同天數過少」
+    assert r.fallback_reason == nz.STATUS_NONPOSITIVE_EXCLUDED
+    assert r.series[0].excluded_nonpositive_dates == ("2026-01-12",) and r.series[1].excluded_nonpositive_dates == ()
+    assert r.series[1].base_raw == 2.0 and r.series[1].last_normalized == 150.0
+    # 單序列且視窗首個有效日為負值：該日是缺口，改以下一個有效值為基準（不崩潰）。
+    r = nz.normalize_pair({"a": [P("2026-01-01", 1.0), P("2026-01-12", -2.0), P("2026-02-02", 2.0),
+                                 P("2026-04-10", 3.0)], "b": None}, "3M")
+    assert r.status == nz.STATUS_OK and r.series[0].base_raw == 2.0
+    assert [p.obs_date for p in r.series[0].points] == ["2026-02-02", "2026-04-10"]
+
+
+@pytest.mark.parametrize("bad", [0, 0.0, -0.0, -1.0, -1e-9, -5])
+def test_基準日與中段_非正值_當缺口不畫_另一條照畫(bad):
+    # 共同首日 01-12 a 為非正 → 不是共同有效日；基準日順延 01-13；中段 02-02 非正 → 缺口，不拋例外。
+    a = [P("2026-01-09", 1.0), P("2026-01-12", bad), P("2026-01-13", 2.0), P("2026-02-02", bad), P("2026-04-10", 4.0)]
+    b = [P("2026-01-09", 5.0), P("2026-01-12", 10.0), P("2026-01-13", 10.0), P("2026-02-02", 20.0),
+         P("2026-04-10", 40.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    assert r.status == nz.STATUS_OK and r.mode == nz.MODE_PAIR and r.base_date == "2026-01-13"
+    pts = {p.obs_date: p.value for p in r.series[0].points}
+    assert pts["2026-02-02"] is None                      # 中段 0／負值＝缺口，不是 -100 或 0 連線
+    assert pts["2026-04-10"] == 200.0 and r.series[1].last_normalized == 400.0
+    assert all(p.value is None or p.value > 0 for s in r.series for p in s.points)
+
+
+def test_整條序列全為非正值_視為缺_另一條單序列照畫():
+    r = nz.normalize_pair({"a": [P("2026-01-12", 0.0), P("2026-04-10", -3.0)],
+                           "b": [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-04-10", 10.0)]}, "3M")
+    assert r.mode == nz.MODE_SINGLE and r.missing_keys == ("a",)
+    assert r.series[1].last_normalized == 200.0
+
+
+def test_只有一個非正值_不影響其他有效點的數值():
+    a = [P("2026-01-09", 2.0), P("2026-01-12", 2.0), P("2026-02-02", 0.0), P("2026-04-10", 4.0)]
+    b = [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-02-02", 6.0), P("2026-04-10", 10.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    assert r.series[0].last_normalized == 200.0 and r.series[1].last_normalized == 200.0
 
 
 @pytest.mark.parametrize("junk", [NAN, INF, -INF, True, False, "12.5", None])
@@ -740,3 +777,63 @@ def test_分層守衛會咬_正控(code):
 ])
 def test_分層守衛不誤報_負控(code):
     assert _violations(code) == [], code
+
+
+def test_起點日為0_剔除後不得落歷史不足_專用碼且揭露日期():
+    # 3M／終點 04-10 → 視窗起點 01-10。a 在起點當日為 0 → 剔除後第一筆有效是 01-12 > 起點：
+    # 若不揭露會被誤報為 insufficient（歷史不足）；實際原因是剔除，須標專用碼。
+    a = [P("2026-01-10", 0.0), P("2026-01-12", 2.0), P("2026-04-10", 4.0)]
+    b = [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-04-10", 10.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    assert r.series[0].status == nz.STATUS_NONPOSITIVE_EXCLUDED and r.series[0].excluded_nonpositive_dates == ("2026-01-10",)
+    assert r.mode == nz.MODE_FALLBACK and r.fallback_reason == nz.STATUS_NONPOSITIVE_EXCLUDED
+    assert r.series[1].last_normalized == 200.0 and r.series[1].excluded_nonpositive_dates == ()
+
+
+def test_最新一筆為0_最後觀測日前移必須揭露():
+    a = [P("2026-01-09", 2.0), P("2026-01-12", 2.0), P("2026-03-02", 4.0), P("2026-04-10", 0.0)]
+    b = [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-03-02", 10.0), P("2026-04-10", 10.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    ra, rb = r.series
+    assert ra.status == nz.STATUS_OK and ra.last_obs_date == "2026-03-02"
+    assert ra.last_obs_shifted is True and ra.excluded_nonpositive_dates == ("2026-04-10",)
+    assert rb.last_obs_shifted is False and rb.excluded_nonpositive_dates == ()
+
+
+def test_整條全為非正值_狀態為專用碼_仍列入缺且揭露():
+    r = nz.normalize_pair({"a": [P("2026-01-12", 0.0), P("2026-04-10", -3.0)],
+                           "b": [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-04-10", 10.0)]}, "3M")
+    assert r.mode == nz.MODE_SINGLE and r.missing_keys == ("a",)
+    assert r.series[0].status == nz.STATUS_NONPOSITIVE_EXCLUDED
+    assert r.series[0].excluded_nonpositive_dates == ("2026-01-12", "2026-04-10")
+
+
+def test_真正歷史不足_即使夾雜非正值也不誤標專用碼():
+    # a 的歷史本來就不夠（第一筆 02-20 晚於起點）；中段另有一個 0 → 狀態仍是 insufficient（反事實重算也不足）。
+    a = [P("2026-02-20", 2.0), P("2026-03-01", 0.0), P("2026-04-10", 4.0)]
+    b = [P("2026-01-09", 5.0), P("2026-01-12", 5.0), P("2026-04-10", 10.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    assert r.series[0].status == nz.STATUS_INSUFFICIENT
+    assert r.series[0].excluded_nonpositive_dates == ("2026-03-01",)
+
+
+def test_無非正值_揭露欄位為預設空值():
+    a = [P("2026-01-09", 2.0), P("2026-01-12", 2.0), P("2026-04-10", 4.0)]
+    r = nz.normalize_pair({"a": a, "b": a}, "3M")
+    assert all(x.excluded_nonpositive_dates == () and x.last_obs_shifted is False for x in r.series)
+
+
+def test_drawn_守衛_基準值非正仍大聲失敗_現行入口不可達():
+    # `_validated` 已把 ≤0 轉缺口，正常入口到不了此守衛；直接呼叫證明最後防線仍在（不靜默除以 0）。
+    pts = [{"obs_date": "2026-01-12", "value_num": 1.0}, {"obs_date": "2026-04-10", "value_num": 2.0}]
+    for base in (0.0, -1.0):
+        with pytest.raises(nz.NormalizationInputError, match="base value"):
+            nz._drawn("a", "2026-01-10", "2026-04-10", pts, "2026-01-12", base)
+
+
+def test_兩條都因剔除不可畫_比較層狀態也是專用碼():
+    a = [P("2026-01-10", 0.0), P("2026-01-12", 2.0), P("2026-04-10", 4.0)]
+    b = [P("2026-01-10", -1.0), P("2026-01-12", 5.0), P("2026-04-10", 10.0)]
+    r = nz.normalize_pair({"a": a, "b": b}, "3M")
+    assert r.status == nz.STATUS_NONPOSITIVE_EXCLUDED and r.base_date is None
+    assert all(x.status == nz.STATUS_NONPOSITIVE_EXCLUDED and x.points == () for x in r.series)

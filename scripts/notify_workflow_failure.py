@@ -37,6 +37,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
+from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
 _SUMMARY_KEEP = 900          # LINE text 上限 5000;留餘裕給抬頭與網址
 
@@ -62,7 +63,7 @@ def _summary_excerpt() -> str:
         _txt = Path(_p).read_text(encoding="utf-8").strip()
     except Exception as _e:  # noqa: BLE001 — §1 記 log 不靜默,但讀不到 summary 不該擋推播
         print(f"[notify_workflow_failure] 讀 GITHUB_STEP_SUMMARY 失敗(非致命):"
-              f"{type(_e).__name__}: {_e}", file=sys.stderr)
+              f"{type(_e).__name__}: {_mask_text(_e)}", file=sys.stderr)
         return ""
     if len(_txt) > _SUMMARY_KEEP:
         _txt = _txt[:_SUMMARY_KEEP] + "\n…(截斷,完整內容見 run 頁面)"
@@ -95,7 +96,7 @@ def main(argv=None) -> int:
         _res = push_text(_msg, dry_run=args.dry_run)
     except Exception as _e:  # noqa: BLE001 — 含 LinePushError:§1 不吞
         print(f"[notify_workflow_failure] 🔴 推播失敗,**這次排程失敗沒有人被通知**:"
-              f"{type(_e).__name__}: {_e}", file=sys.stderr)
+              f"{type(_e).__name__}: {_mask_text(_e)}", file=sys.stderr)
         return 1
 
     if _res.get("sent"):
@@ -111,4 +112,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+    from infra.source_backoff import install_masking_excepthook   # 未捕獲例外的 traceback 也先遮罩（BL-0600 第三批）
+    install_masking_excepthook()
     raise SystemExit(main())

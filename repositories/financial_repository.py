@@ -99,6 +99,9 @@ def fetch_stock_three_ratios(holding_name: str) -> dict | None:
     if not ticker_sym:
         logger.debug("無法解析 Ticker: %s", holding_name)
         return None
+    from shared.restricted_sources import blocked_host_status
+    if blocked_host_status("https://query1.finance.yahoo.com/"):
+        return None   # 受限來源隔離：yfinance 個股財報（Yahoo）不擷取（缺≠0）
     try:
         import yfinance as yf
         tkr = yf.Ticker(ticker_sym)

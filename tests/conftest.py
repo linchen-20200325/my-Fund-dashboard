@@ -70,6 +70,18 @@ def _clear_moneydj_url_cache():
 
 
 @_pytest.fixture(autouse=True)
+def _legacy_restricted_sources(request, monkeypatch):
+    """受限來源隔離（RESTRICTED_SOURCES_ISOLATION，runtime 預設 on）：既有測試驗的是「取數／讀存檔管線本身」，
+    以回滾開關固定舊行為（off）；斷言一律不放寬。隔離的預設行為由標記 `isolation_default` 的測試
+    （tests/test_restricted_sources_isolation.py）以 on 驗證，含各入口的 mutant。"""
+    if request.node.get_closest_marker("isolation_default") is None:
+        monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")
+    else:
+        monkeypatch.delenv("RESTRICTED_SOURCES_ISOLATION", raising=False)
+    yield
+
+
+@_pytest.fixture(autouse=True)
 def _reset_source_backoff():
     from infra import source_backoff as _sb
     _sb.reset_all()
@@ -132,7 +144,18 @@ def _guarded_connect_ex(self, address, *args, **kwargs):
     return _REAL_CONNECT_EX(self, address, *args, **kwargs)
 
 
+_STRICT_EXEMPT_PREFIX = "tests/test_no_network_guard.py"     # 守衛自測刻意去撞，不套嚴格模式
+
+
+def _strict_violations(nodeid: str) -> "list[str]":
+    """該測試本次被擋下的對外連線位址（守衛自測檔豁免）。"""
+    if nodeid.startswith(_STRICT_EXEMPT_PREFIX):
+        return []
+    return [a for t, a in _BLOCKED if t == nodeid]
+
+
 def pytest_configure(config):
+    config._strict_violations = _strict_violations
     # 供守衛自測取用「守衛安裝前」的真實函式（不經 `import tests.conftest`，那會在守衛安裝後才載入第二份）
     config._real_socket_connect = _REAL_CONNECT
     config._real_socket_connect_ex = _REAL_CONNECT_EX
@@ -152,6 +175,48 @@ def _no_network_in_tests(request):
         _socket.socket.connect = _REAL_CONNECT
         _socket.socket.connect_ex = _REAL_CONNECT_EX
         _CURRENT["id"] = ""
+    # 嚴格模式（2026-12-10 AI2 裁示）：任何對外嘗試＝該測試失敗，不再「攔下並列出、靠降級路徑通過」。
+    # 於 teardown 判定（測試本體可能吞掉 ConnectionError）；守衛自測檔刻意去撞，豁免。
+    _viol = _strict_violations(request.node.nodeid)
+    if _viol:
+        _pytest.fail(f"[tests 斷網守衛・嚴格模式] 測試對外連線 {len(_viol)} 次：{_viol[:3]}"
+                     "（改為 stub 該來源，或確需連網者標 allow_network 並說明理由）", pytrace=False)
+
+
+class _OfflineSession:
+    """顯式「網路失敗」替身：get／post 一律丟 requests.ConnectionError（與離線／被擋時真實行為同形）。"""
+
+    def get(self, *a, **k):
+        import requests
+        raise requests.exceptions.ConnectionError("tests offline_http：網路被顯式 stub 為失敗")
+
+    post = get
+
+
+@_pytest.fixture
+def offline_http(monkeypatch):
+    """測試密閉用（需顯式採用）：把 `infra.proxy` 的共用 Session 換成「必失敗」替身。
+
+    給「本意不驗網路、但整頁／整鏈渲染會順帶觸發取數」的測試：取數照走既有降級路徑，但 0 次對外嘗試
+    （不靠斷網守衛攔下）。要驗成功路徑的測試請自行 stub 對應來源，不要用本 fixture。
+    """
+    import infra.proxy as _proxy
+    import requests as _rq
+    monkeypatch.setattr(_proxy, "_get_thread_session", lambda: _OfflineSession())
+
+    def _offline_request(self, *a, **k):    # requests.get／post／任何 Session（含模組級 SESSION）都經此 → 顯式失敗
+        raise _rq.exceptions.ConnectionError("tests offline_http：網路被顯式 stub 為失敗")
+
+    monkeypatch.setattr(_rq.sessions.Session, "request", _offline_request)
+
+    import urllib.error as _ue
+    import urllib.request as _ur
+
+    def _offline_urlopen(*a, **k):          # urllib 直連（如 TDCC openapi）→ 顯式失敗
+        raise _ue.URLError("tests offline_http：網路被顯式 stub 為失敗")
+
+    monkeypatch.setattr(_ur, "urlopen", _offline_urlopen)
+    yield
 
 
 def pytest_terminal_summary(terminalreporter):

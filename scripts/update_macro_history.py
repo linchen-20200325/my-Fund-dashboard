@@ -61,6 +61,7 @@ META_PATH = CACHE_DIR / "metadata.json"
 # v19.223 P1-2:URL 收口 — FRED_URL 走 L1 fetcher SSOT,YF_CHART_BASE 同
 from repositories.macro.fred import FRED_BASE as FRED_URL  # noqa: E402
 from repositories.macro.yf import YF_CHART_BASE  # noqa: E402
+from shared.restricted_sources import REASON, isolation_on as _ISOLATION_ON  # noqa: E402
 
 # FRED series：series_id 全部走同一個抓取邏輯
 FRED_SERIES_IDS: tuple = (
@@ -77,6 +78,7 @@ FRED_SERIES_IDS: tuple = (
 DATASETS = ["fred_indicators", "vix_history", "spx_history", "twii_history"]
 
 from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
+from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
 
 # ════════════════════════════════════════════════════════════════
@@ -89,7 +91,7 @@ def _load_existing(name: str) -> pd.DataFrame | None:
     try:
         return pd.read_parquet(path)
     except Exception as e:
-        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {e}")
+        print(f"[{name}] 讀現有 Parquet 失敗：{type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -155,7 +157,7 @@ def _fetch_url_via_proxy(url: str, params: dict | None = None,
         return requests.get(url, params=params, timeout=timeout,
                             headers={"User-Agent": "Mozilla/5.0"})
     except Exception as e:
-        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_scrub_exc(e)}")
+        print(f"[fetch fallback] {url[:60]} ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return None
 
 
@@ -189,7 +191,7 @@ def _fred_get_single(series_id: str, start: _dt.date, end: _dt.date,
         try:
             r = requests.get(FRED_URL, params=params, timeout=30, headers=headers)
         except Exception as e:
-            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_scrub_exc(e)}")
+            print(f"[FRED/{series_id}] ❌ {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
             return pd.DataFrame()
         if r.status_code == 429:
             continue  # 重試
@@ -265,7 +267,7 @@ def _yf_fetch_close(ticker: str, start: _dt.date, end: _dt.date) -> pd.DataFrame
         print(f"[yf/{ticker}] ✅ {len(df)} rows ({start}~{end})")
         return df
     except Exception as e:
-        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {e}")
+        print(f"[yf/{ticker}] parse error: {type(e).__name__}: {_mask_text(_scrub_exc(e))}")
         return pd.DataFrame()
 
 
@@ -307,6 +309,17 @@ def update_one(name: str, today: _dt.date, bootstrap: bool, years: int,
     """單一 dataset 增量更新；回傳 metadata 片段。"""
     fn, needs_key, dedupe_keys = FETCHERS[name]
     meta = {"name": name, "last_updated": None, "row_count": 0, "last_error": None}
+
+    if _ISOLATION_ON():
+        # 受限來源隔離（GPT c7553554243）：本批 dataset 全為 FRED／Yahoo 受限來源，停止新增擷取／更新／保存。
+        # 不抓、不寫 parquet；既有檔案只讀其末日期／列數作為明示（不刪不改）。缺≠0：last_error 帶原因碼。
+        existing = _load_existing(name)
+        last = _last_date(existing)
+        meta["last_updated"] = last.isoformat() if last else None
+        meta["row_count"] = len(existing) if existing is not None else 0
+        meta["last_error"] = REASON
+        print(f"[{name}] ⛔ {REASON}：停止擷取／更新（既有檔不動）")
+        return meta
 
     if needs_key and not api_key:
         meta["last_error"] = "FRED_API_KEY 未設定"
@@ -416,6 +429,11 @@ def main():
         metadata[name] = _keep_prev_meta_if_license_skipped(
             update_one(name, today, args.bootstrap, args.years, api_key), name)
 
+    if metadata and all(m.get("last_error") == REASON for m in metadata.values()):
+        # 全數隔離：不改寫 metadata.json（避免以隔離狀態覆蓋既有 row_count／last_error 紀錄），Fail Loud 於 log。
+        print(f"\n⛔ 全部 dataset 因 {REASON} 略過；未寫入任何檔案（不刪不改存量）。")
+        return 0
+
     # 寫 metadata.json
     payload = {
         "updated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
@@ -432,4 +450,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+    from infra.source_backoff import install_masking_excepthook   # 未捕獲例外的 traceback 也先遮罩（BL-0600 第三批）
+    install_masking_excepthook()
     sys.exit(main())

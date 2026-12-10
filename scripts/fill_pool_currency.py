@@ -36,6 +36,11 @@ def _derive_ccy(name: str) -> "tuple[str, str]":
     return "", ""
 
 
+def _mask(e) -> str:
+    from infra.source_backoff import mask_text   # Actions log 公開（BL-0600 同一遮罩函式）
+    return mask_text(e)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="用基金名補選股池空白 currency")
     ap.add_argument("--dry-run", action="store_true", help="只列出將補的,不寫入")
@@ -50,7 +55,8 @@ def main() -> int:
     try:
         pool = list_pool()
     except Exception as e:  # noqa: BLE001
-        print(f"[fill_pool_currency] 讀取選股池失敗:{type(e).__name__}: {e}", file=sys.stderr)
+        from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL（BL-0600 同一遮罩函式）
+        print(f"[fill_pool_currency] 讀取選股池失敗:{type(e).__name__}: {mask_text(e)}", file=sys.stderr)
         return 1
     if not pool:
         print("[fill_pool_currency] 選股池空,無可補", file=sys.stderr)
@@ -88,11 +94,14 @@ def main() -> int:
             add_or_update(e)                # upsert by code,其餘欄原樣保留
             n_ok += 1
         except Exception as ex:  # noqa: BLE001 — 單筆失敗續補其餘,末尾回非 0
-            print(f"[fill_pool_currency] {e.code} 寫入失敗:{type(ex).__name__}: {ex}",
+            print(f"[fill_pool_currency] {e.code} 寫入失敗:{type(ex).__name__}: {_mask(ex)}",
                   file=sys.stderr)
     print(f"[fill_pool_currency] 已補 {n_ok}/{len(to_fill)} 檔 currency")
     return 0 if n_ok == len(to_fill) else 1
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+    from infra.source_backoff import install_masking_excepthook   # 未捕獲例外的 traceback 也先遮罩（BL-0600 第三批）
+    install_masking_excepthook()
     sys.exit(main())

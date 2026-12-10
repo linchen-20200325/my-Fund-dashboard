@@ -34,6 +34,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 from services.macro.us_indicators import EXPECTED_INDICATOR_KEYS
 
 _SRC_PATH = pathlib.Path(__file__).resolve().parents[1] / "services" / "macro" / "us_indicators.py"
