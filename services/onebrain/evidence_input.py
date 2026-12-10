@@ -444,7 +444,16 @@ CONTRADICTION_TEXT = {
 }
 # AI 附帶文字若含下列詞彙（行動／評等／無異常類），整段捨棄；AI 不得改寫結論或風控決策
 _AI_TEXT_FORBIDDEN = ("買進", "賣出", "加碼", "減碼", "持有", "停損", "建議", "無異常", "低風險", "高風險",
-                      "安全", "正常", "保證", "必漲", "必跌", "預測")
+                      "安全", "正常", "保證", "必漲", "必跌", "預測",
+                      # 「風險有限」類（等同低風險評等）與安撫語：AI 不得替使用者下風險結論
+                      "風險有限", "有限風險", "風險不大", "風險可控", "風險較低", "風險較高", "風險極低", "風險很低", "風險不高",
+                      # 升降／比較方向：目前證據契約沒有「前後值／比較基準／已核變動」欄位，單一數值無法推斷升降，
+                      # 方向與比較語一律不得出現在 AI 文字（待正式「變動證據」契約由總管／GPT 另案裁決後才能放行）
+                      "上升", "上漲", "上揚", "上行", "走高", "攀升", "增加", "增長", "成長", "回升", "反彈", "拉升", "大漲", "飆",
+                      "漲幅", "漲", "下跌", "下降", "下滑", "下挫", "下行", "走低", "減少", "衰退", "回落", "轉強", "轉弱", "惡化", "改善",
+                      "跌幅", "跌", "高於", "低於", "高出", "超過", "不及", "優於", "劣於", "領先", "落後", "勝過", "突破", "跌破",
+                      "擴大", "縮小", "提高", "降低", "增幅", "減幅", "▲", "▼", "↑", "↓", "⬆", "⬇", "↗", "↘",
+                      "無虞", "放心", "安心", "不必擔心", "不用擔心", "毋須擔心", "無須擔心", "穩健", "穩穩")
 
 
 @dataclass(frozen=True)
@@ -474,7 +483,7 @@ def bundle_canonical_form(bundle: EvidenceBundle) -> str:
     `evidence_key` 做（內容鍵與畫面指紋兩處都經它）。
 
     納入：版本、每張獲准卡（card_id／lens／card_status／支持／反證／contradiction_search／被拒指標／缺口／可信邊界）、
-    每張拒收卡（card_id／原因碼／權利明細／缺口／lens）、全域缺口。卡的先後順序與 dict 鍵序不影響結果（先排序／規範化）；新增或改動任一項（含只多一張拒收卡、只改 lens 或
+    每張拒收卡（card_id／原因碼／權利明細／缺口／lens）、全域缺口。卡的先後順序、dict 鍵序、卡內支持／反證／被拒指標／缺口各清單的條目順序（純顯示順序）不影響結果（先排序／規範化）；`reason_codes`、`rights_detail` 順序保留（原因碼有先後語意）；新增或改動任一項（含只多一張拒收卡、只改 lens 或
     card_status）字串必變。不含 UI 狀態。
     """
 
@@ -488,15 +497,21 @@ def bundle_canonical_form(bundle: EvidenceBundle) -> str:
             return ("L", tuple(_canon(x) for x in node))
         return node
 
+    def _bag(items) -> tuple:
+        """卡內「清單」的多重集合規範形：先各自規範化再排序（保留重複次數）。support／反證／被拒指標／缺口都是**各自獨立的條目**，
+        先後只是畫面顯示順序、不帶業務意義（沒有任何「第一筆優先」語意），改順序不應污染指紋。
+        條目**內部**的巢狀 list／tuple（如時間序列值）仍保留順序——那才是內容。"""
+        return tuple(sorted(repr(_canon(x)) for x in (items or ())))
+
     def _bound(a) -> tuple:
         return _canon(a.credibility_boundary if isinstance(a.credibility_boundary, Mapping) else {})
 
     # 獲准卡／拒收卡各自排序：同一批卡不論進來的順序，指紋相同
     parts = [FINGERPRINT_VERSION]
-    parts += sorted(repr(("A", a.card_id, tuple(sorted(a.lens)), a.card_status, _canon(a.support_refs),
-                          _canon(a.contradicting_evidence_refs), a.contradiction_search, _canon(a.rejected_metrics),
-                          a.data_gaps, _bound(a))) for a in bundle.approved)
-    parts += sorted(repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.rights_detail), tuple(r.data_gaps), tuple(sorted(r.lens))))
+    parts += sorted(repr(("A", a.card_id, tuple(sorted(a.lens)), a.card_status, _bag(a.support_refs),
+                          _bag(a.contradicting_evidence_refs), a.contradiction_search, _bag(a.rejected_metrics),
+                          _bag(a.data_gaps), _bound(a))) for a in bundle.approved)
+    parts += sorted(repr(("R", r.card_id, tuple(r.reason_codes), tuple(r.rights_detail), _bag(r.data_gaps), tuple(sorted(r.lens))))
                     for r in bundle.refused)
     parts.append(repr(("G", tuple(sorted(bundle.data_gaps)))))
     return "|".join(parts)
@@ -530,18 +545,69 @@ def _boundary_summary(view: tuple) -> dict:
 #    （支持／反證項的值、可信邊界）中，任何一個對不上整段捨棄；證據裡沒有的數字＝AI 自己生成。
 #    百分比不做換算：文字 `3.2%` 只對得上證據的 3.2，不對 0.032——寧可捨棄（fail-closed）；
 # 3) 中文數詞＋單位（例：三成、兩倍、五個百分點）無法對照證據，一律捨棄。
+# 4) 正負號：帶號比對（`+3.2` 不支持 `-3.2`、`-4.8` 不支持 `4.8`；不取 abs()）；升降／比較語（上升、higher…）在證據契約
+#    缺「前後值／比較基準／已核變動」欄位前一律不得出現（單一數值不能推斷升降，也不能拿相同數字冒充前後值）。
+# 5) 非 ASCII 數字字元（٣、𝟑、²、①、Ⅲ、½…）、不可見字元、拆字（b u y）一律 fail-closed。
+# ⚠️ **以上黑名單與結構檢查只是防線，不是「已完整驗證」**：已知限制——(a) 數字對得上某項證據但指標／單位／期間／來源配錯
+#    （主題錯配）無法判定，需 AI 輸出改為結構化宣告（claim＋metric id＋單位＝新 schema，停在 Gate）；(b) 單一中文數字（一、二…）
+#    與同形異字（西里爾字母等）無法在不誤殺下判斷；(c) 同義改寫、委婉語、其他語言可以繞過。AI 仍預設關閉、正式接線仍 HOLD。
 # 本套件的 AST 白名單不含 re／unicodedata／decimal，故以下全為純字元掃描。
 _AI_TEXT_FORBIDDEN_EN = ("buy", "sell", "hold", "add", "reduce", "trim", "accumulate", "overweight", "underweight",
                          "recommend", "recommendation", "should", "must", "advise", "advice", "guarantee", "guaranteed",
                          "safe", "risk-free", "no risk", "low risk", "high risk", "bullish", "bearish", "rally",
-                         "will rise", "will fall", "forecast", "predict", "all clear", "nothing to worry")
+                         "will rise", "will fall", "forecast", "predict", "all clear", "nothing to worry",
+                         "limited risk", "low-risk", "manageable risk", "no worries", "don't worry", "do not worry",
+                         # 英文數字詞（AI 不得用文字繞過數字對照）：視同無法對照證據的數字
+                         "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+                         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+                         "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+                         "hundred", "thousand", "million", "billion", "percent", "percentage", "half", "double",
+                         "triple", "dozen",
+                         # 升降／比較方向（同中文：無前後值／比較基準契約，單一數值不得推斷升降）
+                         "up", "down", "rise", "rises", "rose", "rising", "risen", "fall", "falls", "fell", "falling", "fallen",
+                         "increase", "increased", "increases", "increasing", "decrease", "decreased", "decreases", "decreasing",
+                         "higher", "lower", "gain", "gains", "gained", "drop", "drops", "dropped", "surge", "surged", "plunge",
+                         "plunged", "climb", "climbed", "decline", "declined", "outperform", "underperform", "above", "below",
+                         "exceed", "exceeds", "exceeded", "improve", "improved", "worsen", "worsened", "widen", "widened",
+                         "narrow", "narrowed", "grow", "grew", "growth", "jump", "jumped", "slump", "soar", "tumble", "rebound",
+                         "recover", "recovered", "breakout")
 _CN_DIGITS = "零〇一二兩两三四五六七八九十百千萬万億亿"
 _CN_UNITS = ("個百分點", "个百分点", "百分點", "百分点", "成", "倍", "點", "点", "%", "元", "美元", "億", "亿", "萬", "万")
 
 
+# 不可見／零寬字元：可被用來把詞拆開（`bu\u200by`、`買\u200b進`）而躲過黑名單，比對前一律先拿掉
+_INVISIBLE = frozenset("\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b\u200c\u200d\u200e\u200f"
+                       "\u202a\u202b\u202c\u202d\u202e\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\ufeff")
+
+
 def _fold(text: str) -> str:
-    """全形 ASCII（U+FF01–FF5E，含全形數字、字母、％、．、，）折成半形；其餘字元不動。"""
-    return "".join(chr(ord(c) - 0xFEE0) if 0xFF01 <= ord(c) <= 0xFF5E else c for c in text)
+    """全形 ASCII（U+FF01–FF5E，含全形數字、字母、％、．、，）折成半形、拿掉不可見字元；其餘字元不動。"""
+    return "".join(chr(ord(c) - 0xFEE0) if 0xFF01 <= ord(c) <= 0xFF5E else c for c in text if c not in _INVISIBLE)
+
+
+def _has_foreign_numeric(folded: str) -> bool:
+    """出現「ASCII 0-9 以外的數字字元」（阿拉伯-印度數字 ٣、數學粗體 𝟑、上標 ²、圈號 ①、羅馬 Ⅲ、分數 ½…；
+    中文數字另有專規則）。這些字元無法折成 ASCII 去對照證據（AST 白名單不含 unicodedata），一律 fail-closed 整段捨棄。
+    `str.isnumeric` 為內建字串方法，不需新增 import。接線／開 AI 前必修項（原 P1 繞過 `٣.٢`、`𝟑.𝟐`）。"""
+    return any(c.isnumeric() and c not in "0123456789" and c not in _CN_DIGITS for c in folded)
+
+
+def _has_spaced_out_letters(folded: str) -> bool:
+    """連續 ≥3 個「單一英文字母」token（`b u y`、`s-e-l-l`、`h.o.l.d`）＝刻意拆字躲黑名單，整段捨棄。
+    正常英文句不會有三個連續單字母詞（`a`／`I` 夾在一般詞之間不連續）。"""
+    run, cur = 0, ""
+    for c in folded.lower() + " ":
+        if "a" <= c <= "z":
+            cur += c
+            continue
+        if cur:
+            run = run + 1 if len(cur) == 1 else 0
+            if run >= 3:
+                return True
+            cur = ""
+        if c not in " \t\n-_.·•|/,":      # 其他字元（含 CJK、數字）打斷連續
+            run = 0
+    return False
 
 
 def _canon_number(tok: str) -> str:
@@ -553,22 +619,41 @@ def _canon_number(tok: str) -> str:
     return whole + ("." + frac if frac else "")
 
 
+_MINUS_CHARS = "-\u2212\u2012\u2013\u2014\u2010\u2011"   # ASCII 連字號、數學減號、各式破折號（全形－已被 `_fold` 折成 `-`）
+
+
+def _signed(canon: str, negative: bool) -> str:
+    """帶號規範形：負數前置 `-`（零不帶號：`-0`＝`0`）；正數與未標號者一律無前綴＝正。"""
+    return "-" + canon if negative and canon != "0" else canon
+
+
 def _numbers_in(text: str) -> set:
-    """文字中所有數值 token（連續的 0-9／`.`／`,`；兩端的 `.`／`,` 不算，例：句尾的 `3.2.` 取 `3.2`）。"""
-    out, cur = set(), ""
-    for c in _fold(text) + " ":
+    """文字中所有**帶號**數值 token（連續的 0-9／`.`／`,`；兩端的 `.`／`,` 不算，例：句尾的 `3.2.` 取 `3.2`）。
+
+    正負號：token 前緊鄰 `-`／`−`／`–`…＝負、`+`＝正；但**數字與數字之間的連字號是分隔不是負號**（`2026-12-01`、`3-5`）。
+    符號前若是其他字元（含英文字母、`~`、空白）一律視為負號（保守：寧可要求證據為負數也不放過）。
+    正負號必須與證據一致（`_evidence_numbers` 同規則）；`abs()` 或「數字曾出現」不放行。"""
+    out, cur, start = set(), "", 0
+    folded = _fold(text) + " "
+    for i, c in enumerate(folded):
         if c in "0123456789" or (cur and c in ".,"):
+            if not cur:
+                start = i
             cur += c
             continue
         tok = cur.rstrip(".,")
         if tok:
-            out.add(_canon_number(tok))
+            neg = False
+            j = start - 1
+            if j >= 0 and folded[j] in _MINUS_CHARS:
+                neg = not (j >= 1 and folded[j - 1] in "0123456789")
+            out.add(_signed(_canon_number(tok), neg))
         cur = ""
     return out
 
 
 def _evidence_numbers(view: tuple) -> set:
-    """本主題獲准證據裡出現過的所有數值（支持／反證項的巢狀值、可信邊界；bool 不算數字）。"""
+    """本主題獲准證據裡出現過的所有**帶號**數值（支持／反證項的巢狀值、可信邊界；bool 不算數字；不取絕對值）。"""
     nums: set = set()
 
     def collect(node) -> None:
@@ -576,7 +661,7 @@ def _evidence_numbers(view: tuple) -> set:
             return
         if isinstance(node, (int, float)):
             if node == node and node not in (float("inf"), float("-inf")):  # 排除 NaN／inf
-                nums.add(_canon_number(format(abs(node), "f") if isinstance(node, float) else str(abs(node))))
+                nums.add(_signed(_canon_number(format(abs(node), "f") if isinstance(node, float) else str(abs(node))), node < 0))
         elif isinstance(node, str):
             nums.update(_numbers_in(node))
         elif isinstance(node, Mapping):
@@ -608,13 +693,22 @@ def _has_forbidden_english(folded: str) -> bool:
     return any(" " + w.replace("-", " ") + " " in hay for w in _AI_TEXT_FORBIDDEN_EN)
 
 
+_CN_MULTIPLIERS = "十百千萬万億亿"
+
+
 def _has_cn_number_with_unit(folded: str) -> bool:
+    """中文數詞＋單位（三成、兩倍）；以及**無單位但明顯是數量**的中文數字：連續 ≥2 個數字字元（三五、二十、一百）
+    或含位數詞（十百千萬億）。單一字（一、二、三…）當序數／量詞很常見（第一、一個），無法在不誤殺的前提下判斷，
+    列為已知限制（PR 說明），不在此攔。"""
     i, n = 0, len(folded)
     while i < n:
         if folded[i] in _CN_DIGITS:
             j = i
             while j < n and folded[j] in _CN_DIGITS:
                 j += 1
+            run = folded[i:j]
+            if len(run) >= 2 or any(c in _CN_MULTIPLIERS for c in run):
+                return True
             rest = folded[j:].lstrip()
             if any(rest.startswith(u) for u in _CN_UNITS):
                 return True
@@ -626,9 +720,12 @@ def _has_cn_number_with_unit(folded: str) -> bool:
 
 def _clean_ai_text(text: str, view: tuple = ()) -> str:
     """回傳可用的 AI 文字；任何一項檢查不過 → 整段捨棄（空字串）。`view` 是本主題獲准證據（數字對照用；預設空＝文字不得含任何數字）。"""
-    if any(w in text for w in _AI_TEXT_FORBIDDEN):
-        return ""
     folded = _fold(text)
+    compact = "".join(c for c in folded if not c.isspace())   # 中文詞中間夾空白（`買 進`）也要抓
+    if any(w in text or w in folded or w in compact for w in _AI_TEXT_FORBIDDEN):
+        return ""
+    if _has_foreign_numeric(folded) or _has_spaced_out_letters(folded):
+        return ""
     if _has_forbidden_english(folded) or _has_cn_number_with_unit(folded):
         return ""
     if not _numbers_in(text) <= _evidence_numbers(view):

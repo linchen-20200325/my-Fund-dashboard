@@ -1408,14 +1408,17 @@ def test_指紋與拒收卡順序無關():
     assert ei.bundle_canonical_form(x) == ei.bundle_canonical_form(y)
 
 
-def test_指紋與support_refs及可信邊界的dict鍵序無關_但值或refs順序有差則不同():
+def test_指紋與support_refs及可信邊界的dict鍵序與條目順序無關_但值或條目增減則不同():
     base = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 1},), boundary={"n_sources": 1, "window_hours": 24})
     swapped = _fp_card("A", refs=({"value": 1, "as_of": "2026-12-01", "source": "s", "metric": "m"},), boundary={"window_hours": 24, "n_sources": 1})
     assert ei.bundle_canonical_form(admit_synthetic([base])) == ei.bundle_canonical_form(admit_synthetic([swapped]))
     changed = _fp_card("A", refs=({"metric": "m", "source": "s", "as_of": "2026-12-01", "value": 2},), boundary={"n_sources": 1, "window_hours": 24})
     assert ei.bundle_canonical_form(admit_synthetic([base])) != ei.bundle_canonical_form(admit_synthetic([changed]))
     r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
-    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+    # 卡內條目順序＝純顯示順序，不污染指紋（見 `_bag`）；但「少一筆／多一筆／內容不同」必變
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) == ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r2, r1))]))
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r2))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1,))]))
+    assert ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1, r1))])) != ei.bundle_canonical_form(admit_synthetic([_fp_card("A", refs=(r1,))]))  # 重複次數保留
 
 
 def test_指紋與lens宣告順序無關():
@@ -1481,3 +1484,132 @@ def test_D13_AI文字數字檢查納入彙總後的來源數():
     assert br.credibility_boundary["n_sources"] == 3 and br.ai_status == "ok"
     br2 = ei.brief_for_lens(admit_synthetic(cards), ei.LENS_RISK, SpyProvider(text="來源 9 個"), enabled=True)
     assert br2.ai_status == "text_rejected"      # 9 不在任何證據或彙總裡＝AI 自己生成
+
+
+# ═════════ D6 續（BL-0527 後續批）：非 ASCII 數字、數字詞、風險有限類、拆字、零寬字元 ═════════
+@pytest.mark.parametrize("text", [
+    "NAV 近期 ٣.٢",                       # 阿拉伯-印度數字（原 P1 繞過）
+    "NAV 近期 𝟑.𝟐",                      # 數學粗體數字
+    "波動 ² 倍之內",                       # 上標
+    "排名 ① 的基金",                       # 圈號
+    "第 Ⅲ 級",                            # 羅馬數字
+    "約 ½ 的卡有反證",                     # 分數
+    "近期上漲 twenty percent",             # 英文數字詞
+    "A double move in NAV",
+    "報酬三五個月內回正",                    # 中文連續數字（無單位）
+    "漲幅二十",                            # 位數詞
+    "一百檔基金",
+    "整體風險有限",                         # 風險有限類
+    "風險 可控 無須擔心",                    # 中間夾空白／安撫語
+    "目前無虞，放心",
+    "b u y now",                          # 拆字
+    "s-e-l-l it",
+    "h.o.l.d",
+    "bu​y now",                      # 零寬字元切詞
+    "買​進",                          # 中文被零寬字元隔開
+    "買 進 這檔",                           # 中文詞夾空白
+])
+def test_D6續_繞過黑名單的形態_整段捨棄(text):
+    assert ei._clean_ai_text(text, _d6_view()) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "第一張卡的來源是 src",                  # 單一中文數字（序數）＝已知限制，不誤殺
+    "資料來源 src，窗口 72 小時",
+    "A B 兩張卡互相獨立",                    # 單字母夾在中文間不算拆字
+    "I saw a card of the risk",              # a／I 不連續
+    "數值 1,234.50 與 1234.5 相同",           # 千分位文字對上證據的 1,234.50（正向）
+    "數值 1234.5",                          # 無千分位也對得上
+])
+def test_D6續_正常文字與千分位_照常保留(text):
+    assert ei._clean_ai_text(text, _d6_view()) == text
+
+
+def test_D6續_ASCII_0到9仍可對照_不被foreign_numeric誤殺():
+    assert ei._has_foreign_numeric("近 30 日 3.2%") is False
+    assert ei._has_foreign_numeric("٣") is True and ei._has_foreign_numeric("𝟑") is True
+
+
+# ═════════ 卡內清單順序語意（決議：條目順序是純顯示順序，不污染指紋；條目內部巢狀序列的順序是內容，必須保留） ═════════
+def test_指紋卡內清單順序無關_條目內部序列順序有關_原因碼順序有關():
+    r1, r2 = {"metric": "a", "source": "s", "as_of": "2026-12-01"}, {"metric": "b", "source": "s", "as_of": "2026-12-01"}
+
+    def card(contra, gaps, support=None):
+        return ei.AdmittedCard(card_id="A", lens=(ei.LENS_RISK,), support_refs=support or (r1,), contradicting_evidence_refs=contra,
+                               contradiction_search="found", data_gaps=gaps, credibility_boundary={"window_hours": 24},
+                               rights=grants(), card_status="partial")
+
+    f = lambda c: ei.bundle_canonical_form(admit_synthetic([c]))
+    assert f(card((r1, r2), ("g1", "g2"))) == f(card((r2, r1), ("g1", "g2")))          # 反證條目順序無關
+    assert f(card((r1, r2), ("g1", "g2"))) == f(card((r1, r2), ("g2", "g1")))          # 卡內缺口順序無關
+    assert f(card((r1, r2), ("g1", "g2"))) != f(card((r1, r2), ("g1",)))               # 少一筆必變
+    s1 = {"metric": "series", "source": "s", "as_of": "2026-12-01", "values": [1, 2, 3]}
+    s2 = {"metric": "series", "source": "s", "as_of": "2026-12-01", "values": [3, 2, 1]}
+    assert f(card((r1,), ("g",), support=(s1,))) != f(card((r1,), ("g",), support=(s2,)))   # 時間序列的值序＝內容
+    q = lambda codes: ei.bundle_canonical_form(ei.EvidenceBundle(approved=(), refused=(ei.RefusedEvidence(
+        card_id="X", reason_codes=codes, rights_detail=(), data_gaps=(), lens=()),)))
+    assert q((ei.REASON_RJ3, ei.REASON_INCONSISTENT)) != q((ei.REASON_INCONSISTENT, ei.REASON_RJ3))   # 原因碼先後有語意
+
+
+# ═════════ 正負號／方向（GPT c7583969272）：+3.2 不支持 -3.2；-4.8 不支持 +4.8；升降語在無比較基準契約下一律拒 ═════════
+def _signed_view(*values):
+    refs = tuple({"metric": f"m{i}", "source": "src", "as_of": "2026-12-01", "value": v} for i, v in enumerate(values))
+    return (ei.ApprovedEvidence(card_id="S", lens=(ei.LENS_RISK,), support_refs=refs, contradicting_evidence_refs=(),
+                                contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                                credibility_boundary={"window_hours": 72}, card_status="partial"),)
+
+
+@pytest.mark.parametrize("text,values,keep", [
+    ("數值 +3.2", (-3.2,), False),          # +3.2 不支持 -3.2
+    ("數值 3.2", (-3.2,), False),           # 無號＝正，不支持 -3.2（fail-closed）
+    ("數值 -4.8", (4.8,), False),           # -4.8 不支持 +4.8
+    ("數值 −4.8", (4.8,), False),           # 數學減號
+    ("數值 －4.8", (4.8,), False),          # 全形減號
+    ("數值 –4.8", (4.8,), False),           # en dash
+    ("數值 -4.8", (-4.8,), True),
+    ("數值 −4.8", (-4.8,), True),
+    ("數值 +3.2", (3.2,), True),
+    ("數值 3.2", (3.2,), True),
+    ("數值 -3.2 與 3.2", (-3.2, 3.2), True),  # 兩個都有證據才都放行
+    ("數值 -3.2 與 3.2", (-3.2,), False),
+    ("日期 2026-12-01 與區間 3-5", (3, 5, 2026, 12, 1), True),   # 數字間連字號是分隔不是負號
+    ("數值 -0", (0,), True),               # 零沒有正負
+    ("數值 -3.20", (-3.2,), True),         # 尾零等值仍成立
+])
+def test_符號必須與證據一致(text, values, keep):
+    assert (ei._clean_ai_text(text, _signed_view(*values)) == text) is keep
+
+
+def test_證據字串內的負號也帶號比對():
+    ref = {"metric": "m", "source": "src", "as_of": "2026-12-01", "note": "區間 -4.8 至 1.5"}
+    v = (ei.ApprovedEvidence(card_id="S", lens=(ei.LENS_RISK,), support_refs=(ref,), contradicting_evidence_refs=(),
+                             contradiction_search="not_searched", rejected_metrics=(), data_gaps=(),
+                             credibility_boundary={"window_hours": 72}, card_status="partial"),)
+    assert ei._clean_ai_text("-4.8 與 1.5", v) == "-4.8 與 1.5"
+    assert ei._clean_ai_text("4.8", v) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "NAV 上升 4.8", "NAV 上漲", "數值下降", "較前期高於", "比基準低於", "表現優於同類", "NAV rose", "NAV is up", "went DOWN",
+    "increase of 3.2", "higher than before", "below the benchmark", "▲ 4.8", "▼ 4.8", "↑", "漲跌", "走高", "反彈", "改善", "惡化",
+    "3.2 outperform", "超過 4.8",
+])
+def test_升降與比較語一律拒_無比較基準契約(text):
+    # 證據只有單一數值 -4.8／4.8／3.2：即使數字對得上也不得由單一值推斷升降，更不得拿相同數字冒充「前後值」
+    assert ei._clean_ai_text(text, _signed_view(-4.8, 4.8, 3.2)) == ""
+
+
+def test_單一數值加相同數字不構成比較基準():
+    # 同一個 4.8 出現兩次（支持＋另一項）不是「前後值」；方向語仍拒
+    assert ei._clean_ai_text("較前一期的 4.8 上升", _signed_view(4.8, 4.8)) == ""
+
+
+def test_描述性文字不受方向規則誤殺():
+    assert ei._clean_ai_text("資料來源 src，窗口 72 小時，區間 -4.8", _signed_view(-4.8)) == "資料來源 src，窗口 72 小時，區間 -4.8"
+
+
+@pytest.mark.parametrize("word", ["zero", "one", "two", "three", "ten", "twelve", "nineteen", "twenty", "thirty", "ninety",
+                                  "hundred", "thousand", "million", "billion", "percent", "half", "triple", "dozen"])
+def test_D6續_英文數字詞逐字都攔(word):
+    assert ei._clean_ai_text(f"the NAV moved {word} today", _d6_view()) == ""
+    assert ei._clean_ai_text(f"the NAV moved {word.upper()}-ish today", _d6_view()) == ""
