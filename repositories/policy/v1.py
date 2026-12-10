@@ -20,7 +20,6 @@ import pandas as pd
 
 from shared.policy_tier import CORE_TIER, SATELLITE_TIER, merge_sheet_tier, normalize_tier
 
-from .value_state import parse_div_cash_pct as _parse_div_cash_pct
 from ._helpers import (
     ALL_COLS,
     DEFAULT_WORKSHEET,
@@ -307,9 +306,7 @@ def sync_policies_to_portfolio_funds(
                 # （舊表/未升級）覆蓋掉記憶體既有設定（kept 走 base.update）。
                 _dcp_raw = row.get("div_cash_pct", "")
                 if str(_dcp_raw).strip() != "":
-                    # 4B：無法解析 → 不帶回（缺值，不猜 100）；可解析的維持原行為（_normalize_float 取值）
-                    if _parse_div_cash_pct(_dcp_raw).state != "unknown" or _parse_div_cash_pct(_dcp_raw).value is not None:
-                        aggregated[pk]["div_cash_pct"] = _normalize_float(_dcp_raw, 100.0)
+                    aggregated[pk]["div_cash_pct"] = _normalize_float(_dcp_raw, 100.0)
                 _anw_raw = row.get("avg_nav_with_div", "")
                 if str(_anw_raw).strip() != "":
                     aggregated[pk]["avg_nav_with_div"] = _normalize_float(_anw_raw, 0.0)

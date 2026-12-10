@@ -696,6 +696,7 @@ def estimate_dividend_split(
     avg_fx: float = 0.0,
     current_fx: float = 0.0,
     current_nav: float = 0.0,
+    missing_as_none: bool = False,
 ) -> dict[str, float]:
     """v18.160：依 user 設定的「現金給付%」拆分年配息估算。
 
@@ -722,9 +723,11 @@ def estimate_dividend_split(
         - cash_pct / unit_pct: echo back
         - fx_ratio:        current_fx / avg_fx（>1 為新台幣貶值對配息有利）
     """
-    # 4B：div_cash_pct 缺（None／NaN／空白／無法解析）→ 不猜 0%（全再投入）也不猜 100%（全現金），
-    # 現金／再投入拆分一律回 None（Missing≠0），並以 `div_cash_pct_state="missing"` 標示；真 0 仍是 0%。
-    if not parse_div_cash_pct(div_cash_pct).usable and parse_div_cash_pct(div_cash_pct).state == "missing":
+    # 4B：三態只以「附加欄位」標記；預設維持現況回傳（舊 UI 呼叫端 data_editor 清格會傳 NaN／None，
+    # 其算術路徑依賴 float 回傳；舊 UI 凍結不得改，故預設不改型別與數值＝仍沿用現況猜值）。
+    # 新消費端以 `missing_as_none=True` opt-in：缺值時現金／再投入拆分回 None（Missing≠0，不猜 0 也不猜 100）。
+    _dcp_state = parse_div_cash_pct(div_cash_pct)
+    if missing_as_none and _dcp_state.state == "missing":
         try:
             _inv_m = float(invest_twd or 0)
             _rate_m = float(annual_div_rate_pct or 0)
@@ -738,7 +741,7 @@ def estimate_dividend_split(
             "annual_div_twd": _inv_m * _rate_m / 100.0 * _ratio_m,
             "cash_twd": None, "reinvest_twd": None, "new_units": None,
             "fx_ratio": _ratio_m, "cash_pct": None, "unit_pct": None,
-            "div_cash_pct_state": "missing",
+            "div_cash_pct_state": "missing", "div_cash_pct_raw": div_cash_pct,
         }
     try:
         inv = float(invest_twd or 0)
@@ -780,6 +783,8 @@ def estimate_dividend_split(
         "fx_ratio": fx_ratio,
         "cash_pct": cash_pct,
         "unit_pct": 100.0 - cash_pct,
+        "div_cash_pct_state": _dcp_state.state,
+        "div_cash_pct_raw": div_cash_pct,
     }
 
 

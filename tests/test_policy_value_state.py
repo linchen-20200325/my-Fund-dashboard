@@ -65,16 +65,45 @@ def test_classify_frame_uses_raw_before_normalisation():
     assert st["div_cash_pct"]["state"] == "missing"
 
 
-def test_estimate_split_missing_pct_not_guessed():
+def _main_reference(inv, rate, dcp, avg_nav, avg_fx, cur_fx, cur_nav):
+    """main 上 estimate_dividend_split 的數值語意（逐行照搬，作回歸基準）。"""
+    cash_pct = max(0.0, min(100.0, float(dcp or 0)))
+    afx = float(avg_fx or 0); cfx = float(cur_fx or 0)
+    eff_fx = cfx if cfx > 0 else afx
+    ratio = (eff_fx / afx) if (afx > 0 and eff_fx > 0) else 1.0
+    annual = inv * rate / 100.0 * ratio
+    cash = annual * cash_pct / 100.0
+    re = annual - cash
+    eff_nav = float(cur_nav or 0) if float(cur_nav or 0) > 0 else float(avg_nav or 0)
+    den = eff_nav * eff_fx
+    return {"annual_div_twd": annual, "cash_twd": cash, "reinvest_twd": re,
+            "new_units": re / den if den > 0 else 0.0, "cash_pct": cash_pct, "unit_pct": 100.0 - cash_pct}
+
+
+@pytest.mark.parametrize("bad", [None, float("nan"), "", 0, 35, 100, 150])
+def test_estimate_split_default_matches_main_for_old_callers(bad):
+    r = estimate_dividend_split(100000, 6, bad, 1, 30, 30, 1)
+    ref = _main_reference(100000, 6, bad, 1, 30, 30, 1)
+    for k, v in ref.items():
+        assert r[k] == pytest.approx(v), k
+    # 舊 UI 呼叫端算術（v2_editor:207-218／tab3:2630-2635 的 int()／+=）不得崩
+    assert int(r["cash_twd"]) is not None
+    tot = 0.0
+    tot += r["cash_twd"]
+    assert isinstance(tot, float)
+
+
+def test_estimate_split_state_is_attached_not_replaced():
+    assert estimate_dividend_split(1e5, 6, None, 1, 30, 30, 1)["div_cash_pct_state"] == "missing"
+    assert estimate_dividend_split(1e5, 6, float("nan"), 1, 30, 30, 1)["div_cash_pct_raw"] != 0
+    assert estimate_dividend_split(1e5, 6, 0, 1, 30, 30, 1)["div_cash_pct_state"] == "value"
+
+
+def test_estimate_split_opt_in_missing_as_none():
     for bad in (None, float("nan"), ""):
-        r = estimate_dividend_split(100000, 6, bad, 1, 30, 30, 1)
+        r = estimate_dividend_split(100000, 6, bad, 1, 30, 30, 1, missing_as_none=True)
         assert r["div_cash_pct_state"] == "missing"
         assert r["cash_twd"] is None and r["reinvest_twd"] is None and r["cash_pct"] is None
         assert r["annual_div_twd"] == pytest.approx(6000.0)
-
-
-def test_estimate_split_true_zero_and_hundred_unchanged():
-    z = estimate_dividend_split(100000, 6, 0, 1, 30, 30, 1)
-    assert z["cash_pct"] == 0.0 and z["cash_twd"] == 0.0 and z["reinvest_twd"] == pytest.approx(6000.0)
-    h = estimate_dividend_split(100000, 6, 100, 1, 30, 30, 1)
-    assert h["cash_twd"] == pytest.approx(6000.0)
+    z = estimate_dividend_split(100000, 6, 0, 1, 30, 30, 1, missing_as_none=True)
+    assert z["cash_pct"] == 0.0 and z["reinvest_twd"] == pytest.approx(6000.0)
