@@ -143,6 +143,7 @@ _REASON_WORDING = {
     "missing": "reason_missing", "insufficient": "insufficient", "no_common_base": "reason_no_common",
     "too_few_common_days": "reason_few_common", "too_few_points": "reason_few_points",
     "no_source": "reason_no_source", "no_observation": "reason_no_observation",
+    "restricted_source_isolated": "reason_missing",   # 受限來源隔離：沿用既有「缺資料」字樣，不新增 Copy
 }
 
 

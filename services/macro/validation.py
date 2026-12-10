@@ -171,6 +171,12 @@ def load_indicators_from_parquet(
     Returns: {key: {"series": pd.Series with DatetimeIndex}} — series 已轉換為 score
              可直接吃的格式；缺檔/缺 series → 對應 key 不存在。
     """
+    from shared.restricted_sources import isolation_on, isolation_message
+    if isolation_on():
+        # 受限來源隔離：parquet 內全為 FRED／Yahoo 受限序列，不再作為依賴運算輸入。
+        # 回 {}＝既有「缺檔／缺 series → 對應 key 不存在」語意（缺≠0、不補值）。
+        print(f"[macro_validation/load_parquet] {isolation_message('data_cache parquet（FRED／Yahoo）')}")
+        return {}
     out: dict[str, dict] = {}
 
     fred_path = cache_dir / "fred_indicators.parquet"

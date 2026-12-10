@@ -94,6 +94,11 @@ def load_spx_from_parquet(cache_dir: Path = CACHE_DIR) -> pd.Series:
 
     缺檔/壞檔 → 回空 Series。
     """
+    # 受限來源隔離：SPX 月線衍生自 Yahoo ^GSPC，隔離開啟時不讀存量、不做依賴運算（缺≠0）
+    from shared.restricted_sources import is_isolated_yahoo, isolation_message
+    if is_isolated_yahoo("^GSPC"):
+        print(f"[calibrate/load_spx] {isolation_message('Yahoo:^GSPC')}")
+        return pd.Series(dtype=float)
     path = cache_dir / "spx_history.parquet"
     if not path.exists():
         return pd.Series(dtype=float)
