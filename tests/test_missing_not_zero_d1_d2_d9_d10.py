@@ -93,3 +93,89 @@ def test_d10_unparseable_dividend_logged_not_silent(capsys):
     good = (s.index[-1] - pd.Timedelta(days=20)).strftime("%Y-%m-%d")
     _total_return_nav(s, [{"date": good, "amount": 0.1}, {"date": "not-a-date", "amount": 0.1}])
     assert "筆配息金額／日期無法解析" in capsys.readouterr().err
+
+
+# ── #1548 退修補測 ───────────────────────────────────────────
+def test_d2_wb07_one_distinct_value_overwritten_by_nav_labels_nav():
+    """wb07 只有單一值（各期相同、資料品質差）→ 1Y 被 NAV 自算覆蓋 → 來源標 nav、值≠wb07。"""
+    rt = {"risk_table": {"一年": {"標準差": "9.9"}}}
+    m = calc_metrics(_series(300), [], risk_override=rt)
+    assert m["std_source"] == "nav" and m["std_1y"] != 9.9
+
+
+def test_d2_wb07_distinct_values_not_overwritten_labels_wb07():
+    rt = {"risk_table": {"一年": {"標準差": "9.9"}, "三年": {"標準差": "11.1"}}}
+    m = calc_metrics(_series(300), [], risk_override=rt)
+    assert m["std_source"] == "wb07" and m["std_1y"] == 9.9
+
+
+def _quiet(fn, *a, **k):
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return fn(*a, **k)
+
+
+class _R:
+    def __init__(self, payload=None, text="", status_code=200):
+        self._p, self.text, self.status_code = payload, text, status_code
+
+    def json(self):
+        return self._p
+
+
+def test_d9_cnyes_yield_missing_none_real_zero_kept(monkeypatch):
+    import repositories.fund.sources as S
+    monkeypatch.setattr(S.requests, "get", lambda *a, **k: _R({"data": [
+        {"date": "2026-09-01", "dividend": 0.05},                          # 缺
+        {"date": "2026-08-01", "dividend": 0.05, "yieldRate": ""},         # 空字串
+        {"date": "2026-07-01", "dividend": 0.05, "yieldRate": 0},          # 真實 0
+        {"date": "2026-06-01", "dividend": 0.05, "yieldRate": 5.2},
+    ]}))
+    ys = [d["yield_pct"] for d in _quiet(S._src_cnyes_div, "ZZ01")]
+    assert ys == [None, None, 0.0, 5.2]
+
+
+def test_d9_fundclear_yield_missing_none_real_zero_kept(monkeypatch):
+    import repositories.fund.sources as S
+    monkeypatch.setattr(S, "fetch_url_with_retry", lambda *a, **k: _R({"data": [
+        {"DividendAmount": 0.05, "ExDividendDate": "2026-09-01"},
+        {"DividendAmount": 0.05, "ExDividendDate": "2026-08-01", "DividendRate": 0},
+        {"DividendAmount": 0.05, "ExDividendDate": "2026-07-01", "dividendRate": 4.4},
+    ]}))
+    ys = [d["yield_pct"] for d in _quiet(S._src_fundclear_div, "ZZ01")]
+    assert ys == [None, 0.0, 4.4]
+
+
+def test_d9_tcb_yield_missing_none_real_zero_kept(monkeypatch):
+    import repositories.fund.sources as S
+    hdr = ("<tr><th>配息基準日</th><th>除息日</th><th>發放日</th><th>類別</th>"
+           "<th>每單位配息額</th><th>年化配息率</th><th>幣別</th></tr>")
+
+    def row(y):
+        return (f"<tr><td>2026/09/01</td><td>2026/09/03</td><td>2026/09/10</td><td>配息</td>"
+                f"<td>0.05</td><td>{y}</td><td>美元</td></tr>")
+    page = f"<table>{hdr}{row('')}{row('--')}{row('0')}{row('5.2')}</table>"
+    monkeypatch.setattr(S, "fetch_url_with_retry", lambda *a, **k: _R(text=page))
+    ys = [d["yield_pct"] for d in _quiet(S._src_tcb_div, "TLZF9")]
+    assert ys == [None, None, 0.0, 5.2]
+
+
+def test_d10_partial_leg_coverage_only():
+    """筆數足（12 筆≥12）但涵蓋 <335 天 → partial（腿 1 單獨成立）。"""
+    s = _series(300)
+    a = s.index[-1]
+    ds = [(a - pd.Timedelta(days=20 * i)).strftime("%Y-%m-%d") for i in range(12)]   # 涵蓋 220 天
+    m = calc_metrics(s, _divs(ds))
+    assert m["annual_div_rate_div_count"] >= 12 and m["annual_div_rate_coverage_days"] < 335
+    assert m["annual_div_rate_partial"] is True
+
+
+def test_d10_partial_leg_count_only():
+    """涵蓋 ≥335 天但筆數 < 偵測頻率（月配 12）→ partial（腿 2 單獨成立）。"""
+    s = _series(300)
+    a = s.index[-1]
+    ds = [(a - pd.Timedelta(days=d)).strftime("%Y-%m-%d") for d in (10, 40, 70, 100, 130, 160, 190, 220, 250, 280, 340)]
+    m = calc_metrics(s, _divs(ds))
+    assert m["annual_div_rate_coverage_days"] >= 335 and m["annual_div_rate_div_count"] < 12
+    assert m["annual_div_rate_partial"] is True
