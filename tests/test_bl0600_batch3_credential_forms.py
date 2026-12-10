@@ -295,3 +295,116 @@ def test_G1b_service_account_secret_getter_and_decompose_negative_controls(monke
     assert sb.mask_text("hello world") == "hello world"
     monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", '["not","a","dict"]')
     assert sb.mask_text("hello world") == "hello world"
+
+
+# ───────────── O1 M-1／S-1：無界回溯（效能負控）與 PEM 遮罩冪等 ─────────────
+import time
+
+
+def _timed(s: str) -> float:
+    t = time.perf_counter()
+    sb.mask_text(s)
+    return time.perf_counter() - t
+
+
+_ADVERSARIAL_100K = {
+    "long_id_run": "a" * 100_000,                      # SA email 無左界時：每個起點掃整段＝二次方（原 ≈7–10s）
+    "digits_run": "1" * 100_000,
+    "dotted_run": "a." * 50_000,
+    "dashed_run": "a-" * 50_000,
+    "mixed_case_id_run": "1aA" * 33_333,
+    "email_tail": "a" * 100_000 + "@x.iam.gserviceaccount.co",
+    "many_pem_begin": "-----BEGIN PRIVATE KEY-----" * 3_700,     # 多個 BEGIN 都找不到 END：原 `.*?` 每個掃到字串尾
+    "many_pem_begin_b64": "-----BEGIN PRIVATE KEY-----AAAA" * 3_200,
+    "token_space": "token" + " " * 100_000,
+    "repeated_keys": "api_key=" * 12_500,
+}
+
+
+@pytest.mark.parametrize("name", sorted(_ADVERSARIAL_100K))
+def test_M1_adversarial_100k_inputs_stay_linear(name):
+    assert _timed(_ADVERSARIAL_100K[name]) < 3.0       # 線性實測 ≤0.4s；二次方版本 ≥7s（突變：拿掉左界／改回 .*? 轉紅）
+
+
+def test_M1_1M_long_id_run_is_bounded():
+    assert _timed("a" * 1_000_000) < 10.0              # 二次方版本 1M≈12 分鐘
+
+
+def test_M1_env_decomposed_fragments_do_not_add_backtracking(monkeypatch):
+    monkeypatch.setenv("PROXY_URL", _PX)
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT", _SA)
+    assert _timed("a" * 200_000 + _BODY1 * 1000) < 3.0
+
+
+_PEM_FULL = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----"
+_PEM_CUT = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA0123456789\nabcDEFghiJKL"
+
+
+@pytest.mark.parametrize("raw", [_PEM_FULL, _PEM_CUT, f"x {_PEM_FULL} y {_PEM_CUT}", _PEM_FULL + "\n" + _PEM_FULL, "-----BEGIN PRIVATE KEY-----"])
+def test_S1_pem_masking_is_idempotent(raw):
+    once = sb.mask_text(raw)
+    assert "MIIEv" not in once and "MIIEow" not in once and "abcDEF" not in once
+    assert sb.mask_text(once) == once                       # 重複遮罩不累加記號
+    assert sb.mask_text(sb.mask_text(once)) == once
+    assert once.count(M + M) == 0
+
+
+def test_S1_complete_block_masked_once_and_text_between_blocks_preserved():
+    out = sb.mask_text(f"a {_PEM_FULL} mid {_PEM_FULL} z")
+    assert out.count("-----END PRIVATE KEY-----") == 2 and " mid " in out and out.startswith("a ") and out.endswith(" z")
+
+
+# ───────────── G1 標準：最壞輸入族 × 倍增耗時比（套用 #1611 全部新增 regex）─────────────
+def _family(n: int) -> dict:
+    return {
+        "long_id_run": "a" * n, "digits_run": "1" * n, "dotted_run": "a." * (n // 2), "dashed_run": "a-" * (n // 2),
+        "mixed_case_id_run": "1aA" * (n // 3), "at_signs": "a@" * (n // 2), "email_tail": "a" * n + "@x.iam.gserviceaccount.co",
+        "many_pem_begin": "-----BEGIN PRIVATE KEY-----" * (n // 27), "many_pem_b64": "-----BEGIN PRIVATE KEY-----AAAA" * (n // 31),
+        "token_space": "token" + " " * n, "repeated_keys": "api_key=" * (n // 8), "repeated_auth": "authorization:" * (n // 14),
+        "repeated_bearer": "bearer " * (n // 7), "repeated_sig": "?sig=" * (n // 5), "userinfo_slashes": "://a:b" * (n // 6),
+        "pct": "%2F" * (n // 3), "spreadsheets": "/spreadsheets/" * (n // 14), "ya29": "ya29." + "a" * n, "line_uid": "U" + "0" * n,
+        "ghp": "ghp_" * (n // 4), "aiza": "AIza" * (n // 4), "ascii_ws": " \t" * (n // 2),
+    }
+
+
+def _best(s: str, k: int = 3) -> float:
+    best = 1e9
+    for _ in range(k):
+        t = time.perf_counter()
+        sb.mask_text(s)
+        best = min(best, time.perf_counter() - t)
+    return best
+
+
+@pytest.mark.parametrize("name", sorted(_family(1000)))
+def test_G1_doubling_ratio_and_absolute_bounds(name):
+    t20, t40 = _best(_family(20_000)[name]), _best(_family(40_000)[name])
+    assert t40 < 0.3, f"{name}: 40k took {t40:.3f}s"
+    assert t40 <= 3 * max(t20, 0.01), f"{name}: 20k={t20:.4f}s 40k={t40:.4f}s（倍增比≥3＝非線性）"
+
+
+def test_G1_whole_mask_text_on_1MB_inputs_under_2s():
+    for name, s in _family(1_000_000).items():
+        assert _timed(s) < 2.0, name
+
+
+# ───────────── O1 S-2／S-3：URL 編碼／解碼形密碼、混合大小寫 host ─────────────
+_PX2 = "http://Nas_User:p%40ssw0rd9@NAS-Gateway.Example.Internal:31288"
+
+
+@pytest.mark.parametrize("frag", ["p%40ssw0rd9", "p@ssw0rd9", "NAS-Gateway.Example.Internal", "nas-gateway.example.internal",
+                                  "NAS-Gateway.Example.Internal:31288", "Nas_User:p%40ssw0rd9", "Nas_User:p@ssw0rd9", _PX2])
+def test_S2_S3_proxy_url_encoded_decoded_and_mixed_case_forms(monkeypatch, frag):
+    monkeypatch.setenv("PROXY_URL", _PX2)
+    out = sb.mask_text(f"ProxyError via {frag} failed")
+    assert frag not in out and "p@ssw0rd9" not in out and "p%40ssw0rd9" not in out
+    assert "NAS-Gateway.Example.Internal" not in out and "nas-gateway.example.internal" not in out
+    assert "ProxyError via" in out and "failed" in out
+
+
+def test_S2_S3_negative_controls_unconfigured_and_unrelated(monkeypatch):
+    monkeypatch.delenv("PROXY_URL", raising=False)
+    txt = "via p@ssw0rd9 and NAS-Gateway.Example.Internal ok"
+    assert sb.mask_text(txt) == txt                        # 未設定＝無從辨識，不憑空遮
+    monkeypatch.setenv("PROXY_URL", _PX2)
+    assert sb.mask_text("example internal gateway nas") == "example internal gateway nas"   # 無關文字不誤殺

@@ -135,10 +135,13 @@ _CRED_SIG_RE = re.compile(r"((?:[?&]|%3F|%26)sig(?:nature)?=)([A-Za-z0-9_.~+/%-]
 # G1 一級出口稽核（c7584747780）：無前綴的已知格式權杖、URL userinfo、PEM 私鑰、LINE userId、服務帳戶信箱、裸試算表 ID（啟發式）。
 _CRED_PREFIX_TOKEN_RE = re.compile(r"ya29\.[A-Za-z0-9_.-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[A-Za-z0-9_-]{30,}")
 _CRED_USERINFO_RE = re.compile(r"(://)([^/\s:@]+):([^@\s/]+)@")
-_CRED_PEM_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)
-_CRED_PEM_TRUNC_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[A-Za-z0-9+/=\s\\]*")   # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮
+_PEM_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+_PEM_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----")
+# 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮。`(?!‹已遮蔽›)`＝冪等（已遮過的 BEGIN 後面緊接遮罩記號就不再加一次）
+_CRED_PEM_TRUNC_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?!‹已遮蔽›)[A-Za-z0-9+/=\s\\]*")   # 截斷（沒有 END）的私鑰：連同其後的 base64 本文一併遮
 _CRED_LINE_UID_RE = re.compile(r"(?<![A-Za-z0-9])U[0-9a-f]{32}(?![A-Za-z0-9])")
-_CRED_SA_EMAIL_RE = re.compile(r"[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.iam\.gserviceaccount\.com")
+# 左界 `(?<![A-Za-z0-9._-])`＋本地部上限 `{1,64}`（RFC 5321）：沒有它時，長 ID 字串（`"a"*100k`）每個起點都往右掃整段再失敗＝二次方回溯（O1 M-1：100k≈7s）
+_CRED_SA_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{1,64}@[A-Za-z0-9-]+\.iam\.gserviceaccount\.com")
 # 裸試算表 ID 啟發式（env／secrets 都沒設定時的最後防線）：以 1 開頭、33–60 碼、同時含大寫／小寫／數字，且前後不連著 ID 字元。
 # 純小寫 hex（sha／md5／uuid）、純數字、日期、一般中文文字不會中（誤遮負控）；中者換成與其他形同一雜湊。
 _BARE_SHEET_ID_RE = re.compile(
@@ -186,16 +189,28 @@ def _decompose_credential(v: str) -> list:
     out: list = []
     try:
         if "://" in v:
-            from urllib.parse import urlsplit
+            from urllib.parse import unquote, urlsplit
             p = urlsplit(v)
             user, pw = p.username or "", p.password or ""
-            host = p.hostname or ""
-            tail = p.netloc.rsplit("@", 1)[-1]
-            out += [x for x in (pw,) if len(x) >= 6]
-            out += [x for x in (user, host, tail, p.netloc, f"{user}:{pw}" if user and pw else "") if len(x) >= 8]
+            tail = p.netloc.rsplit("@", 1)[-1]                       # 原大小寫（`p.hostname` 會轉小寫，混合大小寫 host 單獨出現會漏）
+            host = tail.rsplit(":", 1)[0] if (":" in tail and not tail.endswith("]")) else tail
+            pw_forms = [pw, unquote(pw)]                              # URL 編碼形（p%40ssw0rd9）與解碼形（p@ssw0rd9）都要遮
+            user_forms = [user, unquote(user)]
+            out += [x for x in pw_forms if len(x) >= 6]
+            out += [x for x in user_forms if len(x) >= 8]
+            for h in (host, host.lower()):
+                if len(h) >= 8:
+                    out.append(h)
+            for t in (tail, tail.lower(), p.netloc, p.netloc.lower()):
+                if len(t) >= 8:
+                    out.append(t)
+            for u in user_forms:
+                for w in pw_forms:
+                    if u and w and len(f"{u}:{w}") >= 8:
+                        out.append(f"{u}:{w}")
             try:
                 if host and p.port:
-                    out.append(f"{host}:{p.port}")
+                    out += [f"{host}:{p.port}", f"{host.lower()}:{p.port}"]
             except ValueError:
                 pass
         elif v.lstrip().startswith("{"):
@@ -226,6 +241,26 @@ def _env_credentials() -> tuple:
     return tuple(dict.fromkeys([c for c in out if len(c) >= 8] + parts))
 
 
+def _mask_pem_complete(text: str) -> str:
+    """完整 PEM 私鑰區塊（BEGIN…END）整塊換成固定記號。以 `search` 逐段掃描、不用 `.*?`：
+    一個 END 都找不到時**只掃一次就停**（多個 BEGIN 不再各自掃到字串尾＝二次方）；冪等（輸出本身再遮仍相同）。"""
+    out, pos = [], 0
+    while True:
+        b = _PEM_BEGIN_RE.search(text, pos)
+        if not b:
+            break
+        e = _PEM_END_RE.search(text, b.end())
+        if not e:
+            break
+        out.append(text[pos:b.start()])
+        out.append("-----BEGIN PRIVATE KEY-----" + _CRED_MASK + "-----END PRIVATE KEY-----")
+        pos = e.end()
+    if not out:
+        return text
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def mask_text(text, sheet_ids=()) -> str:
     """**對外輸出的例外文字**遮罩（BL-0600）：把夾帶的試算表 ID／URL 以 `mask_key` 同一雜湊（`#<sha8>`）取代。
 
@@ -243,7 +278,7 @@ def mask_text(text, sheet_ids=()) -> str:
             out = _rx.sub(lambda m: m.group(1) + _sheet_digest(m.group(2)), out)
         for _cred in sorted(_env_credentials(), key=len, reverse=True):      # 已設定的機密值：精確取代（長者優先）
             out = out.replace(_cred, _CRED_MASK)
-        out = _CRED_PEM_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK + "-----END PRIVATE KEY-----", out)
+        out = _mask_pem_complete(out)
         out = _CRED_PEM_TRUNC_RE.sub("-----BEGIN PRIVATE KEY-----" + _CRED_MASK, out)
         for _rx in (_CRED_AUTH_RE, _CRED_BEARER_RE, _CRED_FIELD_RE, _CRED_SIG_RE):   # 第三批：憑證形（Authorization 先於一般欄位，避免只遮到 scheme）
             out = _rx.sub(lambda m: m.group(1) + _CRED_MASK, out)
