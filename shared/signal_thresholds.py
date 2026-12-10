@@ -459,3 +459,25 @@ LADDER235_DEFENSE_LOOKBACK_W: int = 8      # 落底回升:近 N 週曾探到年�
 # ════════════════════════════════════════════════════════════════════════
 SATELLITE_STOP_GAIN_BATCH_PCT: float = 15.0   # 衛星未實現獲利 ≥ 此 → 💰 分批停利
 SATELLITE_STOP_GAIN_FORCE_PCT: float = 20.0   # 衛星未實現獲利 ≥ 此 → 🔴 強制停利(轉回核心)
+
+
+# ── 指標值域（資料層單一來源；D1 動態測試第一級，AI2 裁定 2026-12-10 內部自決）──────────────
+# 硬剔除只限「定義上不可能」與非有限值：value ≤ 0 的必為正指標 → Missing＋原因（不轉 0／中性、不前值填補）。
+# 其餘「合理範圍」（離群、殖利率／利差界、跳動幅度）**不在此硬剔**：屬待 GPT 內容核的候選，只能做 §1 資料疑義旗標
+# （不改值、不進燈號／分數／四軸），登記於 BACKLOG 原 ID；未核前不實作旗標，亦不新增任何使用者面字樣。
+INDICATOR_MUST_BE_POSITIVE_KEYS: frozenset[str] = frozenset(
+    {"vol_index", "taiex", "sp500", "leading_index", "coincident_index"})
+INDICATOR_FX_KEY_PREFIX: str = "fx_twd_per_"      # 匯率價格必為正（TWD／外幣）
+INDICATOR_NONPOSITIVE_DISTRUSTED_KEYS: frozenset[str] = frozenset({"credit_spread_pct"})
+# HY OAS ≤ 0：實務不成立、常為缺值替身 → 視為不可信（原因須寫「不可信」，不寫「不可能」）
+
+
+def nonpositive_value_reason(key: str, number: float) -> str | None:
+    """`number ≤ 0` 且該指標屬必為正／不可信集合 → 回原因字串；否則 None（含 NaN：非有限另由呼叫端處理）。"""
+    if not (number <= 0):          # NaN 比較為 False → 不在此處理
+        return None
+    if key in INDICATOR_MUST_BE_POSITIVE_KEYS or key.startswith(INDICATOR_FX_KEY_PREFIX):
+        return f"{key} ≤ 0（此指標定義上必為正）"
+    if key in INDICATOR_NONPOSITIVE_DISTRUSTED_KEYS:
+        return f"{key} ≤ 0 視為不可信（缺值替身）"
+    return None
