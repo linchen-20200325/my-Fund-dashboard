@@ -478,7 +478,8 @@ def render_t7_section() -> None:
                                      for f in st.session_state.get("portfolio_funds", [])}
                     _n = save_all_ledgers_snapshot(
                         _c_s, _sid_s,
-                        st.session_state.t7_ledgers, _funds_lookup)
+                        st.session_state.t7_ledgers, _funds_lookup,
+                        ledger_class=_LedT7)
                     # v18.182：同步寫人看得懂的完整成本帳本 _持倉總覽
                     _n_ov = save_holdings_overview(
                         _c_s, _sid_s,

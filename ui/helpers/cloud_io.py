@@ -328,8 +328,9 @@ def dump_all_to_sheet(client: object,
                          for _f in ss.get("portfolio_funds", []) or []}
         if _t7_dict:
             try:
+                from services.ledger_service import Ledger as _LedSave
                 out["n_state"] = save_all_ledgers_snapshot(
-                    client, sheet_id, _t7_dict, _funds_lookup)
+                    client, sheet_id, _t7_dict, _funds_lookup, ledger_class=_LedSave)
             except (PolicySheetError, OAuthError) as _e_sn:
                 out["warnings"].append(
                     f"_T7_State 寫入失敗：{str(_e_sn)[:120]}")

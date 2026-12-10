@@ -114,16 +114,15 @@ def _restore_failure(raw: Any, ledger_class: Any) -> "str | None":
     """單列 ledger_json 能否還原——**載入端與存檔端共用的唯一判定**（O F-2）。
 
     能還原 → None；不能 → 原因字串（缺欄名清單，或例外類名）。
-    有 ledger_class：實際 `json.loads` ＋ `ledger_class.from_dict`（與載入同一路徑，連交易列壞也抓得到）。
-    無 ledger_class：退而求其次用純函式 `snapshot_missing_fields`（只判 position 狀態欄）。
+    實際 `json.loads` ＋ `ledger_class.from_dict`（與載入同一路徑，連交易列壞也抓得到）。
+    **ledger_class 為 None → 一律視為不可還原（保守保留）**，不降級為只查缺欄（O F-3）：
+    不知道怎麼還原就不能斷言「這列沒價值、可以覆蓋」。
     """
+    if ledger_class is None:
+        return "未提供 ledger_class（保守保留）"
     try:
-        d = _json.loads(raw)
-        if ledger_class is not None:
-            ledger_class.from_dict(d)
-            return None
-        miss = snapshot_missing_fields(d)
-        return ("缺欄 " + ",".join(miss)) if miss else None
+        ledger_class.from_dict(_json.loads(raw))
+        return None
     except Exception as e:  # noqa: BLE001 — 任何還原失敗都視為「不可還原」
         miss = getattr(e, "missing", None)
         return ("缺欄 " + ",".join(miss)) if miss else type(e).__name__
@@ -156,7 +155,8 @@ def save_all_ledgers_snapshot(
     ledger_class: Any = None,
 ) -> int:
     """
-    把 t7_ledgers 全表寫進 _T7_State（清掉舊資料再 batch 寫入）。
+    把 t7_ledgers 全表寫進 _T7_State（清掉舊資料再 batch 寫入；不可還原的既有列原樣保留，見 `_restore_failure`）。
+    ledger_class：呼叫端須明確傳入（Ledger 類別，供試跑還原判定）；未傳＝保守保留所有未寫入的既有列。
     ledgers_dict: {pk_str: Ledger}
     funds_lookup: {pk_str: fund_dict} 用來取 policy_id（可省略，從 pk_str 解析）
     回傳實際寫入列數。
@@ -198,9 +198,10 @@ def save_all_ledgers_snapshot(
     #     若直接 clear 再只寫 session 內的帳本，該檔連交易史會被永久覆蓋。
     #     → 清空前先讀回，凡「pk 不在本次寫入集合、且 ledger_json 不可還原（缺欄／壞 JSON）」的原列原樣回寫。
     #     讀回失敗＝無法確認有沒有要保留的列 → 拒存（Fail Loud），不冒險覆蓋。
-    #     試跑還原用的類別：呼叫端傳入，否則取 ledgers_dict 內第一個帳本的型別（同一路徑，不另寫判定）。
-    _cls = ledger_class or next((type(v) for v in ledgers_dict.values() if v is not None), None)
-    preserved = _collect_unrestorable_rows(ws, {r[0] for r in rows}, _cls)
+    #     ledger_class 由呼叫端明確傳入（不從 session 內容推斷——session 0 檔時推不出來）；
+    #     未傳＝保守保留所有「不在寫入集合」的既有列。session 為空 dict（使用者刪光帳本）同樣經過此判定：
+    #     可還原的列照舊被清掉（使用者意圖），不可還原的列保留。
+    preserved = _collect_unrestorable_rows(ws, {r[0] for r in rows}, ledger_class)
 
     # 2. 一次清空整個 worksheet（保留結構，清掉所有 cell）
     try:

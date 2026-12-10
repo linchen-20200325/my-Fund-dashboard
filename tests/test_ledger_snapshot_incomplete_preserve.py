@@ -81,7 +81,7 @@ def test_load_without_skipped_out_still_works():
 def test_save_after_partial_load_keeps_incomplete_row_verbatim():
     ws, bad = _two_row_ws()
     loaded = load_all_ledgers_snapshot(_client(ws), "S", Ledger)
-    n = save_all_ledgers_snapshot(_client(ws), "S", loaded)
+    n = save_all_ledgers_snapshot(_client(ws), "S", loaded, ledger_class=Ledger)
     pks = {r[0] for r in ws.rows}
     assert pks == {"P1::GOOD", "P1::BAD"}, "缺欄那列被存檔覆蓋＝交易史永久遺失"
     kept = next(r for r in ws.rows if r[0] == "P1::BAD")
@@ -92,7 +92,7 @@ def test_save_after_partial_load_keeps_incomplete_row_verbatim():
 def test_save_overwrites_incomplete_row_when_same_pk_is_rewritten():
     ws, _ = _two_row_ws()
     fixed = {"P1::BAD": _good_ledger("BAD"), "P1::GOOD": _good_ledger("GOOD")}
-    save_all_ledgers_snapshot(_client(ws), "S", fixed)
+    save_all_ledgers_snapshot(_client(ws), "S", fixed, ledger_class=Ledger)
     assert len(ws.rows) == 2
     assert json.loads(next(r for r in ws.rows if r[0] == "P1::BAD")[4])["position"]["cost_unit_with_div"] is not None
 
@@ -102,7 +102,7 @@ def test_save_refuses_when_readback_fails():
     ws.fail_read = True
     before = [list(r) for r in ws.rows]
     with pytest.raises(PolicySheetError):
-        save_all_ledgers_snapshot(_client(ws), "S", {"P1::GOOD": _good_ledger()})
+        save_all_ledgers_snapshot(_client(ws), "S", {"P1::GOOD": _good_ledger()}, ledger_class=Ledger)
     assert ws.rows == before, "讀回失敗不得先 clear"
 
 
@@ -110,13 +110,13 @@ def test_complete_rows_not_in_session_are_still_dropped_as_before():
     """只保留『不可還原』列；完整但不在 session 的列維持原行為（使用者刪除帳本）。"""
     good = _good_ledger("OLD").to_dict()
     ws = _StatefulWs([_row("P1::OLD", good)])
-    save_all_ledgers_snapshot(_client(ws), "S", {"P1::NEW": _good_ledger("NEW")})
+    save_all_ledgers_snapshot(_client(ws), "S", {"P1::NEW": _good_ledger("NEW")}, ledger_class=Ledger)
     assert [r[0] for r in ws.rows] == ["P1::NEW"]
 
 
 def test_corrupt_json_row_is_preserved_too():
     ws = _StatefulWs([["P1::X", "X", "USD", "P1", "{not json", "t"]])
-    save_all_ledgers_snapshot(_client(ws), "S", {"P1::NEW": _good_ledger("NEW")})
+    save_all_ledgers_snapshot(_client(ws), "S", {"P1::NEW": _good_ledger("NEW")}, ledger_class=Ledger)
     assert {r[0] for r in ws.rows} == {"P1::NEW", "P1::X"}
 
 
@@ -166,7 +166,7 @@ def test_bad_transaction_row_is_skipped_with_reason_and_stderr(capsys):
 def test_bad_transaction_row_survives_save():
     ws, bad = _bad_txn_ws()
     loaded = load_all_ledgers_snapshot(_client(ws), "S", Ledger)
-    save_all_ledgers_snapshot(_client(ws), "S", loaded)
+    save_all_ledgers_snapshot(_client(ws), "S", loaded, ledger_class=Ledger)
     kept = next(r for r in ws.rows if r[0] == "P1::BAD")
     assert json.loads(kept[4]) == bad, "交易列壞的原列被存檔覆蓋＝交易史永久遺失（F-2）"
 
@@ -178,6 +178,7 @@ def test_load_and_save_share_one_restorable_definition():
     good_raw = ws.rows[0][4]
     assert _restore_failure(good_raw, Ledger) is None
     assert _restore_failure(ws.rows[1][4], Ledger) == "KeyError"
+    assert _restore_failure(good_raw, None) is not None          # 無 class 不降級
     assert _restore_failure("{oops", Ledger) is not None
 
 
@@ -186,5 +187,30 @@ def test_readback_uses_numericise_ignore_all():
     seen = {}
     orig = ws.get_all_records
     ws.get_all_records = lambda **kw: (seen.update(kw) or orig(**kw))
-    save_all_ledgers_snapshot(_client(ws), "S", {"P1::GOOD": _good_ledger()})
+    save_all_ledgers_snapshot(_client(ws), "S", {"P1::GOOD": _good_ledger()}, ledger_class=Ledger)
     assert seen.get("numericise_ignore") == ["all"]
+
+
+def test_empty_session_without_class_preserves_bad_transaction_row():
+    """O F-3：session 0 檔＋不傳 ledger_class＋既有壞交易列 → 原列保留（不從 session 推斷型別、不降級）。"""
+    ws, bad = _bad_txn_ws()
+    save_all_ledgers_snapshot(_client(ws), "S", {})
+    pks = {r[0] for r in ws.rows}
+    assert "P1::BAD" in pks
+    assert json.loads(next(r for r in ws.rows if r[0] == "P1::BAD")[4]) == bad
+
+
+def test_empty_session_with_class_drops_complete_rows_but_keeps_unrestorable():
+    """使用者刪光帳本（空 dict）＋明確傳 class：可還原的列照舊清掉（使用者意圖），壞列保留。"""
+    ws, bad = _bad_txn_ws()
+    save_all_ledgers_snapshot(_client(ws), "S", {}, ledger_class=Ledger)
+    assert [r[0] for r in ws.rows] == ["P1::BAD"]
+
+
+def test_callers_pass_ledger_class_explicitly():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    t7 = (root / "ui" / "tab3_t7_ledger.py").read_text(encoding="utf-8")
+    cio = (root / "ui" / "helpers" / "cloud_io.py").read_text(encoding="utf-8")
+    assert "ledger_class=_LedT7" in t7
+    assert "ledger_class=_LedSave" in cio

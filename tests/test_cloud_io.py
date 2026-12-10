@@ -23,7 +23,7 @@ def test_dump_all_to_sheet_success(monkeypatch):
 
     monkeypatch.setattr(cloud_io, "upsert_fund_in_policy", _fake_upsert)
     monkeypatch.setattr(cloud_io, "save_all_ledgers_snapshot",
-                         lambda c, s, t, f: 7)
+                         lambda c, s, t, f, ledger_class=None: 7)
     monkeypatch.setattr(cloud_io, "save_holdings_overview",
                          lambda c, s, t, f: 5)
 
@@ -420,7 +420,7 @@ def test_v1_path_unchanged_when_v1(monkeypatch):
                          lambda c, s, pid, row: _v1_upserts.append(
                              (pid, row["fund_url"])))
     monkeypatch.setattr(cloud_io, "save_all_ledgers_snapshot",
-                         lambda c, s, t, f: 0)
+                         lambda c, s, t, f, ledger_class=None: 0)
     monkeypatch.setattr(cloud_io, "save_holdings_overview",
                          lambda c, s, t, f: 0)
 
