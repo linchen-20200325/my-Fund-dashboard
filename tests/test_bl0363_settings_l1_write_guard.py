@@ -125,6 +125,25 @@ def test_write_paths_open_only_the_secret_sheet_and_never_create_copy_or_delete(
     assert [c for c in book.calls if c[0] == "add_worksheet"], "前提：分頁建立是既定規格內的唯一建立動作"
 
 
+def _mi_row():
+    return {"indicator_key": "vol_index", "obs_date": "2026-09-01", "release_date": "2026-09-01",
+            "value_num": 17.42, "value_unit": "index", "source_tier": "市場指標", "is_revised": False,
+            "fetched_at": "2026-09-25T06:00:00Z"}
+
+
+def test_append_market_indicator_opens_only_the_secret_sheet(strict_env):
+    """第 4 個 `_run(write=True)` 呼叫點：append_market_indicator 同樣只開 secret 那一本、不建／複製／刪。"""
+    book, client = strict_env
+    out = R.append_market_indicator([_mi_row()], mask=_mask)
+    assert out["appended"] == 1, out
+    assert client.opened and set(client.opened) == {SECRET_SHEET}, client.opened
+    names = {c[0] for c in book.calls}
+    assert not names & {"del_worksheet", "duplicate_sheet", "create", "copy"}, names
+    with pytest.raises(TypeError):
+        R.append_market_indicator([_mi_row()], mask=_mask, sheet_id="OTHER")           # type: ignore[call-arg]
+    assert "OTHER" not in client.opened
+
+
 def test_sheet_id_argument_cannot_redirect_the_write_target(strict_env):
     book, client = strict_env
     with pytest.raises(TypeError):
