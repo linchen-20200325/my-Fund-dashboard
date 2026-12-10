@@ -372,7 +372,7 @@ def _render_alo2(block: dict, scenario: str, ctx=None, *, plain_mode: bool = Fal
     if quiet is not None:
         # 收起：不畫佔位（被原因行取代）與「這張卡回答什麼」那句；卡尾與說明句只拿掉重複句與同源衍生的 ⬜。
         _quiet_head(block, quiet)
-        _lines([line for line in block["tail_lines"] if sections.quiet_keep(quiet, line)], "alo-line")
+        _lines([line for line in logic.alo2_tail_lines(block) if sections.quiet_keep(quiet, line)], "alo-line")
         _lines([line for line in block["detail_lines"] if sections.quiet_keep(quiet, line)])
         return
     _card_head(block, plain_mode)
@@ -387,7 +387,7 @@ def _render_alo2(block: dict, scenario: str, ctx=None, *, plain_mode: bool = Fal
                 ],
             )
         )
-    _lines(block["tail_lines"], "alo-line")
+    _lines(logic.alo2_tail_lines(block), "alo-line")
     _lines([block["answers"]] + block["detail_lines"])
 
 

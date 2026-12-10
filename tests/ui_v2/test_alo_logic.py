@@ -1067,6 +1067,55 @@ def test_ALO2部分類別缺基準值_有值的類別照判內外_缺值的類�
     assert any(line.startswith("合計未涵蓋") for line in card["tail_lines"])
 
 
+def test_ALO2部分缺值_卡尾揭露僅含已證N比M類_占比非全體_未涵蓋金額不是0():
+    """GPT c7572497738 第 1 點：有類別缺值時，有值列占比以已證類別為分母歸一，須明示非全體。
+    `nofx`：核心、衛星缺匯率（2 類缺）、現金有值 → 已證 1／3 類。有值列數字（現金 100.0%）與模型輸出一字不動（黃金檔不變）。"""
+    card = _block(_model("nofx"), "ALO-2")
+    rows = {r["_bucket"]: r for r in card["_rows"]}
+    assert rows[fixtures.CASH]["current_text"] == "100.0%"                          # 數字不改
+    assert not any("占比非全體" in l for l in card["tail_lines"])                    # 模型輸出不改（揭露只在顯示層）
+    shown = logic.alo2_tail_lines(card)
+    line = next(l for l in shown if l.startswith("合計未涵蓋"))
+    assert line.endswith(logic.PARTIAL_DISCLOSURE.format(n=1, m=3)), line           # N／M 正確：有值 1／共 3
+    assert "占比非全體" in line and "不是 0" in line
+    assert shown[: len(shown)] != card["tail_lines"] and len(shown) == len(card["tail_lines"])   # 只改該行，不增減行
+
+
+def test_ALO2全部類別都有值_卡尾沒有部分揭露句():
+    card = _block(_model("full"), "ALO-2")
+    assert logic.alo2_tail_lines(card) == card["tail_lines"]
+
+
+def test_ALO2全缺沒有可用分母_不加部分揭露句():
+    """只留外幣持倉（`nofx` 沒有匯率）→ 每一類都缺值（同一理由→整塊來源缺空狀態，無占比可歸一）：不加「已證 N／M」。"""
+    dataset = fixtures.scenario_with("nofx")
+    dataset["holding"] = [h for h in dataset["holding"] if h["ccy"] != "TWD"]
+    card = _block(logic.build_page_model(dataset), "ALO-2")
+    assert card["placeholder"] is not None or card["_no_denominator"] is True, "前提：沒有可歸一的分母"
+    assert logic.alo2_tail_lines(card) == card["tail_lines"]
+
+
+def test_ALO2所有情境_顯示層只可能多出揭露句_其餘行與模型一致():
+    for name in fixtures.ALL_SCENARIO_NAMES:
+        for card in (_block(_model(name), "ALO-2"),):
+            shown = logic.alo2_tail_lines(card)
+            assert len(shown) == len(card["tail_lines"]), name
+            for got, base in zip(shown, card["tail_lines"]):
+                assert got == base or got == base + logic.PARTIAL_DISCLOSURE.format(
+                    n=sum(1 for v in card["_values"].values() if v["value"] is not None), m=len(card["_values"])), name
+
+
+def test_ALO2部分缺揭露_突變拿掉揭露必紅():
+    """變異：把揭露常數清空（等同拿掉揭露）→ 部分缺情境的顯示行不再含「占比非全體」，上面的斷言必紅。"""
+    original = logic.PARTIAL_DISCLOSURE
+    try:
+        logic.PARTIAL_DISCLOSURE = ""
+        line = next(l for l in logic.alo2_tail_lines(_block(_model("nofx"), "ALO-2")) if l.startswith("合計未涵蓋"))
+        assert "占比非全體" not in line
+    finally:
+        logic.PARTIAL_DISCLOSURE = original
+
+
 def test_ALO2判準_目標合計0點9_每一列差額仍是當前減目標_不先歸一():
     dataset = fixtures.scenario("full")
     _setting(dataset, "alo_target_weights", [

@@ -380,6 +380,8 @@ TEXT_NOT_READY = "⬜ 資料未備"
 # D-3 第三輪補（總管派工；`DEC-2026-10-30-04` F-18）：有持倉列被略過時，各處「N 檔」的件數那一段改這一句 —— 既有字型
 # 「⬜ 資料未備：‹資料類›」（正式模式 ◇），資料類取 `page_health.DATA_CLASSES["holding"]`；同 `ui_v2/hld/logic.py::OMITTED_SUMMARY`。
 TEXT_OMITTED_COUNT = f"{TEXT_NOT_READY}：{page_health.DATA_CLASSES['holding']}"
+# 部分缺揭露句（暫擬；揭露字樣交 GPT 最終驗收，可原位改字）：接在 ALO-2 卡尾「合計未涵蓋 …」之後。N＝有值類別數、M＝全部類別數。
+PARTIAL_DISCLOSURE = "；僅含已證 {n}／{m} 類，占比非全體；未涵蓋金額無法計算（不是 0）"
 TEXT_NA_NO_TARGET = "⬜ 不適用：尚未設定目標"
 TEXT_NA_NO_BASIS = "⬜ 不適用：尚未選定比重基準"
 TEXT_NA_OVERFLOW = "⬜ 不適用：假設金額超出該類別現值"
@@ -881,6 +883,24 @@ def _row_order(targets, bucket_names, values):
     if UNCLASSIFIED in values and UNCLASSIFIED not in order:
         order.append(UNCLASSIFIED)
     return order
+
+
+def alo2_tail_lines(block: dict) -> list:
+    """ALO-2 卡尾的**顯示用**行：有類別缺值、其餘有值（部分缺）時，在「合計未涵蓋 …」那一行補揭露
+    「僅含已證 N／M 類，占比非全體；未涵蓋金額無法計算（不是 0）」（GPT 2026-12-10 第 1 點：未證分母不得讓部分歸一的占比看起來像全體）。
+
+    只讀 block（`_values`、`_no_denominator`、`placeholder`），**不回寫、不改 `build_page_model` 的輸出**（黃金檔不動）；
+    有值列的占比、差額、容許帶內外一字不改。全缺（沒有分母／整塊空狀態）或全有值時回原樣。
+    """
+    lines = list(block.get("tail_lines") or ())
+    values = block.get("_values") or {}
+    if block.get("placeholder") is not None or block.get("_no_denominator") or not values:
+        return lines
+    n = sum(1 for v in values.values() if v.get("value") is not None)
+    m = len(values)
+    if not 0 < n < m:
+        return lines
+    return [line + PARTIAL_DISCLOSURE.format(n=n, m=m) if line.startswith("合計未涵蓋") else line for line in lines]
 
 
 def _build_alo2(dataset) -> dict:
