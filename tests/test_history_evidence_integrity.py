@@ -144,7 +144,7 @@ def check_archive(rows, recs) -> list:
 
 def test_comments_archive_manifest_matches_parts():
     rows, recs = _load_archive(ARCH / "manifest.tsv", ARCH)
-    assert len(rows) >= 1426, f"manifest 列數 {len(rows)} 低於下限 1426（不得被刪減）"
+    assert len(rows) >= 2551, f"manifest 列數 {len(rows)} 低於下限 2551（不得被刪減）"
     errs = check_archive(rows, recs)
     assert not errs, errs[:10]
 
@@ -152,8 +152,9 @@ def test_comments_archive_manifest_matches_parts():
 def test_comments_archive_1435_manifest_matches_parts():
     rows, recs = _load_archive(ARCH_1435 / "manifest.tsv", ARCH_1435)
     assert {r["id"] for r in rows} >= {"7504774722", "7505857816", "7505903793", "7506025969", "7548495618"}, "#1435 封存缺必留 id"
+    assert len(rows) >= 312, f"#1435 manifest 列數 {len(rows)} 低於下限 312（不得被刪減）"
     assert not check_archive(rows, recs), check_archive(rows, recs)[:10]
-    for r in rows:   # 四則皆須逐字（verbatim）；不得被改成遮蔽版
+    for r in rows[:5]:   # 前五則必留管理留言皆須逐字（verbatim）；不得被改成遮蔽版
         assert str(recs[r["id"]][1].get("verbatim")) == "True", r["id"]
 
 
