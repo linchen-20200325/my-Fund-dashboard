@@ -193,7 +193,7 @@ B 不是任意抽新 facade 的授權：只有已確認符合 `ui_v3` import bou
 
 **重點事實（稽核據程式；凡抽查不到者標 UNVERIFIED）**
 
-- 逐檔原料：成本只有 `cost_twd`（int，TWD）；`return_pct` 是 NAV 價格報酬（百分點，期間為使用者設定 `hld_window_*`，不含配息與匯率）；配息為每單位原幣金額，`pay_date` 一律空、只有 `ex_date`；`DIV_DATE_IS_EX_DATE_VERIFIED = False` 時 `build_dividend_table` 整批 pending（現場行為 UNVERIFIED）。
+- 逐檔原料：成本只有 `cost_twd`（int，TWD）；`return_pct` 是 NAV 價格報酬（百分點，期間為使用者設定 `hld_window_*`〔2026-12-10 C 親核 `ui_v2/hld/live.py`：`hld_window_start`／`hld_window_end` 為 Sheet 設定、值型別 date、嚴格 `YYYY-MM-DD` 字串（`_parse_date`）；維持現行窗口，r06 §7「精確視窗校準及契約核定前不改正式規則」〕，不含配息與匯率）；配息為每單位原幣金額，`pay_date` 一律空、只有 `ex_date`；`DIV_DATE_IS_EX_DATE_VERIFIED = False` 時 `build_dividend_table` 整批 pending（現場行為 UNVERIFIED）。
 - 門檻都是使用者設定，不是 SSOT 常數，唯一寫死的是淨值過期 10 天（`ui_v2/thresholds.py`）；設定 JSON 的形狀由 `ui_v2` live 層自訂，不在 L2。
 - ui_v2 配息表欄名「入帳日」與 `79 §17.3` 衝突，New UI2 不得沿用。
 - Preview 執行期守衛（`tests/ui_v3/test_ui_v3_preview_not_formal_guard.py`）規定 import 全部 ui_v3 後不得載入 `services.v2_tables`；模組層 import `alo_holdings`／`nav_dividend` 的 adapter 會令它轉紅，而目前沒有載入端 composition root（G-2）。
@@ -908,6 +908,8 @@ A50 ▾ 完整持倉（保留 A50 完整寬表；欄位容器〔待 T6〕）
 **限制與未驗（作者揭露）**：（13）§11.9.5～§11.9.12 與 §11.11 由設計文件組單組撰寫，未經獨立 QA，不是真機驗收；（14）客戶 Stage 1 裁示為總管轉述的要點，非逐字，DEC 編號與內容以 `docs/DECISIONS.md` 為準（`DEC-2026-11-09-03`／`-04` 已登記於該檔）；（15）§11.9.12 所有 Streamlit 行為（巢狀 expander 限制於 1.59.x 的現況、錨點／`<details>`／JS 的消毒與執行、視窗寬度來源、rerun 與展開狀態）皆**未驗證**，只是設計候選；（16）「可用持倉列」「可靠證據」與程式證據的對映是作者讀碼（`ui_v3/adapters/assets_source.py`、`services/v2_tables/alo_holdings.py`），未實跑、未經客戶或獨立 QA 確認；（17）現行頁首導覽（文件流內、不吸頂）取自 `ui_v3/shell/nav.py` 讀碼，未在真機驗證，且與 §11.4 的「底部五格」寫法不一致，以 Shell 現況為準（§11.9.7）；（18）舊 UI 位置為約略位置；390／1280 像素、首屏高度、入口是否落在首屏皆為設計推測，未量測；（19）客戶 UI-1／UI-2／UI-3（`DEC-2026-11-09-04`，以 `docs/DECISIONS.md` 為準）為經總管轉述的要點，非逐字；A10／A20 三方案比較中 B 僅為「優先評估候選」，客戶並未選定 B；A50 暫行對映仍標「候選對映／未獨立驗證／不得直接升格 production contract」；A51 桌面列內詳情為優先設計候選、技術可行性未驗；線框全為設計、未量測，不是手機或 Cloud 驗收。
 
 ## 12. 健診「資料涵蓋 N／M 檔」呈現草稿（最小規格；只提候選，不正式定義、不硬算）
+
+> **2026-12-10 對映（不複寫 r06）**：N＝C 僅持有頁；私人持倉作資料與設定健康統計之四類母集見 r06 §3／`DEC-2026-12-07-07`。
 
 > **2026-11-09 客戶第二則裁示 N＝C（有意識，非漏刪；登記 DEC-2026-11-09-02〔已登記，以 `docs/DECISIONS.md` 為準；舊標「登記中」已更新，非漏刪〕，本檔不重述全文）**：暫不顯示新定義的「資料涵蓋 N／M 檔」；K2、K3 不升格；不算 n−j、n−m−j；不以讀取成功檔數冒充 Active Sheet 覆蓋率；舊 n／m／j 契約不變、不刪；New UI2 是否重用 n／m／j 依 G-1 另議；BL-0545 維持 NOT VERIFIED。無正式涵蓋計數時，只可呈現**已有核准字樣**的來源狀態與具體缺漏原因（見 §12.3 第三欄），**不得自創狀態詞**。下文 §12.1～§12.5 為裁示前草稿，保留作候選紀錄，**其中凡寫「待裁示」之 N 口徑，現況＝暫不顯示**。
 >

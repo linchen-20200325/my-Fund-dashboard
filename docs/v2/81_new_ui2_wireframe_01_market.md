@@ -67,7 +67,7 @@
 |---|---|---|---|
 | `taiex` | Yahoo Finance `^TWII`（非 TWSE 官方） | 日頻收盤；取 5y（`TAIEX_RANGE`） | ok／資料未備／系統錯誤 |
 | `sp500` | Yahoo Finance `^GSPC` | 日頻收盤；取 5y（`SP500_RANGE`） | 同上 |
-| `vix` | Yahoo `^VIX` | 日頻收盤；取 5y | 同上 |
+| `vix` | Yahoo `^VIX` | 日頻收盤；取 5y；與 `vol_index`（MKT-1）為兩條獨立取數路徑，兩路成功／失敗、觀測日、來源證據各自明示，不得用一路成功冒另一路成功（GPT #1435 c7500617473；2026-12-10 承接句） | 同上 |
 | `us10y`／`us2y` | FRED | 日頻，取最新 1500 筆（`FRED_VIEW_OBSERVATION_LIMIT`） | 同上 |
 | 其餘七個 | 無正式來源或未取得 | — | 資料未備（固定文案） |
 
