@@ -114,7 +114,7 @@ def fetch_fund_by_code(insurance_code: str, gemini_key: str = "",
 # 經 user Tab5 診斷證實：Yahoo + er-api 都能拿到值（31.29 / 31.48），但 Tab2
 # widget 仍顯示「都暫無」是因為 @_ttl_cache 把更早一次失敗的 None 鎖了 5 分鐘。
 # 改為手動字典 cache：只快取正值，None 不入 cache → 下次仍重試。
-_FX_CACHE: dict[tuple[str, str], tuple[float, float]] = {}   # (pair, key_hash) -> (timestamp, rate)
+_FX_CACHE: dict[tuple[str, str], tuple] = {}   # (ts, rate, as_of, source)；[0]/[1] 位置不變   # (pair, key_hash) -> (timestamp, rate)
 _FX_CACHE_TTL = 300.0
 
 
@@ -145,8 +145,56 @@ class _FxCacheProxy:
 register_cache(_FxCacheProxy())
 
 
+def _iso_date(v) -> "str | None":
+    """各來源的報價日 → ISO `YYYY-MM-DD`；無法解析 → None（不猜日期）。
+
+    吃 pandas Timestamp／datetime／date／'YYYY-MM-DD…' 字串；tz-aware 者取**其自身時區的日曆日**（不換算時區，
+    以來源宣告為準）。
+    """
+    try:
+        if v is None:
+            return None
+        if hasattr(v, "date") and callable(v.date):
+            d = v.date()
+            return d.isoformat() if hasattr(d, "isoformat") else None
+        t = str(v).strip()[:10]
+        import datetime as _dtm
+        return _dtm.date.fromisoformat(t).isoformat()
+    except Exception:
+        return None
+
+
+def _series_last_date(s) -> "str | None":
+    """序列最後一筆非 NaN 的日期（ISO）；失敗 → None。"""
+    try:
+        return _iso_date(s.dropna().index[-1])
+    except Exception:
+        return None
+
+
+def _erapi_asof(payload) -> "str | None":
+    """open.er-api 的 `time_last_update_utc`（如 'Wed, 10 Dec 2026 00:00:01 +0000'）→ 其宣告的 UTC 日期；失敗 → None。"""
+    try:
+        from email.utils import parsedate_to_datetime
+        _raw = (payload or {}).get("time_last_update_utc")
+        return parsedate_to_datetime(_raw).date().isoformat() if _raw else None
+    except Exception:
+        return None
+
+
 def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
-    """抓最新匯率（v18.275 精簡版）。
+    """抓最新匯率——數值相容包裝（簽名、回傳型別、None 語意與舊版逐字相同）；
+    as_of／來源請用 `get_latest_fx_with_meta`。"""
+    return get_latest_fx_with_meta(currency_pair, fred_api_key)[0]
+
+
+def get_latest_fx_with_meta(currency_pair: str, fred_api_key: str = "") -> "tuple[float | None, str | None, str | None]":
+    """抓最新匯率（v18.275 精簡版）；回 `(rate, as_of, source)`——**資料層單一權威實作**。
+
+    - `as_of`：來源報價日，ISO `YYYY-MM-DD`（非抓取時間；解析失敗 → None，數值照回、不猜日期）。
+      Yahoo＝序列最後一筆日期；FRED＝df 末列日期；open.er-api＝`time_last_update_utc`（RFC 1123，**取其宣告的 UTC 日期**，
+      不另換時區）；Frankfurter＝`date`。
+    - `source`：`yahoo_chart`／`fred:<SERIES_ID>`／`open.er-api`／`frankfurter`；全敗 → `(None, None, None)`。
 
     Chain：
         TWD pair (USDTWD / EURTWD / JPYTWD ...): Yahoo → open.er-api（兩個都實測可用）
@@ -166,8 +214,9 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
         rate (float > 0) 或 None；None 不會被快取。
     """
     import time as _t_fx
+    _NONE = (None, None, None)
     if not currency_pair:
-        return None
+        return _NONE
     pair = str(currency_pair).strip().upper()
     if not pair.endswith("=X"):
         pair = pair + "=X"
@@ -176,13 +225,13 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
     # 不足 6 碼的幣對一律視為「幣別未知」:不查匯率,回 None(fail closed)。
     if len(pair.replace("=X", "")) < 6:
         print(f"[get_latest_fx] ⛔ 幣對 {currency_pair!r} 不完整(幣別未知)→ 不查匯率")
-        return None
+        return _NONE
 
     # positive-only cache 查詢
     _cache_key = (pair, fred_api_key or "")
     _hit = _FX_CACHE.get(_cache_key)
     if _hit and (_t_fx.time() - _hit[0]) < _FX_CACHE_TTL:
-        return _hit[1]
+        return (_hit[1], _hit[2] if len(_hit) > 2 else None, _hit[3] if len(_hit) > 3 else None)
 
     # 解 ccy_base / ccy_quote：前 3 / 後 3 碼
     _stripped = pair.replace("=X", "")
@@ -190,9 +239,9 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
     _ccy_quote = _stripped[3:] if len(_stripped) >= 6 else ""
     _is_twd = "TWD" in (_ccy_base, _ccy_quote)
 
-    def _store(rate: float) -> float:
-        _FX_CACHE[_cache_key] = (_t_fx.time(), rate)
-        return rate
+    def _store(rate: float, as_of: "str | None" = None, source: "str | None" = None):
+        _FX_CACHE[_cache_key] = (_t_fx.time(), rate, as_of, source)
+        return (rate, as_of, source)
 
     # 1. Yahoo Chart API (走 NAS proxy via fetch_yf_close 既有路徑)
     try:
@@ -201,7 +250,7 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
         if _s is not None and not _s.empty:
             v = float(_s.dropna().iloc[-1])
             if v > 0:
-                return _store(v)
+                return _store(v, _series_last_date(_s), "yahoo_chart")
     except Exception as _e:
         print(f"[get_latest_fx] Yahoo {pair}: {_e}")
 
@@ -223,9 +272,10 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
                 if _df is not None and not _df.empty:
                     _val = float(_df.iloc[-1]["value"])
                     if _val > 0:
+                        _fred_asof = _iso_date(_df.iloc[-1].get("date")) if hasattr(_df.iloc[-1], "get") else None
                         if _mode == "inv":
-                            return _store(1.0 / _val)
-                        return _store(_val)
+                            return _store(1.0 / _val, _fred_asof, f"fred:{_series_id}")
+                        return _store(_val, _fred_asof, f"fred:{_series_id}")
             except Exception as _e:
                 print(f"[get_latest_fx] FRED {_series_id}: {_e}")
 
@@ -259,7 +309,7 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
                     _v = float(_d.get("rates", {}).get(_ccy_quote, 0) or 0)
                     if _v > 0:
                         _sb_fx.record_success(_erapi_key)
-                        return _store(_v)
+                        return _store(_v, _erapi_asof(_d), "open.er-api")
                 # HTTP 200 但 payload 不可用 → 來源活著,不是來源的錯,**不退避**
                 # (同 404 的道理:再打一次可能就好了,退避只會把資料藏起來)
             else:
@@ -285,7 +335,7 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
                 _v = float(_d.get("rates", {}).get(_ccy_quote, 0) or 0)
                 if _v > 0:
                     _sb_fx.record_success(_frank_key)
-                    return _store(_v)
+                    return _store(_v, _iso_date(_d.get("date")), "frankfurter")
             else:
                 _sb_fx.record_failure(_frank_key,
                                       _sb_fx.kind_for_status(_r.status_code))
@@ -294,7 +344,7 @@ def get_latest_fx(currency_pair: str, fred_api_key: str = "") -> "float | None":
             _sb_fx.record_failure(_frank_key, "unreachable")
     # 注意：None 不入 cache → 下次仍會 retry（v18.275 positive-only，未被退避推翻：
     # 退避不存值，chain 全敗仍是誠實的 None，§1 Fail Loud 不變）
-    return None
+    return _NONE
 
 
 def _clear_fx_cache() -> None:
@@ -485,7 +535,19 @@ def _latest_nav_expected_ccy(code: str) -> str:
 @register_cache
 @_ttl_cache(ttl_sec=TTL_5MIN, maxsize=128)   # v18.58: T7 每 fund render 一次
 def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "float | None":
-    """抓基金最新淨值。yfinance 為主，本檔既有 Morningstar / Cnyes 來源 fallback。
+    """抓基金最新淨值——數值相容包裝（簽名、回傳型別、None 語意與舊版相同）；as_of／來源請用 `get_latest_nav_with_meta`。"""
+    return get_latest_nav_with_meta(fund_ticker, expected_ccy)[0]
+
+
+@register_cache
+@_ttl_cache(ttl_sec=TTL_5MIN, maxsize=128)
+def get_latest_nav_with_meta(fund_ticker: str, expected_ccy: "str | None" = None) -> "tuple[float | None, str | None, str | None]":
+    """抓基金最新淨值，回 `(nav, as_of, source)`——**資料層單一權威實作**。
+
+    `as_of`：來源序列最後一筆的日期（ISO `YYYY-MM-DD`，非抓取時間；解析失敗 → None，數值照回、不猜日期）。
+    `source`：實際命中層 `yahoo_chart`／`yahoo_finance`／`cnyes`／`morningstar`；全敗 → `(None, None, None)`。
+
+    抓基金最新淨值。yfinance 為主，本檔既有 Morningstar / Cnyes 來源 fallback。
 
     回傳：最新淨值 (float)，全部失敗回 None。呼叫端不得自行偽造。
 
@@ -496,8 +558,9 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
     `expected_ccy`:呼叫端已確認的計價幣別;`None` → L1 自行判定(`_latest_nav_expected_ccy`);
     `""` → 呼叫端明示未知 / 衝突 → 非原生來源一律不採用。
     """
+    _NONE = (None, None, None)
     if not fund_ticker:
-        return None
+        return _NONE
     code = str(fund_ticker).strip().upper()
     _exp = (_latest_nav_expected_ccy(code) if expected_ccy is None
             else str(expected_ccy or "").strip().upper())
@@ -511,7 +574,7 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
                 and _latest_nav_ccy_ok(code, _s, _exp, "yf", True)):
             v = float(_s.dropna().iloc[-1])
             if v > 0:
-                return v
+                return (v, _series_last_date(_s), "yahoo_chart")
     except Exception as _e:
         print(f"[get_latest_nav/yf] {code}: {_e}")
 
@@ -520,7 +583,7 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
         s = _src_yahoo_finance_nav(code)
         if (s is not None and len(s.dropna()) > 0
                 and _latest_nav_ccy_ok(code, s, _exp, "yh", True)):
-            return float(s.dropna().iloc[-1])
+            return (float(s.dropna().iloc[-1]), _series_last_date(s), "yahoo_finance")
     except Exception as _e:
         print(f"[get_latest_nav/yh] {code}: {_e}")
 
@@ -529,7 +592,7 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
         s = _src_cnyes_nav(code)
         if (s is not None and len(s.dropna()) > 0
                 and _latest_nav_ccy_ok(code, s, _exp, "cnyes", False)):
-            return float(s.dropna().iloc[-1])
+            return (float(s.dropna().iloc[-1]), _series_last_date(s), "cnyes")
     except Exception as _e:
         print(f"[get_latest_nav/cnyes] {code}: {_e}")
 
@@ -538,8 +601,8 @@ def get_latest_nav(fund_ticker: str, expected_ccy: "str | None" = None) -> "floa
         s = _src_morningstar_nav(code)
         if (s is not None and len(s.dropna()) > 0
                 and _latest_nav_ccy_ok(code, s, _exp, "ms", True)):
-            return float(s.dropna().iloc[-1])
+            return (float(s.dropna().iloc[-1]), _series_last_date(s), "morningstar")
     except Exception as _e:
         print(f"[get_latest_nav/ms] {code}: {_e}")
 
-    return None
+    return _NONE

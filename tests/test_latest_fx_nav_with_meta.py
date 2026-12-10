@@ -1,0 +1,124 @@
+"""get_latest_fx／get_latest_nav 資料層回 (值, as_of, source)；舊函式為相容包裝（值恆等）。不打網路。"""
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+import repositories.fund as RF
+from repositories.fund import fx_and_main as FM
+
+
+class _Resp:
+    def __init__(self, payload, status_code=200):
+        self._p, self.status_code = payload, status_code
+
+    def json(self):
+        return self._p
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    RF._clear_fx_cache()
+    for f in (RF.get_latest_nav, RF.get_latest_nav_with_meta):
+        getattr(f, "cache_clear", lambda: None)()
+    yield
+
+
+def _yf(series):
+    return lambda pair, range_="5d", interval="1d": series
+
+
+# ── FX ────────────────────────────────────────────────────
+def test_fx_yahoo_meta_and_wrapper_identity(monkeypatch):
+    s = pd.Series([31.5, 32.0, 32.1], index=pd.date_range("2026-12-07", periods=3))
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(s))
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (pytest.approx(32.1), "2026-12-09", "yahoo_chart")
+    assert RF.get_latest_fx("USDTWD=X") == pytest.approx(32.1)           # 相容包裝＝meta[0]
+    # 快取命中仍帶 meta
+    assert RF.get_latest_fx_with_meta("USDTWD=X")[1:] == ("2026-12-09", "yahoo_chart")
+
+
+def test_fx_erapi_asof_from_declared_utc_and_failure_keeps_value(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    good = {"result": "success", "rates": {"TWD": 31.5}, "time_last_update_utc": "Wed, 09 Dec 2026 00:00:01 +0000"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(good))
+    v, a, s = RF.get_latest_fx_with_meta("USDTWD=X")
+    assert (v, a, s) == (pytest.approx(31.5), "2026-12-09", "open.er-api")
+    RF._clear_fx_cache()
+    bad = {"result": "success", "rates": {"TWD": 31.5}, "time_last_update_utc": "垃圾"}
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp(bad))
+    v, a, s = RF.get_latest_fx_with_meta("USDTWD=X")
+    assert v == pytest.approx(31.5) and a is None and s == "open.er-api"      # 數值照回、不猜日期
+
+
+def test_fx_fred_and_frankfurter_sources(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-08"], "value": [150.0]}))
+    v, a, s = RF.get_latest_fx_with_meta("JPYUSD=X", "k")
+    assert a == "2026-12-08" and s.startswith("fred:")
+    RF._clear_fx_cache()
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred", lambda *a, **k: pd.DataFrame())
+    monkeypatch.setattr("requests.get", lambda url, *a, **k: _Resp({"result": "fail"}) if "er-api" in url
+                        else _Resp({"rates": {"USD": 0.9}, "date": "2026-12-09"}))
+    v, a, s = RF.get_latest_fx_with_meta("CHFUSD=X", "")
+    assert (a, s) == ("2026-12-09", "frankfurter")
+
+
+def test_fx_all_fail_and_bad_input_are_triple_none(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp({}, 503))
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, None, None)
+    assert RF.get_latest_fx("USDTWD=X") is None
+    assert RF.get_latest_fx_with_meta("") == (None, None, None)
+    assert RF.get_latest_fx_with_meta("TWD") == (None, None, None)           # 幣別不完整 fail closed
+
+
+def test_fx_cache_tuple_is_four_elements_with_stable_prefix(monkeypatch):
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close",
+                        _yf(pd.Series([32.0], index=pd.date_range("2026-12-09", periods=1))))
+    RF.get_latest_fx("USDTWD=X")
+    ent = list(RF._FX_CACHE.values())[0]
+    assert len(ent) == 4 and ent[1] == pytest.approx(32.0) and ent[2:] == ("2026-12-09", "yahoo_chart")
+
+
+# ── NAV ───────────────────────────────────────────────────
+def _patch_nav(monkeypatch, *, yf=None, yh=None, cn=None, ms=None):
+    e = pd.Series(dtype=float)
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", lambda *a, **k: yf if yf is not None else e)
+    monkeypatch.setattr(FM, "_src_yahoo_finance_nav", lambda c: yh if yh is not None else e)
+    monkeypatch.setattr(FM, "_src_cnyes_nav", lambda c: cn if cn is not None else e)
+    monkeypatch.setattr(FM, "_src_morningstar_nav", lambda c: ms if ms is not None else e)
+    monkeypatch.setattr(FM, "_latest_nav_ccy_ok", lambda *a, **k: True)
+
+
+def test_nav_each_source_layer_meta(monkeypatch):
+    idx = pd.date_range("2026-12-08", periods=2)
+    for kw, name in (({"yf": pd.Series([1.0, 2.0], index=idx)}, "yahoo_chart"),
+                     ({"yh": pd.Series([1.0, 2.0], index=idx)}, "yahoo_finance"),
+                     ({"cn": pd.Series([1.0, 2.0], index=idx)}, "cnyes"),
+                     ({"ms": pd.Series([1.0, 2.0], index=idx)}, "morningstar")):
+        RF.get_latest_nav_with_meta.cache_clear() if hasattr(RF.get_latest_nav_with_meta, "cache_clear") else None
+        _patch_nav(monkeypatch, **kw)
+        assert RF.get_latest_nav_with_meta(f"T_{name}", "USD") == (2.0, "2026-12-09", name)
+        assert RF.get_latest_nav(f"T_{name}", "USD") == 2.0                  # 包裝＝meta[0]
+
+
+def test_nav_all_fail_triple_none(monkeypatch):
+    _patch_nav(monkeypatch)
+    assert RF.get_latest_nav_with_meta("ZZ_NONE", "USD") == (None, None, None)
+    assert RF.get_latest_nav("ZZ_NONE", "USD") is None
+    assert RF.get_latest_nav_with_meta("", "USD") == (None, None, None)
+
+
+def test_nav_asof_unparseable_index_keeps_value(monkeypatch):
+    _patch_nav(monkeypatch, cn=pd.Series([1.0, 3.0], index=["a", "b"]))
+    assert RF.get_latest_nav_with_meta("ZZ_BADIDX", "USD") == (3.0, None, "cnyes")
+
+
+def test_l2_facades_delegate(monkeypatch):
+    from services import fund_service as FS
+    monkeypatch.setattr(RF, "get_latest_fx_with_meta", lambda p, k="": (1.0, "2026-12-09", "x"))
+    monkeypatch.setattr(RF, "get_latest_nav_with_meta", lambda t, expected_ccy=None: (2.0, "2026-12-09", "y"))
+    assert FS.get_latest_fx_with_meta("USDTWD=X") == (1.0, "2026-12-09", "x")
+    assert FS.get_latest_nav_with_meta("T") == (2.0, "2026-12-09", "y")
