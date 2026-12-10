@@ -1371,7 +1371,7 @@ def render_portfolio_tab() -> None:
                             "跟著往下。真實金額請以保單對帳單為準。")
                 elif _curve_series:
                     # 有納入基金卻算不出曲線（共同交易日 <2）→ 原位明示缺值，不再整段靜默消失（附錄 A §1）
-                    st.caption("⬜ 無法計算：所選基金無共同交易日（共同交易日不足 2 天，不以填補代替）")
+                    st.caption("⬜ 無法計算：所選基金無共同交易日或投入金額缺（共同交易日不足 2 天，不以填補代替）")
             except Exception as _curve_e:
                 # v18.43 補錯誤型別讓使用者能 debug
                 _friendly_error(

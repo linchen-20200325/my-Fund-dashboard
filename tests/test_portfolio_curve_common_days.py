@@ -72,9 +72,9 @@ def test_nan_or_inf_principal_fund_is_excluded_not_counted_as_zero():
 
 def test_ui_shows_explicit_missing_text_when_curve_not_computable():
     s = (Path(__file__).resolve().parents[1] / "ui" / "tab3_portfolio.py").read_text(encoding="utf-8")
-    assert "⬜ 無法計算：所選基金無共同交易日" in s
+    assert "⬜ 無法計算：所選基金無共同交易日或投入金額缺" in s
     i = s.index("build_common_day_curve(_curve_series, _curve_amt)")
-    j = s.index("⬜ 無法計算：所選基金無共同交易日")
+    j = s.index("⬜ 無法計算：所選基金無共同交易日或投入金額缺")
     assert j > i and "elif _curve_series:" in s[i:j]       # 只在「有納入基金卻算不出」時顯示
 
 
