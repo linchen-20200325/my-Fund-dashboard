@@ -516,6 +516,7 @@ def test_diagnose_fx_yahoo_success_marked(monkeypatch):
     assert out["yahoo"]["rate"] == pytest.approx(32.1)
 
 
+@pytest.mark.usefixtures("offline_http")   # 密閉：診斷會順帶探測來源，走顯式失敗替身
 def test_diagnose_fx_frankfurter_absent_for_twd():
     """v18.275：TWD pair 的診斷不再回傳 frankfurter key（已從 dict 移除）。"""
     from repositories.fund import diagnose_fx_sources

@@ -31,6 +31,8 @@ import contextlib
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：整頁／整鏈渲染順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 
 # ══════════════════════════════════════════════════════════════════
 # 假 streamlit：記錄**送給 widget 的參數**（key / label），不是原始碼字串

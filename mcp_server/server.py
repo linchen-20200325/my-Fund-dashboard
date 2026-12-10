@@ -53,6 +53,11 @@ def get_macro_snapshot() -> dict:
     景氣位階 0-10(phase)、買/賣總結燈(action_light)、regime、
     雙演算法對帳(reconciliation)、風險警報(alerts)、資料血緣(provenance)。
 
+    Optional／coverage 契約:`verdict.coverage{n,m,text,undetermined}` 揭露有效指標覆蓋;
+    零可計分指標時 `composite_score`、`reconciliation.weighted_total` 為 null,
+    `phase.score_10`／`name`／`phase_en` 在證據不足時為 null(不回假 0.0／假 5.0／假「中性」);
+    `phase.rec_prob_pct` 來自 10Y-3M 利差模型,缺該指標才為 null。key 只增不減。
+
     FRED_API_KEY 讀自環境變數。資料全部來自儀表板的 L2 服務層(services/macro/*),
     與 Streamlit 網頁看到的同一套計算。缺 key / 全來源失敗時回
     `{"ok": false, "error": ...}`(誠實報錯,不回假數字)。

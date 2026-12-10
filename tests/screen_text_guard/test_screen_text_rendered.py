@@ -37,13 +37,20 @@ sys.path[:0] = {[str(_ROOT), str(_ROOT / 'tests' / 'ui_v3'), str(_ROOT / 'tests'
 """
 
 
-def _mkt(view_kwargs: str) -> str:
+def _mkt(view_kwargs: str, body: str = "m._render_mkt()") -> str:
+    """🌍 腳本。AppTest 在**同一個行程**執行腳本字串，所以 `adapter.load` 的覆寫必須在腳本結束時還原（BL-0606：
+    舊版永久覆寫，污染同一 pytest 行程內後面的 `tests/ui_v3/test_ui_v3_market_page_adapter.py`）。try/finally：腳本丟例外也還原。"""
+    indented = "\n".join("    " + ln for ln in body.splitlines())
     return _HEAD + f"""
 import market_stubs as ms
 from ui_v3.adapters import market_page as adapter
+_orig_load = adapter.load
 adapter.load = lambda sources: (ms.view(**{view_kwargs}), ms.table())
-from ui_v3 import app_preview as m
-m._render_mkt()
+try:
+    from ui_v3 import app_preview as m
+{indented}
+finally:
+    adapter.load = _orig_load
 """
 
 
@@ -58,9 +65,9 @@ V3_SCRIPTS = {
     "v3 🔍 初始": _V3 + "m._render_exp()\n",
     "v3 ⚙️ 無快照": _V3 + "m._render_set({})\n",
     # 先跑一次 🌍（留下 session 快照；暫時把 Status Bar 換成空函式，避免同一個 widget key 在同一次執行畫兩次），再畫 ⚙️。
-    "v3 ⚙️ 有快照": (_mkt("{}").replace("m._render_mkt()", "from ui_v3.pages import chrome as _c\n_real = _c.render_status\n"
-                                         "_c.render_status = lambda *a, **k: None\nm._render_mkt()\n_c.render_status = _real\n"
-                                         "m._render_set({})")),
+    "v3 ⚙️ 有快照": _mkt("{}", "from ui_v3.pages import chrome as _c\n_real = _c.render_status\n"
+                          "_c.render_status = lambda *a, **k: None\nm._render_mkt()\n_c.render_status = _real\n"
+                          "m._render_set({})"),
 }
 
 
@@ -128,3 +135,36 @@ def test_負控_畫面多一句HOLD或DEC_守衛必紅(screens):
     for extra in ("建議 HOLD", "依 DEC-1 辦理"):
         polluted = screens["v3 🤖"] + [extra]
         assert any(C.find_leaks(t) for t in polluted), extra
+
+
+# ───────── BL-0606：腳本不得把 ui_v3.adapters.market_page.load 永久覆寫（污染同行程後續測試）─────────
+
+def test_market_page_load_is_restored_after_the_mkt_script_runs():
+    from ui_v3.adapters import market_page as adapter
+
+    original = adapter.load
+    _run(_mkt("{}"))
+    assert adapter.load is original, "🌍 腳本結束後 market_page.load 不是原函式（BL-0606：測試間污染）"
+
+
+def test_market_page_load_is_restored_even_when_the_script_raises():
+    from ui_v3.adapters import market_page as adapter
+
+    original = adapter.load
+    at = AppTest.from_string(_mkt("{}", "raise RuntimeError('boom')"), default_timeout=90)
+    at.run()
+    assert at.exception, "負控：腳本本體確實丟了例外"
+    assert adapter.load is original
+
+
+def test_negative_control_old_permanent_override_would_be_detected():
+    """舊寫法（永久覆寫、不還原）：守衛的判定方式必須報得出來。"""
+    from ui_v3.adapters import market_page as adapter
+
+    original = adapter.load
+    old_style = _HEAD + "\nfrom ui_v3.adapters import market_page as adapter\nadapter.load = lambda sources: None\n"
+    try:
+        AppTest.from_string(old_style, default_timeout=90).run()
+        assert adapter.load is not original
+    finally:
+        adapter.load = original

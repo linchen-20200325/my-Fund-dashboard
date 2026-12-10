@@ -6,6 +6,8 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
+pytestmark = pytest.mark.usefixtures("offline_http")   # 密閉：順帶的取數一律走顯式失敗替身（0 次對外嘗試）
+
 from services import risk_radar as rr
 
 

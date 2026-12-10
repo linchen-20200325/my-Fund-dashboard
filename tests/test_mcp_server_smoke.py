@@ -112,8 +112,12 @@ def test_all_sources_down_raises(monkeypatch):
 def _patch_l2(monkeypatch):
     """monkeypatch 全部 L2 依賴,回傳含 NaN / Timestamp / numpy 的結構(輸入#3)。"""
     def _fetch(key):
-        return {"VIX": {"value": np.float64(15.0), "score": 1, "weight": 1,
-                        "source": "yahoo", "fetched_at": "2026-07-25T00:00:00"}}
+        # PR-4d：覆蓋門檻起作用，快樂路徑需足量有效 score（全 28 key）才不被判「⬜ 無法判定」
+        from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as _W
+        d = {k: {"value": 1.0, "score": 1, "weight": 1} for k in _W}
+        d["VIX"] = {"value": np.float64(15.0), "score": 1, "weight": 1,
+                    "source": "yahoo", "fetched_at": "2026-07-25T00:00:00"}
+        return d
 
     def _score(ind, *, provenance_out=None):
         if provenance_out is not None:
@@ -159,3 +163,93 @@ def test_snapshot_through_envelope_is_json_safe(monkeypatch):
     assert data["regime"]["conf"] is None                    # NaN → None
     assert data["regime"]["as_of"] == pd.Timestamp("2026-07-25").isoformat()
     json.dumps(env)                                           # 不可炸
+
+
+# ─────────────── P1 PR-4d：零／稀疏資料不外洩假中性、假 5.0 ───────────────
+def _real_l2(monkeypatch, ind):
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators", lambda key: ind)
+    monkeypatch.setattr(tools_macro, "reconcile_composite_score", lambda i: {"status": "n/a"})
+
+
+def test_snapshot_no_scored_indicator_is_undetermined_not_neutral(monkeypatch):
+    _real_l2(monkeypatch, {"_meta": {"x": 1}})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["level"] == "無法判定" and snap["verdict"]["icon"] == "⬜"
+    assert snap["verdict"]["coverage"]["n"] == 0 and snap["verdict"]["coverage"]["undetermined"] is True
+    assert snap["phase"]["score_10"] is None and snap["phase"]["name"] is None
+
+
+def test_snapshot_zero_scored_returns_none_not_0_0(monkeypatch):
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators", lambda key: {"_meta": {"x": 1}})
+    snap = build_macro_snapshot(fred_api_key="k")                          # reconcile 走真實實作
+    assert snap["composite_score"] is None
+    assert snap["reconciliation"]["weighted_total"] is None
+    assert snap["reconciliation"]["status"] == "no_data"
+
+
+def test_snapshot_rec_prob_is_independent_of_phase_score(monkeypatch):
+    # 只有 YIELD_10Y3M 有值（無 score）→ phase None，但衰退機率由利差獨立算出，保留
+    _real_l2(monkeypatch, {"YIELD_10Y3M": {"value": -1.0}})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["phase"]["score_10"] is None
+    assert snap["phase"]["rec_prob_pct"] is not None
+
+
+def test_snapshot_full_coverage_keeps_numeric_composite_and_weighted_total(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _real_l2(monkeypatch, {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    monkeypatch.undo()
+    monkeypatch.setattr(tools_macro, "fetch_all_indicators",
+                        lambda key: {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert isinstance(snap["composite_score"], float)
+    assert snap["reconciliation"]["weighted_total"] == snap["composite_score"]
+
+
+def test_snapshot_keys_without_score_are_not_scored_as_zero(monkeypatch):
+    _real_l2(monkeypatch, {"VIX": {"value": 15.0, "weight": 1.0}})            # 有值無 score
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["level"] == "無法判定" and snap["phase"]["score_10"] is None
+
+
+def test_snapshot_real_scores_keep_normal_verdict_and_phase(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _real_l2(monkeypatch, {k: {"score": 1, "weight": 1.0, "value": 1.0} for k in W})
+    snap = build_macro_snapshot(fred_api_key="k")
+    assert snap["verdict"]["coverage"]["undetermined"] is False
+    assert snap["verdict"]["level"] != "無法判定" and snap["phase"]["score_10"] is not None
+
+
+# ───────────── G1 三點（#1552 值域變更 null 化的配套）：contract_version、envelope 遮罩、僅本機 stdio ─────────────
+_SID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789SECRET"
+
+
+def test_snapshot_carries_contract_version(monkeypatch):
+    """值域變更（composite_score／weighted_total／phase.* 可為 null、verdict 新增「無法判定」）→ 契約版本號隨輸出公告；只增不減。"""
+    _patch_l2(monkeypatch)
+    snap = build_macro_snapshot(fred_api_key="testkey")
+    assert snap["contract_version"] == tools_macro.MACRO_SNAPSHOT_CONTRACT_VERSION == 2
+    assert type(snap["contract_version"]) is int
+
+
+def test_error_envelope_masks_sheet_ids_in_error_text_and_stderr(capsys):
+    """envelope 的 error 與 stderr log 沿用 BL-0600 同一遮罩（mask_key 同雜湊）：例外夾帶的試算表 ID／URL 不外洩給 MCP 消費端。"""
+    from infra import source_backoff as sb
+
+    def boom():
+        raise RuntimeError(f"APIError: https://sheets.googleapis.com/v4/spreadsheets/{_SID}/values/a")
+    env = error_envelope(boom)
+    assert env["ok"] is False and env["error_type"] == "RuntimeError"
+    assert _SID not in env["error"] and sb._sheet_digest(_SID) in env["error"]
+    assert _SID not in capsys.readouterr().err
+
+
+def test_error_envelope_plain_error_text_unchanged():
+    def boom():
+        raise ValueError("FRED_API_KEY 未設定")
+    assert error_envelope(boom) == {"ok": False, "error": "FRED_API_KEY 未設定", "error_type": "ValueError"}
+
+
+def test_mcp_package_documents_local_stdio_only():
+    import mcp_server
+    assert "只提供本機 stdio" in (mcp_server.__doc__ or "")

@@ -204,6 +204,10 @@ def _need_streamlit():
 
 
 @pytest.mark.slow
+# 斷網守衛例外（全專案唯一一支 allow_network；`tests/test_no_network_guard.py` 釘住不得增加）：
+# 本測試刻意把全域 opener／代理環境變數指向**本機回送死埠** 127.0.0.1:9 來重現 CI 污染，並連回本機 streamlit server；
+# 連線全程只在 loopback，沒有任何外網連線。守衛的「代理埠」規則會把 127.0.0.1:9 判為外連，故需標記。
+@pytest.mark.allow_network
 def test_全域urllib_opener被污染成死代理時_streamlit_server照樣連得上(monkeypatch):
     """重現 CI：同行程較早的測試讓 `urllib.request` 快取了一個指向 127.0.0.1:9 的全域 opener。"""
     import urllib.error
