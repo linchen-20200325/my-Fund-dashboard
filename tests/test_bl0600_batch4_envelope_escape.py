@@ -169,3 +169,12 @@ def test_short_credentials_without_port_not_left_beside_masked_host(monkeypatch,
     monkeypatch.setenv("PROXY_URL", "http://ab:cd@gateway.corp.example.com:3128")
     out = sb.mask_text(text)
     assert "ab:cd" not in out.lower() and "gateway.corp.example.com" not in out.lower(), out
+
+
+def test_long_and_short_fragments_coexist_longest_wins(monkeypatch):
+    """host 與 host:port 並存：同一位置必須取最長（連埠號一起遮）；「短者在前」的排序變異會殘留 `:3128`。"""
+    monkeypatch.setenv("PROXY_URL", "http://acct12345:pw-Secret99@gateway.corp.example.com:3128")
+    out = sb.mask_text("via gateway.corp.example.com:3128 and gateway.corp.example.com only")
+    assert "3128" not in out and "gateway.corp.example.com" not in out.lower(), out
+    out2 = sb.mask_text("via acct12345:pw-Secret99@gateway.corp.example.com:3128")
+    assert "3128" not in out2 and "acct12345" not in out2 and "pw-Secret99" not in out2, out2
