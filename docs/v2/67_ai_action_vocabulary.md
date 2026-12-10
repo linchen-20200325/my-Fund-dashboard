@@ -449,7 +449,7 @@ AI sentence → Digest fields → Rule Result → Rule ID → Canonical Data →
 | Health | freshness_state、stale、missing、unavailable、error、reason_code | `data_gaps`（固定碼）、`rejected_metrics`（上游已拒指標，只作追溯）、拒收 `reason_codes` | 部分：無 `freshness_state`／`stale`（門檻待裁示） |
 | Domain／Rule／Risk | domain 結果與輸入參照；Rule ID、rule_version、threshold；Risk Cap、System Action State | 無 | 缺：Risk Cap 只能 Missing（第 5.4 節）；規則結果來源層未定（BL-0527 第 4 項） |
 | 反證 | 最大反證（第 8.7、8.9 節） | `contradicting_evidence_refs`＋`contradiction_search` | 已承載（離線切片；見第 5 點） |
-| Audit | digest id、schema version、fingerprint、policy／prompt version | `FINGERPRINT_VERSION`（`ob-fp-1`）、`bundle_canonical_form`、`ui_v3/adapters/onebrain_bundle.py::evidence_key` | 部分：無 digest id、Digest schema version、policy／prompt version |
+| Audit | digest id、schema version、fingerprint、policy／prompt version | `FINGERPRINT_VERSION`（`services/onebrain/evidence_input.py`；版本字面以常數本身為準，本檔不寫死）、`bundle_canonical_form`、`ui_v3/adapters/onebrain_bundle.py::evidence_key` | 部分：無 digest id、Digest schema version、policy／prompt version |
 | Excluded | widget 展開、scroll、container 順序、cosmetic color、session-only metadata、delivery metadata | 指紋輸入不含 UI 狀態（`bundle_canonical_form`）；卡先後順序與 dict 鍵序不影響結果 | 已承載 |
 
 **3. 狀態碼分列**（各自獨立；**不新增狀態列舉**、不互轉、不合併成單一「未取得」；字彙對照見 `docs/evidence/data_state_vocabulary_crosswalk_d3a_2026_11_08.md`，其檔頭自述為對照表非契約）
