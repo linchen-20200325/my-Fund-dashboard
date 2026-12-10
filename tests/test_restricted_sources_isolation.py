@@ -43,7 +43,7 @@ def test_registry_covers_every_series_declared_by_update_script():
 
 
 # ── FRED ──────────────────────────────────────────────────────────────────
-@pytest.mark.parametrize("sid", ["DGS10", "BAMLH0A0HYM2", "PPIACO", "dgs2", "T10Y2Y", "FEDFUNDS"])   # T10Y2Y／FEDFUNDS：市場頁即時取數止血（2026-12-10）
+@pytest.mark.parametrize("sid", ["DGS10", "BAMLH0A0HYM2", "PPIACO", "dgs2", "T10Y2Y", "FEDFUNDS"])
 def test_fetch_fred_restricted_series_is_isolated(monkeypatch, sid):
     import repositories.macro.fred as F
     monkeypatch.setattr(F, "fetch_url", _boom)
@@ -52,13 +52,14 @@ def test_fetch_fred_restricted_series_is_isolated(monkeypatch, sid):
     assert df.empty and any(RS.REASON in str(v) for v in df.attrs.values())   # 原因碼可機讀；缺≠0（空，非 0）
 
 
-def test_fetch_fred_unrestricted_series_still_fetches(monkeypatch):
+def test_fetch_fred_unregistered_series_also_isolated_host_level(monkeypatch):
+    """O 殘留：liquidity_engine 等未登記序列也不得出門（FRED 主機層整體隔離，G c7551814231）。"""
     import repositories.macro.fred as F
     calls = []
     monkeypatch.setattr(F, "fetch_url", lambda *a, **k: calls.append(1))
     F.fetch_fred.cache_clear()
-    F.fetch_fred("PAYEMS", "KEY", 10)                  # 不在隔離集合（登記簿未列）→ 照舊出門（範圍不過寬）
-    assert calls
+    df = F.fetch_fred("T10Y2Y", "KEY", 10)
+    assert calls == [] and df.empty
 
 
 def test_mutant_switch_off_restores_fred_fetch(monkeypatch):
@@ -93,17 +94,17 @@ def test_fetch_yf_close_restricted_tickers_isolated(monkeypatch, t):
     assert s.empty and any(RS.REASON in str(v) for v in s.attrs.values())
 
 
-def test_fetch_yf_close_other_ticker_unaffected_and_mutant_off(monkeypatch):
+def test_fetch_yf_close_other_ticker_isolated_host_level_and_mutant_off(monkeypatch):
     import repositories.macro.yf as Y
     calls = []
     monkeypatch.setattr(Y, "fetch_url", lambda *a, **k: calls.append(1))
     Y.fetch_yf_close.cache_clear()
-    Y.fetch_yf_close("HG=F", "1y")                     # 非三 symbol → 不隔離
-    assert len(calls) == 1
+    Y.fetch_yf_close("HG=F", "1y")                     # Yahoo 主機層整體隔離（含 USDTWD=X／個股）
+    assert calls == []
     monkeypatch.setenv(RS.ENV_SWITCH, "off")
     Y.fetch_yf_close.cache_clear()
     Y.fetch_yf_close("^VIX", "1y")                     # mutant：開關 off → 出門
-    assert len(calls) == 2
+    assert len(calls) == 1
 
 
 # ── update_macro_history（寫 parquet）──────────────────────────────────────

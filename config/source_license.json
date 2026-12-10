@@ -187,14 +187,14 @@
       "unit": "fred_macro:T10Y2Y",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 term_spread_pct 來源 FRED T10Y2Y；AI2 一級安全止血（G1 判定市場頁即時取 FRED 且不查登記簿）。逐 series 明列，不借 FRED 萬用",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 term_spread_pct 來源 FRED T10Y2Y；AI2 一級安全止血。逐 series 明列，不借 FRED 萬用；tos_restricted 非法律違約認定、亦非已取得權利",
       "decided": "2026-12-10"
     },
     {
       "unit": "fred_macro:FEDFUNDS",
       "source": "fred",
       "class": "tos_restricted",
-      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 policy_rate_pct 來源 FRED FEDFUNDS；AI2 一級安全止血（G1 判定市場頁即時取 FRED 且不查登記簿）。逐 series 明列，不借 FRED 萬用",
+      "basis": "G 一手 #1435 c7552730138：FRED 條款 (p) 適用全部 FRED Content；市場頁 policy_rate_pct 來源 FRED FEDFUNDS；AI2 一級安全止血。逐 series 明列，不借 FRED 萬用；tos_restricted 非法律違約認定、亦非已取得權利",
       "decided": "2026-12-10"
     },
     {
@@ -260,6 +260,39 @@
     },
     "switch_env": "RESTRICTED_SOURCES_ISOLATION",
     "switch_default": "on",
-    "scope_note": "FRED：登記簿 fred_macro:* 序列；Yahoo：僅上列三 symbol；MoneyDJ：僅『持久化衍生』路徑（cache/nav 讀、fetch_nav_cache 寫、雲端 Sheet 回填、本機增量更新）。MoneyDJ 即時單檔取數與其餘 NV 來源（cnyes／FundClear／TDCC）未納入本切片，見 PR 說明。"
+    "scope_note": "FRED：登記簿 fred_macro:* 序列；Yahoo：僅上列三 symbol；MoneyDJ：僅『持久化衍生』路徑（cache/nav 讀、fetch_nav_cache 寫、雲端 Sheet 回填、本機增量更新）。MoneyDJ 即時單檔取數與其餘 NV 來源（cnyes／FundClear／TDCC）未納入本切片，見 PR 說明。",
+    "blocked_hosts": [
+      {
+        "host_suffix": "moneydj.com",
+        "status": "tos_restricted",
+        "basis": "MoneyDJ 服務條款 §5 禁自動下載／§6 禁 AI 使用、快取、建資料庫（G 已讀）"
+      },
+      {
+        "host_suffix": "finance.yahoo.com",
+        "status": "tos_restricted",
+        "basis": "Yahoo 條款禁自動化蒐集、商業再利用（G 已讀）；含 query1/query2"
+      },
+      {
+        "host_suffix": "stlouisfed.org",
+        "status": "tos_restricted",
+        "basis": "FRED 條款 (p) 禁儲存／快取／建資料庫；BAMLH0A0HYM2 為 ICE 內部使用（G 已讀）"
+      },
+      {
+        "host_suffix": "cnyes.com",
+        "status": "NV",
+        "basis": "鉅亨條款未驗證（JS 渲染頁取不到）；GPT 裁示未證權利一律停止"
+      },
+      {
+        "host_suffix": "fundclear.com.tw",
+        "status": "NV",
+        "basis": "基金資訊觀測站條款未驗證；同上"
+      },
+      {
+        "host_suffix": "tdcc.com.tw",
+        "status": "NV",
+        "basis": "集保條款未驗證；同上"
+      }
+    ],
+    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send、urllib OpenerDirector.open、urllib3 連線池）。已證可用（不隔離）：Fed 公有領域、Treasury FiscalData（限 fiscaldata.treasury.gov）、ECB。條件式 NV（不隔離但未驗證）：TWSE OpenAPI——限 data.gov.tw 上架 dataset＋顯名；顯名未實作、openapi terms 頁未讀；本 repo 僅 scripts/probe_twse_eps.py 讀取且排程已暫停，無產品 reader。未列於 blocked_hosts 者（Morningstar、er-api、Frankfurter、stooq、Cboe、SITCA、發行商官網等）狀態 NV 未納入，見 PR 說明殘餘。"
   }
 }
