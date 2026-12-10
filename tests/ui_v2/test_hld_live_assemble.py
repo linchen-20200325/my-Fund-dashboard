@@ -1571,3 +1571,24 @@ def test_端到端_assemble到build_淨值過期_相依淨值的值都是資料�
     assert logic.find_block(stale, "HLD-0")["_tone"] == "灰"
     texts = {i["_fund_code"]: i["nav_plot_text"] for i in logic.find_block(stale, "HLD-5")["_items"]}
     assert set(texts.values()) == {"⬜ 資料未備：最近淨值已超過 10 日"}
+
+
+# ── BL-0090（hld S4：持倉為空時 user_setting 錯誤在畫面上看不到）結案依據：鎖定現況 ──────────────────
+def _truly_empty_kwargs(**over):
+    kw = dict(holding_tables={"holding": [], "policy": [], "direct": [], "skipped_tabs": []},
+              key_results=[], nav_table=_empty_nav_table())
+    kw.update(over)
+    return kw
+
+
+def test_BL0090_持倉零列又設定讀取失敗_設定錯誤原文出現在畫面_HLD1_2_3進系統錯誤():
+    message = _unique("設定讀取失敗")
+    model = _build_model(_assemble(**_truly_empty_kwargs(settings=None, settings_error=message)))
+    shown = [s for s in _strings(model) if message in s]
+    assert shown and logic.fetch_failed_text(message) in _strings(model)      # 原文可見，不被「持倉為空」吃掉
+    for code in ("HLD-1", "HLD-2", "HLD-3"):
+        assert logic.find_block(model, code)["_state"] == logic.STATE_ERROR, code
+    # 負控：同樣的零列持倉、設定讀取正常 → 看不到該訊息、這三塊不是系統錯誤（掃描與狀態斷言抓得到差異）。
+    base = _build_model(_assemble(**_truly_empty_kwargs()))
+    assert not [s for s in _strings(base) if message in s]
+    assert all(logic.find_block(base, c)["_state"] != logic.STATE_ERROR for c in ("HLD-1", "HLD-2", "HLD-3"))
