@@ -233,3 +233,27 @@ def test_fx_future_asof_keeps_value(monkeypatch):
 
 def test_fx_unparseable_nonempty_asof_keeps_value():
     assert FM._apply_fx_freshness_cap(31.5, "垃圾", "x") == (31.5, "垃圾", "x")
+
+
+def test_fx_fred_inv_branch_fresh_and_stale(monkeypatch):
+    """EURUSD 走 FRED 反向（1/x）：新鮮回 1/x；stale 不得誤落入原值分支。"""
+    monkeypatch.setattr("repositories.macro_repository.fetch_yf_close", _yf(pd.Series(dtype=float)))
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp({}, 500))      # 離線：不打網路
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-09"], "value": [1.25]}))
+    v, a, s = RF.get_latest_fx_with_meta("EURUSD=X", "k")
+    assert v == pytest.approx(0.8) and s.startswith("fred:") and a == "2026-12-09"
+    RF._clear_fx_cache()
+    monkeypatch.setattr("repositories.macro_repository.fetch_fred",
+                        lambda sid, key, n=10: pd.DataFrame({"date": ["2026-12-01"], "value": [1.25]}))
+    monkeypatch.setattr("requests.get", lambda *a, **k: _Resp({}, 500))
+    v, a, s = RF.get_latest_fx_with_meta("EURUSD=X", "k")
+    assert v is None and a == "2026-12-01" and s.startswith("fred:")
+
+
+def test_fx_cache_hit_applies_cap_when_entry_ages_past_tolerance(monkeypatch):
+    import datetime as _d
+    _yahoo_last(monkeypatch, "2026-12-08")
+    assert RF.get_latest_fx_with_meta("USDTWD=X")[0] == pytest.approx(32.1)       # 當下新鮮 → 入快取
+    monkeypatch.setattr(FM, "_fx_today", lambda: _d.date(2026, 12, 20))           # 快取項目跨界老化
+    assert RF.get_latest_fx_with_meta("USDTWD=X") == (None, "2026-12-08", "yahoo_chart")
