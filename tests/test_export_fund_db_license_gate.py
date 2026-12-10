@@ -716,7 +716,7 @@ def test_export_meta_keyset_is_pinned_table_and_sidecar(tmp_path, scope):
 def test_mutant_export_meta_keyset_change_is_caught(tmp_path, monkeypatch, mutation):
     """突變：多一鍵／少一鍵（包 `_write_meta` 改 meta 字典）→ 鍵集 pin 必紅。"""
     real = E._write_meta
-    
+
     def mutated(conn, db_path, scope, result, excluded):
         meta = real(conn, db_path, scope, result, excluded)
         if mutation == "add":
