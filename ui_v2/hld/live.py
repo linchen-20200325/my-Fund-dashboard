@@ -349,18 +349,18 @@ def _nav_day(value, where: str) -> date:
 def _check_provenance(code: str, entry) -> dict:
     where = f"nav_provenance[{code!r}]"
     if not isinstance(entry, dict):
-        raise TypeError(f"{where} 應為 dict：{entry!r}")
+        raise TypeError(f"{where} 應為 dict，實際是 {type(entry).__name__}")   # BL-0188：不印 entry 原文
     missing = [k for k in _PROVENANCE_KEYS if k not in entry]
     if missing:
-        raise ValueError(f"{where} 缺 {missing!r}：{entry!r}")
+        raise ValueError(f"{where} 缺 {missing!r}")   # BL-0188：只留鍵名，不印 entry 原文（可能夾未遮蔽的 live_error）
     fallback, stale = entry["cache_fallback"], entry["stale"]
     if not isinstance(fallback, bool):
-        raise TypeError(f"{where} 的 cache_fallback 應為 bool：{fallback!r}")
+        raise TypeError(f"{where} 的 cache_fallback 應為 bool，實際是 {type(fallback).__name__}")
     # L2：不是預存那一支 → `stale` 為 None；是預存那一支 → 取 `nav_quality["stale"]`（bool）或 None。
     if stale is not None and not isinstance(stale, bool):
-        raise TypeError(f"{where} 的 stale 應為 bool 或 None：{stale!r}")
+        raise TypeError(f"{where} 的 stale 應為 bool 或 None，實際是 {type(stale).__name__}")
     if not fallback and stale is not None:
-        raise ValueError(f"{where} 不是預存那一支，stale 卻不是 None（與 L2 不符）：{entry!r}")
+        raise ValueError(f"{where} 不是預存那一支，stale 卻不是 None（與 L2 不符）")
     return entry
 
 
