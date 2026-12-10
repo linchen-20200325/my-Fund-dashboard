@@ -472,9 +472,34 @@ def test_last_data_dates_nat_does_not_mask_real_date_and_future_is_null():
 
 
 # ── review_by 到期前 30 天預警（O #1511 c7552905976 第 12 點(b)）──────────────────
-def _due(days: int) -> str:
-    from datetime import date, timedelta
-    return (date.today() + timedelta(days=days)).isoformat()
+def _due(days: int, now=None) -> str:
+    """距「台北今日」days 天的日期。與被測碼同一 SSOT（`shared.tw_time.taipei_today`）；
+    不用 `date.today()`（CI 為 UTC，UTC 16:00–24:00 與台北差一天 → 邊界測試誤紅）。`now` 供測試注入固定時刻。"""
+    from datetime import timedelta
+    from shared.tw_time import taipei_today
+    return (taipei_today(now) + timedelta(days=days)).isoformat()
+
+
+def test_due_helper_uses_taipei_date_not_utc_date():
+    """UTC 2026-12-10 16:30＝台北 12-11 00:30：_due(0) 必為台北日 2026-12-11，不得是 UTC 日 12-10。
+    突變（改回 date.today() 或忽略 now）→ 此測試轉紅；且在 TZ=UTC 的 16:00–24:00 窗口真時鐘下也會讓 expiring_soon 測試轉紅。"""
+    from datetime import datetime, timezone
+    at = datetime(2026, 12, 10, 16, 30, tzinfo=timezone.utc)
+    assert _due(0, at) == "2026-12-11"
+    assert _due(30, at) == "2027-01-10"
+    assert _due(-1, at) == "2026-12-10"
+
+
+def test_expiring_soon_uses_taipei_day_at_utc_late_window(monkeypatch):
+    """UTC 16:30（台北次日 00:30）：review_by＝台北今日 → days_left 0 且列入；review_by＝台北昨日（＝UTC 今日）→ 已過期不列。"""
+    from datetime import datetime, timezone
+    import shared.source_license as _SL
+    from shared.tw_time import taipei_today
+    at = datetime(2026, 12, 10, 16, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(_SL, "_taipei_today", lambda: taipei_today(at))
+    reg = _reg([{"unit": "a:*", **_OWN, "review_by": _due(0, at)},
+                {"unit": "b:*", **_OWN, "review_by": _due(-1, at)}])
+    assert [(r["unit"], r["days_left"]) for r in SL.expiring_soon(reg)] == [("a:*", 0)]
 
 
 def test_expiring_soon_lists_only_allowed_entries_within_30_days():
