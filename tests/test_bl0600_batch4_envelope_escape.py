@@ -209,7 +209,71 @@ def test_query_secret_case_is_exact_known_tradeoff(monkeypatch):
     assert "zq9xkd2lmn7pr4" in sb.mask_text("zq9xkd2lmn7pr4")
 
 
-def test_query_param_parsing_removed_mutant_turns_red(monkeypatch):
-    monkeypatch.setattr(sb, "_SECRET_QUERY_PARAMS", frozenset())      # 突變：拿掉 query 解析
+_NEWNAMES = ("X-Amz-Signature", "X-Amz-Credential", "refresh_token", "id_token", "access_token", "private_key", "bearer")
+
+
+@pytest.mark.parametrize("name", _NEWNAMES)
+def test_query_new_param_names_masked(monkeypatch, name):
+    sec = "Zq9xKd2LmN7pR4"
+    monkeypatch.setenv("WATCH_CSV_URL", f"https://example.org/f?x=1&{name.upper()}={sec}")
+    assert sec not in sb.mask_text(f"rejected {sec}")
+
+
+@pytest.mark.parametrize("url,leak", [
+    ("https://e.org/f#access_token=Zq9xKd2LmN7pR4", "Zq9xKd2LmN7pR4"),                  # fragment
+    ("https://e.org/f?a=1#token=Zq9xKd2LmN7pR4", "Zq9xKd2LmN7pR4"),                    # query＋fragment
+    ("https://e.org/f?a=1;token=Zq9xKd2LmN7pR4", "Zq9xKd2LmN7pR4"),                    # 分號分隔
+    ("https://e.org/f?a=1#x=2;sig=Zq9xKd2LmN7pR4", "Zq9xKd2LmN7pR4"),                  # fragment 內分號
+])
+def test_query_fragment_and_semicolon_masked(monkeypatch, url, leak):
+    monkeypatch.setenv("WATCH_CSV_URL", url)
+    assert leak not in sb.mask_text(f"err {leak} end")
+
+
+@pytest.mark.parametrize("raw,shown", [
+    ("ab%2Bcd%2Fef12345", "ab+cd/ef12345"),        # %2B／%2F → 解碼形
+    ("ab%2Bcd%2Fef12345", "ab%2Bcd%2Fef12345"),    # 原樣形
+    ("ab+cd+ef12345", "ab cd ef12345"),            # '+'（unquote_plus）→ 空白
+    ("ab+cd+ef12345", "ab+cd+ef12345"),            # '+' 原樣
+    ("ab%20cd%20ef12345", "ab cd ef12345"),        # %20
+    ("ab%252Bcd%252Fef1234", "ab+cd/ef1234"),      # 雙重編碼再解一層
+])
+def test_query_value_all_forms_masked(monkeypatch, raw, shown):
+    monkeypatch.setenv("WATCH_CSV_URL", f"https://e.org/f?token={raw}")
+    assert shown not in sb.mask_text(f"x {shown} y")
+
+
+def test_query_nonsecret_in_fragment_not_overmasked(monkeypatch):
+    monkeypatch.setenv("WATCH_CSV_URL", "https://e.org/f?a=1#section=longvalue1;token=Zq9xKd2LmN7pR4")
+    assert "longvalue1" in sb.mask_text("see longvalue1")
+
+
+def test_query_under_min_len_not_masked_known_tradeoff(monkeypatch):
+    """已知取捨（AI2 裁定）：<6 碼不遮（門檻防誤殺一般文字）。"""
+    monkeypatch.setenv("WATCH_CSV_URL", "https://e.org/f?token=ab12c")
+    assert "ab12c" in sb.mask_text("ab12c")
+
+
+def test_mutant_param_set_cleared_turns_red(monkeypatch):
+    monkeypatch.setattr(sb, "_SECRET_QUERY_PARAMS", frozenset())
     monkeypatch.setenv("WATCH_CSV_URL", "https://example.org/f?token=Zq9xKd2LmN7pR4")
-    assert "Zq9xKd2LmN7pR4" in sb.mask_text("x Zq9xKd2LmN7pR4 y")      # 突變下裸值外洩＝證明上列測試有咬合
+    assert "Zq9xKd2LmN7pR4" in sb.mask_text("x Zq9xKd2LmN7pR4 y")
+
+
+def test_mutant_min_len_1_turns_red_on_short_value(monkeypatch):
+    """突變：門檻 6→1，短值被遮；原門檻下 `ab12c` 必不遮，故門檻被改小時 known-tradeoff 測試轉紅。"""
+    monkeypatch.setattr(sb, "_SECRET_QUERY_MIN_LEN", 1)
+    monkeypatch.setenv("WATCH_CSV_URL", "https://e.org/f?token=ab12c")
+    assert "ab12c" not in sb.mask_text("ab12c")
+
+
+def test_mutant_fragment_parsing_removed_turns_red(monkeypatch):
+    """突變：還原為舊行為（只取 `?` 後並截斷於 `#`）→ fragment 內機密外洩；證明 fragment 必遮測試有咬合。"""
+    real = sb._query_secret_values
+
+    def old_style(v):
+        return real(v.split("#", 1)[0]) if "?" in v.split("#", 1)[0] else []
+
+    monkeypatch.setattr(sb, "_query_secret_values", old_style)
+    monkeypatch.setenv("WATCH_CSV_URL", "https://e.org/f#access_token=Zq9xKd2LmN7pR4")
+    assert "Zq9xKd2LmN7pR4" in sb.mask_text("x Zq9xKd2LmN7pR4 y")
