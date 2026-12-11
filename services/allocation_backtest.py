@@ -75,16 +75,22 @@ def _norm_ccy(ccy) -> str:
     return _map.get(str(ccy or "").strip(), _map.get(_s, _s))
 
 
-def _clean_fx(fx_series) -> "pd.Series | None":
-    """USDTWD 序列 → 乾淨升冪 Series(tz-naive, 唯一日期, >0);<2 點 → None。"""
+FX_REASON_SERIES_MISSING = "fx_series_missing"            # 沒給匯率序列
+FX_REASON_TOO_FEW_VALID = "fx_series_too_few_valid_points"  # 剔除 bool／NaN／inf／≤0／壞日期後 <2 有效點
+
+
+def _clean_fx_with_reason(fx_series) -> "tuple[pd.Series | None, str | None]":
+    """USDTWD 序列 → `(乾淨升冪 Series, None)` 或 `(None, 原因碼)`（tz-naive, 唯一日期, 有限且 >0；<2 點 → None）。
+    **歷史績效／回測路徑不借現時 spot 補洞**（G3／GPT）：非法點一律剔除，剩餘不足即 None＋原因碼；
+    非數值字串（如 "abc"）維持 ValueError（Fail-Loud，不吞）。"""
     if fx_series is None:
-        return None
+        return None, FX_REASON_SERIES_MISSING
     s = pd.Series(fx_series)
     if s.dtype == object or s.dtype == bool:
         s = s[[(not isinstance(x, (bool, np.bool_))) for x in s]]   # G3：bool 不是匯率（True 會被當 1.0）
     s = s.dropna()
     if len(s) < 2:
-        return None
+        return None, FX_REASON_TOO_FEW_VALID
     idx = pd.to_datetime(s.index, errors="coerce")
     s = s[idx.notna()]
     idx = idx[idx.notna()]
@@ -94,7 +100,12 @@ def _clean_fx(fx_series) -> "pd.Series | None":
     s = s.sort_index()
     s = s[~s.index.duplicated(keep="last")]
     s = s[np.isfinite(s.astype(float)) & (s > 0)]   # G3：±inf 不是匯率
-    return s if len(s) >= 2 else None
+    return (s, None) if len(s) >= 2 else (None, FX_REASON_TOO_FEW_VALID)
+
+
+def _clean_fx(fx_series) -> "pd.Series | None":
+    """`_clean_fx_with_reason` 的只回序列版（既有呼叫端介面不變）。"""
+    return _clean_fx_with_reason(fx_series)[0]
 
 
 def to_twd_total_return_series(nav_series, ccy: str, fx_series=None) -> "pd.Series | None":
@@ -147,7 +158,9 @@ def build_aligned_matrices(nav_by_code: dict, ccy_by_code: dict, fx_series=None)
             continue
         _twd = to_twd_total_return_series(_orig, _ccy, fx_series)
         if _twd is None:
-            excluded.append({"code": _code, "reason": "台幣序列建構失敗(缺對齊匯率)"})
+            _fxr = _clean_fx_with_reason(fx_series)[1] if _ccy != "TWD" else None
+            excluded.append({"code": _code,
+                             "reason": "台幣序列建構失敗(缺對齊匯率)" + (f"［{_fxr}］" if _fxr else "")})
             continue
         orig_by_code[_code] = _orig
         twd_by_code[_code] = _twd

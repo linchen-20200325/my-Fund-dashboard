@@ -82,3 +82,57 @@ def test_backtest_clean_fx_drops_non_rates(bad):
 def test_backtest_clean_fx_plain_series_unchanged():
     s = pd.Series([30.0, 31.0, 32.0], index=pd.date_range("2025-01-01", periods=3))
     assert list(AB._clean_fx(s)) == [30.0, 31.0, 32.0]
+
+
+# ───────── GPT 差額：逐 caller 用途——歷史績效／回測不借 spot（None＋原因碼）；估值路徑仍標 spot 並附原因碼 ─────────
+
+def test_backtest_path_all_invalid_fx_gives_none_with_reason_and_never_spot():
+    bad = pd.Series([float("inf"), True, 0.0, -2.0], index=pd.date_range("2025-01-01", periods=4), dtype=object)
+    out, why = AB._clean_fx_with_reason(bad)
+    assert out is None and why == AB.FX_REASON_TOO_FEW_VALID
+    assert AB._clean_fx_with_reason(None) == (None, AB.FX_REASON_SERIES_MISSING)
+    nav = pd.Series([10.0, 10.1, 10.2], index=pd.date_range("2025-01-01", periods=3))
+    assert AB.to_twd_total_return_series(nav, "USD", bad) is None          # 沒有拿現時匯率補洞
+
+
+def test_backtest_excluded_reason_carries_fx_reason_code():
+    nav = pd.Series(range(1, 40), index=pd.date_range("2025-01-01", periods=39), dtype=float) + 10
+    bad = pd.Series([float("inf")] * 5, index=pd.date_range("2025-01-01", periods=5))
+    _, _, _, excluded, _, _ = AB.build_aligned_matrices({"AAA": nav}, {"AAA": "USD"}, bad)
+    assert excluded and excluded[0]["code"] == "AAA" and AB.FX_REASON_TOO_FEW_VALID in excluded[0]["reason"]
+
+
+def test_clean_fx_non_numeric_string_fails_loud_valueerror():
+    """O1：非數值字串不靜默吞（維持 ValueError）。"""
+    s = pd.Series(["abc", "31.5", "32.0"], index=pd.date_range("2025-01-01", periods=3))
+    with pytest.raises(ValueError):
+        AB._clean_fx(s)
+
+
+@pytest.mark.parametrize("v,why", [(True, "fx_bool"), (float("nan"), "fx_nonfinite"), (float("inf"), "fx_nonfinite"),
+                                    (0, "fx_nonpositive")])
+def test_valuation_path_still_spot_labelled_with_reason_code(v, why):
+    r = dc.compute_dividend_twd_series(NAV, EV, 32.0, {"2025-01-02": v, "2025-06-30": v})
+    assert r["buy_fx_source"] == "spot" and r["buy_fx_fallback_reason"] == why
+    assert r["events"][0]["fx_source"] == "spot" and r["events"][0]["fx_fallback_reason"] == why
+
+
+def test_valuation_path_missing_date_labelled_not_in_history_and_historical_has_no_reason():
+    r = dc.compute_dividend_twd_series(NAV, EV, 32.0, {"2025-01-02": 30.0})        # 除息日不在歷史表
+    assert r["buy_fx_source"] == "historical" and "buy_fx_fallback_reason" not in r
+    assert r["events"][0]["fx_source"] == "spot" and r["events"][0]["fx_fallback_reason"] == dc.FX_FALLBACK_NOT_IN_HISTORY
+
+
+@pytest.mark.parametrize("hist", [{"2025-01-02": float("inf"), "2025-06-30": 31.0},     # 買入日非法
+                                  {"2025-01-02": 30.0, "2025-06-30": True},             # 除息日非法
+                                  {"2025-01-02": 30.0}])                                # 除息日缺
+def test_strict_historical_path_returns_not_ok_with_reason_instead_of_spot(hist):
+    r = dc.compute_dividend_twd_series(NAV, EV, 32.0, hist, spot_fallback=False)
+    assert r["ok"] is False and "不退 spot" in r["error"] and "fx_" in r["error"] and r["events"] == []
+
+
+def test_strict_historical_path_all_valid_equals_default_result():
+    hist = {"2025-01-02": 30.0, "2025-06-30": 31.0}
+    a = dc.compute_dividend_twd_series(NAV, EV, 32.0, hist)
+    b = dc.compute_dividend_twd_series(NAV, EV, 32.0, hist, spot_fallback=False)
+    assert a == b and a["buy_fx_source"] == "historical"

@@ -195,6 +195,24 @@ def _years_between(start_iso: str, end_iso: str) -> float:
     return max(delta / 365.25, 0.0)
 
 
+FX_FALLBACK_NOT_IN_HISTORY = "fx_not_in_history"   # 該日不在歷史匯率表（既有核准的 spot 標註路徑）
+
+
+def _pick_fx_for_date_with_reason(
+    date_iso: str,
+    fx_by_date: dict | None,
+    fx_default: float,
+) -> tuple[float, str, str | None]:
+    """同 `_pick_fx_for_date`，另回 `fallback_reason`：historical → None；退 spot 時為
+    `fx_not_in_history`（該日無歷史列）或 `_fx_ok` 的原因碼（fx_bool／fx_nonfinite／fx_nonpositive…，歷史列存在但不合法）。"""
+    if fx_by_date and date_iso in fx_by_date:
+        v, why = _fx_ok(fx_by_date[date_iso])   # G3：bool／NaN／inf／≤0 的歷史匯率不採用
+        if v is not None:
+            return v, "historical", None
+        return fx_default, "spot", why
+    return fx_default, "spot", FX_FALLBACK_NOT_IN_HISTORY
+
+
 def _pick_fx_for_date(
     date_iso: str,
     fx_by_date: dict | None,
@@ -210,11 +228,8 @@ def _pick_fx_for_date(
 
     **不要** 在 UI / 其他 service 自行算「dividend × 某 FX」— 一律 import 本函式。
     """
-    if fx_by_date and date_iso in fx_by_date:
-        v, _why = _fx_ok(fx_by_date[date_iso])   # G3：bool／NaN／inf／≤0 的歷史匯率不採用（仍退 spot 並標 source=spot）
-        if v is not None:
-            return v, "historical"
-    return fx_default, "spot"
+    rate, src, _why = _pick_fx_for_date_with_reason(date_iso, fx_by_date, fx_default)
+    return rate, src
 
 
 def _resolve_nav_at_or_before(date_iso: str, nav_by_date: dict, buy_nav: float) -> float:
@@ -232,6 +247,7 @@ def compute_dividend_twd_series(
     principal_twd: Any = DEFAULT_PRINCIPAL_TWD,
     reinvest: bool = False,
     warn_gap_pct: float = DEFAULT_WARN_GAP_PCT,
+    spot_fallback: bool = True,
 ) -> dict:
     """主算式：以 N 元 TWD 為基準，逐次配息折算 TWD 金額 + 吃本金判定。
 
@@ -283,7 +299,10 @@ def compute_dividend_twd_series(
 
     buy_date, buy_nav = nav_items[0]
     last_date, last_nav = nav_items[-1]
-    buy_fx, buy_fx_src = _pick_fx_for_date(buy_date, fx_rate_by_date, fx_def)
+    buy_fx, buy_fx_src, buy_fx_why = _pick_fx_for_date_with_reason(buy_date, fx_rate_by_date, fx_def)
+    if buy_fx_src == "spot" and not spot_fallback:
+        # 歷史績效路徑（嚴格）：不借現時 spot 製造歷史合格值 → 失敗＋原因碼（G3／GPT）
+        return {"ok": False, "error": f"買入日 {buy_date} 無合格歷史匯率（{buy_fx_why}）；嚴格歷史路徑不退 spot", "events": []}
 
     # 100 萬 TWD → 原幣本金 → 持有單位（reinvest=False 全程固定）
     principal_ccy = p_twd / buy_fx
@@ -316,7 +335,9 @@ def compute_dividend_twd_series(
             continue
 
         nav_at_ex = _resolve_nav_at_or_before(ex_date, nav_by_date, buy_nav)
-        fx_at_ex, fx_src = _pick_fx_for_date(ex_date, fx_rate_by_date, fx_def)
+        fx_at_ex, fx_src, fx_why = _pick_fx_for_date_with_reason(ex_date, fx_rate_by_date, fx_def)
+        if fx_src == "spot" and not spot_fallback:
+            return {"ok": False, "error": f"除息日 {ex_date} 無合格歷史匯率（{fx_why}）；嚴格歷史路徑不退 spot", "events": []}
 
         ccy_div_total = amt * cumulative_units
         twd_div = ccy_div_total * fx_at_ex
@@ -329,6 +350,7 @@ def compute_dividend_twd_series(
             "ccy_div_total_🧮": round(ccy_div_total, 2),
             "fx_at_ex": round(fx_at_ex, 4),
             "fx_source": fx_src,
+            **({"fx_fallback_reason": fx_why} if fx_why else {}),   # 退 spot 的原因碼（估值路徑明示；historical 無此鍵）
             "twd_div_🧮": round(twd_div, 0),
             "nav_at_ex": nav_at_ex,
             "single_event_div_pct_🧮": round(single_div_pct, 3),
@@ -387,6 +409,7 @@ def compute_dividend_twd_series(
         "buy_nav": buy_nav,
         "buy_fx": round(buy_fx, 4),
         "buy_fx_source": buy_fx_src,
+        **({"buy_fx_fallback_reason": buy_fx_why} if buy_fx_why else {}),
         "units_held_🧮": round(units_held, 4),
         "n_events": len(events_out),
         "events": events_out,
