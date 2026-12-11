@@ -170,6 +170,7 @@ def test_main_zero_items_returns_1(monkeypatch):
 
 
 def test_main_dry_run_happy_path(monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)   # 釘「本機照印預覽內文」語意；CI 遮罩行為見 test_privacy_ci_log_redaction
     monkeypatch.setenv("WATCH_CSV_URL", "http://example/csv")
     monkeypatch.setattr(M, "fetch_csv", lambda url, **k: "代號\nTLZF9\n")
     monkeypatch.setattr(M, "_default_fetch",

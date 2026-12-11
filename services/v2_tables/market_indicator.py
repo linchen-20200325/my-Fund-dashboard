@@ -75,6 +75,7 @@ from services.v2_tables.contract import (
     market_indicator_row_problems,
 )
 from shared.fred_series import FRED_FED_FUNDS, FRED_HY_SPREAD, FRED_T10Y2Y
+from shared.restricted_sources import is_isolated_fred
 
 SOURCE_TIER = "市場指標"  # `44` 值域四個之一；49 §2.1：舊的 T1／T2 不在值域內
 
@@ -429,8 +430,12 @@ def _obs_date(stamp, exchange_tz) -> str:
     return _local_stamp(stamp, zone).date().isoformat()
 
 
-def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_rule: str):
+def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_rule: str,
+                          excluded_out: "list | None" = None):
     """日頻收盤行情（Q3 a/b）→ (rows, error_text, skipped_reasons)。
+
+    `excluded_out`（選填 list）：值域規則（`nonpositive_value_reason`）剔除的**觀測日**（ISO 字串）依序附加進去，
+    供呼叫端揭露「哪幾天被剔除」（BL-0614 (11)B）；不傳＝行為與先前完全相同。
 
     ~~觀測日＝**來源自報的交易所時區**（L1 `attrs["exchange_tz"]`，即 Yahoo `meta.exchangeTimezoneName`）
     的當地日期（客戶 2026-10-13 裁示）。~~
@@ -586,6 +591,8 @@ def rows_from_daily_close(key: str, series, error, *, value_unit: str, obs_date_
         _why = nonpositive_value_reason(key, number)
         if _why is not None:               # 值域：定義上不可能／不可信 → Missing＋原因，不寫、不補
             nonpositive[_why] = nonpositive.get(_why, 0) + 1
+            if excluded_out is not None:
+                excluded_out.append(obs)
             continue
         row = {
             "indicator_key": key,
@@ -860,7 +867,8 @@ def build_market_indicator_table(*, sink: Optional[Callable[[dict], None]] = Non
             key_rows, key_error, key_skipped = rows_from_daily_close(
                 key, series, error, value_unit=spec["value_unit"], obs_date_rule=_obs_date_rule_of(spec))
         elif source == "FRED":
-            if not (isinstance(fred_api_key, str) and fred_api_key.strip()):
+            if not (isinstance(fred_api_key, str) and fred_api_key.strip()) and not is_isolated_fred(ticker):
+                # 隔離檢查優先於金鑰檢查（見 market_view 同處）：被隔離者即使沒金鑰也走 L1 取得「隔離」事實，不顯示 not_configured
                 frame, error = None, MISSING_FRED_API_KEY
             else:
                 observation_start = (_utc_today() - timedelta(days=FRED_LOOKBACK_DAYS)).isoformat()

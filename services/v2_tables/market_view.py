@@ -68,6 +68,7 @@ from services.v2_tables.market_indicator import (
     rows_from_daily_close,
 )
 from shared.fred_series import FRED_DGS2, FRED_DGS10
+from shared.restricted_sources import is_isolated_fred
 
 # 四態（逐字同 `ui_v2/mkt/logic.py::STATE_*`；由 tests/test_v2_tables_market_view.py 與該檔比對）。
 STATE_OK = "ok"
@@ -144,14 +145,17 @@ _MISSING_DOMAINS = {
 
 
 def _domain(domain: str, status: str, *, reason_code=None, reason=None, source=None, fetched_at=None,
-            obs_date=None, value_unit=None, points=None) -> dict:
+            obs_date=None, value_unit=None, points=None, excluded_nonpositive_dates=None) -> dict:
     if status not in STATES:   # 呼叫端的 bug：當場炸（§1）
         raise ValueError(f"status 須為 {STATES} 之一：{status!r}")
-    return {
+    out = {
         "domain": domain, "status": status, "reason_code": reason_code, "reason": reason,
         "source": source, "fetched_at": fetched_at, "obs_date": obs_date, "value_unit": value_unit,
         "points": list(points or []),
     }
+    if excluded_nonpositive_dates:   # 僅在有剔除時才帶鍵（既有 domain 形狀不變）：值域規則剔除的觀測日，供 L3 揭露
+        out["excluded_nonpositive_dates"] = sorted(set(excluded_nonpositive_dates))
+    return out
 
 
 def missing_domain(domain: str) -> dict:
@@ -169,8 +173,9 @@ def _daily_close_domain(domain: str, rows_key: str, series, error, *, value_unit
     - 轉換後完全沒有列、也沒有錯誤（全被收盤規則略過）→ `資料未備`＋略過理由，不補值。
     - `source_label`：給了就用它當來源標示（TAIEX 固定 `Yahoo Finance (^TWII)`）；沒給沿用 L1 自報的 `attrs["source"]`。
     """
+    excluded: list = []
     rows, row_error, skipped = rows_from_daily_close(
-        rows_key, series, error, value_unit=value_unit, obs_date_rule=OBS_DATE_SAME_DAY)
+        rows_key, series, error, value_unit=value_unit, obs_date_rule=OBS_DATE_SAME_DAY, excluded_out=excluded)
     source = source_label
     if source is None:
         attrs = getattr(series, "attrs", None) or {}
@@ -186,7 +191,7 @@ def _daily_close_domain(domain: str, rows_key: str, series, error, *, value_unit
     last = points[-1]["obs_date"]
     fetched_at = next(r["fetched_at"] for r in rows if r["obs_date"] == last)
     return _domain(domain, STATE_OK, source=source, fetched_at=fetched_at, obs_date=last,
-                   value_unit=value_unit, points=points)
+                   value_unit=value_unit, points=points, excluded_nonpositive_dates=excluded)
 
 
 def vix_domain_from_l1(series, error) -> dict:
@@ -327,7 +332,9 @@ def build_market_view(*, fetch_vix: Optional[Callable] = None, fetch_taiex: Opti
     has_key = isinstance(fred_api_key, str) and bool(fred_api_key.strip())
     for key, series_id, label in ((DOMAIN_US10Y, US10Y_SERIES, US10Y_SOURCE_LABEL),
                                   (DOMAIN_US2Y, US2Y_SERIES, US2Y_SOURCE_LABEL)):
-        if not has_key:
+        if not has_key and not is_isolated_fred(series_id):
+            # 隔離檢查優先於金鑰檢查：被隔離的序列即使沒設金鑰，也走 L1（隔離分支在 L1 金鑰檢查之前、不打網路）
+            # 得到同一個「隔離」事實（灰 missing＋restricted_source_isolated），不再因金鑰缺而顯示紅色 not_configured。
             frame, f_error = None, MISSING_FRED_API_KEY
         else:
             frame, f_error = _call(fetch_fred if fetch_fred is not None

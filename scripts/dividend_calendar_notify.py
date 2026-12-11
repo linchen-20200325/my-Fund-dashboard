@@ -136,7 +136,7 @@ def _fetch_divs(codes: list) -> list:
             out.append({"code": c, "name": name, "house": detect_house(name),
                         "dividends": fd.get("dividends")})
         except Exception as _e:  # noqa: BLE001 — 單檔抓失敗不拖累整批
-            _log(f"略過 {c}:{type(_e).__name__}")
+            _log(f"略過 1 檔(原因類別 {type(_e).__name__})")   # 公開 Actions log：不印持倉／追蹤代碼（G1 N1）
     return out
 
 
@@ -253,8 +253,14 @@ def main(argv=None) -> int:
     _log(f"目標月 {_ny}-{_nm:02d} 推估除息 {cal['counts']['events']} 檔｜排除 {cal['counts']['excluded']} 檔")
 
     if args.dry_run:
-        print("─" * 40 + "\n" + text + "\n" + "─" * 40)
-        _log(f"(實送為月曆圖檔 + 上列文字;圖失敗才退 Flex,altText:{flex['alt_text']})")
+        if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true":
+            # 公開 Actions log：不印持倉基金名稱／除息日（G1 #1296 c7605537883 L2）；只留筆數
+            print("─" * 40 + f"\n(CI 已遮罩預覽內文：推估除息 {cal['counts']['events']} 檔｜排除 "
+                  f"{cal['counts']['excluded']} 檔)\n" + "─" * 40)
+        else:
+            print("─" * 40 + "\n" + text + "\n" + "─" * 40)
+        _log("(實送為月曆圖檔 + 上列文字;圖失敗才退 Flex)" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+             else f"(實送為月曆圖檔 + 上列文字;圖失敗才退 Flex,altText:{flex['alt_text']})")
         return 0
 
     from infra.line_push import LinePushError, push_flex, push_image, push_text
