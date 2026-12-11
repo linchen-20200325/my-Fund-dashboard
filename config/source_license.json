@@ -250,7 +250,7 @@
       "unit": "finmind:api",
       "source": "FinMind v4 data API（api.finmindtrade.com；shared/api_endpoints.py FINMIND_BASE；hot_money_repository 等 caller）",
       "class": "unknown",
-      "basis": "AI2 12/11 F09（本人核准）：條款未核；現正式面 0 呼叫；登記為 unknown＝帳面標示，不保存、不放行；**不得寫成已授權**；不改任何取數行為",
+      "basis": "AI2 12/11 F09（本人核准）：條款未核；登記為 unknown＝帳面標示，不保存、不放行；**不得寫成已授權**；不改任何取數行為",
       "decided": "2026-12-11"
     },
     {
