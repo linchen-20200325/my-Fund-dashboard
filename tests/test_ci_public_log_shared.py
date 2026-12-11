@@ -296,3 +296,29 @@ def test_ci_trace_line_is_fixed_and_valueless():
     r = _run_child(ci=True)
     assert "[demo] 公開輸出防護已啟用" in r.stderr
     assert r.stderr.count("公開輸出防護已啟用") == 1
+
+
+# ── O1：traceback 必須經遮蔽、且每行帶受控前綴（兩個突變須轉紅）──────────────────────────
+def _raise_in_marked_frame():
+    def SENTINEL_FN():            # 函式名會出現在 traceback 的框架行 → 用來證明遮蔽有套用
+        raise ValueError("x")
+    SENTINEL_FN()
+
+
+def _traceback_lines(capfd):
+    with pytest.raises(SystemExit):
+        with P.PublicLogSession("[t]", mask=lambda t: t.replace("SENTINEL_FN", "(m)"), enabled=True):
+            _raise_in_marked_frame()
+    err = capfd.readouterr().err
+    return [ln for ln in err.splitlines() if "[traceback]" in ln or "Traceback" in ln or "ValueError" in ln]
+
+
+def test_session_traceback_goes_through_mask(capfd):
+    lines = _traceback_lines(capfd)
+    blob = "\n".join(lines)
+    assert "ValueError" in blob and "SENTINEL_FN" not in blob and "(m)" in blob
+
+
+def test_session_traceback_every_line_has_controlled_prefix(capfd):
+    lines = _traceback_lines(capfd)
+    assert lines and all(ln.startswith("[t][traceback] ") for ln in lines)
