@@ -124,14 +124,14 @@ def test_missing_is_never_rendered_as_zero_obtained():
 def test_completeness_card_has_fixed_eight_categories_footer_and_no_overall():
     html = P.completeness_html(comp([OK_A], market=["taiex"]))
     assert re.findall(r'data-axis-cat="(\w+)"', html) == list(sh.HEALTH_CATEGORY_KEYS)
-    assert 'data-axis="completeness"' in html and "取得完整度高不代表可用" in text_of(html)
+    assert 'data-axis="completeness"' in html and "取得資料不代表來源使用或保存權利已核准" in text_of(html)   # GPT 12/11 07:41Z：權利句只放適用軸（取得完整度）
 
 
 # ───────── ③新鮮度 ─────────
 def test_freshness_shows_delay_and_threshold_pending_without_judging():
     html = P.freshness_html(fresh([OK_A]))
     r = row_html(html, "market")
-    assert "延遲 1 日" in text_of(r) and 'data-status-key="threshold_pending"' in r
+    assert "取得日與資料日相差 1 天" in text_of(r)   # GPT 12/11 07:41Z：非發布至取得延遲 and 'data-status-key="threshold_pending"' in r
     assert violations(html) == []
 
 
@@ -151,7 +151,7 @@ def test_delay_that_cannot_be_computed_is_missing_wording_never_zero_and_no_reas
 
 def test_negative_delay_is_carried_but_never_called_normal_and_anomaly_code_hidden():
     html = P.freshness_html(fresh([OK_A], delay=-1))
-    assert violations(html) == [] and "延遲 -1 日" in text_of(row_html(html, "market"))
+    assert violations(html) == [] and "取得日與資料日相差 -1 天" in text_of(row_html(html, "market"))
 
 
 def test_zero_denominator_is_undetermined_and_never_zero_over_zero():
@@ -216,7 +216,7 @@ def test_mutation_zero_over_zero_is_flagged():
 
 def test_mutation_normal_label_and_reason_code_are_flagged():
     html = P.freshness_html(fresh([OK_A]))
-    assert violations(html.replace("延遲 1 日", "正常")) and violations(html + "fetched_at_missing")
+    assert violations(html.replace("取得日與資料日相差 1 天", "正常")) and violations(html + "fetched_at_missing")
 
 
 def test_mutation_no_row_merged_into_missing_is_flagged_by_the_missing_count_assertion():

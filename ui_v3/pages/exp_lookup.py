@@ -414,7 +414,8 @@ def unwired_header_html() -> str:
 def render_page_header_unwired() -> None:
     import streamlit as st
 
-    st.title(W.text("page_title"), anchor=False)
+    st.title(W.PAGE_H1, anchor=False)    # 🎯 標的：與他頁同級 h1（GPT 12/11 07:41Z）
+    st.subheader(W.text("page_title"), anchor=False)                 # 原頁名「找一檔基金」降為 h2（內容不動）
     st.markdown(unwired_header_html(), unsafe_allow_html=True)
 
 
