@@ -71,45 +71,24 @@ _FD_MASK = None  # type: ignore[var-annotated]  # _FdMask | None（fd 層遮蔽�
 _WINDOW = None  # type: ignore[var-annotated]  # _WindowCapture | None（蒐集代號前窗口）
 
 
-def _ci_mode() -> bool:
-    return os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+from infra.ci_public_log import (   # 共用原語（自本檔原樣抽出；行為不變，見 tests/test_ci_public_log_shared.py）
+    SAFE_CODE as _SAFE_CODE,
+    LINE_TOKEN as _LINE_TOKEN,
+    FdMask as _SharedFdMask,
+    LineFilter as _SharedLineFilter,
+    MaskedStream as _SharedMaskedStream,
+    WindowCapture as _WindowCapture,
+    build_mask as _build_mask,
+    ci_mode as _ci_mode,
+    safe_traceback as _safe_traceback_shared,
+)
 
 
-def _build_mask(codes):
-    """代號 → 序號標記（`#i/N`，i 依蒐集順序自 1 起）；回傳 str→str 遮蔽函式。
-
-    比對：不分大小寫、前後不得為英數（避免誤傷較長單字）；長代號優先。
-    """
-    ordered = [str(c).strip().upper() for c in codes if str(c).strip()]
-    n = len(ordered)
-    mapping = {c: f"#{i}/{n}" for i, c in reversed(list(enumerate(ordered, 1)))}  # 重複取最先序號
-    if not mapping:
-        return lambda t: t
-    alts = "|".join(re.escape(c) for c in sorted(mapping, key=len, reverse=True))
-    rx = re.compile(rf"(?<![A-Za-z0-9])(?:{alts})(?![A-Za-z0-9])", re.IGNORECASE)
-    return lambda t: rx.sub(lambda m: mapping[m.group(0).upper()], t)
-
-
-class _MaskedStream:
-    """包裝 stderr／stdout：每次 write 先遮蔽，並（whitelist=True）只放行受控前綴行（供 CI 模式）。"""
+class _MaskedStream(_SharedMaskedStream):
+    """包裝 stderr／stdout（共用實作；白名單前綴／丟棄計數綁本腳本）。"""
 
     def __init__(self, inner, mask, whitelist: bool = False):
-        self._inner = inner
-        self._mask = mask
-        self._filter = _LineFilter() if whitelist else None
-
-    def write(self, text):
-        if not isinstance(text, str):
-            return self._inner.write(text)
-        out = self._mask(text)
-        if self._filter is not None:
-            out = self._filter.feed(out)
-        if out:
-            self._inner.write(out)
-        return len(text)       # 對呼叫端而言「已寫入」（被丟棄的行不回報失敗）
-
-    def __getattr__(self, name):  # flush／isatty／encoding 等一律轉發
-        return getattr(self._inner, name)
+        super().__init__(inner, mask, whitelist, make_filter=_LineFilter)
 
 
 # ── G-LOG-1 白名單輸出（CI）：只放行本腳本自己的受控輸出行，下游 print 一律丟棄 ─────────────
@@ -120,33 +99,11 @@ _ALLOW_PREFIX = "[weekly_nav_backfill]"
 _DROPPED = {"lines": 0}
 
 
-_LINE_TOKEN = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")   # 行＝直到 \r\n／\r／\n 為止（含終結符）
-_SAFE_CODE = re.compile(r"^[A-Za-z0-9._\-]{1,32}$")                # 可安全放進 `::add-mask::` 的代號形狀
-
-
-class _LineFilter:
-    """逐行白名單過濾（有狀態：跨次 feed 的未結行沿用該行的放行／丟棄決定）。
-
-    行界＝`\n`、`\r\n`、**孤立 `\r`**：孤立 `\r` 之後的文字視為新的一行、須自帶受控前綴才放行
-    （否則 `[weekly_nav_backfill] ok\r<名稱>` 會讓名稱隨放行行漏過）。不用 `str.splitlines()`
-    （它也會在 \x0b／\x0c／\x85／\u2028 等處斷行，且終結符非 `\n` 時狀態判斷會錯）。"""
+class _LineFilter(_SharedLineFilter):
+    """逐行白名單過濾（共用實作；前綴＝`_ALLOW_PREFIX`、計數＝`_DROPPED`）。"""
 
     def __init__(self):
-        self._open_allowed = True      # 目前未結行（尚未遇到終結符）是否放行；行首時重新判定
-        self._at_line_start = True
-
-    def feed(self, text: str) -> str:
-        out = []
-        for m in _LINE_TOKEN.finditer(text):
-            seg = m.group(0)
-            if self._at_line_start:
-                self._open_allowed = seg.startswith(_ALLOW_PREFIX)
-            if self._open_allowed:
-                out.append(seg)
-            elif seg.strip() and self._at_line_start:
-                _DROPPED["lines"] += 1
-            self._at_line_start = seg.endswith(("\n", "\r"))
-        return "".join(out)
+        super().__init__(_ALLOW_PREFIX, _DROPPED)
 
 
 def _whitelist_text(text: str) -> str:
@@ -154,134 +111,11 @@ def _whitelist_text(text: str) -> str:
     return _LineFilter().feed(text)
 
 
-class _FdMask:
-    """fd 層遮蔽（G-LOG-1 殘留 B）：把行程的 fd 1／2 導向 pipe，由背景執行緒逐行遮蔽後寫回原 fd。
-
-    涵蓋 `sys.stderr.buffer.write`、`os.write(2, …)`、子行程與 C 擴充直寫 fd（Python 層包裝攔不到的出口）。
-    以「行」為單位遮蔽（代號不會跨行）；無換行的殘段累積到結束才送出，過長（>4096 字）則切在最後一個非英數字元之後先送（保留尾端英數連續段），
-    避免無換行大量輸出無限佔記憶體，又不切斷跨 chunk 的代號（遮蔽前後界即為非英數，切點因此精確）。僅 CI 模式啟用；結束必須 `restore()`。
-    """
+class _FdMask(_SharedFdMask):
+    """fd 層遮蔽（共用實作；白名單過濾器綁本腳本）。"""
 
     def __init__(self, mask, whitelist: bool = False):
-        self._mask = mask
-        self._whitelist = whitelist
-        self._filters: dict = {}
-        self._saved: dict = {}
-        self._threads: list = []
-        self._write_fds: dict = {}
-
-    def install(self):
-        import threading
-        for fd in (1, 2):
-            try:
-                sys_stream = sys.stdout if fd == 1 else sys.stderr
-                sys_stream.flush()
-            except Exception:  # noqa: BLE001
-                pass
-            saved = os.dup(fd)
-            r, w = os.pipe()
-            os.dup2(w, fd)
-            os.close(w)
-            self._saved[fd] = saved
-            t = threading.Thread(target=self._pump, args=(r, saved), daemon=True)
-            t.start()
-            self._threads.append((t, r))
-        return self
-
-    @staticmethod
-    def _split(text: str, limit: int = 4096) -> "tuple[str, str]":
-        """回 (可送出段, 保留段)。遮蔽規則的前後界是「非 [A-Za-z0-9]」，故代號只可能出現在被非英數字元
-        隔開的片段內：切點一律落在『最後一個非英數字元之後』，保留段只含尾端的英數連續段（它若是代號，
-        後界還沒到、前界已在送出段尾端）。有換行就切在最後一個換行（維持整行輸出）；無換行且未超過 limit 則全數保留。
-        整段都是英數連續段且過長：其中不可能含「前後皆非英數」的代號，可全數送出。"""
-        if "\n" in text:
-            k = text.rindex("\n") + 1
-            return text[:k], text[k:]
-        if len(text) <= limit:
-            return "", text
-        k = len(text)
-        while k > 0 and text[k - 1].isascii() and text[k - 1].isalnum():
-            k -= 1
-        return (text[:k], text[k:]) if k > 0 else (text, "")
-
-    def write_original(self, fd: int, text: str) -> None:
-        """直寫『原始』fd（略過 pipe／白名單／遮蔽）：僅供 `::add-mask::` 這類必須原值、由 runner 消化的
-        工作流程命令使用。fd 層尚未安裝時退回 sys 串流。"""
-        saved = self._saved.get(fd)
-        buf = text.encode("utf-8", errors="replace")
-        if saved is None:
-            (sys.stdout if fd == 1 else sys.stderr).write(text)
-            return
-        while buf:
-            n = os.write(saved, buf)
-            buf = buf[n:]
-
-    def set_mask(self, mask):
-        """蒐集代號後換上真正的遮蔽函式（白名單過濾從程序最早點就已生效，與代號無關）。"""
-        self._mask = mask
-
-    def _emit_text(self, out_fd, text: str):
-        text = self._mask(text)
-        if self._whitelist:
-            text = self._filters.setdefault(out_fd, _LineFilter()).feed(text)
-        buf = text.encode("utf-8", errors="replace")
-        while buf:
-            n = os.write(out_fd, buf)
-            buf = buf[n:]
-
-    def _pump(self, r, out_fd):
-        import codecs
-        dec = codecs.getincrementaldecoder("utf-8")(errors="replace")   # 跨 chunk 的多位元組字元不被切壞
-        pending = ""
-        try:
-            while True:
-                chunk = os.read(r, 65536)
-                if not chunk:
-                    break
-                pending += dec.decode(chunk)
-                emit, pending = self._split(pending)
-                if emit:
-                    self._emit_text(out_fd, emit)
-        finally:
-            pending += dec.decode(b"", final=True)
-            if pending:
-                self._emit_text(out_fd, pending)
-
-    def restore(self):
-        for stream in (sys.stdout, sys.stderr):
-            try:
-                stream.flush()
-            except Exception:  # noqa: BLE001
-                pass
-        for fd, saved in self._saved.items():
-            os.dup2(saved, fd)          # fd 1/2 還原 → pipe 寫端關閉 → pump 讀到 EOF
-        for t, r in self._threads:
-            t.join(timeout=5)
-            os.close(r)
-        for saved in self._saved.values():
-            os.close(saved)
-        self._saved, self._threads = {}, []
-
-
-class _WindowCapture:
-    """蒐集代號前的窗口（G-LOG-1 殘留 C）：此時還不知道要遮哪些代號，先把 stdout／stderr 暫存在記憶體，
-    代號蒐集完成後經遮蔽再放行；窗口內若有未捕獲例外，只輸出例外型別（訊息可能夾帶代號 → 省略）。"""
-
-    def __init__(self):
-        self.buf: list = []
-
-    def write(self, text):
-        self.buf.append(text if isinstance(text, str) else text.decode("utf-8", "replace"))
-        return len(text)
-
-    def flush(self):
-        pass
-
-    def isatty(self):
-        return False
-
-    def text(self) -> str:
-        return "".join(self.buf)
+        super().__init__(mask, whitelist, make_filter=_LineFilter)
 
 
 def _exc_msg(e: BaseException) -> str:
@@ -290,20 +124,7 @@ def _exc_msg(e: BaseException) -> str:
 
 
 def _safe_traceback(exc: BaseException) -> str:
-    """CI 用 traceback：保留各層堆疊框架（診斷用，內容是程式碼位置／原始碼行），例外行只印型別＋固定說明，
-    不含 `str(e)`；沿 `__cause__`／`__context__` 鏈逐層處理。"""
-    import traceback
-    chain, seen, cur = [], set(), exc
-    while cur is not None and id(cur) not in seen:
-        seen.add(id(cur))
-        chain.append(cur)
-        cur = cur.__cause__ or cur.__context__
-    out = []
-    for e in reversed(chain):
-        out.append("Traceback (most recent call last):\n")
-        out.extend(traceback.format_list(traceback.extract_tb(e.__traceback__)))
-        out.append(f"{type(e).__name__}: （細節於 CI 省略，請本機重現）\n\n")
-    return "".join(out)
+    return _safe_traceback_shared(exc)
 
 
 def _gather_codes(client, sheet_id) -> list:
@@ -434,13 +255,18 @@ _REASON_CODES = {"fetch": "fetch_failed", "gate0": "gate0_integrity_mismatch",
 _EXC_PREFIX = re.compile(r"\s*([A-Za-z_][\w.]*(?:Error|Exception|Timeout|Warning))\b")
 
 
-def _reason(text, kind: str, public: bool = False) -> str:
+def _reason(text, kind: str, public: bool = False, code: str = "") -> str:
     """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
     自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
     Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
     if _MASK is None and not public and not _ci_mode():
         return str(text or "")   # 僅本機／NAS（非 CI）才保留原文；CI 即使遮蔽層缺席也只輸出固定原因碼
     t = str(text or "")
+    # 結構化原因碼優先（D1 補六十七）：顯示以 reason_code 為準，不依賴 error 文字是否以原因碼開頭
+    if code == _ISOLATION_REASON:
+        return f"{_ISOLATION_REASON}（來源已隔離，暫停取數；HOLD）"
+    if code == _RIGHTS_UNVERIFIED:
+        return f"{_RIGHTS_UNVERIFIED}（保存權利未證，未寫入；HOLD）"
     if not t.strip():
         return ""
     if _is_isolated_error(t):
@@ -721,9 +547,9 @@ def _main(argv=None) -> int:
             _log(f"  ✅ {_tag(r)}: 抓到 {r['fetched']} 筆 ({r['date_min']}~{r['date_max']}) "
                  f"src={r.get('source')}")
         elif _row_code(r) == _ISOLATION_REASON:
-            _log(f"  ⏸ {_tag(r)}: 【來源已隔離，暫停取數（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
+            _log(f"  ⏸ {_tag(r)}: 【來源已隔離，暫停取數（HOLD；非取數失敗）】{_reason(r['error'], 'fetch', code=_row_code(r))}")
         elif _row_code(r) == _RIGHTS_UNVERIFIED:
-            _log(f"  ⏸ {_tag(r)}: 【保存權利未證，未寫入（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
+            _log(f"  ⏸ {_tag(r)}: 【保存權利未證，未寫入（HOLD；非取數失敗）】{_reason(r['error'], 'fetch', code=_row_code(r))}")
         elif r.get("blocked"):
             # 🔴 不是「抓不到」—— 抓得好好的,是**資料完整性偵測**把它擋下來的。
             _log(f"  🔴 {_tag(r)}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")

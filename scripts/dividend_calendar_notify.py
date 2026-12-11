@@ -174,6 +174,14 @@ def _render_and_publish(cal: dict, year: int, month: int) -> "str | None":
 
 
 def main(argv=None) -> int:
+    """入口：CI 下套用公開 log 防護（白名單＋fd 層＋代碼遮罩；服務層 print 不外露）；本機／NAS 輸出不變。"""
+    from infra.ci_public_log import PublicLogSession
+    from shared.log_redact import redact as _redact
+    with PublicLogSession("[dividend_calendar_notify]", mask=_redact):
+        return _main(argv)
+
+
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="每月除息行事曆 LINE 摘要(headless)")
     ap.add_argument("--dry-run", action="store_true", help="只印不送")
     ap.add_argument("--target-month", default=None,
@@ -228,6 +236,8 @@ def main(argv=None) -> int:
     if not codes:
         _log("無持倉也無追蹤清單代碼 → 中止")
         return 2
+    from shared.log_redact import register as _reg_codes
+    _reg_codes(codes)   # 之後所有輸出 CI 下遮罩代碼（與 weekly_switch_notify 同一單一實作）
     _log(f"觀察 {len(codes)} 檔(持倉 {len(held)} + 追蹤 {len(watch)})→ 抓配息…")
 
     funds = _fetch_divs(codes)
@@ -255,8 +265,10 @@ def main(argv=None) -> int:
     if args.dry_run:
         if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true":
             # 公開 Actions log：不印持倉基金名稱／除息日（G1 #1296 c7605537883 L2）；只留筆數
-            print("─" * 40 + f"\n(CI 已遮罩預覽內文：推估除息 {cal['counts']['events']} 檔｜排除 "
-                  f"{cal['counts']['excluded']} 檔)\n" + "─" * 40)
+            _log("─" * 40)   # 白名單輸出：預覽框線也走受控前綴（否則會被丟棄）
+            _log(f"(CI 已遮罩預覽內文：推估除息 {cal['counts']['events']} 檔｜排除 "
+                 f"{cal['counts']['excluded']} 檔)")
+            _log("─" * 40)
         else:
             print("─" * 40 + "\n" + text + "\n" + "─" * 40)
         _log("(實送為月曆圖檔 + 上列文字;圖失敗才退 Flex)" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"

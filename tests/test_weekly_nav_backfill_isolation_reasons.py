@@ -147,6 +147,31 @@ def test_persist_gate_is_fail_closed_per_source(src, expected):
     assert RS.persist_gate(src) == expected
 
 
+_CHAIN_LABELS = ["tcb_moneydj", "moneydj_www", "moneydj_nav30", "insurance_subdomain", "bank_platform", "yahoo_finance"]
+
+
+@pytest.mark.isolation_default
+@pytest.mark.parametrize("label", _CHAIN_LABELS)
+def test_persist_gate_chain_labels_are_isolated_not_unverified(label):
+    """G1 L-3：回填鏈實際產出的 MoneyDJ 引擎／Yahoo 標籤＝已證 tos_restricted（登記簿），應判 restricted_source_isolated，
+    不得被當成『權利未證』（兩碼互斥，錯分會誤導補救方向）。含帶括號後綴的寫法。"""
+    assert RS.persist_gate(label) == (False, RS.REASON)
+    assert RS.persist_gate(f"{label}(ISIN)") == (False, RS.REASON)
+
+
+@pytest.mark.isolation_default
+@pytest.mark.parametrize("label", _CHAIN_LABELS)
+def test_persist_gate_chain_labels_follow_registry_not_a_hardcoded_list(monkeypatch, label):
+    """分類來自登記簿：單位被判為非隔離且未證公開可用 → 退回 fail-closed 的 rights_unverified（證明不是寫死受限）。"""
+    import shared.source_license as SL
+    monkeypatch.setattr(RS, "is_isolated_unit", lambda u: False)
+    monkeypatch.setattr(RS, "host_status", lambda h: None)
+    monkeypatch.setattr(SL, "is_public_allowed", lambda u, *a, **k: False)
+    assert RS.persist_gate(label) == (False, RS.SOURCE_RIGHTS_UNVERIFIED)
+    monkeypatch.setattr(SL, "is_public_allowed", lambda u, *a, **k: True)   # 登記簿證明可保存才放行
+    assert RS.persist_gate(label) == (True, "")
+
+
 @pytest.mark.isolation_default
 def test_persist_gate_isolated_host_wins_over_unverified(monkeypatch):
     """來源主機已隔離（例如 Q3＝A 的 Morningstar）→ 判隔離，不是 rights_unverified（互斥）。"""
@@ -478,3 +503,34 @@ def test_not_fetched_count_deducts_rights_unverified_exactly(monkeypatch, tmp_pa
     assert "抓不到:**1** 檔" in out
     _, log = _run_main(monkeypatch, tmp_path, capsys, res)
     assert "1 檔抓不到" in log
+
+
+# ── D1 補六十七：逐行顯示讀結構化 reason_code，不依賴 error 文字前綴 ─────────────────────
+@pytest.mark.parametrize("code,fixed", [(REASON, REASON), ("source_rights_unverified", "source_rights_unverified")])
+@pytest.mark.parametrize("ci", [True, False])
+def test_row_display_follows_reason_code_even_if_text_has_no_prefix(monkeypatch, tmp_path, capsys, code, fixed, ci):
+    res = _res([_row("AAA11", "某段與原因碼無關的自由文字", 0, reason_code=code)])
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["AAA11"])
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", lambda codes: res)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    if ci:
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    else:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    W.main([])
+    cap = capsys.readouterr()
+    out = cap.out + cap.err
+    if ci:
+        row = [ln for ln in out.splitlines() if "⏸" in ln and "【" in ln]
+        assert row and all(fixed in ln for ln in row) and "fetch_failed" not in "".join(row)
+
+
+def test_reason_never_returns_raw_text_in_ci_even_without_mask(monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(W, "_MASK", None)
+    assert "機密名稱" not in W._reason("機密名稱 https://x.invalid", "fetch")
+    assert W._reason("任意", "fetch", code=REASON).startswith(REASON)
