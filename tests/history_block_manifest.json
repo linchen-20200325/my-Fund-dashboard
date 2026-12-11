@@ -404,5 +404,13 @@
  "2026-12-10_backlog_closed_bl0412_bl0606_history.md": [
   "ROW:BL-0412",
   "ROW:BL-0606"
+ ],
+ "2026-12-11_backlog_bl0346_bl0490_bl0540_history.md": [
+  "BLOCK:BL0346-F5",
+  "BLOCK:BL0346-F9",
+  "BLOCK:BL0490-F5",
+  "BLOCK:BL0490-F10",
+  "BLOCK:BL0540-G3",
+  "BLOCK:BL0540-F8"
  ]
 }
