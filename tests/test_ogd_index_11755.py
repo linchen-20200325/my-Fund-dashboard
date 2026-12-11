@@ -41,6 +41,8 @@ class _Resp:
 @pytest.fixture(autouse=True)
 def _env(monkeypatch, tmp_path):
     monkeypatch.setenv(M.OGD_11755_ENABLED_ENV, "1")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)      # 本機／CI 皆須可跑；CI 閘另有專測
+    monkeypatch.delenv("CI", raising=False)
     monkeypatch.setattr(M, "_OGD_BUDGET_DIR", str(tmp_path / "budget"))      # 預算 token 目錄隔離
     _set_now(monkeypatch, 15, 0)                                              # 預設在收盤後時間窗內
     M._ogd_11755_fetch_cached.cache_clear()
@@ -458,3 +460,22 @@ def test_today_as_last_data_date_is_fine(calls):
     fake.resp = _Resp(_csv(days_ago=(2, 1, 0)))
     r = M.fetch_ogd_taiex_latest_month()
     assert r["status"] == "ok" and r["fresh"] is True and r["age_days"] == 0
+
+
+# ── AI2 裁定：CI／Actions 環境即使旗標 on 也零封包 ─────────────────────────────────────────
+@pytest.mark.parametrize("var,val", [("GITHUB_ACTIONS", "true"), ("CI", "true"), ("CI", "1"), ("GITHUB_ACTIONS", "TRUE")])
+def test_ci_environment_sends_zero_packets_even_when_enabled(monkeypatch, calls, var, val):
+    import pathlib
+    log, _ = calls
+    monkeypatch.setenv(var, val)
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "ci_blocked" and r["series"].empty and r["fresh"] is False and log == []
+    assert not pathlib.Path(M._OGD_BUDGET_DIR).exists()              # 不耗預算、不建檔
+    assert r["attribution"] == M.OGD_11755_ATTRIBUTION
+
+
+@pytest.mark.parametrize("var,val", [("CI", ""), ("CI", "0"), ("CI", "false"), ("GITHUB_ACTIONS", "false")])
+def test_non_ci_values_do_not_block(monkeypatch, calls, var, val):
+    log, _ = calls
+    monkeypatch.setenv(var, val)
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "ok" and len(log) == 1

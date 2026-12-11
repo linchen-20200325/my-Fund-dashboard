@@ -401,6 +401,13 @@ OGD_11755_TIMEOUT = (5, 15)            # (連線, 讀取) 秒；逾時即缺、�
 _OGD_BUDGET_DIR: "str | None" = None   # None＝系統暫存目錄下 fund_ogd_11755；測試可替換
 
 
+def _ogd_in_ci() -> bool:
+    """GITHUB_ACTIONS 或 CI 環境變數為真值（非空且非 0／false／no／off）即視為 CI。"""
+    import os
+    return any(os.environ.get(k, "").strip().lower() not in ("", "0", "false", "no", "off")
+               for k in ("GITHUB_ACTIONS", "CI"))
+
+
 def _ogd_budget_dir() -> str:
     import os
     import tempfile
@@ -489,6 +496,8 @@ def _ogd_11755_fetch_cached() -> dict:
     from shared.tw_time import taipei_now
     if not _ogd_url_allowed(OGD_11755_URL):          # 自檢：常數被改動即拒（不依賴呼叫端）
         return _ogd_result("not_whitelisted", note="URL 不在精確白名單")
+    if _ogd_in_ci():                                 # AI2 裁定：單一執行點＝Streamlit 應用程式；CI／Actions runner 一律不得 GET
+        return _ogd_result("ci_blocked", note="CI／GitHub Actions 環境不得取數（單一執行點＝應用程式本體）；零封包")
     now = taipei_now()
     if (now.hour, now.minute) < OGD_11755_WINDOW_START:
         return _ogd_result("outside_window", note="未到收盤後取數時間窗（台北 14:00 起）；不發請求、不耗預算")
