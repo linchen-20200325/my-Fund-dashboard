@@ -404,5 +404,26 @@
  "2026-12-10_backlog_closed_bl0412_bl0606_history.md": [
   "ROW:BL-0412",
   "ROW:BL-0606"
+ ],
+ "2026-12-11_backlog_bl0346_bl0490_bl0540_history.md": [
+  "BLOCK:BL0346-F5",
+  "BLOCK:BL0346-F9",
+  "BLOCK:BL0490-F5",
+  "BLOCK:BL0490-F10",
+  "BLOCK:BL0540-G3",
+  "BLOCK:BL0540-F8"
+ ],
+ "2026-12-11_backlog_status_dai_ke_hu_history.md": [
+  "BLOCK:BACKLOG-STATUS-DAIKEHU",
+  "BLOCK:BACKLOG-LEGEND-L10"
+ ],
+ "2026-12-11_backlog_bl0597_private_option_history.md": [
+  "BLOCK:BL0597-PRIVATE"
+ ],
+ "2026-12-11_rules_ui_boundary_decision_r2_history.md": [
+  "BLOCK:RULES-L79",
+  "BLOCK:RULES-L813",
+  "BLOCK:RULES-L870",
+  "BLOCK:DEC03-R2"
  ]
 }
