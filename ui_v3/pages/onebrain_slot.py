@@ -21,4 +21,7 @@ def onebrain_slot_html() -> str:
 def render() -> None:
     import streamlit as st
 
+    from ui_v3.pages import chrome
+
+    chrome.render_decision_flow()   # BL-0614 (10)A：頁尾決策流一行在槽之上（槽仍是最後一個區塊；沒有脈絡時什麼都不畫）
     st.markdown(onebrain_slot_html(), unsafe_allow_html=True)

@@ -195,7 +195,7 @@ def nav_block_html(nav: ExpNavView) -> str:
             rows.append(_nav_row("nav-diag", "nav_diag", diag))
         others = [r for r in n.reason_codes if r != "input_conflict"]
         if others:
-            rows.append(_nav_row("nav-reasons", "nav_row_reasons", "、".join(W.pending("nr_" + r) for r in others)))
+            rows.append(_nav_row("nav-reasons", "nav_row_reasons", W.LIST_SEP.join(W.pending("nr_" + r) for r in others)))
     if n.source_label is not None:
         rows.append(_nav_row("nav-source", "nav_row_source", safe(n.source_label)))
     if n.cache_updated_at is not None:
@@ -259,7 +259,7 @@ def folds_html(nav: ExpNavView) -> str:
     for k in miss:
         if k not in seen:
             seen.append(k)
-    miss_html = "、".join(W.pending(k) for k in seen) if seen else W.pending("fold_none")
+    miss_html = W.LIST_SEP.join(W.pending(k) for k in seen) if seen else W.pending("fold_none")
     return (f'<details class="fl-fold" data-fold="why"><summary>{W.pending("fold_why")}</summary><div class="uv3-note">{limit}</div>{ai}</details>'
             f'<details class="fl-fold" data-fold="missing"><summary>{W.pending("fold_missing")}</summary><div class="uv3-note">{miss_html}</div></details>')
 
@@ -436,11 +436,13 @@ def render_form() -> Optional[str]:
     return raw if submitted else None
 
 
-def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None) -> None:
+def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None, before_slot=None) -> None:
     import streamlit as st
 
     st.markdown(lookup_card_html(view, nav=nav), unsafe_allow_html=True)
     render_browse()   # 「依條件篩選」正式骨架（無假資料；來源未接線時為空態）
+    if before_slot is not None:
+        before_slot()   # BL-0614 (10)A：頁尾決策流一行在槽之上（由 app_preview 注入；本檔不得 import ui_v3.pages，保持匯入白名單）
     st.markdown(onebrain_slot_html(), unsafe_allow_html=True)   # r06 §2／S0 §2 第4列：每個投資頁頁底恆有唯一靜態 OneBrain 槽（恆「未啟用」；不依查詢狀態、不接證據）
 
 

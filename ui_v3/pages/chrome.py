@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+from contextvars import ContextVar, Token
 from datetime import datetime
 from html import escape
 from typing import Mapping, Optional
@@ -149,6 +150,69 @@ def render_status(status: ShellStatus, *, key: str = "uv3_shell_refresh") -> Non
         st.button(W.text("shell_refresh_cta"), key=key, disabled=not status.refresh_available, width="stretch")
         if not status.refresh_available:
             st.markdown(f'<div class="uv3-cta-note">{W.span("shell_refresh_unavailable")}</div>', unsafe_allow_html=True)
+
+
+# ───────────────────────────── 頁尾決策流（BL-0614 (10)A；本人 2026-12-11 核方向）─────────────────────────────
+# r06 共同決策流在已掛載頁的承接：頁尾一行「決策流：市場 ▸ 標的 ▸ 持有 ▸ 我的」。目前頁粗體（aria-current）、已掛載頁＝真連結（st.page_link）、
+# 未掛載頁（現為「我的」）＝灰字不可點（aria-disabled＋既有「開發中」）。位置＝頁底 OneBrain 靜態槽之上（槽仍是最後一個區塊）；
+# 只在 `use_flow()` 設定過的 script run 內才畫（頁函式單獨被測試呼叫時不畫）。不帶 query、不新增持久化。
+FLOW_SLUGS = ("mkt", "exp", "ast", "my")
+FLOW_KEY = "uv3-decision-flow"
+_FLOW_CTX: ContextVar[Optional[tuple]] = ContextVar("uv3_decision_flow_ctx", default=None)
+
+
+def use_flow(pages: Mapping[str, object], current_slug: Optional[str]) -> Token:
+    """設定本次 script run 的決策流脈絡（已掛載頁、目前頁）；回傳 token 供 `reset_flow`。"""
+    return _FLOW_CTX.set((dict(pages), current_slug))
+
+
+def reset_flow(token: Token) -> None:
+    _FLOW_CTX.reset(token)
+
+
+def flow_css() -> str:
+    return (f"<style>.st-key-{FLOW_KEY}{{flex-wrap:wrap !important;align-items:center !important;gap:.25rem .5rem !important;margin:.5rem 0}}"
+            f".st-key-{FLOW_KEY} a,.st-key-{FLOW_KEY} .uv3-flow-step{{min-height:{nav.TOUCH_MIN_PX}px;display:inline-flex;align-items:center;box-sizing:border-box}}"
+            f".st-key-{FLOW_KEY} a:focus-visible{{outline:2px solid currentColor;outline-offset:-3px}}"   # D1：鍵盤焦點可見（比照導覽列：2px 實線、currentColor 內縮環；只在 :focus-visible）
+            f".st-key-{FLOW_KEY} .uv3-flow-now{{font-weight:700}}"
+            f".st-key-{FLOW_KEY} .uv3-flow-off{{opacity:.7}}</style>")
+
+
+def flow_step_html(item: nav.NavItem, *, current: bool) -> str:
+    """目前頁（粗體、aria-current）或未掛載頁（灰字、不可點、aria-disabled）的一格；已掛載的其他頁走 `st.page_link`。"""
+    label = f'{escape(item.icon)} {W.span(item.short_key)}'
+    if current:
+        return f'<span class="uv3-flow-step uv3-flow-now" aria-current="page" data-flow="{escape(item.slug)}">{label}</span>'
+    return (f'<span class="uv3-flow-step uv3-flow-off" role="link" aria-disabled="true" data-flow="{escape(item.slug)}">'
+            f'{label} <span class="uv3-nav-soon">{W.span(item.soon_key)}</span></span>')
+
+
+def render_decision_flow() -> None:
+    """頁尾決策流一行（見上）。沒有脈絡、或某步不在導覽表 → 不畫那一步（不猜）。"""
+    import streamlit as st
+
+    ctx = _FLOW_CTX.get()
+    if ctx is None:
+        return
+    pages, current = ctx
+    items = {i.slug: i for i in nav.nav_items()}
+    st.markdown(flow_css(), unsafe_allow_html=True)
+    with st.container(key=FLOW_KEY, horizontal=True, gap="small"):
+        st.markdown(f'<span class="uv3-flow-step uv3-label" data-flow="title">{W.span("flow_title")}</span>', unsafe_allow_html=True)
+        first = True
+        for slug in FLOW_SLUGS:
+            item = items.get(slug)
+            if item is None:
+                continue
+            if not first:
+                st.markdown('<span class="uv3-flow-step" aria-hidden="true">▸</span>', unsafe_allow_html=True)
+            first = False
+            if slug == current:
+                st.markdown(flow_step_html(item, current=True), unsafe_allow_html=True)
+            elif item.available and slug in pages:
+                st.page_link(pages[slug], label=W.text(item.short_key), icon=item.icon or None)
+            else:
+                st.markdown(flow_step_html(item, current=False), unsafe_allow_html=True)
 
 
 def render_footer() -> None:
