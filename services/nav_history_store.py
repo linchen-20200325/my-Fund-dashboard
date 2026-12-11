@@ -927,6 +927,14 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
                 r["date_max"] = str(s.index.max().date())
                 r["source"] = src
                 r["span_days"] = _span(s)
+                # 保存閘門（與抓取分軸；G1 c7612632741）：來源權利逐來源判，預設 fail-closed。
+                # 僅 open_attrib／own_content 可保存；隔離＝restricted_source_isolated，未證＝source_rights_unverified。
+                from shared.restricted_sources import persist_gate as _persist_gate
+                _save_ok, _save_why = _persist_gate(src)
+                if not _save_ok:
+                    r["error"] = f"{_save_why}: 保存權利未核，不寫本機 cache／雲端（缺≠0）"
+                    results.append(r)
+                    continue
                 fund_name = (str(fd.get("fund_name") or fd.get("full_key") or "")
                              if isinstance(fd, dict) else "")
                 _points = [{"code": code, "nav": float(v), "nav_date": idx.date(),
