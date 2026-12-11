@@ -145,14 +145,17 @@ _MISSING_DOMAINS = {
 
 
 def _domain(domain: str, status: str, *, reason_code=None, reason=None, source=None, fetched_at=None,
-            obs_date=None, value_unit=None, points=None) -> dict:
+            obs_date=None, value_unit=None, points=None, excluded_nonpositive_dates=None) -> dict:
     if status not in STATES:   # 呼叫端的 bug：當場炸（§1）
         raise ValueError(f"status 須為 {STATES} 之一：{status!r}")
-    return {
+    out = {
         "domain": domain, "status": status, "reason_code": reason_code, "reason": reason,
         "source": source, "fetched_at": fetched_at, "obs_date": obs_date, "value_unit": value_unit,
         "points": list(points or []),
     }
+    if excluded_nonpositive_dates:   # 僅在有剔除時才帶鍵（既有 domain 形狀不變）：值域規則剔除的觀測日，供 L3 揭露
+        out["excluded_nonpositive_dates"] = sorted(set(excluded_nonpositive_dates))
+    return out
 
 
 def missing_domain(domain: str) -> dict:
@@ -170,8 +173,9 @@ def _daily_close_domain(domain: str, rows_key: str, series, error, *, value_unit
     - 轉換後完全沒有列、也沒有錯誤（全被收盤規則略過）→ `資料未備`＋略過理由，不補值。
     - `source_label`：給了就用它當來源標示（TAIEX 固定 `Yahoo Finance (^TWII)`）；沒給沿用 L1 自報的 `attrs["source"]`。
     """
+    excluded: list = []
     rows, row_error, skipped = rows_from_daily_close(
-        rows_key, series, error, value_unit=value_unit, obs_date_rule=OBS_DATE_SAME_DAY)
+        rows_key, series, error, value_unit=value_unit, obs_date_rule=OBS_DATE_SAME_DAY, excluded_out=excluded)
     source = source_label
     if source is None:
         attrs = getattr(series, "attrs", None) or {}
@@ -187,7 +191,7 @@ def _daily_close_domain(domain: str, rows_key: str, series, error, *, value_unit
     last = points[-1]["obs_date"]
     fetched_at = next(r["fetched_at"] for r in rows if r["obs_date"] == last)
     return _domain(domain, STATE_OK, source=source, fetched_at=fetched_at, obs_date=last,
-                   value_unit=value_unit, points=points)
+                   value_unit=value_unit, points=points, excluded_nonpositive_dates=excluded)
 
 
 def vix_domain_from_l1(series, error) -> dict:
