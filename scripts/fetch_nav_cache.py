@@ -526,8 +526,27 @@ def fetch_bank_platform_history(base_code: str) -> list:
 # ══════════════════════════════════════════════════════════════════════
 # 主流程
 # ══════════════════════════════════════════════════════════════════════
+def _shown(code) -> str:
+    """公開 Actions log（GITHUB_ACTIONS=true）不印基金代碼（G1 N2）；本機照印。"""
+    return "(代碼已遮罩)" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true" else str(code)
+
+
+def _cache_path(code: str) -> Path:
+    """代號 → cache/nav 檔路徑的唯一入口（讀寫共用）：格式閘＋縱深斷言「最終路徑須位於快取根之下」。
+    不合格 raise ValueError（讀取端視為 absent、寫入端大聲跳過；不中止整批）。"""
+    from shared.cache_code import safe_cache_code
+    _safe = safe_cache_code(code)
+    p = CACHE_DIR / f"{_safe}.json"
+    if p.resolve().parent != CACHE_DIR.resolve():
+        raise ValueError("快取路徑逸出快取根目錄")
+    return p
+
+
 def load_cache(code: str) -> dict:
-    cache_file = CACHE_DIR / f"{code}.json"
+    try:
+        cache_file = _cache_path(code)
+    except ValueError:
+        return {}                           # 壞代號＝absent（G1 R1）；不拋、不中止整批
     if cache_file.exists():
         try:
             return json.loads(cache_file.read_text(encoding="utf-8"))
@@ -536,6 +555,7 @@ def load_cache(code: str) -> dict:
     return {}
 
 
+from shared.log_redact import redact_print as print, register as _register_codes, redact as _redact  # noqa: E402,A004  公開 Actions log：已登記的持倉代碼 CI 下一律遮罩（G1 R-1；本機照印）
 from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
 from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
@@ -562,16 +582,14 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
     ok, why = _sources_ok(list(sources) if sources else [source])
     if not ok:
         # 只記代號與單位／理由，不含內容；既有檔不動、不刪
-        print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
+        print(f"[cache] ⛔ {_shown(code)}: 權利閘 fail-closed，未寫入 cache/nav/{_shown(code)}.json — {why}")
         return False
     try:
-        from shared.cache_code import safe_cache_code
-        _safe = safe_cache_code(code)
+        cache_file = _cache_path(code)
     except ValueError as _e:
         # 與上方權利閘同一模式：大聲跳過（log）＋回 False，不拼成路徑片段、不讓一個壞代號拖垮整批
         print(f"[cache] ⛔ 代碼格式不合格，未寫入 cache/nav：{_mask_text(str(_e))}")
         return False
-    cache_file = CACHE_DIR / f"{_safe}.json"
     data = {
         "code": code,
         "fund_name": fund_name,
@@ -585,7 +603,7 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
     # 自己不跑 hook,卻會擋下一個 PR 的 CI)。對齊 update_macro_history.py:367。
     cache_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[cache] ✅ {code}: 已儲存 {len(history)} 筆 → cache/nav/{code}.json")
+    print(f"[cache] ✅ {_shown(code)}: 已儲存 {len(history)} 筆 → cache/nav/{_shown(code)}.json")
     return True
 
 
@@ -643,8 +661,8 @@ def _emit_coverage_alert(summary: list) -> dict:
                     _f.write(
                         f"### ⚠️ NAV 快取覆蓋過低（{len(fresh)}/{total} 檔有新資料）\n\n"
                         f"{msg}\n\n"
-                        f"- 本次有新資料:{', '.join(fresh) or '（無）'}\n"
-                        f"- 完全無快取:{', '.join(no_data) or '（無）'}\n"
+                        f"- 本次有新資料:{_redact(', '.join(fresh)) or '（無）'}\n"
+                        f"- 完全無快取:{_redact(', '.join(no_data)) or '（無）'}\n"
                     )
             except Exception as _e:
                 print(f"[step-summary] 寫入失敗:{_mask_text(_e)}")
@@ -687,6 +705,7 @@ def main():
     _summary: list[dict] = []
 
     _codes = _discover_fund_codes()   # v18.202：baseline ∪ 既有 cache ∪ Sheet
+    _register_codes(_codes)           # 之後所有輸出（含各來源函式的 {code} 訊息）CI 下遮罩
     print(f"📋 目標基金代碼共 {len(_codes)} 檔：{', '.join(_codes)}\n")
     for code in _codes:
         print(f"\n── {code} ──────────────────────────────")

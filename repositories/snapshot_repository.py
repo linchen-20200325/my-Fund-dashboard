@@ -49,6 +49,7 @@ HOLDINGS_COLS: tuple[str, ...] = (
 # 台灣時間 (UTC+8)：repo 層不依賴 ui.helpers.tw_time（避免 repo→ui 反向依賴），
 # 固定 offset 即可（台灣無 DST）。
 from shared.tw_time import TAIPEI_TZ as _TW_TZ  # noqa: E402  (台北 UTC+8 SSOT)
+from shared.tw_time import taipei_now as _taipei_now  # noqa: E402
 
 SNAPSHOT_COLS: tuple[str, ...] = (
     "pk_str",
@@ -130,7 +131,7 @@ def save_all_ledgers_snapshot(
     ws = ensure_state_worksheet(client, sheet_id)
 
     # 1. 先在記憶體組裝所有列（不打 API）
-    now = _dt.datetime.now().isoformat(timespec="seconds")
+    now = _taipei_now().isoformat(timespec="seconds")  # 台北時間（+08:00），非雲端 UTC naive
     lookup = funds_lookup or {}
     rows: list[list[str]] = []
     for pk_str, led in ledgers_dict.items():
