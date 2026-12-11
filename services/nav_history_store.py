@@ -677,15 +677,27 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
             _seen.add(c)
             uniq.append(c)
 
-    # 受限來源隔離（GPT c7553554243）：本函式走 MoneyDJ 來源鏈並把序列保存到雲端 Sheet／本機 cache
-    # （= 資料庫建立，MoneyDJ 條款 §6 須書面同意）。預設停止新增擷取／保存：不抓、不寫，逐檔明示原因。
-    # 缺≠0；既有存量不動。回滾＝RESTRICTED_SOURCES_ISOLATION=off。
-    from shared.restricted_sources import REASON, is_isolated_moneydj_persist, isolation_message
-    if is_isolated_moneydj_persist():
-        _msg = isolation_message("MoneyDJ 衍生淨值回填（雲端 Sheet／本機 cache）")
+    # 逐來源保存閘（取代原「MoneyDJ 隔離 → 整批 return」總閘；GPT 08:01Z 舊 UI 重用履約糾偏）。
+    # 本函式的來源鏈＝MoneyDJ 引擎（label `moneydj`）＋ ISIN 救援的 yahoo／morningstar／cnyes；保存到雲端 Sheet／本機 cache
+    # ＝資料庫建立，權利須逐來源判（`persist_gate`：隔離→restricted_source_isolated；未證→source_rights_unverified；
+    # 僅登記簿判 open_attrib／own_content 才可保存）。規則：
+    #   1) 鏈上**沒有任何**可保存來源 → 不抓、不寫（缺≠0），逐檔帶結構化原因碼＋逐來源判定（HOLD；不是取數失敗）。
+    #   2) 有可保存來源 → 只走這些路徑；不可保存的路徑（例如 MoneyDJ 引擎）略過，不被總閘連坐，也不抓了再丟。
+    #   3) 隔離關閉（回滾開關）→ persist_gate 全放行，行為與舊版相同。
+    # 不改登記簿、不讀未核快取（被略過的路徑不呼叫）；既有存量不動。
+    from shared.restricted_sources import REASON, SOURCE_RIGHTS_UNVERIFIED, isolation_message, persist_gate
+    _CHAIN = ("moneydj", "yahoo", "morningstar", "cnyes")
+    _verdicts = {_l: persist_gate(_l) for _l in _CHAIN}
+    _allowed = frozenset(_l for _l, (_ok, _w) in _verdicts.items() if _ok)
+    if not _allowed:
+        _why_codes = [_w for _l, (_ok, _w) in _verdicts.items()]
+        _code = REASON if REASON in _why_codes else SOURCE_RIGHTS_UNVERIFIED   # P-3：隔離優先於權利未證
+        _vmap = {_l: _w for _l, (_ok, _w) in _verdicts.items()}
+        _msg = (isolation_message("MoneyDJ 衍生淨值回填（雲端 Sheet／本機 cache）") if _code == REASON
+                else f"{SOURCE_RIGHTS_UNVERIFIED}: 來源鏈無已核可保存來源（缺≠0，未取得）")
         _res = [{"code": c, "fetched": 0, "date_min": None, "date_max": None, "source": None,
                  "span_days": None, "error": _msg, "blocked": False, "gate_observed": None,
-                 "ccy_refused": None, "reason_code": REASON} for c in uniq]
+                 "ccy_refused": None, "reason_code": _code, "source_verdicts": dict(_vmap)} for c in uniq]
         return {"results": _res, "gs_enabled": False, "gs_written": 0, "gs_error": None,
                 "n_ok": 0, "n_fail": len(_res), "n_blocked": 0, "n_ccy_refused": 0,
                 "gate_mode": _gate0_mode()}
@@ -850,6 +862,8 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
         for _name, _fn in (("yahoo", lambda: _src_yahoo_finance_nav(code)),
                            ("morningstar", lambda: _src_morningstar_nav(code)),
                            ("cnyes", lambda: _src_cnyes_nav(code))):
+            if _name not in _allowed:   # 逐來源保存閘：不可保存的來源不抓（不抓了再丟）
+                continue
             try:
                 # ⚠️ 幣別要在**清洗之前**讀:`_clean` 走 dropna / 布林索引 / 排序,
                 #    pandas 的 `attrs` 不保證在這些運算後還在。
@@ -898,7 +912,9 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
              "ccy_refused": None}
         # 逐檔全程 guard(§1「不擋整批」:任一檔抓取/清洗/組點爆掉 → 只記該檔 error)。
         try:
-            fd = auto_fetch_moneydj(code, oauth_client=oauth_client)
+            # MoneyDJ 引擎路徑：僅當 `moneydj` 可保存才走（否則略過；其餘已核來源仍可經 ISIN 救援鏈取得）
+            fd = (auto_fetch_moneydj(code, oauth_client=oauth_client)
+                  if "moneydj" in _allowed else {})
             raw = fd.get("series") if isinstance(fd, dict) else None
             _had_raw = raw is not None and hasattr(raw, "__len__") and len(raw) > 0
             # ⚠️ 幣別要在 **`_clean(raw)` 之前**讀:`_clean` 第一行就是 `pd.Series(raw)`,
