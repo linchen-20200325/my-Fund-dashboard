@@ -187,7 +187,7 @@ def test_download_and_store_point_key_contract(monkeypatch):
     _cap = {}
     import services.nav_history_gs as gs
     monkeypatch.setattr(gs, "append_points",
-                        lambda pts: (_cap.setdefault("pts", pts), {"written": len(pts), "skipped": 0})[1])
+                        lambda pts, **kw: (_cap.setdefault("pts", pts), {"written": len(pts), "skipped": 0})[1])
     res = bf.download_and_store("019", "F", "C", "ACTI71", fund_name="X",
                                start=date(2019, 1, 1), end=date(2021, 1, 1))
     assert res["ok"] and res["count"] == 2 and res["currency"] == "USD"

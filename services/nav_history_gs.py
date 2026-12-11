@@ -495,7 +495,8 @@ def _get_worksheet(sh):
     return ws
 
 
-def append_points(points: list[dict], *, _sheet: Any = None, oauth_client: Any = None) -> dict:
+def append_points(points: list[dict], *, source: "str | None" = None, _sheet: Any = None,
+                  oauth_client: Any = None) -> dict:
     """批次 append 多筆 nav 點:**讀一次去重 + 一次 append_rows**(省 Sheets quota;60 reads/min)。
 
     ⚠️ **2026-09-01 誠實更正:本路徑現在是 2 次 read,不是 1 次。**
@@ -515,11 +516,35 @@ def append_points(points: list[dict], *, _sheet: Any = None, oauth_client: Any =
     _sheet:測試注入用(繞過真 gspread)。
     oauth_client:v19.509 —— SA 缺時 UI 注入登入者 gspread client,改用使用者身分寫雲端。
     """
+    # ── 逐來源保存閘（AI2 12/11：append_points 必帶來源，與回填鏈同一個 `persist_gate`）──────────
+    # 來源標籤＝呼叫端的 `source` 關鍵字（整批）或各點的 `src_label`（逐點，優先）；兩者皆缺＝未標來源 →
+    # 隔離開啟時 fail-closed 不寫（source_rights_unverified）。注意：點內既有的 `source` 欄是『寫入端別名』
+    # （app／backfill／nas_cron／csv_import），不是權利來源，不參與判定。隔離關閉（回滾開關）→ 全放行，行為同舊版。
+    from shared.restricted_sources import persist_gate as _persist_gate
+    _verdict: dict = {}
+    _refused: dict = {}
+    _passed: list = []
+    for _p in points or []:
+        _lab = (_p.get("src_label") if isinstance(_p, dict) else None) or source
+        _key = str(_lab or "")
+        if _key not in _verdict:
+            _verdict[_key] = _persist_gate(_lab)
+        _ok, _why = _verdict[_key]
+        if _ok:
+            _passed.append(_p)
+        else:
+            _r = _refused.setdefault(_key or "(未標來源)", {"reason_code": _why, "n": 0})
+            _r["n"] += 1
+    _n_refused = sum(v["n"] for v in _refused.values())
+    _extra = {"refused": _refused} if _refused else {}
+    if _refused:
+        points = _passed
+
     clean = _clean_points(points)
     if not clean:
-        return {"written": 0, "skipped": len(points)}
+        return {"written": 0, "skipped": len(points) + _n_refused, **_extra}
     if _sheet is None and not is_enabled() and oauth_client is None:
-        return {"written": 0, "skipped": len(points)}  # local/CI 無 SA 無 OAuth:安靜略過
+        return {"written": 0, "skipped": len(points) + _n_refused, **_extra}  # local/CI 無 SA 無 OAuth:安靜略過
 
     try:
         with _gs_guard(oauth_client, _sheet):     # v19.509:序列化共用 OAuth client 併發讀寫
@@ -656,7 +681,7 @@ def append_points(points: list[dict], *, _sheet: Any = None, oauth_client: Any =
                 print(f"[nav_history_gs] 寫入成功但解除讀取冷卻時出錯(資料已寫入,"
                       f"不影響本次結果):{type(_e_sb).__name__}: {str(_e_sb)[:120]}",
                       file=_sys2.stderr)
-            return {"written": len(new_rows), "skipped": len(points) - len(new_rows)}
+            return {"written": len(new_rows), "skipped": len(points) + _n_refused - len(new_rows), **_extra}
     except NavHistoryError:
         raise
     except Exception as e:
@@ -664,12 +689,13 @@ def append_points(points: list[dict], *, _sheet: Any = None, oauth_client: Any =
 
 
 def append_point(code: str, nav: Any, nav_date: Any, fund_name: str = "",
-                 source: str = "app", *, _sheet: Any = None, oauth_client: Any = None) -> bool:
+                 source: str = "app", *, src_label: "str | None" = None,
+                 _sheet: Any = None, oauth_client: Any = None) -> bool:
     """單筆 append(委派 append_points)。回傳 True=新寫入 / False=略過(去重/不足/未啟用)。"""
     res = append_points(
         [{"code": code, "nav": nav, "nav_date": nav_date,
           "fund_name": fund_name, "source": source}],
-        _sheet=_sheet, oauth_client=oauth_client,
+        source=src_label, _sheet=_sheet, oauth_client=oauth_client,
     )
     return res["written"] > 0
 
@@ -1080,7 +1106,8 @@ def import_csv_text(code: str, csv_text: str, *, fund_name: str = "",
     if not points or not enabled:
         return out
 
-    res = append_points(points, _sheet=_sheet, oauth_client=oauth_client)   # (code,date) 去重 + 一次 append_rows
+    res = append_points(points, source="user_upload", _sheet=_sheet,
+                        oauth_client=oauth_client)   # (code,date) 去重 + 一次 append_rows；手動 CSV＝使用者自有資料
     out["written"] = res["written"]
     out["skipped_dup"] = out["parsed"] - res["written"]
     return out

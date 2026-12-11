@@ -310,6 +310,22 @@ def _ccy_nothing_written(ccy_refused: list) -> int:
     return sum(1 for r in ccy_refused if r.get("blocked") or not r.get("fetched"))
 
 
+_KNOWN_SOURCE_LABELS = frozenset({"moneydj", "yahoo", "morningstar", "cnyes"})
+_KNOWN_SKIP_CODES = frozenset({_ISOLATION_REASON, _RIGHTS_UNVERIFIED})
+
+
+def _skipped_sources(res: dict) -> list:
+    """逐來源「略過＋原因碼」清單（O1 非阻擋項）：只輸出固定來源名與固定原因碼，其餘一律丟棄（不含代號／名稱／主機）。"""
+    out = []
+    for it in (res.get("sources_skipped") or []):
+        if not isinstance(it, dict):
+            continue
+        src, code = str(it.get("source") or ""), str(it.get("reason_code") or "")
+        if src in _KNOWN_SOURCE_LABELS and code in _KNOWN_SKIP_CODES:
+            out.append((src, code))
+    return out
+
+
 def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -> None:
     """把結果寫進 `$GITHUB_STEP_SUMMARY`（有設才寫;本機/NAS 無此 env → no-op）。
 
@@ -351,6 +367,10 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
         f"- Gate 0 模式:`{res.get('gate_mode', '?')}`",
         f"- {_classify_line(_cls)}",
     ]
+    _skips = _skipped_sources(res)
+    if _skips:
+        _lines += ["", "### 來源逐一判定（略過的來源）", "", "| 來源 | 略過原因碼 |", "|---|---|",
+                   *[f"| {a} | {b} |" for a, b in _skips]]
     if _cls["hold"]:
         _lines += ["", "> ⏸ **HOLD**：全部檔案皆因來源隔離／保存權利未證而未取數或未保存；無已核可保存來源。"
                        "不是成功、也不是取數失敗；run 仍以非 0 結束以提醒人。"]
@@ -575,6 +595,9 @@ def _main(argv=None) -> int:
          f"{f'(其中 {_n_ccy_none} 檔今天完全沒寫入)' if _n_ccy_none else ''}。"
          f" gate_mode={res.get('gate_mode', '?')}")
     _log(_classify_line(_cls))
+    _sk = _skipped_sources(res)
+    if _sk:
+        _log("來源逐一判定（略過）：" + "；".join(f"{a}＝{b}" for a, b in _sk))
     if _cls["hold"]:
         _log("⏸ HOLD：全部檔案皆因來源隔離（restricted_source_isolated）或保存權利未證（source_rights_unverified）而未取數／未保存；"
              "目前無已核可保存來源（缺口；權利阻塞＝未完成累積）。本次**不是**成功，亦非取數失敗；"

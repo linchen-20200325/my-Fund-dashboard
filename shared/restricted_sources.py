@@ -91,6 +91,10 @@ _PERSIST_HOST = {"moneydj": "www.moneydj.com", "morningstar": "lt.morningstar.co
                  "cnyes": "fund.cnyes.com", "fundclear": "www.fundclear.com.tw"}
 
 
+# 使用者自有資料（手動 CSV 匯入）：不是抓取來源，無第三方權利問題；仍只寫私有儲存（雲端 Sheet 為使用者自己的）。
+_PERSIST_OWN_DATA = frozenset({"user_upload"})
+
+
 def persist_gate(source: str) -> tuple[bool, str]:
     """『保存』閘門（與『抓取』分軸）：回 (可保存?, 原因碼)。**預設 fail-closed**。
 
@@ -102,6 +106,8 @@ def persist_gate(source: str) -> tuple[bool, str]:
     if not isolation_on():
         return True, ""
     name = str(source or "").split("(", 1)[0].strip().lower()
+    if name in _PERSIST_OWN_DATA:
+        return True, ""   # 使用者自行上傳的自有資料：僅寫其私有儲存（AI2 12/11 裁示）；非任何第三方來源
     host = _PERSIST_HOST.get(name)
     if host and host_status(host) is not None:
         return False, REASON
