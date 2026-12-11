@@ -721,3 +721,16 @@ def test_ledger_record_only_accepts_fixed_codes(ledger):
     assert ledger.rows["2026-12-11"]["code"] == "fetch_failed"
     M._ogd_ledger_record(ledger, "2026-12-11", "x", "ok")
     assert ledger.rows["2026-12-11"]["code"] == "ok"
+
+
+@pytest.mark.parametrize("truthy", [1, "yes", "True", [1], 2.0])
+def test_claim_must_be_exactly_true_else_zero_packets(calls, ledger, monkeypatch, truthy):
+    """O1 存活突變：claim 回非 True 的真值（1／"yes"…）視為未占額 → 零封包（鎖 `won is not True`）。"""
+    log, _ = calls
+    monkeypatch.setattr(ledger, "claim", lambda day, op: truthy)
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "budget_used" and r["series"].empty and log == []
+
+
+def test_max_bytes_is_pinned_to_262144():
+    assert M.OGD_11755_MAX_BYTES == 262144
