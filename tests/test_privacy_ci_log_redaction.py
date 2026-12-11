@@ -176,15 +176,30 @@ def test_save_cache_logs_mask_code_in_ci(tmp_path, monkeypatch, capsys):
 
 
 # ── GPT 12/11 ③：錯誤訊息只報類型／長度／原因，不回顯輸入片段 ──
-@pytest.mark.parametrize("bad", ["../SECRETXY/etc", "ab", "SECRET 99!", "秘密代號ABC", "x" * 40, None, 123])
+def assert_no_echo(msg: str, raw: str, min_len: int = 3) -> None:
+    """O1 T-2：輸入任何連續 ≥ min_len 字元的子字串都不得出現在訊息裡（比「列舉幾個片段」強）。"""
+    for i in range(len(raw) - min_len + 1):
+        for j in range(i + min_len, len(raw) + 1):
+            frag = raw[i:j]
+            assert frag not in msg, f"訊息回顯了輸入片段 {frag!r}"
+
+
+@pytest.mark.parametrize("bad", ["../SECRETXY/etc", "ab", "SECRET 99!", "秘密代號ABC", "x" * 40, "Qz9!#k_77"])
 def test_safe_cache_code_error_does_not_echo_input(bad):
     from shared.cache_code import safe_cache_code
     with pytest.raises(ValueError) as ei:
         safe_cache_code(bad)
     msg = str(ei.value)
-    for frag in ("SECRET", "etc", "秘密", "ab'", "xxxx"):
-        assert frag not in msg
+    assert_no_echo(msg, bad)
     assert "長度" in msg or "類型" in msg
+
+
+@pytest.mark.parametrize("bad", [None, 123, b"abc"])
+def test_safe_cache_code_error_non_str_reports_type_only(bad):
+    from shared.cache_code import safe_cache_code
+    with pytest.raises(ValueError) as ei:
+        safe_cache_code(bad)
+    assert "類型" in str(ei.value)
 
 
 def test_csv_precheck_error_does_not_echo_codes(tmp_path, monkeypatch):

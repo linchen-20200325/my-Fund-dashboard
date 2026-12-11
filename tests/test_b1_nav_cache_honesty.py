@@ -139,7 +139,7 @@ def test_import_nav_csv_multi_prechecks_all_codes_no_partial_write_no_exception(
     monkeypatch.setattr(ns, "_CACHE_DIR", tmp_path)
     out = ns.import_nav_csv_multi(_CSV_MIXED)                   # 不得 raise
     # GPT 12/11 ③：錯誤訊息不回顯代號內容，只報組數與長度
-    assert any("共 1 組" in e for e in out["errors"]) and not any("BAD.CODE" in e for e in out["errors"]), out["errors"]
+    assert any("共 1 組" in e for e in out["errors"]) and not any(f in e for e in out["errors"] for f in ("BAD", "AD.", "D.C", ".CO", "CODE")), out["errors"]   # O1 T-2：任何 ≥3 字元片段皆不回顯
     assert out["codes"] == ["AAA111", "ZZZ999"]
     assert all(p["code"] != "BAD.CODE" for p in out["points"])
     assert sorted(p.name for p in tmp_path.iterdir()) == ["AAA111.json", "ZZZ999.json"]
