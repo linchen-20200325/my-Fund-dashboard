@@ -469,6 +469,40 @@ def test_淨值層_清掉fetch_nav的快取_第二次真的再取_不動冷卻_�
     NM.fetch_nav.cache_clear()
 
 
+def test_淨值層_正常即時序列入日快取_第二次不再取_重新取數清快取才再取(book, rt, monkeypatch):
+    """B1（P1 ① 補行為層負控）：live 成功的**正常序列**照舊入日快取（同日第二次呼叫不再往外取）；
+    `refetch_nav` 清掉快取後才真的再取一次。拿掉 `cache_clear` → after_first 停在 1 → 本測試轉紅；
+    若 cache_if 誤把正常序列也擋掉 → 前置第二次呼叫會再取 → 本測試轉紅。"""
+    import infra.cache as IC
+    import repositories.fund.fund_orchestration as FO
+    import _a_chain_stub as H
+    calls = {"url": 0}
+
+    class _Resp:
+        status_code = 200
+        text = "ok"
+
+    def fake_url(*a, **k):
+        calls["url"] += 1
+        return _Resp()
+
+    H.install(monkeypatch, {})
+    monkeypatch.setattr(FO, "fetch_nav", NM.fetch_nav)
+    monkeypatch.setattr(NM, "fetch_url_with_retry", fake_url)
+    monkeypatch.setattr(NM, "_parse_nav_html", lambda _t: _nav(12))          # 解析出 12 筆（≥10）＝live 成功
+    monkeypatch.setattr(IC, "clear_all_caches", lambda *a, **k: pytest.fail("不得呼叫全域清除"))
+    _holdings(monkeypatch, [{"fund_code": _A, "ccy": "USD"}])
+    NM.fetch_nav.cache_clear()
+    NM.fetch_nav(_A, "")
+    NM.fetch_nav(_A, "")
+    assert calls["url"] == 1                                              # 正常序列入快取：第二次不再取
+    S.refetch_nav([SECRET], runtime=rt)
+    after_first = calls["url"]
+    S.refetch_nav([SECRET], runtime=rt)
+    assert after_first == 2 and calls["url"] == 3                         # 每次重新取數清快取後真的再取一次
+    NM.fetch_nav.cache_clear()
+
+
 def test_淨值層_重新取數清掉A鏈實際用到的全部快取_每個恰一次(book, rt, monkeypatch):
     cleared = []
     for fn in ND.CHAIN_CACHED_FUNCTIONS:

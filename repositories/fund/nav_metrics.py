@@ -329,7 +329,8 @@ def _nav_history_cache_load(code: str) -> "pd.Series | None":
         return None
     import json
     import time
-    p = _NAV_HISTORY_CACHE_DIR / f"{code.upper()}.json"
+    from shared.cache_code import safe_cache_code
+    p = _NAV_HISTORY_CACHE_DIR / f"{safe_cache_code(code)}.json"   # 格式不合格 → ValueError（Fail Loud，不拼路徑片段）
     if not p.exists():
         return None
     try:
@@ -348,9 +349,11 @@ def _nav_history_cache_save(code: str, s: "pd.Series") -> None:
         return
     import json
     import time
+    from shared.cache_code import safe_cache_code
+    _fname = f"{safe_cache_code(code)}.json"          # 在 try 之外：格式不合格 → ValueError（Fail Loud，不被下方 except 吞掉）
     try:
         _NAV_HISTORY_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        p = _NAV_HISTORY_CACHE_DIR / f"{code.upper()}.json"
+        p = _NAV_HISTORY_CACHE_DIR / _fname
         s = s.dropna().sort_index()
         p.write_text(json.dumps({
             "timestamp": time.time(),

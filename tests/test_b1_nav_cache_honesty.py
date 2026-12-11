@@ -91,3 +91,61 @@ def test_src_cache_files_rejects_traversal():
     from repositories.fund.sources import _src_cache_files
     with pytest.raises(ValueError):
         _src_cache_files("../../x")
+
+
+# ── 追加（P1／O1／G1 退修）──
+def test_cache_code_pattern_is_verbatim_fund_keys_pattern():
+    """shared 不反向 import services，故以等號守衛鎖住「與 fund_keys.PURE_CODE_PATTERN 逐字相同」。"""
+    from services.v2_tables import fund_keys as fk
+    from shared import cache_code as cc
+    assert cc.CACHE_CODE_PATTERN == fk.PURE_CODE_PATTERN
+
+
+@pytest.mark.parametrize("alias", ["ſABC12", "ıAB123", "ﬁ1234", "ＡＢＣ123", "ABC１２３"])
+def test_safe_cache_code_rejects_unicode_case_aliases(alias):
+    """`ſ`.upper()=="S"、`ı`.upper()=="I"、`ﬁ`.upper()=="FI"、全形英數：未先驗 ASCII 會經 upper／相容映射繞過格式閘。"""
+    with pytest.raises(ValueError):
+        safe_cache_code(alias)
+
+
+def test_nav_history_cache_load_save_reject_bad_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(nm, "_NAV_HISTORY_CACHE_DIR", tmp_path)
+    with pytest.raises(ValueError):
+        nm._nav_history_cache_load("../x")
+    with pytest.raises(ValueError):
+        nm._nav_history_cache_save("A/B", _series())          # 在 try 之外：不被 except 吞掉
+    assert list(tmp_path.iterdir()) == []
+    nm._nav_history_cache_save("abc123", _series())
+    assert (tmp_path / "ABC123.json").exists()
+
+
+def test_fetch_nav_cache_save_cache_bad_code_loud_skip(tmp_path, monkeypatch, capsys):
+    from scripts import fetch_nav_cache as fnc
+    monkeypatch.setattr(fnc, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(fnc, "_sources_ok", lambda _s: (True, ""))
+    assert fnc.save_cache("../evil", [{"date": "2026-12-01", "nav": 1.0}], "src") is False
+    assert "代碼格式不合格" in capsys.readouterr().out and list(tmp_path.iterdir()) == []
+
+
+_CSV_MIXED = ("代號,日期,淨值\n"
+              "AAA111,2026-12-01,10.5\nAAA111,2026-12-02,10.6\n"
+              "BAD.CODE,2026-12-01,9.9\n"
+              "ZZZ999,2026-12-01,20.0\n").encode("utf-8")
+
+
+def test_import_nav_csv_multi_prechecks_all_codes_no_partial_write_no_exception(tmp_path, monkeypatch):
+    """O1 S-1：壞代號不得造成「先寫 AAA111、遇 BAD.CODE 拋例外中止」；壞組進 errors、points 剔除，合格組照寫。"""
+    from services import nav_history_store as ns
+    monkeypatch.setattr(ns, "_CACHE_DIR", tmp_path)
+    out = ns.import_nav_csv_multi(_CSV_MIXED)                   # 不得 raise
+    assert any("BAD.CODE" in e for e in out["errors"]), out["errors"]
+    assert out["codes"] == ["AAA111", "ZZZ999"]
+    assert all(p["code"] != "BAD.CODE" for p in out["points"])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["AAA111.json", "ZZZ999.json"]
+
+
+def test_import_nav_csv_multi_all_bad_writes_nothing(tmp_path, monkeypatch):
+    from services import nav_history_store as ns
+    monkeypatch.setattr(ns, "_CACHE_DIR", tmp_path)
+    out = ns.import_nav_csv_multi("代號,日期,淨值\nBAD.CODE,2026-12-01,9.9\n".encode("utf-8"))
+    assert out["codes"] == [] and out["errors"] and list(tmp_path.iterdir()) == []
