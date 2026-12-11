@@ -98,7 +98,7 @@ def test_nav_save_cache_blocks_restricted_and_unlisted(monkeypatch, tmp_path, ca
     import fetch_nav_cache as F
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     for src in ("moneydj", "moneydj_30d", "tdcc", "cache_only", ""):
-        assert F.save_cache("X1", [{"date": "2026-01-01", "nav": 1.0}], src) is False
+        assert F.save_cache("XXX1", [{"date": "2026-01-01", "nav": 1.0}], src) is False
     assert not list(tmp_path.glob("*.json"))
     assert "權利閘 fail-closed" in capsys.readouterr().out
 
@@ -106,9 +106,9 @@ def test_nav_save_cache_blocks_restricted_and_unlisted(monkeypatch, tmp_path, ca
 def test_nav_save_cache_existing_file_untouched(monkeypatch, tmp_path):
     import fetch_nav_cache as F
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
-    (tmp_path / "X1.json").write_text("舊內容\n", encoding="utf-8")
-    F.save_cache("X1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj")
-    assert (tmp_path / "X1.json").read_text(encoding="utf-8") == "舊內容\n"
+    (tmp_path / "XXX1.json").write_text("舊內容\n", encoding="utf-8")
+    F.save_cache("XXX1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj")
+    assert (tmp_path / "XXX1.json").read_text(encoding="utf-8") == "舊內容\n"
 
 
 def test_nav_save_cache_registered_source_written(monkeypatch, tmp_path):
@@ -117,8 +117,8 @@ def test_nav_save_cache_registered_source_written(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     reg = _reg([dict(_OPEN, unit="moneydj:nav")])
     monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
-    assert F.save_cache("X1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj") is True
-    assert (tmp_path / "X1.json").exists()
+    assert F.save_cache("XXX1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj") is True
+    assert (tmp_path / "XXX1.json").exists()
 
 
 def test_nav_main_exits_before_any_fetch_when_all_sources_blocked(monkeypatch):
@@ -136,7 +136,7 @@ def test_mutant_gate_removed_would_write(monkeypatch, tmp_path):
     import fetch_nav_cache as F
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(F, "_license_ok", lambda s: (True, "mutant"))
-    assert F.save_cache("X1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj") is True
+    assert F.save_cache("XXX1", [{"date": "2026-01-01", "nav": 1.0}], "moneydj") is True
 
 
 # ── #1551 退修 O1 F-1：逐來源判定、被擋來源不呼叫 fetcher、合併含受限列整檔不寫 ─────────────
@@ -146,10 +146,10 @@ def _nav_main_env(monkeypatch, tmp_path, reg, calls, existing=None):
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
     monkeypatch.setattr(F.time, "sleep", lambda *_a, **_k: None)
-    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["X1"])
+    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["XXX1"])
     monkeypatch.setattr(F, "is_domestic_code", lambda c: False)
     monkeypatch.setattr(F, "_emit_coverage_alert", lambda s: None)
-    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"X1": "secid"})
+    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"XXX1": "secid"})
     rows = [{"date": f"2026-01-{d:02d}", "nav": 10.0 + d} for d in range(1, 6)]
 
     def _mk(name, ret):
@@ -166,7 +166,7 @@ def _nav_main_env(monkeypatch, tmp_path, reg, calls, existing=None):
     monkeypatch.setattr(F, "fetch_allianzgi_history", _mk("allianzgi", rows))
     monkeypatch.setattr(F, "fetch_bank_platform_history", _mk("bank_platform", rows))
     if existing is not None:
-        (tmp_path / "X1.json").write_text(existing, encoding="utf-8")
+        (tmp_path / "XXX1.json").write_text(existing, encoding="utf-8")
     return F
 
 
@@ -177,7 +177,7 @@ def test_nav_blocked_sources_never_fetched_allowed_source_written(monkeypatch, t
     F.main()
     assert calls == ["cnyes"]                            # tdcc／moneydj／yahoo… 全未被呼叫
     import json
-    d = json.loads((tmp_path / "X1.json").read_text(encoding="utf-8"))
+    d = json.loads((tmp_path / "XXX1.json").read_text(encoding="utf-8"))
     assert d["source"] == "cnyes" and d["count"] == 5
 
 
@@ -185,11 +185,11 @@ def test_nav_existing_cache_from_blocked_source_not_relabelled(monkeypatch, tmp_
     """既有快取標示來源 moneydj（被擋）→ 合併 cnyes 新列後也不得以 cnyes 名義整檔寫出（防洗標）。"""
     import json
     reg = _reg([dict(_OPEN, unit="cnyes:nav")])
-    old = json.dumps({"code": "X1", "source": "moneydj", "history": [{"date": "2025-12-01", "nav": 9.0}]}) + "\n"
+    old = json.dumps({"code": "XXX1", "source": "moneydj", "history": [{"date": "2025-12-01", "nav": 9.0}]}) + "\n"
     calls: list = []
     F = _nav_main_env(monkeypatch, tmp_path, reg, calls, existing=old)
     F.main()
-    assert (tmp_path / "X1.json").read_text(encoding="utf-8") == old     # 整檔不動
+    assert (tmp_path / "XXX1.json").read_text(encoding="utf-8") == old     # 整檔不動
 
 
 def test_nav_save_cache_multi_source_any_blocked_refuses(monkeypatch, tmp_path):
@@ -199,8 +199,8 @@ def test_nav_save_cache_multi_source_any_blocked_refuses(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
     h = [{"date": "2026-01-01", "nav": 1.0}]
-    assert F.save_cache("X1", h, "cnyes", sources=["cnyes", "moneydj"]) is False
-    assert F.save_cache("X1", h, "cnyes", sources=["cnyes"]) is True
+    assert F.save_cache("XXX1", h, "cnyes", sources=["cnyes", "moneydj"]) is False
+    assert F.save_cache("XXX1", h, "cnyes", sources=["cnyes"]) is True
 
 
 # ── O1 F-2：全擋時不把 row_count:0／last_updated:None 寫進 metadata.json ───────────────────
@@ -287,12 +287,12 @@ def _nav_all_env(monkeypatch, tmp_path, reg, calls):
     monkeypatch.setattr(F, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(_LC, "load_registry", lambda *a, **k: reg)
     monkeypatch.setattr(F.time, "sleep", lambda *_a, **_k: None)
-    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["X1", "D1"])
-    monkeypatch.setattr(F, "is_domestic_code", lambda c: c == "D1")
+    monkeypatch.setattr(F, "_discover_fund_codes", lambda: ["XXX1", "DDD1"])
+    monkeypatch.setattr(F, "is_domestic_code", lambda c: c == "DDD1")
     monkeypatch.setattr(F, "_emit_coverage_alert", lambda s: None)
-    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"X1": "secid"})
-    monkeypatch.setattr(F, "_ALLIANZ_OFFSHORE_CODES", {"X1"})
-    monkeypatch.setattr(F, "BANK_PLATFORM_CODES", {"X1": []})
+    monkeypatch.setattr(F, "MORNINGSTAR_SECID_MAP", {"XXX1": "secid"})
+    monkeypatch.setattr(F, "_ALLIANZ_OFFSHORE_CODES", {"XXX1"})
+    monkeypatch.setattr(F, "BANK_PLATFORM_CODES", {"XXX1": []})
 
     def _mk(name):
         def f(*a, **k):

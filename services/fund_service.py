@@ -441,6 +441,18 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
     # ── 年化標準差（各期間）─────────────────────────────
     # 方法：最少 20 筆資料即可計算（降低門檻以支援短期資料）
     std_dict = {}
+    # B1（AI2 2026-12-11 稽核項 2）：1年／2年窗在 20～(窗長-1) 筆時以全序列計並**照寫該窗鍵**（既有行為，不收緊＝金融判斷 Gate，
+    # 見 BACKLOG 登記）；此處只補**揭露**：實際筆數與是否退化，進 `risk_metric_meta["std_windows"]`。值不變。
+    _std_windows: dict = {}
+
+    def _note_std_window(_lb: str, _n_obs: int, _n_win: int) -> None:
+        _k = {"1年": "1Y", "2年": "2Y", "3年": "3Y", "5年": "5Y"}.get(_lb, _lb)
+        _degraded = _n_obs < _n_win
+        _std_windows[_k] = {
+            "n_obs": int(_n_obs), "window_obs": int(_n_win), "degraded": bool(_degraded),
+            "reason": (f"樣本 {int(_n_obs)} 筆 < 窗長 {int(_n_win)} 筆，以全序列計（非完整 {_k} 窗）" if _degraded else None),
+        }
+
     for yrs, lb in [(1,"1年"),(2,"2年"),(3,"3年"),(5,"5年")]:
         n = yrs * TRADING_DAYS_PER_YEAR
         # 附錄 A §1：3 年／5 年窗口資料不足 → 不給值（None），不得拿全序列冒充該窗口；
@@ -450,6 +462,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         base = log_ret.tail(n) if len(log_ret) >= n else log_ret
         if len(base) >= 20:  # ← 降低門檻 60→20
             std_dict[lb] = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
+            _note_std_window(lb, len(base), n)
     # 優先用 wb07 績效評比的標準差（最準確）
     # 其次: 2年計算值 > 1年計算值 > 全期計算值
     risk_tbl = (risk_override or {}).get("risk_table", {})
@@ -466,6 +479,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         _wb07_vals = set()
         _wb07_n_periods = 0
         _std_src = "wb07"
+        _std_windows.clear()      # wb07 路徑：窗口揭露只記「本地自算覆蓋」者（官方值之窗長非本地決定）
         for period_key, period_name in [("六個月","6M"),("一年","1Y"),("三年","3Y"),("五年","5Y")]:
             raw_v = risk_tbl.get(period_key, {}).get("標準差")
             v = safe_float(raw_v)          # N/A / -- → None，不爆掉
@@ -490,10 +504,13 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 if len(base) >= 20:
                     _nav_std = round(base.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2)
                     std_dict[lb] = _nav_std  # 覆蓋為各期真實計算值
+                    _note_std_window(lb, len(base), n)
                     if lb == "1Y":
                         _std_src = "nav"   # 一年值已被 NAV 自算覆蓋 → 來源標 nav（D2）
         _wb07_fallback = None if _wb07_all_same else std_wb07_1y
         std_2y = std_dict.get("3Y", std_dict.get("2Y", _wb07_fallback))
+        # 可追溯（B1 稽核項 8；不改值）：兩分支的 `std_2y` 語意不同——此分支＝3Y→2Y→wb07 一年值；NAV-only 分支＝2年→1年→全序列
+        _std_2y_basis = "3Y" if "3Y" in std_dict else ("2Y" if "2Y" in std_dict else ("wb07_1Y_fallback" if _wb07_fallback is not None else None))
         std_1y = std_dict.get("1Y", _wb07_fallback)
         if _wb07_all_same and std_1y is None:
             _std_reason = (f"wb07 各期標準差完全相同（可疑，未採用），且 NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算")
@@ -503,6 +520,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # 不再以 0 冒充（0 會被讀成「零波動」）。≥20 筆的值不變。
         std_2y = std_dict.get("2年", std_dict.get("1年",
                  round(log_ret.std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100, 2) if len(log_ret)>=20 else None))
+        _std_2y_basis = ("2年" if "2年" in std_dict else ("1年" if "1年" in std_dict else ("full_series" if std_2y is not None else None)))   # 可追溯（B1 稽核項 8；不改值）
         std_1y = std_dict.get("1年", std_2y)
         if std_1y is None:
             _std_reason = f"NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算年化標準差，且無 wb07 官方值"
@@ -1131,6 +1149,9 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
             "reason": _calmar_reason,
         },
         "mixed_period_warning": _mixed_period_warning,
+        # B1（AI2 稽核項 2／8）：年化標準差各窗的實際樣本數／退化揭露，與 `std_2y` 取值基準（值皆未更動）
+        "std_windows": _std_windows,
+        "std_2y_basis": _std_2y_basis,
         # §1 疑義標註:年 / 2年 / 3年 高低點視窗的實際涵蓋(值未被更動,只揭露)
         "hl_windows": _hl_windows,
     }
