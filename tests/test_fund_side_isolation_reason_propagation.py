@@ -140,3 +140,63 @@ def test_isolation_off_dividend_failure_stays_red(monkeypatch):
     monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, series=_usable_series()))
     div = ND.build_nav_dividend_tables([_fund()])["dividend"]
     assert div["withheld"].get("ZZ9999") != ND.WITHHELD_RESTRICTED_ISOLATED
+
+
+# ───────── D1 補四十二／O1：backoff 不記隔離、proxy 不算放行、pure 要求無真失敗行 ─────────
+
+def test_isolated_host_is_not_recorded_into_backoff_and_connectable_right_after_off(monkeypatch, isolation_on):
+    from infra import source_backoff as SB
+    SB._STATE.clear()
+    assert SB.record_failure("www.moneydj.com", "unreachable") == 0           # 隔離中的主機：不進冷卻
+    assert SB.should_skip("www.moneydj.com")[0] is False
+    monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")                 # 關閉隔離後立即可連（沒有 60s 殘留）
+    assert SB.should_skip("www.moneydj.com")[0] is False
+    assert SB.record_failure("www.moneydj.com", "unreachable") > 0           # 隔離關：真失敗照常退避
+    SB._STATE.clear()
+
+
+def test_two_funds_on_one_page_both_grey_not_second_red(monkeypatch, isolation_on):
+    """D1 可重現情境：同頁第 2 檔起不得因 backoff 先擋而變紅。"""
+    from infra import source_backoff as SB
+    SB._STATE.clear()
+
+    def fake(chain_code, return_page_type=False):
+        skip, _, _ = SB.should_skip("www.moneydj.com")
+        if not skip:
+            try:
+                RS.check_url(_URL)
+            except OSError as e:
+                SB.record_failure("www.moneydj.com", "unreachable")           # 各來源函式的既有行為：把例外記成 unreachable
+        res = {"series": pd.Series(dtype=float), "full_key": chain_code, "dividends": []}
+        return (res, "yp010001") if return_page_type else res
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", fake)
+    funds = [dict(_fund(), fund_code=c, full_key=c, chain_code=c) for c in ("AAAA1", "BBBB2")]
+    out = ND.build_nav_table(funds)
+    assert out["errors"] == {} and set(out["withheld"]) == {"AAAA1", "BBBB2"}
+    SB._STATE.clear()
+
+
+@pytest.mark.parametrize("proxy", ["http://127.0.0.1:3128", "http://proxy.corp.example:8080"])
+def test_connecting_to_loopback_or_configured_proxy_is_not_counted_as_pass(monkeypatch, isolation_on, proxy):
+    monkeypatch.setenv("HTTPS_PROXY", proxy)
+    from urllib.parse import urlparse
+    with RS.collect_isolation_events() as ev:
+        RS.check_host(urlparse(proxy).hostname)            # urllib3 連線池層連的是 proxy 本身
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    assert ev.passed == 0 and ev.pure
+
+
+def test_pure_events_but_a_real_failure_line_is_mixed_red(monkeypatch, isolation_on):
+    """O1：未經守衛的取數路徑若真失敗（失敗行有 HTTP 5xx／逾時特徵），不得被誤算為純隔離。"""
+    def fake(chain_code, return_page_type=False):
+        try:
+            RS.check_url(_URL)
+        except OSError:
+            pass
+        res = {"series": pd.Series(dtype=float), "full_key": "ZZ9999", "dividends": [],
+               "error": "HTTPError: 503 Server Error for https://other.example/x"}
+        return (res, "yp010001") if return_page_type else res
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", fake)
+    out = ND.build_nav_table([_fund()])
+    assert "ZZ9999" in out["errors"] and out["withheld"] == {}

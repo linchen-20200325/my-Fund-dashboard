@@ -55,6 +55,7 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A）。
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime, timezone
 from typing import Optional
 
@@ -985,6 +986,19 @@ def fetch_nav_chain_with_error(chain_code: str, full_key: str):
     return _nav_from_chain(res, page_type, chain_code, full_key, isolated)
 
 
+# 失敗行中「非隔離造成」的真失敗特徵（HTTP 狀態碼、逾時、連線／SSL 例外、traceback）。隔離的後果行（「0 筆」「unreachable」等
+# 泛稱）不含這些特徵。任一行命中＝混合→紅（O1：pure 不只靠放行計數）。
+_REAL_FAILURE_RX = re.compile(r"(HTTP\s*[1-5]\d\d|\b[1-5]\d\d\s+(?:Client|Server)|Timeout|timed out|ConnectionError|"
+                              r"SSLError|HTTPError|Traceback|Exception|\bError\b)", re.IGNORECASE)
+
+
+def _isolation_pure(isolated, lines) -> bool:
+    """全部失敗原因皆為隔離：事件純（無放行連線）且失敗行裡沒有非隔離的真失敗特徵。"""
+    if not (isolated and getattr(isolated, "pure", False)):
+        return False
+    return not any(_REAL_FAILURE_RX.search(str(x)) and RESTRICTED_REASON not in str(x) for x in lines)
+
+
 def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=()):
     """A 鏈回傳值 → `(Series, error)`（2026-10-13 自 `fetch_nav_chain_with_error` 抽出，本體一字未改，
     讓 `fetch_chain_with_error` 用同一次 A 鏈呼叫同時取淨值與配息）。"""
@@ -997,7 +1011,7 @@ def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=())
     usable = isinstance(series, pd.Series) and len(series) > 0
     if not usable:
         text = [TEXT_NO_SERIES.format(code=chain_code)]
-        if isolated and getattr(isolated, "pure", False):
+        if _isolation_pure(isolated, lines):
             # 全部失敗原因都是隔離（沒有任何放行的連線）：隔離碼置首，`_merge_one` 據此改走灰態
             text = list(isolated) + text
         else:
@@ -1438,7 +1452,7 @@ def _div_from_chain(res, full_key: str, isolated=()) -> dict:
         return {"items": None, "outcome": None, "error": TEXT_DIV_KEY_MISMATCH.format(got=got_key, want=full_key)}
     if isolated and not res.get("dividends"):
         # 沒有配息列、又有來源被隔離擋下：原因碼進 error（缺≠0；不讓「空清單」被讀成沒配息或抓不到）
-        if getattr(isolated, "pure", False):
+        if _isolation_pure(isolated, _chain_failure_lines(res)):
             return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(isolated)}
         # 混合：另有放行的來源，空清單不全是隔離造成 → 不在這裡造 error（交給既有的配息判讀走紅／未定），僅不吞隔離揭露
         outcome = res.get(DIVIDENDS_OUTCOME_KEY)

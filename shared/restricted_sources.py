@@ -170,24 +170,48 @@ def _raise_isolated(msg: str):
     raise RestrictedSourceIsolated(msg)
 
 
-def _note_passed() -> None:
+_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"})
+
+
+def _proxy_hosts() -> frozenset:
+    """環境變數設定的 forward proxy 主機（連 proxy 不是連來源，不得算放行）。"""
+    from urllib.parse import urlparse
+    out = set()
+    for k in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"):
+        v = os.environ.get(k, "").strip()
+        if v:
+            try:
+                h = urlparse(v if "://" in v else "//" + v).hostname
+            except ValueError:
+                h = None
+            if h:
+                out.add(h.lower())
+    return frozenset(out)
+
+
+def _note_passed(host: str = "") -> None:
+    """放行計數：以**實際目標主機**判定；loopback 與設定的 proxy 主機不算（否則 proxy 環境永遠被判成混合）。"""
     ev = _EVENTS.get()
-    if ev is not None:
-        ev.passed += 1
+    if ev is None:
+        return
+    h = _norm_host(host)
+    if h and (h in _LOOPBACK or h in _proxy_hosts()):
+        return
+    ev.passed += 1
 
 
 def check_url(url: str) -> None:
     st = blocked_host_status(url)
     if st:
         _raise_isolated(isolation_message(f"{_url_host(url)}［{st}］"))
-    _note_passed()
+    _note_passed(_url_host(url))
 
 
 def check_host(host: str) -> None:
     st = host_status(host)
     if st:
         _raise_isolated(isolation_message(f"{_norm_host(host)}［{st}］"))
-    _note_passed()
+    _note_passed(host)
 
 
 _GUARD_FLAG = "_restricted_egress_guard"

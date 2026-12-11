@@ -484,6 +484,12 @@ def record_failure(key: str, kind: str) -> int:
     ⚠️ 回傳 0 有兩種可能，兩種都是**正常**：`not_found` / `proxy_auth`
     （見 `NO_COOLDOWN_KINDS`）。這是分類的結果，不是「查表失敗」。
     """
+    try:   # 受限來源隔離中的主機：失敗是「被隔離擋下」不是來源故障，不進冷卻（D1 補四十二；關閉隔離後可立即連線）
+        from shared.restricted_sources import host_status as _hs
+        if _hs(str(key).split(":", 1)[0]):
+            return 0
+    except Exception:  # noqa: BLE001 — 隔離判定自身壞掉不得影響退避：照常記錄
+        pass
     _cd = cooldown_for(kind)
     if _cd <= 0:
         print(f"[source_backoff] {mask_key(key)} 失敗（kind={kind}）→ 依分類**不退避**，下次照常嘗試")
