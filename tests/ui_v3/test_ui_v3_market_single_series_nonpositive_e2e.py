@@ -68,3 +68,39 @@ def test_vix_non_finite_point_never_appears_as_value(bad):
     page = adapter.build_market_page(_vix_view(m), ms.table(), period="3M", primary_view=adapter.VIEW_VIX)
     vals = _values(page)
     assert vals and all(math.isfinite(x) and x > 0 for x in vals)
+
+
+# ───────── main 紅修復（#1614 值域剔除 × #1630 揭露）：資料層剔除的觀測日須傳出，揭露不得流失 ─────────
+
+def _vix_domain(mutate):
+    from services.v2_tables import market_view as mv
+    u = ms.long_us_dates()
+    vals = ms.wave(len(u), 18, 0.0, 4)
+    mutate(vals)
+    return mv.vix_domain_from_l1(ms.vix(u, vals), None), u
+
+
+def test_data_layer_exposes_excluded_dates_on_domain():
+    dom, u = _vix_domain(lambda v: (v.__setitem__(-1, 0.0), v.__setitem__(-5, -3.0)))
+    assert dom["status"] == "ok" and all(p["value_num"] > 0 for p in dom["points"])          # 資料層確實已剔除
+    got = dom["excluded_nonpositive_dates"]
+    assert len(got) == 2 and got == sorted(got)                                            # 日期傳出且升冪
+    assert all(g not in {p["obs_date"] for p in dom["points"]} for g in got)
+
+
+def test_clean_domain_has_no_excluded_key_shape_unchanged():
+    dom, _ = _vix_domain(lambda v: None)
+    assert "excluded_nonpositive_dates" not in dom
+
+
+def test_rows_from_daily_close_excluded_out_is_optional_and_does_not_change_rows():
+    from services.v2_tables import market_indicator as mi
+    u = ms.long_us_dates()
+    vals = ms.wave(len(u), 18, 0.0, 4)
+    vals[-3] = -1.0
+    s = ms.vix(u, vals)
+    base = mi.rows_from_daily_close("vol_index", s, None, value_unit="index", obs_date_rule=mi.OBS_DATE_SAME_DAY)
+    out: list = []
+    with_out = mi.rows_from_daily_close("vol_index", s, None, value_unit="index", obs_date_rule=mi.OBS_DATE_SAME_DAY,
+                                        excluded_out=out)
+    assert base == with_out and len(out) == 1
