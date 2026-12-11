@@ -1,25 +1,14 @@
 # 現有資料庫盤點（線 1）
 
+> **本檔的頁面描述是當時規格；現行產品頁集合以 `docs/design/new_ui2_current_target_r06_2026_12_07.md` §2 為準（市場／標的／持有／我的／資料與設定；無獨立 AI 頁）；某 DEC 是否被逐筆取代一律標 NV（未驗證）。**
+>
 > **客戶 2026-09-21 指令**：確認現有資料庫有什麼 —— 表、欄位、樣本值；有值 / 空值 / 格式不一致；一張表，三欄。
 >
 > 本份是**現況描述**，不是設計。本文不寫「應該改成」「建議」「缺什麼要補」——
 > 只寫**現在有什麼**、以及**本輪讀不到什麼**。
 >
-> ~~**量測基準 commit：`0b08201`**（本輪所有指令與輸出皆在此基準上實跑）。~~
-> → **量測基準 commit 改為 `8e4ce6c`；全檔指令已於 2026-09-21 重跑一次。**
-> （**有意識的更正，不是漏刪** · 日期 **2026-09-21** · 決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）
->
-> ⚠️ **舊表述為什麼非改不可**：「皆在此基準上實跑」是一句**承重的可重現性宣稱**，
-> 而它被本文自己的輸出推翻了一格 —— §5.1 副檔名普查那格的 `53` 是 `8e4ce6c` 的數字，不是 `0b08201` 的。
-> 實測：`git ls-tree -r --name-only 0b08201 | grep -c '\.md$'` → `52`；同一條指令在 `8e4ce6c` → `53`。
-> **這是基準標籤寫舊，不是編造輸出** —— 其餘各條在兩個 revision 上各跑一次，結果相同。
->
-> ⚠️ **為什麼換基準之後絕大多數數字不動，也寫出來讓人驗得出口徑**：
-> `git diff --name-only 0b08201 8e4ce6c` 只回兩個 `.md` 檔
-> （`docs/v2/21_decision_log.md`、`docs/v2/43_ui_draft_01_macro_target.md`），**無 `.py`、無資料檔**；
-> 本盤點讀過的 15 個資料檔（含 `cache/nav/` 那一檔）與 `scripts/update_macro_history.py`，
-> 以 `git rev-parse 0b08201:<path>` 對 `git rev-parse 8e4ce6c:<path>` 逐檔比對 blob hash **皆相同**。
-> **但本輪沒有靠這個推論跳過實測** —— §5 各條是真的重跑過才改的。
+> **量測基準 commit：`8e4ce6c`**（為 main 祖先（GitHub compare））；全檔指令已於 2026-09-21 在該基準實跑。
+> 本檔各項現況宣稱以該 SHA 為準，未對現行 main 重驗（NV）。
 
 ---
 
@@ -52,29 +41,14 @@
 ⚠️ 本文出現的 `<基金代號>`、`<policy_id>`、`<run_id>` 等角括號字樣皆為**佔位符**，非真值。
 ⚠️ 原始碼內有兩個**寫死的 Google Sheet ID 常數**（見 §2 表末兩列）；本文記其**常數名**，**不抄錄其值**。
 
-⚠️ **2026-09-21 遮罩慣例統一 —— 舊版同一份文件裡有兩套，已就地改齊**
-（**有意識的更正，不是漏刪** · 日期 **2026-09-21** · 決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）。
-
 **現行唯一慣例**：數字 → `9`、英文字母 → `A`、中日文字 → `C`、
 **其餘一切字元（`-`／`/`／`.`／`:`／`%`／半形空格／全形括號…）一律原樣保留**。
-
-**舊版的分歧**：§2.5 的幾格（`9999/99/99`、`99.999`、`999/99/99`、`9999-99-99A99:99:99`）保留字面標點，
-而 §2.2／§2.3 的日期格卻把 `-`、`:`、半形空格也一律寫成 `A`。同一份文件裡，`A` 同時代表兩件事。
-
-⚠️ **這套分歧是 §3 那個 `T` 錯誤的成因，不是無害的體例小事**：
-`9999A99A99A99A99A99` 讀起來**就像**帶 `T` 的 ISO8601，
-於是一個「`A` 代表什麼」的體例問題，變成一句**關於資料格式的假陳述**（見 §3 表下註）。
-
-⚠️ **另一處具體代價，寫出來讓人看得見遮罩會吃掉什麼**：
-`templates/portfolio_backup_sample.json` 的 `t7_ledgers` 外層鍵，舊版寫成 `AAA9AAAAAA99` ——
-真實鍵裡有一個 `-` 和一組**字面 `::`** 分隔，被一律遮成 `A` 之後**那個結構事實就消失了**。
-現行慣例下的遮罩是 `AA-9::AAAA99`，分隔結構看得見，而真值一樣沒有外洩。
 
 ---
 
 ## 2. 主表：表.欄位 ｜ 狀態 ｜ 備註
 
-### 2.1 `data_cache/` —— ~~本輪唯一讀得到真實資料的一批~~ → **列數最大的一批**（parquet ＋ metadata）
+### 2.1 `data_cache/` —— **列數最大的一批**（parquet ＋ metadata）
 
 | 表.欄位 | 狀態 | 備註 |
 |---|---|---|
@@ -98,18 +72,7 @@
 `M2SL` 179 筆、`UNRATE` 181 筆、`CPIAUCSL` 178 筆、而 `DTWEXBGS` 僅 **13 筆**（2026-06-05 → 2026-09-04）。
 各 series 的最新日期亦不一致：日頻序列到 2026-09-10，`UNRATE` 到 2026-08-01，`CPIAUCSL` 與 `M2SL` 到 2026-04-01。
 
-⚠️ **2026-09-21 本節標題更正**（**有意識的更正，不是漏刪** · 日期 **2026-09-21** ·
-決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）：
-舊標題「**本輪唯一讀得到真實資料的一批**」**被本文自己的 §2.2–§2.5 當場推翻** ——
-那四節（`cache/nav/`、`snap.json`、`config/`、`templates/`）**是本輪真的讀到的**，
-狀態欄填的就是 `有值`／`空值`／`格式不一致`，四節合計 73 列。
-
-⚠️ **而 §5.6 是本文自己立的規矩**：「本文採分類敘述，
-**不寫『只有 N 個資料落點』這種需要『沒有漏看』才成立的句子**」——
-**舊標題正是那種句子**，而且它連「有沒有漏看」都不必問：推翻它的證據就印在同一份文件的下面四節。
-
-**現行標題只留一個對照本文自己的表格就能驗的事實**：這一批的單檔列數是 3726–13654，
-在 §2 各批裡最大（§2.2 為 10 筆、§2.3 為 8 檔 × 30 點、§2.5 單檔 2–10 筆）。
+**本批單檔列數是 3726–13654**，在 §2 各批裡最大（§2.2 為 10 筆、§2.3 為 8 檔 × 30 點、§2.5 單檔 2–10 筆）。
 
 ### 2.2 `cache/nav/<基金代號>.json` —— 單檔 NAV 快取（本輪磁碟上僅此一檔）
 
@@ -120,7 +83,7 @@
 | `cache/nav/<code>.json.updated_at` | 有值 | `str`，長度 32，ISO8601 帶時區 |
 | `cache/nav/<code>.json.source` | 有值 | `str`，長度 10 |
 | `cache/nav/<code>.json.count` | 有值 | `int`，值為 10，與 `history` 長度相符 |
-| `cache/nav/<code>.json.history[].date` | 有值 | `str`，10 筆 0 null，遮罩形狀 ~~`9999A99A99`~~ → **`9999-99-99`**（即 `YYYY-MM-DD`；2026-09-21 依 §1 統一後的遮罩慣例改寫，形態本身未變） |
+| `cache/nav/<code>.json.history[].date` | 有值 | `str`，10 筆 0 null，遮罩形狀 **`9999-99-99`**（即 `YYYY-MM-DD`） |
 | `cache/nav/<code>.json.history[].nav` | 有值 | `float`，10 筆 0 null |
 
 ### 2.3 `snap.json` —— 基金指標快照（repo 根目錄，8 檔基金）
@@ -133,8 +96,8 @@
 | `snap.json.funds{}.category` | 格式不一致 | `str`，8 筆 0 空，但**同欄混放兩種東西**：字元長度為 3／3／3／12 的短分類標籤，與 266／268／383／762 字的公開說明書段落。同一欄既是分類碼也是長文 |
 | `snap.json.funds{}.inception_date` | 有值 | `str`，8 筆 0 空，形狀 `YYYY-MM-DD` |
 | `snap.json.funds{}.perf` | 格式不一致 | `dict`，8 筆皆為 dict 但**鍵組三種**：5 檔為**空 dict**；2 檔含 8 鍵（`1M` `3M` `6M` `1Y` `2Y` `3Y` `source` `fetched_at`）；1 檔含 7 鍵（**少 `3Y`**）。同一欄位的結構逐檔不同 |
-| `snap.json.funds{}.perf_source` | 有值 | 3 筆 `str`、**5 筆 null**；非 null 者遮罩形狀 ~~`AA99` 與 `AAAA`~~ → **3 筆全為 `AA99`**（長度皆 4）。2026-09-21 重測更正：`AAAA` 這個形態**不存在**，逐值遮罩輸出見 §5.8 |
-| `snap.json.funds{}.nav_points[]` | 有值 | `list`，8 檔各 30 筆、合計 240 筆；元素為長度 2 的 `list`。第 0 元素 `str`、遮罩 ~~`9999A99A99A99A99A99`~~ → **`9999-99-99 99:99:99`**（含時分秒；**日期與時間之間是半形空格，不是 `T`** —— 2026-09-21 重測更正，見 §3 表下註與 §5.8）；第 1 元素 `float`，0 null |
+| `snap.json.funds{}.perf_source` | 有值 | 3 筆 `str`、**5 筆 null**；非 null 者遮罩形狀 **3 筆全為 `AA99`**（長度皆 4），逐值遮罩輸出見 §5.8 |
+| `snap.json.funds{}.nav_points[]` | 有值 | `list`，8 檔各 30 筆、合計 240 筆；元素為長度 2 的 `list`。第 0 元素 `str`、遮罩 **`9999-99-99 99:99:99`**（含時分秒；**日期與時間之間是半形空格，不是 `T`** —— 見 §3 表下註與 §5.8）；第 1 元素 `float`，0 null |
 | `snap.json.funds{}.metrics.inception_date` | 有值 | `str`，8 筆 0 null |
 | `snap.json.funds{}.metrics.sharpe` | 有值 | `float`，8 筆 0 null |
 | `snap.json.funds{}.metrics.std_1y` | 有值 | `float`，8 筆 0 null |
@@ -203,7 +166,7 @@
 | `templates/portfolio_backup_sample.json.portfolio_funds[].fx_at_buy` | 有值 | `float`，2 筆 |
 | `templates/portfolio_backup_sample.json.portfolio_funds[].avg_nav_with_div` | 有值 | `float`，2 筆 |
 | `templates/portfolio_backup_sample.json.portfolio_funds[].div_cash_pct` | 有值 | `int`，2 筆 |
-| `templates/portfolio_backup_sample.json.t7_ledgers{}.policy_id` | 有值 | 外層 1 個鍵（遮罩 ~~`AAA9AAAAAA99`~~ → **`AA-9::AAAA99`**；2026-09-21 依 §1 統一後的慣例重算，舊遮罩把一個 `-` 與一組**字面 `::`** 分隔一併吃掉了），內層 3 鍵（`code`／`events`／`policy_id`） |
+| `templates/portfolio_backup_sample.json.t7_ledgers{}.policy_id` | 有值 | 外層 1 個鍵（遮罩 **`AA-9::AAAA99`**；含一個 `-` 與一組**字面 `::`** 分隔），內層 3 鍵（`code`／`events`／`policy_id`） |
 | `templates/portfolio_backup_sample.json.t7_ledgers{}.code` | 有值 | `str` |
 | `templates/portfolio_backup_sample.json.t7_ledgers{}.events[]` | 有值 | `list`，1 筆；元素鍵為 `date` `type` `amount_twd` `units` `nav` `fx` `note` |
 | `templates/portfolio_backup_sample.json.t7_scenarios` | 空值 | `list`，長度 **0** |
@@ -224,46 +187,14 @@
 | `Sheets:_portfolio_perf_history.{date, period_return_pct, cagr_pct, ann_vol_pct, sharpe, max_drawdown_pct, n_funds, total_cost_twd, is_equal_weight, weights_hash, weights_json, coverage_start, coverage_end, n_days, recorded_at}` | 查不到 | 需 Google 憑證，本輪讀不到。15 欄，取自 `repositories/portfolio_perf_repository.py` 的 `_HEADERS`；分頁名常數 `_WS_PERF` |
 | `Sheets:nav_history.{code, date, nav, fund_name, source, recorded_at, currency}` | 查不到 | 需 Google 憑證，本輪讀不到。7 欄，取自 `services/nav_history_gs.py` 的 `_NAV_HEADERS`；分頁名常數 `_WS_NAV` |
 | `Sheets:_macro_weights` | 查不到 | 需 Google 憑證，本輪讀不到。分頁名常數 `_GS_WORKSHEET`（`services/macro/weights_store.py`）；以列為槽位（`active` 槽對應固定列號） |
-| `Sheets:_Ledgers.{policy_id, date, code, action, units, nav_at_action, twd, fee, note}` | 查不到 | **2026-09-21 補列。** 需 Google 憑證，本輪讀不到。9 欄，取自 `repositories/ledger_repository.py` 的 `LEDGER_COLS`；分頁名常數 `LEDGER_TAB`。**`action` 欄的取值清單常數 `KNOWN_ACTIONS` 含 `dividend`** —— 配息事件會以這個分頁的一列存在（**本文不宣稱它是唯一落點**，理由見表下註）。檔內 docstring 另自陳：主鍵為 `(policy_id, code, date, action, units)`；`KNOWN_ACTIONS` **不強制**（不在清單內視為自訂類型、不會被攔截） |
-| `Sheets:_T7_State.{pk_str, fund_code, currency, policy_id, ledger_json, updated_at}` | 查不到 | **2026-09-21 補列。** 需 Google 憑證，本輪讀不到。6 欄，取自 `repositories/snapshot_repository.py` 的 `SNAPSHOT_COLS`；分頁名常數 `T7_STATE_TAB`。**`ledger_json` 欄存的是整個 `Ledger.to_dict()` 的 JSON 字串** —— 欄內嵌 JSON，與同分頁其餘純量欄不同型。檔內 docstring 自陳其與 `_Ledgers` 的分工：`_Ledgers` 是逐筆 audit trail，本分頁是每檔基金一列的 quick-restore snapshot |
-| `Sheets:_持倉總覽.{保單號碼, 基金代碼, 基金名稱, 幣別, 級別, 持有單位數, 平均成本淨值, 平均含息成本, 平均匯率, 投資金額(TWD), 現金給付%, 累積已領配息(TWD), 更新時間}` | 查不到 | **2026-09-21 補列。** 需 Google 憑證，本輪讀不到。13 欄，取自 `repositories/snapshot_repository.py` 的 `HOLDINGS_COLS`；分頁名常數 `HOLDINGS_TAB`。**欄名為中文**，與其餘系統分頁的英文欄名是兩套慣例。檔內註解自陳：成本面、不含市值，給使用者直接打開 Sheet 看 |
+| `Sheets:_Ledgers.{policy_id, date, code, action, units, nav_at_action, twd, fee, note}` | 查不到 | 需 Google 憑證，本輪讀不到。9 欄，取自 `repositories/ledger_repository.py` 的 `LEDGER_COLS`；分頁名常數 `LEDGER_TAB`。**`action` 欄的取值清單常數 `KNOWN_ACTIONS` 含 `dividend`** —— 配息事件會以這個分頁的一列存在（**本文不宣稱它是唯一落點**，理由見表下註）。檔內 docstring 另自陳：主鍵為 `(policy_id, code, date, action, units)`；`KNOWN_ACTIONS` **不強制**（不在清單內視為自訂類型、不會被攔截） |
+| `Sheets:_T7_State.{pk_str, fund_code, currency, policy_id, ledger_json, updated_at}` | 查不到 | 需 Google 憑證，本輪讀不到。6 欄，取自 `repositories/snapshot_repository.py` 的 `SNAPSHOT_COLS`；分頁名常數 `T7_STATE_TAB`。**`ledger_json` 欄存的是整個 `Ledger.to_dict()` 的 JSON 字串** —— 欄內嵌 JSON，與同分頁其餘純量欄不同型。檔內 docstring 自陳其與 `_Ledgers` 的分工：`_Ledgers` 是逐筆 audit trail，本分頁是每檔基金一列的 quick-restore snapshot |
+| `Sheets:_持倉總覽.{保單號碼, 基金代碼, 基金名稱, 幣別, 級別, 持有單位數, 平均成本淨值, 平均含息成本, 平均匯率, 投資金額(TWD), 現金給付%, 累積已領配息(TWD), 更新時間}` | 查不到 | 需 Google 憑證，本輪讀不到。13 欄，取自 `repositories/snapshot_repository.py` 的 `HOLDINGS_COLS`；分頁名常數 `HOLDINGS_TAB`。**欄名為中文**，與其餘系統分頁的英文欄名是兩套慣例。檔內註解自陳：成本面、不含市值，給使用者直接打開 Sheet 看 |
 | `repositories/pool_repository.py::_POOL_SHEET_ID_DEFAULT` | 查不到 | **原始碼內寫死的 Google Sheet ID 常數**。依 §1 處置，**只記常數名，不抄錄其值**。無憑證故無法讀其內容 |
 | `services/nav_history_gs.py::_NAV_SHEET_ID_DEFAULT` | 查不到 | 同上，另一本 Sheet 的寫死 ID 常數。**值不抄錄** |
 | `.streamlit/secrets.toml.{FRED_API_KEY, GEMINI_API_KEY, POLICY_SHEET_ID}` ＋ `[google_service_account].{type, project_id, private_key_id, private_key, client_email, client_id, auth_uri, token_uri, auth_provider_x509_cert_url, client_x509_cert_url}` | 查不到 | **檔案不存在**（僅存在 `.streamlit/secrets.toml.example`）。此處**只列欄位名**，不寫任何值 |
 
-#### ⚠️ 上表有三列是 2026-09-21 補的 —— 連同「為什麼本輪第一次沒看到它們」
-
-（**有意識的更正，不是漏刪** · 日期 **2026-09-21** · 決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）
-
-**漏了什麼**：`_Ledgers`／`_T7_State`／`_持倉總覽` 三個分頁在本文第一版**完全沒有出現**。
-把分頁名、欄名常數與所在檔（`LEDGER_TAB`／`LEDGER_COLS`／`KNOWN_ACTIONS`／`T7_STATE_TAB`／
-`HOLDINGS_TAB`／`HOLDINGS_COLS`／`SNAPSHOT_COLS`／`_Ledgers`／`_T7_State`／`_持倉總覽`／
-`ledger_repository`／`snapshot_repository`）一起當字表去掃第一版全文，命中數是 `0`。
-⚠️ **這一個數字，後人跑不出來，要講清楚**：本文第一版**沒有進過 git**（產出當下是未追蹤檔，
-本輪直接就地改寫），所以它**沒有任何 revision 可以回去比對**。
-上面那個 `0` 是**本輪動手改之前當場量的**，性質上是**本組的證詞，不是可重現的量測** ——
-與本文其餘釘著 `8e4ce6c` 的數字**不同級**，引用時請照這個級別引用。
-其中 `_Ledgers` 的份量與另外兩個不同：**配息事件會以這個分頁的一列存在**
-（`action` 欄的取值常數 `KNOWN_ACTIONS` 含 `dividend`），而本文第一版的 §2.6 連這個分頁都沒有。
-⚠️ 本文**不宣稱**它是配息事件在本 repo 的唯一落點 —— 那句話要成立得靠「沒有漏看」，
-本輪沒有做那個查證（同 §5.6 的既有處置）。可以確定的只有：**這裡存得下配息事件，而本文第一版沒有記到它。**
-
-**為什麼漏得掉（這一段比補上那三列更重要）**：§5.2 的兩條指令都是**檔案 I/O 面向**的字表 ——
-一條掃 `to_parquet` `to_csv` `to_json` `json.dump` `sqlite3` 這類**落地 API**，
-另一條掃 `_CACHE_DIR` `_DIR = Path` `DATA_CACHE` `data_cache` 這類**本機路徑常數**。
-而 `_Ledgers` 走的是 gspread 的 `ws.update` 與 `append_row`、它的名字叫 `LEDGER_TAB` ——
-**兩條字表在結構上都看不到它**。這不是這一輪運氣不好，是**同一條指令再跑一百次也一樣**。
-
-⚠️ **更根本的一點，據實寫明**：§5 從頭到尾**沒有任何一條指令是用來產生 §2.6 那份 Sheets 清單的**。
-§2.6 只說欄位名「取自原始碼的表頭常數與設定手冊」，**沒有說那 6 個分頁是怎麼被窮舉出來的** ——
-也就是那份清單的**覆蓋率當時沒有任何方法背書**，它是讀出來的，不是掃出來的，而本文沒有寫明這件事。
-本輪補的掃描見 **§5.7**。
-
-📌 **對照 `CLAUDE.md` §-1.5.1c 判定 2 的既有教訓**：「**字表選錯，掃再多次都沒用**」。
-該處記載的兩次實證是：先只 grep `import requests`，漏掉走 `infra.proxy.fetch_url` 的那處；
-擴了字表再掃一次，又漏掉 `yfinance` 直抓的那處。
-**本節是同一個病換一個面向的第三個實例** —— 前兩次漏的是「發網路請求的形態」，
-這次漏的是「**資料存放的介質**」：字表全部指向本機檔案，於是**存在遠端分頁裡的東西一個都掃不到**。
+⚠️ 上表列出的是**本輪已知**的分頁，**不是窮舉**；覆蓋方法與其漏洞見 §5.7。
 
 ---
 
@@ -286,8 +217,7 @@
 ⚠️ `cache/*` 與部分 `data_cache/` 子項在 `.gitignore` 內被預設排除（`cache/*` 全擋、白名單放行單一 NAV 檔），
 故上列落點在**這份 checkout** 上不存在。本文只陳述「本輪讀不到」，不推斷線上環境是否存在。
 
-⚠️ **上表最後兩列（`PPIACO`／`PCOPPUSDM`）的 `查不到` 用的是另一套判準 —— 2026-09-21 就地寫明**
-（**有意識的更正，不是漏刪** · 日期 **2026-09-21** · 決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）。
+⚠️ **上表最後兩列（`PPIACO`／`PCOPPUSDM`）的 `查不到` 用的是另一套判準**
 
 §0 把 `查不到` 定義成「**本輪讀不到** —— 沒有憑證、檔案不存在、或需要線上連線」。
 這兩列**不是讀不到**：`data_cache/fred_indicators.parquet` 本輪**成功讀到了**
@@ -298,7 +228,7 @@
 也不是 §0 所寫的 `查不到`。兩者記的其實是兩件事 ——
 其餘各列記「**這個落點我打不開**」，這兩列記「**落點打開了，宣告的東西沒落地**」。
 
-**本輪的處置：不新增第五個狀態值，改為就地寫明判準不同。**
+**不新增第五個狀態值，就地寫明判準不同。**
 理由是狀態欄是本文的核心契約，一旦加值，既有各列的口徑全部要重判，
 而本文是現況描述、不做設計（§6 第 1 點：單組產出）。
 ⚠️ 依本文體例，這裡**不寫**「應該改成什麼」 —— 只把「同一格值底下混了兩種判準」這個事實寫出來。
@@ -314,30 +244,24 @@
 | `data_cache/*.parquet` 的 `date` | `datetime.date` 物件（binary，非字串） |
 | `metadata.json` 的 `last_updated` | `str`，`YYYY-MM-DD` |
 | `cache/nav/<code>.json` 的 `history[].date` | `str`，`YYYY-MM-DD` |
-| `snap.json` 的 `nav_points[][0]` | `str`，~~`YYYY-MM-DDTHH:MM:SS`~~ → **`YYYY-MM-DD HH:MM:SS`**（帶時分秒；**分隔符是半形空格，不是 `T`** —— 2026-09-21 重測更正，見表下註） |
+| `snap.json` 的 `nav_points[][0]` | `str`，**`YYYY-MM-DD HH:MM:SS`**（帶時分秒；**分隔符是半形空格，不是 `T`**，見表下註） |
 | `templates/nav_history_sample.csv` 的 `date` | `str`，`YYYY/MM/DD`（**斜線**） |
 | `templates/nav_history_sample_roc.csv` 的 `日期` | `str`，`YYY/MM/DD`（**民國年**） |
 
 時間戳欄位另有兩種：`updated_at`／`dumped_at` 為帶時區的 ISO8601（長度 32），
 而 `exported_at`（`portfolio_backup_sample.json`）與 `fund_history_sample.csv` 的查詢時間為**無時區**形式（長度 19）。
 
-⚠️ **2026-09-21 更正：`nav_points[][0]` 的日期與時間之間是半形空格，不是 `T`**
-（**有意識的更正，不是漏刪** · 日期 **2026-09-21** · 決策者：**E 組資料工程組** · 由獨立稽核 C 組指出）。
+⚠️ **`nav_points[][0]` 的日期與時間之間是半形空格，不是 `T`**。
 
 **實測**（240 個元素逐一掃過，輸出見 §5.8）：長度全為 19、第 11 個字元（索引 10）全為半形空格
 （`ord` ＝ 32）、相異遮罩只有一種 `9999-99-99 99:99:99`、**含 `T` 的元素是 0 個**。
-
-⚠️ **舊表述的代價正好打在本節的存在理由上**：本節整節就是為了記「**同一個日期有幾種寫法**」，
-而 `T` 分隔與空格分隔**長度都是 19**、只差那一個字元 ——
-把後者寫成前者，等於**把本節要記的那個差異自己抹掉**，還順便讓它和下一段那兩個真的帶 `T` 的欄位混成一種。
 
 **真正是 `T` 的是另外那兩處**：`templates/portfolio_backup_sample.json` 的 `exported_at`、
 以及 `templates/fund_history_sample.csv` 的 `首次查詢`／`最近查詢`，
 三者遮罩皆為 `9999-99-99A99:99:99`（依 §1 慣例，`T` 是英文字母故寫 `A`）。
 
-📌 **「五種寫法」這個總數不受影響**：上表 6 個落點對應 5 種相異形態
+📌 **「五種寫法」**：上表 6 個落點對應 5 種相異形態
 （`date` 物件／`YYYY-MM-DD`／`YYYY-MM-DD HH:MM:SS`／`YYYY/MM/DD`／`YYY/MM/DD`），
-更正前後都是 5 —— 換掉的是其中一種的長相，不是種類數。
 
 ---
 
@@ -360,18 +284,12 @@
 
 ## 5. 方法：指令與逐字輸出
 
-~~以下指令皆在 `0b08201` 上實跑，輸出照抄。~~
-→ **以下指令皆在 `8e4ce6c` 上實跑，輸出照抄**（2026-09-21 全檔重跑；更正理由見本文開頭的基準註）。
-⚠️ **重跑的結果**：除了 §5.1 副檔名普查那格的 `.md` 數之外，其餘各條輸出與換基準前**逐字相同**。
+**以下指令皆在 `8e4ce6c` 上實跑，輸出照抄。**
 
 ### 5.1 持久化落點的搜尋（副檔名面向）
 
-⚠️ **2026-09-21：本節三條指令由 `git ls-files` 改寫為 `git ls-tree -r --name-only 8e4ce6c`**
-（**有意識的更正，不是漏刪**；決策者：**E 組資料工程組**）。
-**理由**：`git ls-files` 讀的是**索引**，會跟著工作樹跑 —— 它產出的數字**釘不住任何基準**，
-而本文開頭那格寫錯基準的 `.md` 數**正是這樣進來的**。改用 `git ls-tree` 之後，
-指令自己帶著基準，下一個人照跑必定拿到同一個數字。
-✅ **兩種寫法本輪各跑一次、輸出逐行相同**（`diff` 三條皆無差異），所以下方輸出**一字未改**。
+⚠️ 本節三條指令用 `git ls-tree -r --name-only 8e4ce6c`：指令自己帶著基準，下一個人照跑必定拿到同一個數字
+（`git ls-files` 讀索引、會跟著工作樹跑，釘不住基準）。
 
 命令（基準 `8e4ce6c`）：
 
@@ -391,8 +309,8 @@ templates/nav_history_sample.csv
 templates/nav_history_sample_roc.csv
 ```
 
-⚠️ **這一條字表當時漏了 `.json`** —— 於是 `snap.json`、`cache/nav/`、`config/` 與兩個
-`macro_weights_active.json` 在第一輪掃描中**完全沒有出現**。補掃的命令：
+⚠️ **上一條字表不含 `.json`** —— `snap.json`、`cache/nav/`、`config/` 與兩個
+`macro_weights_active.json` 不會出現在其輸出。補掃的命令：
 
 ```
 git ls-tree -r --name-only 8e4ce6c | grep '\.json$' | grep -v node_modules
@@ -440,11 +358,6 @@ git ls-tree -r --name-only 8e4ce6c | sed 's/.*\///' | grep -oE '\.[A-Za-z0-9]+$'
       1 .ini
 ```
 
-⚠️ **上面這格就是本文開頭基準註在講的那一格**：`53 .md` 是 `8e4ce6c` 的數字，
-同一條指令在 `0b08201` 回的是 `52`（兩個 revision 之間多了兩個 `.md` 檔）。
-換基準之後這個數字**自己就對了**，故**不加刪除線** —— 本文體例：描述內容的計數就地改，
-加刪除線的是被推翻的**表述**，不是被更新的**數字**。
-
 `.txt` 三檔經 `git ls-tree -r --name-only 8e4ce6c | grep '\.txt$'` 確認為 `requirements.txt`／
 `requirements-dev.txt`／`mcp_server/requirements.txt`（相依套件清單，非資料）；`.yml`／`.yaml` 為 CI workflow；
 `.toml`／`.ini` 為 Streamlit 與 pytest 設定。此三類**不列入本盤點**。
@@ -457,7 +370,7 @@ git ls-tree -r --name-only 8e4ce6c | sed 's/.*\///' | grep -oE '\.[A-Za-z0-9]+$'
 git grep -lE 'to_parquet|to_csv\(|to_json\(|to_pickle|read_parquet|read_csv\(|json\.dump|pickle\.dump|sqlite3|create_engine|duckdb|\.to_feather|h5py|shelve' -- '*.py' ':!tests/*'
 ```
 
-此指令命中 28 個 `.py` 檔（基準 `8e4ce6c`，2026-09-21 重跑；同一條在 `0b08201` 亦為 28 檔），再以路徑常數掃描取得實際落點宣告：
+此指令命中 28 個 `.py` 檔（基準 `8e4ce6c`），再以路徑常數掃描取得實際落點宣告：
 
 ```
 git grep -nE '_CACHE_DIR *=|_DIR *= *Path|_LOCAL_FILE *=|DATA_CACHE|data_cache' -- '*.py' ':!tests/*'
@@ -525,8 +438,8 @@ parquet 有但未宣告   : []
 
 ### 5.5 正控與負控
 
-- **正控**：`git grep -l 'data_cache' -- '*.py'` 命中 15 檔、`git grep -c 'to_parquet' -- '*.py'` 命中 13 檔（基準 `8e4ce6c`，2026-09-21 重跑；兩者在 `0b08201` 的數字相同）—— 掃描方法確實看得到東西。
-- **負控**：**本組自訂隨機串，未列出** → 0 命中（基準 `8e4ce6c`，2026-09-21 重跑；`git grep` 與 `find -name` 兩種形態各跑一次，皆為 0）。
+- **正控**：`git grep -l 'data_cache' -- '*.py'` 命中 15 檔、`git grep -c 'to_parquet' -- '*.py'` 命中 13 檔（基準 `8e4ce6c`）—— 掃描方法確實看得到東西。
+- **負控**：**本組自訂隨機串，未列出** → 0 命中（基準 `8e4ce6c`；`git grep` 與 `find -name` 兩種形態各跑一次，皆為 0）。
 
 ### 5.6 本輪字表**沒有**涵蓋的範圍（誠實揭露，不是免責）
 
@@ -536,26 +449,19 @@ parquet 有但未宣告   : []
 - 執行期才產生、且不在 `.gitignore` 白名單內的檔案 —— 本 checkout 未跑過應用程式。
 - 線上／雲端環境的實際內容（本輪僅看本機 checkout）。
 
-⚠️ **2026-09-21 補一項本節原本沒寫、而且是本輪最貴的一項**：
-上列五項講的都是「**檔案**可能漏掉哪些」 —— 本節**整段預設了資料落在檔案裡**。
-`_Ledgers`／`_T7_State`／`_持倉總覽` 三個分頁就是從這個預設底下掉出去的：
-它們不是檔案，也不是路徑，**是遠端試算表的分頁**，五項裡沒有一項描述得到它們。
+⚠️ 上列五項講的都是「**檔案**可能漏掉哪些」 —— 本節整段預設了資料落在檔案裡；
+`_Ledgers`／`_T7_State`／`_持倉總覽` 三個分頁不是檔案，也不是路徑，**是遠端試算表的分頁**，五項裡沒有一項描述得到它們。
 
 - **存在本機檔案系統以外的落點** —— Google Sheets 分頁、外部 API 的遠端狀態。
   §5.7 補了一條分頁名常數掃描，但**那一條自己也有洞**（見 §5.7 末段逐項列出）。
 
 因此本文採**分類敘述**，不寫「只有 N 個資料落點」這種需要「沒有漏看」才成立的句子。
 §2 各表列出的是**本輪已知**的落點與欄位，可被後續補充。
-⚠️ **本輪把這條規矩往回套到本文自己身上，改掉了兩處違反它的表述**：
-一處是 §2.1 的舊標題（自稱是本輪「唯一」讀得到真實資料的一批），
-另一處是本文開頭的舊基準註（自稱指令與輸出「皆」在該基準上實跑）。
-兩句都是那種需要「沒有漏看」才成立的句子，而且兩句都被本文自己的內容當場推翻 ——
-前者被 §2.2–§2.5 推翻，後者被 §5.1 的 `.md` 數推翻。
 
-### 5.7 分頁（worksheet）名稱常數掃描 —— 2026-09-21 新增
+### 5.7 分頁（worksheet）名稱常數掃描
 
 §5.1／§5.2 的字表全部指向**本機檔案**，看不到「資料存放在 Google Sheets 的某個分頁裡」這種落點；
-§2.6 那份 Sheets 清單在本節出現之前，**沒有任何指令為它的覆蓋率背書**（理由見 §2.6 表下註）。
+§2.6 那份 Sheets 清單的覆蓋率靠本節背書，且**並非窮舉**。
 本節補一條**常數宣告面向**的掃描。
 
 命令（基準 `8e4ce6c`）：
@@ -606,7 +512,7 @@ git grep -nE '\.worksheet\(|add_worksheet\(title=' 8e4ce6c -- '*.py' ':!tests/*'
 從頭到尾沒有寫出 `.worksheet(` 這個字面。
 → **`_T7_State` 與 `_持倉總覽` 兩個分頁，在第二法下完全隱形。**
 
-**第一法漏的是另一邊**：獨立稽核 C 組回報它自己用的字表是
+**第一法漏的是另一邊**：獨立稽核 C 組使用的字表是
 `^[A-Z_]*(TAB|WS|WORKSHEET)[A-Z_]* *= *"` —— **`[A-Z_]` 不含數字**，
 於是 `T7_STATE_TAB`（`T7_` 裡有一個 `7`）**抓不到**；`_T7_State` 是它**定點閱讀**撿出來的，不是掃出來的。
 本輪把兩式在同一基準上對跑（基準 `8e4ce6c`）：含數字版 13 行、不含數字版 12 行，
@@ -629,12 +535,11 @@ git grep -nE '\.worksheet\(|add_worksheet\(title=' 8e4ce6c -- '*.py' ':!tests/*'
 ⛔ **因此本文不寫「Sheets 分頁已經窮舉」。**
 §2.6 列出的是**本輪已知**的分頁 —— 兩種掃描形態 ＋ 定點閱讀三者的聯集，**可被後續補充**。
 
-### 5.8 `snap.json` 字串形態複驗（2026-09-21 新增，對應 §2.3／§3 兩處更正）
+### 5.8 `snap.json` 字串形態複驗
 
-讀取的是工作樹上的 `snap.json`；該檔在 `8e4ce6c` 與 `0b08201` 的 blob hash 相同，
-且工作樹副本與 `8e4ce6c` 無差異（`git status --short -- snap.json` 無輸出）。
+讀取的是工作樹上的 `snap.json`；工作樹副本與 `8e4ce6c` 無差異（`git status --short -- snap.json` 無輸出）。
 
-遮罩函式依 §1 統一後的慣例：數字 → `9`、英文字母 → `A`、**其餘字元原樣保留**。
+遮罩函式依 §1 的慣例：數字 → `9`、英文字母 → `A`、**其餘字元原樣保留**。
 
 命令：
 
@@ -672,23 +577,17 @@ perf_source str = 3 | null = 5
 perf_source masks = {'AA99': 3}
 ```
 
-**這兩行輸出各推翻本文的一處舊表述**：
-`elements containing 'T' = 0` 推翻 §3 的 `YYYY-MM-DDTHH:MM:SS`（B-M1）；
-`perf_source masks = {'AA99': 3}` 推翻 §2.3 的「遮罩形狀 `AA99` 與 `AAAA`」——
-`AAAA` 這個形態一次都沒出現（B-L1）。**「3 筆 str、5 筆 null」這半句本來就是對的，未動。**
+輸出顯示：`T` 分隔的元素 0 個（§3）；`perf_source` 遮罩只有 `AA99`（§2.3），3 筆 `str`、5 筆 null。
 
 ⚠️ **本條讀的是資料內容、不是 repo 樹**，所以它不像 §5.1／§5.7 那樣能靠指令自己帶基準；
-改以「blob hash 相同 ＋ 工作樹無差異」把它釘在 `8e4ce6c` 上（見本節開頭）。
+改以「工作樹無差異」把它釘在 `8e4ce6c` 上（見本節開頭）。
 
 ---
 
 ## 6. 本份文件的已知限制
 
-1. ~~**單組產出，未經第二組獨立複驗。**~~
-   → **2026-09-21 狀態更新（不是漏刪）：已經過獨立稽核 C 組複驗，本輪依其回報修了 7 處。**
-   ⚠️ **但這不等於「現在沒問題了」**，兩件事要分開讀：
-   **(a)** C 組驗的是**本文第一版**；本輪新寫的 §5.7／§5.8、三列新增分頁、
-   以及各處更正註，**本身沒有第三組看過**。
+1. **已經獨立稽核 C 組複驗（修了 7 處）；但複驗不等於「現在沒問題了」**：
+   **(a)** C 組驗的是本文第一版；§5.7／§5.8 與三列新增分頁，**沒有第三組看過**。
    **(b)** C 組自陳它的分頁字表也有洞（`[A-Z_]` 不含數字，抓不到 `T7_STATE_TAB`），
    `_T7_State` 是它定點閱讀撿出來的 —— **驗的人用的方法同樣不是窮舉**（見 §5.7 末段）。
 2. §2.6 的欄位名取自原始碼常數與設定手冊，屬 schema；**本輪未讀到任何一格實際內容**，
@@ -696,7 +595,7 @@ perf_source masks = {'AA99': 3}
 3. §2.2／§2.3 的樣本規模很小（1 檔 NAV 快取、8 檔基金快照），
    所述形狀僅代表**這批資料**，不代表欄位的完整值域。
 4. 本文**未讀** `docs/v2/` 底下同批其他組正在產出的文件，兩份為獨立產出。
-5. **§2.6 全列仍為 `查不到`，本輪沒有改變這件事。** 補上的三個分頁一樣只有 schema、沒有內容 ——
-   本輪補的是「**這個分頁存在，而且本文漏掉了它**」，不是「本文現在讀得到 Sheets 了」。
+5. **§2.6 全列為 `查不到`。** 三個分頁（`_Ledgers`／`_T7_State`／`_持倉總覽`）一樣只有 schema、沒有內容 ——
+   記的是「**這個分頁存在**」，不是「本文讀得到 Sheets」。
 6. **本輪讀的是這份 checkout 的工作樹，不是線上環境。** §2 各表描述的是
    `8e4ce6c` 這個 revision 上的檔案內容；線上 Sheets、線上快取與執行期產物**一律不在射程內**。
