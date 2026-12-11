@@ -179,3 +179,28 @@ def test_skipped_sources_drops_unknown_labels_and_codes():
                                {"source": "機密名稱", "reason_code": RS.REASON},
                                {"source": "yahoo", "reason_code": "自由文字 AAA11"}, "x"]}
     assert W._skipped_sources(res) == [("yahoo", RS.REASON)]
+
+
+# ── O1：整批 HOLD 早退路徑的 sources_skipped 須被鎖定（逐來源＋原因碼、無代號）──────────────
+@pytest.mark.isolation_default
+def test_full_hold_early_return_lists_all_sources_with_codes_and_no_codes_of_funds(monkeypatch):
+    import scripts.weekly_nav_backfill as W
+    monkeypatch.setattr(MF, "auto_fetch_moneydj", _boom)
+    _mocks(monkeypatch)
+    out = NS.backfill_to_gs(["AAA11", "BBB22"])
+    sk = out["sources_skipped"]
+    assert [d["source"] for d in sk] == ["moneydj", "yahoo", "morningstar", "cnyes"]
+    assert all(d["reason_code"] in (RS.REASON, RS.SOURCE_RIGHTS_UNVERIFIED) for d in sk)
+    blob = repr(sk)
+    assert "AAA11" not in blob and "BBB22" not in blob          # 無代號
+    assert len(W._skipped_sources(out)) == 4                    # 週回填端也全數接得到
+
+
+def test_full_hold_sources_skipped_follows_per_source_verdicts(monkeypatch):
+    monkeypatch.setattr(MF, "auto_fetch_moneydj", _boom)
+    _mocks(monkeypatch)
+    monkeypatch.setattr(RS, "persist_gate",
+                        lambda s: (False, RS.REASON) if str(s).startswith("moneydj") else (False, RS.SOURCE_RIGHTS_UNVERIFIED))
+    sk = {d["source"]: d["reason_code"] for d in NS.backfill_to_gs(["AAA11"])["sources_skipped"]}
+    assert sk == {"moneydj": RS.REASON, "yahoo": RS.SOURCE_RIGHTS_UNVERIFIED,
+                  "morningstar": RS.SOURCE_RIGHTS_UNVERIFIED, "cnyes": RS.SOURCE_RIGHTS_UNVERIFIED}
