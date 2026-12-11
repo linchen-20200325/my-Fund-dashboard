@@ -526,8 +526,22 @@ def fetch_bank_platform_history(base_code: str) -> list:
 # ══════════════════════════════════════════════════════════════════════
 # 主流程
 # ══════════════════════════════════════════════════════════════════════
+def _cache_path(code: str) -> Path:
+    """代號 → cache/nav 檔路徑的唯一入口（讀寫共用）：格式閘＋縱深斷言「最終路徑須位於快取根之下」。
+    不合格 raise ValueError（讀取端視為 absent、寫入端大聲跳過；不中止整批）。"""
+    from shared.cache_code import safe_cache_code
+    _safe = safe_cache_code(code)
+    p = CACHE_DIR / f"{_safe}.json"
+    if p.resolve().parent != CACHE_DIR.resolve():
+        raise ValueError("快取路徑逸出快取根目錄")
+    return p
+
+
 def load_cache(code: str) -> dict:
-    cache_file = CACHE_DIR / f"{code}.json"
+    try:
+        cache_file = _cache_path(code)
+    except ValueError:
+        return {}                           # 壞代號＝absent（G1 R1）；不拋、不中止整批
     if cache_file.exists():
         try:
             return json.loads(cache_file.read_text(encoding="utf-8"))
@@ -565,13 +579,11 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
         print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
         return False
     try:
-        from shared.cache_code import safe_cache_code
-        _safe = safe_cache_code(code)
+        cache_file = _cache_path(code)
     except ValueError as _e:
         # 與上方權利閘同一模式：大聲跳過（log）＋回 False，不拼成路徑片段、不讓一個壞代號拖垮整批
         print(f"[cache] ⛔ 代碼格式不合格，未寫入 cache/nav：{_mask_text(str(_e))}")
         return False
-    cache_file = CACHE_DIR / f"{_safe}.json"
     data = {
         "code": code,
         "fund_name": fund_name,

@@ -287,6 +287,12 @@ def parse_invest_twd(v: Any) -> tuple[Optional[int], Optional[str]]:
     return int(f), None
 
 
+def _err_category(err: str) -> str:
+    """失敗理由 → 只留類別（去掉「（原始值：…）」尾巴）。公開 Actions log 不得印儲存格原值（G1 #1296 c7605537883 L1）；
+    registry（`reason`）供 UI 私有畫面顯示，維持原樣。"""
+    return str(err).split("（原始值", 1)[0]
+
+
 def reset_invest_twd_parse_errors() -> None:
     """loader 進場時呼叫；registry 為 replace 語意（只反映最近一次載入）。"""
     _INVEST_TWD_PARSE_ERRORS.clear()
@@ -311,7 +317,7 @@ def _normalize_invest_twd(v: Any) -> int:
     """
     val, err = parse_invest_twd(v)
     if err is not None:
-        print(f"[policy/_helpers] invest_twd 解析失敗 → 以 0 計：{err}",
+        print(f"[policy/_helpers] invest_twd 解析失敗 → 以 0 計：{_err_category(err)}（欄位 invest_twd）",
               file=sys.stderr)
         _record_invest_twd_parse_error({"raw": str(v)[:40], "reason": err})
         return 0
@@ -326,7 +332,7 @@ def _normalize_invest_twd_or_none(v: Any) -> Optional[int]:
     """
     val, err = parse_invest_twd(v)
     if err is not None:
-        print(f"[policy/_helpers] invest_twd 解析失敗 → 缺值(None)：{err}", file=sys.stderr)
+        print(f"[policy/_helpers] invest_twd 解析失敗 → 缺值(None)：{_err_category(err)}（欄位 invest_twd）", file=sys.stderr)
         _record_invest_twd_parse_error({"raw": str(v)[:40], "reason": err})
         return None
     return val
@@ -366,7 +372,7 @@ def normalize_invest_twd_column(
             bad.append(rec)
             _record_invest_twd_parse_error(rec)
             print(f"[policy/{source or 'sheet'}] invest_twd 第 {rec['row']} 列"
-                  f"無法解析 → 缺值(None)：{_err}", file=sys.stderr)
+                  f"無法解析 → 缺值(None)：{_err_category(_err)}", file=sys.stderr)
             _v = None
         vals.append(_v)
     df["invest_twd"] = pd.Series(vals, index=df.index, dtype=object)
