@@ -174,6 +174,8 @@ def test_isolated_source_area_is_honest_no_source_name(monkeypatch):
     inner = "".join(m.value for m in [e for e in at.expander if e.label == "▸ 來源與限制"][0].markdown)
     assert "Yahoo Finance" not in inner and "^TWII" not in inner and "^GSPC" not in inner     # 沒取得就沒有來源可說
     assert inner.count('data-pending-wording="source_isolated_line"') == 2
+    assert "FEDFUNDS" not in inner and 'data-pending-wording="source_line"' not in inner   # G1：FRED 隔離（MKT-3 無資料）時不印任何來源行（既有靜態「資料日為 FRED 觀測日」限制句不是來源行）；隔離列也不印取得時間
+    assert "取得時間" not in inner
 
 
 def test_isolated_rows_in_health_snapshot_carry_no_source():
