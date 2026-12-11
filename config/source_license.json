@@ -245,6 +245,13 @@
       "class": "unknown",
       "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：c7478810655 §1 權利『未評估』、條款全缺（NV）；DEC-2026-10-29 另載 results[0] 採用行為未核准；**不得寫成已授權**",
       "decided": "2026-12-10"
+    },
+    {
+      "unit": "ogd_index:11755",
+      "source": "data.gov.tw 資料集 11755 發行量加權股價指數歷史資料（TWSE indicesReport/MI_5MINS_HIST?response=open_data；僅最新月份每日 OHLC）",
+      "class": "unknown",
+      "basis": "G1 #1296 c7615978871（F04）：授權 OGDL v1 成立但須顯名；僅此精確 URL、每日至多 1 次、唯讀不落地；限頻條款與實際更新頻率未驗；registry 升級（open_attrib）與正式每日保存屬 F05／本人 Gate；暫不放行公開面",
+      "decided": "2026-12-11"
     }
   ],
   "isolation": {

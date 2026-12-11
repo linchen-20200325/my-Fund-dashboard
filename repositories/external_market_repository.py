@@ -24,6 +24,8 @@ import urllib.parse as _up
 
 import pandas as pd
 
+from infra.cache import _ttl_cache
+
 
 def _validate_market_series(s: "pd.Series", src: str) -> "pd.Series":
     """F-SCHEMA-1 餘量輕量驗證(v19.369 8/8,§4.2 不變量;v19.189 輕量版同精神)。
@@ -275,3 +277,151 @@ def fetch_cboe_pcratio_csv(
         _t(f"exception {str(e)[:40]}")
         print(f"[external_market/cboe_pc] {_file} 失敗: {e}")
         return pd.Series(dtype=float)
+
+
+# ══════════════════════════════════════════════════════════════════════════════════
+# F04：data.gov.tw 資料集 11755「發行量加權股價指數歷史資料」（OGDL v1；G1 權利核證 #1296 c7615978871）
+# 約束（逐條對 G1 原文，違反即停）：
+#  1) 只准下列「精確 URL」（含 `response=open_data`），不得改用同站其他端點／其他 response 變體；不以主機放行。
+#  2) 每日至多 1 次取數（TTL 24h；只快取成功結果，失敗／空／欄位改變不快取，退避沿 `infra.proxy.fetch_url` 的 source_backoff）。
+#  3) 唯讀、不落地：不寫 fund.db／Sheet／本機檔，不入公開資料；啟用旗標預設關（registry 升級屬 F05 本人 Gate）。
+#  4) 只有「最新月份」每日 OHLC，**不是歷史**；缺＝缺，不補 0、不補歷史。
+#  5) 新鮮度以回應內「最後資料日」判定（不用詮釋資料更新日、不用取得日冒充資料日）；過期＝「未更新」。
+#  6) 顯名（OGDL §三(二)）：任何顯示／匯出此序列之處須附 `OGD_11755_ATTRIBUTION`。
+#  7) 退場（任一即停，Fail Loud）：授權文字變更／資料集下架或換 URL；備註或 TWSE 條款加入禁止自動化；
+#     回應非 CSV／欄位改變；詮釋資料標示授權非 OGDL。
+# ══════════════════════════════════════════════════════════════════════════════════
+OGD_11755_URL = "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=open_data"
+OGD_11755_ENABLED_ENV = "OGD_INDEX_11755_ENABLED"      # 預設關；僅 "1"/"true"/"yes" 才啟用
+OGD_11755_ATTRIBUTION = (
+    "金融監督管理委員會證券期貨局（臺灣證券交易所）｜發行量加權股價指數歷史資料（data.gov.tw 資料集 11755）｜"
+    "上架 2017-05-23；詮釋資料更新日 2024-12-05（官方未載版本號）｜"
+    "依政府資料開放授權條款－第1版釋出：https://data.gov.tw/license"
+)
+OGD_11755_COLUMNS = ("日期", "開盤指數", "最高指數", "最低指數", "收盤指數")
+OGD_11755_MAX_STALE_DAYS = 10     # 最後資料日距今超過此日曆日 → 「未更新」（涵蓋最長連假；其餘判定見 status）
+
+
+def _ogd_11755_enabled() -> bool:
+    import os
+    return os.environ.get(OGD_11755_ENABLED_ENV, "").strip().lower() in ("1", "true", "yes")
+
+
+def _ogd_url_allowed(url: str) -> bool:
+    """精確 URL 白名單（不是主機、不是前綴；大小寫與查詢參數都必須完全相同）。"""
+    return str(url) == OGD_11755_URL
+
+
+def _parse_ogd_date(raw) -> "pd.Timestamp | None":
+    """日期欄 → Timestamp。接受 YYYY/MM/DD、YYYY-MM-DD、YYYYMMDD、民國 YYY/MM/DD 與 YYYMMDD（7 碼）；其餘＝None（不猜）。"""
+    import re
+    t = str(raw or "").strip().strip('"')
+    m = re.fullmatch(r"(\d{2,4})[/\-.](\d{1,2})[/\-.](\d{1,2})", t)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    elif re.fullmatch(r"\d{8}", t):
+        y, mo, d = int(t[:4]), int(t[4:6]), int(t[6:])
+    elif re.fullmatch(r"\d{7}", t):
+        y, mo, d = int(t[:3]), int(t[3:5]), int(t[5:])
+    else:
+        return None
+    if y < 1911:
+        y += 1911          # 民國年
+    try:
+        return pd.Timestamp(year=y, month=mo, day=d)
+    except (ValueError, OverflowError):
+        return None
+
+
+def _ogd_result(status: str, **kw) -> dict:
+    base = {"status": status, "series": pd.Series(dtype=float), "ohlc": pd.DataFrame(), "as_of": None,
+            "fresh": False, "age_days": None, "attribution": OGD_11755_ATTRIBUTION, "source_url": OGD_11755_URL,
+            "note": "", "fetched_at": None}
+    base.update(kw)
+    return base
+
+
+def _ogd_cacheable(res) -> bool:
+    """只快取成功取得且可解析的結果（ok／stale）；停用、失敗、空、欄位改變一律不快取。"""
+    return isinstance(res, dict) and res.get("status") in ("ok", "stale")
+
+
+def _ogd_decode(content: bytes) -> str:
+    for enc in ("utf-8-sig", "cp950"):
+        try:
+            return content.decode(enc)
+        except (UnicodeDecodeError, AttributeError):
+            continue
+    return content.decode("utf-8", errors="replace") if isinstance(content, (bytes, bytearray)) else str(content)
+
+
+def _ogd_parse(text: str) -> dict:
+    """CSV 文字 → 結果 dict；欄位須與 `OGD_11755_COLUMNS` 完全相符（否則 schema_changed＝退場條件）。"""
+    t = (text or "").lstrip("﻿")
+    head = t.lstrip()[:1]
+    if not t.strip() or head in ("<", "{", "["):     # 空或 HTML／JSON → 非 CSV
+        return _ogd_result("schema_changed" if t.strip() else "empty",
+                           note="回應為空" if not t.strip() else "回應非 CSV（HTML／JSON）")
+    try:
+        df = pd.read_csv(io.StringIO(t), dtype=str)
+    except Exception as e:  # noqa: BLE001 — 解析失敗＝結構不符，不吞成空
+        return _ogd_result("schema_changed", note=f"CSV 解析失敗：{type(e).__name__}")
+    cols = tuple(str(c).strip().strip('"') for c in df.columns)
+    if cols != OGD_11755_COLUMNS:
+        return _ogd_result("schema_changed", note="欄位與預期不符（退場條件：欄位改變）")
+    if df.empty:
+        return _ogd_result("empty", note="CSV 無資料列")
+    df.columns = list(cols)
+    idx = df["日期"].map(_parse_ogd_date)
+    num = {k: pd.to_numeric(df[c].astype(str).str.replace(",", "", regex=False).str.strip(), errors="coerce")
+           for k, c in (("open", "開盤指數"), ("high", "最高指數"), ("low", "最低指數"), ("close", "收盤指數"))}
+    out = pd.DataFrame(num)
+    out.index = pd.DatetimeIndex(idx)
+    out = out[out.index.notna()]
+    out = out[(out["close"] > 0)]                     # 缺／非正值不入（缺≠0）
+    out = out[~out.index.duplicated(keep="last")].sort_index()
+    if out.empty:
+        return _ogd_result("empty", note="無可解析的有效資料列")
+    return _ogd_result("ok", ohlc=out, series=out["close"].astype(float))
+
+
+@_ttl_cache(ttl_sec=86400, maxsize=2, cache_if=_ogd_cacheable)
+def _ogd_11755_fetch_cached() -> dict:
+    from infra.proxy import fetch_url
+    from shared.tw_time import taipei_today
+    if not _ogd_url_allowed(OGD_11755_URL):          # 自檢：常數被改動即拒（不依賴呼叫端）
+        return _ogd_result("not_whitelisted", note="URL 不在精確白名單")
+    r = fetch_url(OGD_11755_URL, timeout=15)          # 退避／NAS 中繼／出口守衛沿既有引擎；單次 GET
+    code = getattr(r, "status_code", None)
+    if r is None or code != 200:
+        return _ogd_result("fetch_failed", note=f"HTTP {code}")
+    res = _ogd_parse(_ogd_decode(getattr(r, "content", b"") or b""))
+    res["fetched_at"] = pd.Timestamp.now("UTC").isoformat()
+    if res["status"] != "ok":
+        return res
+    last = pd.Timestamp(res["ohlc"].index.max()).normalize()
+    age = (pd.Timestamp(taipei_today()).normalize() - last).days
+    res["as_of"] = str(last.date())                   # 以回應內最後資料日為準（不是取得日、不是詮釋資料更新日）
+    res["age_days"] = int(age)
+    res["series"].attrs.update({"source": "ogd_index:11755", "as_of": res["as_of"],
+                                "attribution": OGD_11755_ATTRIBUTION})
+    if age > OGD_11755_MAX_STALE_DAYS:
+        res["status"], res["fresh"] = "stale", False
+        res["note"] = f"最後資料日 {res['as_of']} 距今 {age} 日：未更新"
+    else:
+        res["fresh"] = True
+    return res
+
+
+def fetch_ogd_taiex_latest_month() -> dict:
+    """加權指數「最新月份」每日 OHLC（OGDL v1，data.gov.tw 11755）。啟用旗標預設關；關閉時不發任何封包。
+
+    回傳 dict：`status`（disabled／ok／stale／fetch_failed／empty／schema_changed／not_whitelisted）、`series`（收盤，空＝缺）、
+    `ohlc`、`as_of`（回應內最後資料日）、`fresh`、`age_days`、`attribution`（顯示／匯出必附）、`note`。
+    ⚠️ 僅最新月份，不是 5 年歷史；不落地；呼叫端不得把結果寫入 fund.db／Sheet／公開資料。"""
+    if not _ogd_11755_enabled():
+        return _ogd_result("disabled", note=f"{OGD_11755_ENABLED_ENV} 未啟用（預設關；registry 升級屬 F05 Gate）")
+    try:
+        return _ogd_11755_fetch_cached()
+    except Exception as e:  # noqa: BLE001 — Fail Loud：回帶狀態的缺值，不吞成 0
+        return _ogd_result("fetch_failed", note=f"{type(e).__name__}")
