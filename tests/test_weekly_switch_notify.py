@@ -6,6 +6,7 @@ main 退出碼(缺 secret→2 / 無持倉→2 / 全抓失敗→1 / 無建議→0
 """
 from __future__ import annotations
 
+import pytest
 import sys
 from pathlib import Path
 
@@ -260,3 +261,62 @@ def test_main_actionable_dry_run_pushes(monkeypatch):
                         lambda msg, **k: _calls.append((msg, k)) or {"sent": False, "reason": "dry-run"})
     assert M.main(["--dry-run"]) == 0
     assert _calls and _calls[0][0] == "有建議" and _calls[0][1].get("dry_run") is True
+
+
+# ── --with-macro：零有效指標不得傳 0.0（缺≠0）──────────────
+def _patch_macro(monkeypatch, ind):
+    import infra.config as C
+    import services.macro.us_indicators as UI
+    monkeypatch.setattr(C, "get_secret", lambda k, *a, **kw: "k")
+    monkeypatch.setattr(UI, "fetch_all_indicators", lambda key: ind)
+
+
+def test_macro_composite_zero_scored_is_none_not_0_0(monkeypatch):
+    _patch_macro(monkeypatch, {"VIX": {"value": 15.0, "weight": 1.0}, "_meta": {}})   # 有值無 score
+    assert M._macro_composite() is None
+
+
+def test_macro_composite_zero_scored_flows_to_advisor_as_not_obtained(monkeypatch):
+    from services.switch_advisor import advise_holding
+    _patch_macro(monkeypatch, {})
+    m = M._macro_composite()
+    import numpy as np
+    held = {"code": "G", "type_override": "成長", "σ rank": "-0.20σ",
+            "nav_series": pd.Series(np.linspace(200, 100, 150),
+                                    index=pd.date_range("2022-01-03", periods=150, freq="B"))}
+    r = advise_holding(held, [], macro_composite=m)
+    assert m is None and "總經分數未取得" in r["reason"] and "未看衰" not in r["reason"]
+
+
+def test_macro_composite_real_scores_still_numeric(monkeypatch):
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    _patch_macro(monkeypatch, {k: {"score": 1, "weight": 1.0} for k in W})
+    assert isinstance(M._macro_composite(), float)
+
+
+def _one_scored(extra: dict) -> dict:
+    from services.macro.evidence import MACRO_INDICATOR_SCORING_WEIGHTS as W
+    d = {k: {"score": 1, "weight": 1.0} for k in W}
+    d.update(extra)
+    return d
+
+
+def test_macro_composite_inf_weight_with_zero_score_returns_none(monkeypatch):
+    """score=0 × weight=inf → 0*inf=NaN；覆蓋判定仍算有效，總分卻非有限 → 必須 None（否則 advisor 走「總經未看衰」）。"""
+    _patch_macro(monkeypatch, _one_scored({"VIX": {"score": 0, "weight": float("inf")}}))
+    assert M._macro_composite() is None
+
+
+@pytest.mark.parametrize("bad", [True, False, "1.5", None, float("nan"), float("inf")])
+def test_macro_composite_non_numeric_score_returns_none(monkeypatch, bad):
+    """總分型別防呆：bool（True 會被 float() 變 1.0＝偽造分數）／字串／None／非有限值 → 一律 None。
+    拿掉 `not isinstance(_v, bool)` 時 True 會回 1.0 → 此測試轉紅。"""
+    import services.macro.composite_score as CS
+    _patch_macro(monkeypatch, _one_scored({}))
+    monkeypatch.setattr(CS, "calculate_composite_score", lambda ind: {"score": bad})
+    assert M._macro_composite() is None
+
+
+def test_macro_composite_overflow_returns_none(monkeypatch):
+    _patch_macro(monkeypatch, _one_scored({"VIX": {"score": 1e308, "weight": 1e308}}))   # 乘積溢位 → inf
+    assert M._macro_composite() is None

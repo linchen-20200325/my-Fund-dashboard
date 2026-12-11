@@ -45,6 +45,7 @@ L1/L2 primitive;**不 import** `ui/helpers/.../switch_advisor_section.py`(那層
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -285,9 +286,18 @@ def _macro_composite() -> "float | None":
             _log("--with-macro 但缺 FRED_API_KEY → macro=None")
             return None
         _ind = fetch_all_indicators(_key)
+        from services.macro.evidence import composite_coverage
+        # P1：零個有效計分指標時 calculate_composite_score 只是「分母為零」的 0.0，不是量測；
+        # 回 0.0 會讓成長型誤判「總經未看衰」。→ None，下游文字走「總經分數未取得」（缺≠0）。
+        _n, _m = composite_coverage(_ind)
+        if _n == 0:
+            _log(f"--with-macro 但可計分指標 0／{_m} → macro=None（缺值不以 0.0 代入）")
+            return None
         _res = calculate_composite_score(_ind)
         _v = _res.get("score") if isinstance(_res, dict) else _res
-        return float(_v) if isinstance(_v, (int, float)) else None
+        # weight=±inf／score 溢位時總分可為 NaN／±inf，但覆蓋判定仍視為有效 → 非有限值一律 None（缺≠數值）
+        return float(_v) if (isinstance(_v, (int, float)) and not isinstance(_v, bool)
+                             and math.isfinite(_v)) else None
     except Exception as _e:  # noqa: BLE001
         _log(f"macro composite 計算失敗 → None:{type(_e).__name__}: {_e}")
         return None
