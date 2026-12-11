@@ -23,6 +23,7 @@ from ui_v2_fixtures import hld as fixtures  # noqa: E402
 
 source = pytest.importorskip("ui_v2.hld.source")  # 需要 L1 的相依（streamlit、gspread 等）
 pd = pytest.importorskip("pandas")
+_REAL_FETCH_CHAIN = source.nav_dividend.fetch_chain_with_error   # fixture `wired` 會換掉；隔離端到端測試要真的那支
 
 _SECRET = "zz-fake-secret-5c1e"
 
@@ -369,3 +370,46 @@ def test_端到端_source到build_淨值超過10日_資料未備_10日照用(wir
     assert not [r for r in logic.find_block(stale, "HLD-6")["nav_rows"] if r["_fund_code"] in codes]
     texts = {i["_fund_code"]: i["nav_plot_text"] for i in logic.find_block(stale, "HLD-5")["_items"]}
     assert all(texts[c] == "⬜ 資料未備：最近淨值已超過 10 日" for c in codes)
+
+
+# ═══════════════════════ D1 補三十八：隔離來源 → hld 畫面資料「不出紅 ⛔ 取數失敗」（端到端：L2→live.assemble_live_load） ═══════════════════════
+
+
+def _isolated_chain(monkeypatch, wired, *, also_pass_url=None, isolation="on"):
+    from shared import restricted_sources as RS
+    monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", isolation)
+    monkeypatch.setattr(source.nav_dividend, "fetch_chain_with_error", _REAL_FETCH_CHAIN)
+
+    def fake(chain_code, return_page_type=False):
+        if also_pass_url:
+            RS.check_url(also_pass_url)
+        try:
+            RS.check_url("https://www.moneydj.com/funddj/ya/yp010001.djhtm?a=" + chain_code)
+        except OSError:
+            pass                                    # 各來源函式吞例外（病灶）
+        res = {"series": pd.Series(dtype=float), "full_key": "FK-" + chain_code, "dividends": []}
+        return (res, "yp010001") if return_page_type else res
+    monkeypatch.setattr(source.nav_dividend, "auto_fetch_moneydj", fake)
+
+
+def test_隔離開_純隔離_淨值與配息都不進fund_errors_紅歸零(monkeypatch, wired):
+    pytest.importorskip("shared.restricted_sources")
+    _isolated_chain(monkeypatch, wired)
+    out = source.load_live()
+    fe = out["dataset"]["fund_errors"]
+    assert not fe.get("nav") and not fe.get("dividend"), fe     # 紅「⛔ 取數失敗」（淨值／配息）歸零
+    codes = {h["fund_code"] for h in out["dataset"]["holding"]}
+    assert set(out["dataset"]["dividend_not_ready"]) >= codes - set()    # 配息走既有「資料未備」灰態
+
+
+def test_隔離關_真失敗照舊全紅(monkeypatch, wired):
+    _isolated_chain(monkeypatch, wired, isolation="off")
+    out = source.load_live()
+    fe = out["dataset"]["fund_errors"]
+    assert fe.get("nav"), fe                                     # 隔離關：A 鏈空結果＝取數失敗（紅），行為不變
+
+
+def test_隔離開_混合原因_仍紅(monkeypatch, wired):
+    _isolated_chain(monkeypatch, wired, also_pass_url="https://example.org/x")
+    out = source.load_live()
+    assert out["dataset"]["fund_errors"].get("nav")
