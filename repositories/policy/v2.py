@@ -18,10 +18,11 @@ V2 schema:每張保單獨立 worksheet(policy_id 為 tab name),既支援巢狀�
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 import pandas as pd
 
+from shared.converters import fx_rate_or_reason as _fx_ok
 from shared.policy_tier import merge_sheet_tier, normalize_tier
 
 from ._helpers import (
@@ -607,47 +608,72 @@ def _normalize_header_to_en(header_cell: str) -> str:
     return EN_HEADERS_V2.get(s, s)
 
 
-def compute_units(invest_twd: float, avg_nav: float, avg_fx: float) -> float:
-    """v18.153：對帳單算式 units = invest_twd / (avg_nav × avg_fx)。
-
-    任一分母為 0 或負 → 回 0（避除以 0）。
-    """
+def _finite_amount(v: Any) -> "tuple[Optional[float], Optional[str]]":
+    """金額／單位數輸入：None／空／bool／非數值／NaN／±inf → (None, 原因)；其餘（含 0、負數，沿用舊算式語意）→ (float, None)。"""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None, "missing"
+    if isinstance(v, bool) or type(v).__name__ in ("bool_", "bool"):
+        return None, "bool"
     try:
-        denom = float(avg_nav) * float(avg_fx)
-        if denom <= 0:
-            return 0.0
-        return float(invest_twd) / denom
-    except (TypeError, ValueError):
-        return 0.0
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None, "non_numeric"
+    if f != f or f in (float("inf"), float("-inf")):
+        return None, "nonfinite"
+    return f, None
+
+
+def compute_units_or_reason(invest_twd: Any, avg_nav: Any, avg_fx: Any) -> "tuple[Optional[float], Optional[str]]":
+    """G3 正式修正：對帳單算式 units = invest_twd ÷ (avg_nav × avg_fx)。
+    avg_fx／avg_nav 必須是正有限數（bool／NaN／inf／≤0／非數值／缺 → `(None, fx_*／nav_*)`）；
+    invest_twd 缺／bool／非有限 → `(None, invest_*)`。**真 0 投資額 → `(0.0, None)`**（持倉數量 0 與匯率缺值分列）。
+    合法輸入的算式與運算次序同舊版（`invest / (nav * fx)`），結果逐位元相同。"""
+    fx, why = _fx_ok(avg_fx)
+    if fx is None:
+        return None, why
+    nav, why = _fx_ok(avg_nav)
+    if nav is None:
+        return None, "nav_" + str(why)[3:]
+    inv, why = _finite_amount(invest_twd)
+    if inv is None:
+        return None, "invest_" + str(why)
+    return inv / (nav * fx), None
+
+
+def compute_units(invest_twd: float, avg_nav: float, avg_fx: float) -> "Optional[float]":
+    """v18.153 算式 units = invest_twd / (avg_nav × avg_fx)。**G3 正式修正：無法證明有效 → None（不再回 0.0）**；原因見 `compute_units_or_reason`。"""
+    return compute_units_or_reason(invest_twd, avg_nav, avg_fx)[0]
+
+
+def avg_nav_with_div_or_reason(
+    avg_nav: Any, avg_fx: Any, units: Any, cumul_div_twd: Any,
+) -> "tuple[Optional[float], Optional[str]]":
+    """v18.157：含息單位成本 = avg_nav − 累積配息TWD ÷ (avg_fx × units)。
+    G3 正式修正：fx／units／nav 須為正有限數、累積配息須為有限數（0 合法）；任一不成立 → `(None, 原因)`。
+    公式結果 < 0 被截為 0 → `(0.0, "clamped_to_zero")`（公式截零）；結果恰為 0 → `(0.0, None)`（真 0）；兩者分列。"""
+    fx, why = _fx_ok(avg_fx)
+    if fx is None:
+        return None, why
+    units_f, why = _fx_ok(units)
+    if units_f is None:
+        return None, "units_" + str(why)[3:]
+    nav_f, why = _fx_ok(avg_nav)
+    if nav_f is None:
+        return None, "nav_" + str(why)[3:]
+    div, why = _finite_amount(cumul_div_twd)
+    if div is None:
+        return None, "div_" + str(why)
+    result = nav_f - div / (fx * units_f)
+    if result < 0:
+        return 0.0, "clamped_to_zero"
+    return result, None
 
 
 def avg_nav_with_div_from_cumul_div_twd(
     avg_nav: float, avg_fx: float, units: float, cumul_div_twd: float,
-) -> float:
-    """v18.157：從「累積現金配息金額 (TWD)」反推「平均買入含息單位成本」。
-
-    場景：對帳單沒列「平均買入含息單位成本」，但有「累積現金配息金額 (NT)」
-    與「累積含息回報率」（兩者擇一足夠）。
-
-    公式（local currency per unit）：
-        含息成本 per unit = avg_nav − (累積配息 local / units)
-                          = avg_nav − (cumul_div_twd / (avg_fx × units))
-
-    任一分母為 0/負 → 回 0（讓 caller 顯示「無含息成本資料」）。
-    """
-    try:
-        units_f = float(units)
-        fx_f = float(avg_fx)
-        nav_f = float(avg_nav)
-        div_twd = float(cumul_div_twd)
-        denom = fx_f * units_f
-        if denom <= 0 or nav_f <= 0:
-            return 0.0
-        per_unit_div_local = div_twd / denom
-        result = nav_f - per_unit_div_local
-        return max(0.0, result)
-    except (TypeError, ValueError):
-        return 0.0
+) -> "Optional[float]":
+    """v18.157 同名入口。G3 正式修正：無法證明有效 → None（不再回 0.0）；公式截零仍回 0.0（原因見 `avg_nav_with_div_or_reason`）。"""
+    return avg_nav_with_div_or_reason(avg_nav, avg_fx, units, cumul_div_twd)[0]
 
 
 def is_v2_worksheet(ws: Any) -> bool:
@@ -688,16 +714,51 @@ def detect_sheet_schema_version(client: Any, sheet_id: str) -> str:
 
 
 
+def split_fx_args(currency: Any, fetched_fx: Any) -> dict:
+    """配息拆分的 FX 引數單一組裝處（UI 兩處共用；純函式、可單測）：
+    current_fx＝取到的即時匯率經 G3 守衛（None／0／NaN／inf／bool／≤0／非數值 → None，**不補 0.0**）；
+    same_currency＝僅當幣別字串**確證為 TWD** 才 True（空幣別／未知＝False，不當台幣）。"""
+    ccy = str(currency or "").strip().upper()
+    return {"current_fx": _fx_ok(fetched_fx)[0], "same_currency": ccy == "TWD"}
+
+
+def invest_display_int(v: Any) -> "Optional[int]":
+    """表格「投資金額」顯示值：缺／NaN／inf／bool／非數值 → None（顯示「—」），不崩、不補 0（修 `int(NaN)` 崩頁）。"""
+    f, _ = _finite_amount(v)
+    return None if f is None else int(f)
+
+
+def aggregate_split_estimates(items: "list[tuple[str, dict]]") -> dict:
+    """彙總配息拆分估算：只加總 `annual_div_twd` 非 None 的標的；其餘列入 `skipped`（`代號（原因）`），**不當 0**。"""
+    tot = {"total_div": 0.0, "total_cash": 0.0, "total_reinv": 0.0, "skipped": []}
+    for code, est in items:
+        if est.get("annual_div_twd") is None:
+            tot["skipped"].append(f"{code}（{est.get('fx_reason') or est.get('input_reason')}）")
+            continue
+        tot["total_div"] += est["annual_div_twd"]
+        tot["total_cash"] += est["cash_twd"]
+        tot["total_reinv"] += est["reinvest_twd"]
+    return tot
+
+
+def skipped_note(skipped: "list[str]") -> "Optional[str]":
+    """缺匯率／輸入而未納入合計的提示行；有任何 skipped 就必顯示（含「全部標的皆缺」＝合計為 0 的情形）。"""
+    if not skipped:
+        return None
+    return "  - 以下標的缺匯率或輸入，未納入上列合計（非 0）：" + "、".join(skipped)
+
+
 def estimate_dividend_split(
     invest_twd: float,
     annual_div_rate_pct: float,
     div_cash_pct: float,
     avg_nav: float = 0.0,
-    avg_fx: float = 0.0,
-    current_fx: float = 0.0,
+    avg_fx: Any = None,          # G3：預設不再是 0.0（缺值≠0）
+    current_fx: Any = None,      # G3：同上；缺 → fx_reason=current_fx_missing
     current_nav: float = 0.0,
     missing_as_none: bool = False,
-) -> dict[str, float]:
+    same_currency: bool = False,
+) -> dict[str, Any]:
     """v18.160：依 user 設定的「現金給付%」拆分年配息估算。
 
     v18.273：分離「成本基礎 FX/NAV」與「配息折算 FX/NAV」 — user 反饋
@@ -718,6 +779,16 @@ def estimate_dividend_split(
             （如 "50%" → 50.0）。**本函式刻意不傳 `confirmed`**：目前沒有任何「使用者確實明確輸入 0／100」的確證來源，
             故恰為 0 或 100 一律 unknown（日後若有確證來源，再由呼叫端以 parse_div_cash_pct(confirmed=True) 先判）。
 
+    G3 帳本 FX 正式修正（預設行為改變，非 opt-in）：
+        - 依賴當期 FX 的欄位（annual_div_twd／cash_twd／reinvest_twd／new_units／fx_ratio）只在 avg_fx 與 current_fx
+          **皆為有效正有限數**時才有值；任一為 None／0／空／bool／NaN／inf／≤0／非數值 → 這些欄位 None，
+          `fx_reason` 帶原因碼（`avg_fx_*`／`current_fx_*`）。不再以 `fx_ratio=1.0` 中性替代，也不以平均匯率冒當期匯率。
+        - `same_currency=True`（呼叫端已確證基金幣別＝TWD、無匯兌）才可用 ratio=1.0、eff_fx=1.0。
+        - 不依賴 FX 的已證 TWD 量獨立保留：`annual_div_cost_basis_twd`／`cash_cost_basis_twd`／`reinvest_cost_basis_twd`
+          （＝投資額 × 配息率 × 現金%，不含匯率變動；與「按當期匯率折算」分列）。
+        - invest_twd／annual_div_rate_pct／div_cash_pct 缺／bool／非有限／非數值 → 全部金額欄 None，`input_reason` 帶原因（不補 0）。
+        - 有效輸入的數值與運算次序同舊版，逐位元相同。
+
     Returns:
         dict 含：
         - annual_div_twd:  年配息折算 TWD（用 current_fx）
@@ -732,62 +803,69 @@ def estimate_dividend_split(
     # 新消費端以 `missing_as_none=True` opt-in：缺值或無確證（unknown：恰為 0／100 無法與舊填充區分、超界、無法解析）時
     # 現金／再投入拆分回 None（Missing≠0，不猜 0、不猜 100、不猜全配或全再投）。
     _dcp_state = parse_div_cash_pct(div_cash_pct)
+    _inv_v, _inv_why = _finite_amount(invest_twd)
+    _rate_v, _rate_why = _finite_amount(annual_div_rate_pct)
+    _none_amt = {"annual_div_twd": None, "cash_twd": None, "reinvest_twd": None, "new_units": None,
+                 "fx_ratio": None, "annual_div_cost_basis_twd": None, "cash_cost_basis_twd": None,
+                 "reinvest_cost_basis_twd": None, "fx_reason": None, "input_reason": None,
+                 "div_cash_pct_state": _dcp_state.state, "div_cash_pct_raw": div_cash_pct}
+    if _inv_v is None or _rate_v is None:
+        return {**_none_amt, "cash_pct": None, "unit_pct": None,
+                "input_reason": ("invest_" + str(_inv_why)) if _inv_v is None else ("rate_" + str(_rate_why))}
+    # ── 匯率解析（G3）：只在可證明有效時才有當期折算；same_currency 才可用 1 ──
+    _fx_reason = None
+    afx = eff_fx = fx_ratio = None
+    if same_currency:
+        afx = eff_fx = fx_ratio = 1.0
+    else:
+        _a, _aw = _fx_ok(avg_fx)
+        _c, _cw = _fx_ok(current_fx)
+        if _a is None:
+            _fx_reason = "avg_" + str(_aw)
+        elif _c is None:
+            _fx_reason = "current_" + str(_cw)
+        else:
+            afx, eff_fx = _a, _c
+            fx_ratio = eff_fx / afx
     if missing_as_none and _dcp_state.state in ("missing", "unknown"):
-        try:
-            _inv_m = float(invest_twd or 0)
-            _rate_m = float(annual_div_rate_pct or 0)
-            _afx_m = float(avg_fx or 0)
-            _cfx_m = float(current_fx or 0)
-        except (TypeError, ValueError):
-            _inv_m = _rate_m = _afx_m = _cfx_m = 0.0
-        _eff_m = _cfx_m if _cfx_m > 0 else _afx_m
-        _ratio_m = (_eff_m / _afx_m) if (_afx_m > 0 and _eff_m > 0) else 1.0
+        _cb = _inv_v * _rate_v / 100.0
         return {
-            "annual_div_twd": _inv_m * _rate_m / 100.0 * _ratio_m,
+            **_none_amt,
+            "annual_div_twd": None if fx_ratio is None else _inv_v * _rate_v / 100.0 * fx_ratio,
             "cash_twd": None, "reinvest_twd": None, "new_units": None,
-            "fx_ratio": _ratio_m, "cash_pct": None, "unit_pct": None,
-            "div_cash_pct_state": _dcp_state.state, "div_cash_pct_raw": div_cash_pct,
+            "fx_ratio": fx_ratio, "fx_reason": _fx_reason, "annual_div_cost_basis_twd": _cb,
+            "cash_pct": None, "unit_pct": None,
         }
     if missing_as_none and _dcp_state.state == "value":
         div_cash_pct = _dcp_state.value      # opt-in 路徑：數值必須用 parse 出的值（如 "50%" → 50.0），與狀態一致
-    try:
-        inv = float(invest_twd or 0)
-        rate = float(annual_div_rate_pct or 0)
+    inv, rate = _inv_v, _rate_v
+    try:                                   # div_cash_pct 沿用 4B 既有契約（非 FX；三態另由 missing_as_none／div_cash_pct_state 揭露）
         cash_pct = max(0.0, min(100.0, float(div_cash_pct or 0)))
     except (TypeError, ValueError):
-        return {
-            "annual_div_twd": 0.0, "cash_twd": 0.0, "reinvest_twd": 0.0,
-            "new_units": 0.0, "cash_pct": 0.0, "unit_pct": 100.0,
-            "fx_ratio": 1.0,
-        }
-    try:
-        afx = float(avg_fx or 0)
-        cfx = float(current_fx or 0)
-    except (TypeError, ValueError):
-        afx = cfx = 0.0
-    # 配息折算 FX：current_fx 有給且 > 0 → 用 current；否則 fallback avg_fx
-    eff_fx = cfx if cfx > 0 else afx
-    fx_ratio = (eff_fx / afx) if (afx > 0 and eff_fx > 0) else 1.0
+        cash_pct = 0.0
+    _cb_total = inv * rate / 100.0                      # 不含匯率變動的年配息（成本基礎 TWD）
+    _cb_cash = _cb_total * cash_pct / 100.0
+    _cb = {"annual_div_cost_basis_twd": _cb_total, "cash_cost_basis_twd": _cb_cash,
+           "reinvest_cost_basis_twd": _cb_total - _cb_cash}
+    if fx_ratio is None:
+        return {**_none_amt, **_cb, "cash_pct": cash_pct, "unit_pct": 100.0 - cash_pct, "fx_reason": _fx_reason}
     annual_div_twd = inv * rate / 100.0 * fx_ratio
     cash_twd = annual_div_twd * cash_pct / 100.0
     reinvest_twd = annual_div_twd - cash_twd
-    new_units = 0.0
-    try:
-        # 再投入單位數：用「配息時的 NAV × FX」還原 local 後 ÷ NAV
-        anav = float(avg_nav or 0)
-        cnav = float(current_nav or 0)
-        eff_nav = cnav if cnav > 0 else anav
-        denom = eff_nav * eff_fx
-        if denom > 0:
-            new_units = reinvest_twd / denom
-    except (TypeError, ValueError):
-        new_units = 0.0
+    # 再投入新單位數：用「配息時的 NAV × FX」還原 local 後 ÷ NAV；NAV 無法證明有效 → None（不補 0）
+    _anav, _ = _fx_ok(avg_nav)
+    _cnav, _ = _fx_ok(current_nav)
+    eff_nav = _cnav if _cnav is not None else _anav     # current_nav 缺／0 → 沿用既有語意改用 avg_nav
+    new_units = None if eff_nav is None else reinvest_twd / (eff_nav * eff_fx)
     return {
         "annual_div_twd": annual_div_twd,
         "cash_twd": cash_twd,
         "reinvest_twd": reinvest_twd,
         "new_units": new_units,
         "fx_ratio": fx_ratio,
+        **_cb,
+        "fx_reason": None,
+        "input_reason": None if new_units is not None else "nav_unavailable",
         "cash_pct": cash_pct,
         "unit_pct": 100.0 - cash_pct,
         "div_cash_pct_state": _dcp_state.state,
@@ -867,9 +945,40 @@ def load_policy_v2(client: Any, sheet_id: str, policy_id: str) -> pd.DataFrame:
     return df
 
 
+import re as _re
+_THOUSANDS_RE = _re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
+
+
+def _parse_fx_cell(raw: Any) -> "tuple[Optional[float], Optional[str]]":
+    """G3 私帳 FX 儲存格解析：去前後空白可接受（"31.5 "／" 31.5"）；**嚴格**千分位（"1,234.5"：每三位一組）可接受；
+    其餘（"abc"、"1,2,3"、0、空白、NaN、bool、≤0…）→ (None, 原因)。不修改、不猜、不補。"""
+    if isinstance(raw, str):
+        t = raw.strip()
+        if _THOUSANDS_RE.match(t):
+            raw = t.replace(",", "")
+    return _fx_ok(raw)
+
+
+def _preserve_raw_cell(raw: Any) -> Any:
+    """寫回時**保留使用者原始儲存格原文**（逐字）：str／bool／int／float 原樣；None／pandas 缺值／NaN／±inf（無原文可保留，
+    且 inf 無法序列化）→ ""。只有本程式計算的衍生欄位（如 units）才可因解析失敗而留空。"""
+    if raw is None:
+        return ""
+    if hasattr(raw, "item") and not isinstance(raw, (str, bytes)):     # numpy 純量 → Python 原生
+        try:
+            raw = raw.item()
+        except Exception:                                              # noqa: BLE001
+            return ""
+    if isinstance(raw, float) and (raw != raw or raw in (float("inf"), float("-inf"))):
+        return ""
+    if isinstance(raw, (str, bool, int, float)):
+        return raw
+    return str(raw)
+
+
 def write_policy_v2(
     client: Any, sheet_id: str, policy_id: str, df: pd.DataFrame,
-    *, keep_sheet_tier: bool = False,
+    *, keep_sheet_tier: bool = False, fx_issues: "Optional[list]" = None,
 ) -> int:
     """整 tab 覆寫單張 v2 保單分頁（user 點「💾 存到雲端」時呼叫）。
 
@@ -984,11 +1093,17 @@ def write_policy_v2(
             elif len(_sheet_list) == 1 and len(_df_tiers_by_code.get(_cu, [])) == 1:
                 _tier_out = merge_sheet_tier(r.get("tier"), _sheet_list[0])
         _avg_nav = _normalize_float(r.get("avg_nav", 0))
-        _avg_fx  = _normalize_float(r.get("avg_fx", 0))
+        _fx_raw = r.get("avg_fx")
+        _avg_fx, _fx_why = _parse_fx_cell(_fx_raw)   # G3：解析失敗 → None（衍生欄位 units 留空），但**使用者原始 FX 儲存格原文照寫回**
+        if _fx_why is not None and fx_issues is not None:
+            fx_issues.append({"fund_code": _code, "reason": _fx_why})
         _inv_twd = _normalize_invest_twd(r.get("invest_twd", 0))
         _u_user = _normalize_float(r.get("units", 0))
         _u_calc = compute_units(_inv_twd, _avg_nav, _avg_fx)
-        _u_final = _u_user if (_u_user > 0 and abs(_u_user - _u_calc) > 0.5) else _u_calc
+        if _u_calc is None:                           # 無法由對帳單算式算出：僅保留使用者自填且 >0 的單位數，否則留空（不補 0）
+            _u_final = _u_user if _u_user > 0 else ""
+        else:
+            _u_final = _u_user if (_u_user > 0 and abs(_u_user - _u_calc) > 0.5) else _u_calc
         rows_out.append([
             str(r.get("policy_id", "") or ""),
             _code,
@@ -999,7 +1114,7 @@ def write_policy_v2(
             _normalize_div_cash_pct(r.get("div_cash_pct", "")),
             _u_final,
             _avg_nav,
-            _avg_fx,
+            _avg_fx if _avg_fx is not None else _preserve_raw_cell(_fx_raw),   # 有效→float（同舊版）；無效→原文（不銷毀使用者輸入）
         ])
     try:
         _with_quota_retry(ws.clear)

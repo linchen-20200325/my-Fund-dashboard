@@ -984,9 +984,11 @@ def test_compute_units_matches_official_formula():
 
 def test_compute_units_zero_denominator_returns_zero():
     from repositories.policy_repository import compute_units
-    assert compute_units(100000, 0, 30) == 0.0
-    assert compute_units(100000, 10, 0) == 0.0
-    assert compute_units(100000, -5, 30) == 0.0
+    # G3 正式修正：零／負分母 → None（不再回 0.0）；真 0 投資額才是 0.0
+    assert compute_units(100000, 0, 30) is None
+    assert compute_units(100000, 10, 0) is None
+    assert compute_units(100000, -5, 30) is None
+    assert compute_units(0, 10, 30) == 0.0
 
 
 def test_avg_nav_with_div_from_cumul_div_twd_matches_user_screenshot():
@@ -1032,7 +1034,7 @@ def test_estimate_dividend_split_full_cash_default():
     from repositories.policy_repository import estimate_dividend_split
     out = estimate_dividend_split(
         invest_twd=1_000_000, annual_div_rate_pct=6.0,
-        div_cash_pct=100, avg_nav=10.0, avg_fx=31.0,
+        div_cash_pct=100, avg_nav=10.0, avg_fx=31.0, current_fx=31.0,   # G3：當期 FX 須明示
     )
     assert out["annual_div_twd"] == 60_000
     assert out["cash_twd"] == 60_000
@@ -1046,7 +1048,7 @@ def test_estimate_dividend_split_80_20_matches_usdeq5110_screenshot():
     from repositories.policy_repository import estimate_dividend_split
     out = estimate_dividend_split(
         invest_twd=1_000_000, annual_div_rate_pct=6.0,
-        div_cash_pct=80, avg_nav=10.0, avg_fx=31.0,
+        div_cash_pct=80, avg_nav=10.0, avg_fx=31.0, current_fx=31.0,   # G3：當期 FX 須明示
     )
     assert out["annual_div_twd"] == 60_000
     assert out["cash_twd"] == 48_000   # 80%
@@ -1060,7 +1062,7 @@ def test_estimate_dividend_split_all_reinvest():
     from repositories.policy_repository import estimate_dividend_split
     out = estimate_dividend_split(
         invest_twd=500_000, annual_div_rate_pct=4.0,
-        div_cash_pct=0, avg_nav=20.0, avg_fx=1.0,
+        div_cash_pct=0, avg_nav=20.0, avg_fx=1.0, current_fx=1.0,   # G3：當期 FX 須明示
     )
     assert out["annual_div_twd"] == 20_000
     assert out["cash_twd"] == 0
@@ -1069,13 +1071,13 @@ def test_estimate_dividend_split_all_reinvest():
 
 
 def test_estimate_dividend_split_safe_on_zero_nav():
-    """avg_nav=0 → new_units 回 0，不爆 ZeroDivision。"""
+    """G3 正式修正：avg_nav=0 → new_units 回 None＋nav_unavailable（不補 0），不爆 ZeroDivision。"""
     from repositories.policy_repository import estimate_dividend_split
     out = estimate_dividend_split(
         invest_twd=100_000, annual_div_rate_pct=5.0,
-        div_cash_pct=50, avg_nav=0.0, avg_fx=31.0,
+        div_cash_pct=50, avg_nav=0.0, avg_fx=31.0, current_fx=31.0,
     )
-    assert out["new_units"] == 0
+    assert out["new_units"] is None and out["input_reason"] == "nav_unavailable"
     assert out["reinvest_twd"] == 2_500   # cash 部分仍正確
 
 
@@ -1106,13 +1108,15 @@ def test_avg_nav_with_div_from_cumul_div_twd_zero_cumul_returns_avg_nav():
 
 
 def test_avg_nav_with_div_from_cumul_div_twd_safe_on_bad_inputs():
-    """零分母 / 負值 → 回 0（不拋例外）。"""
+    """G3 正式修正：零分母／無效輸入 → None（不拋例外、不補 0）；公式截零仍 0.0（原因 clamped_to_zero）。"""
     from repositories.policy_repository import avg_nav_with_div_from_cumul_div_twd
-    assert avg_nav_with_div_from_cumul_div_twd(0, 30, 100, 5000) == 0.0
-    assert avg_nav_with_div_from_cumul_div_twd(10, 0, 100, 5000) == 0.0
-    assert avg_nav_with_div_from_cumul_div_twd(10, 30, 0, 5000) == 0.0
-    # 配息超過總成本 → clamp to 0（不會回負值）
+    from repositories.policy.v2 import avg_nav_with_div_or_reason
+    assert avg_nav_with_div_from_cumul_div_twd(0, 30, 100, 5000) is None
+    assert avg_nav_with_div_from_cumul_div_twd(10, 0, 100, 5000) is None
+    assert avg_nav_with_div_from_cumul_div_twd(10, 30, 0, 5000) is None
+    # 配息超過總成本 → clamp to 0（不會回負值），且與「真 0」分列
     assert avg_nav_with_div_from_cumul_div_twd(10, 30, 100, 10_000_000) == 0.0
+    assert avg_nav_with_div_or_reason(10, 30, 100, 10_000_000) == (0.0, "clamped_to_zero")
 
 
 def test_normalize_header_to_en_translates_chinese():

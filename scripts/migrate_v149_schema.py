@@ -169,7 +169,7 @@ def migrate_one_policy(
             "units":            folded["units"],
             "avg_nav":          folded["avg_nav"],
             "avg_fx":           folded["avg_fx"] if folded["avg_fx"] > 0 else _normalize_fx(
-                                    r.get("fx_at_buy", 0)) or 0.0,
+                                    r.get("fx_at_buy", 0)),   # G3：缺／無效 → None（不再 `or 0.0` 補 0）
         })
         stat["funds"] += 1
 

@@ -22,10 +22,14 @@ from repositories.policy_repository import (
     ALL_COLS_V2,
     PolicySheetError,
     _sanitize_tab_name,
+    aggregate_split_estimates,
     compute_units,
     ensure_policy_worksheet,
     estimate_dividend_split,
+    invest_display_int,
     load_policy_v2,
+    skipped_note,
+    split_fx_args,
     write_policy_v2,
 )
 
@@ -178,10 +182,10 @@ def _render_div_split_estimate(policy_id: str, fund_df: pd.DataFrame) -> None:
         # v18.273：抓即時 FX 給「配息折算」用（成本基礎仍走 avg_fx）
         # User 反饋「組合買入的匯率固定，但轉配息由美元轉台必須要即時匯率」
         _current_fx_cache: dict[str, float] = {}
-        def _get_current_fx(_ccy: str) -> float:
+        def _get_current_fx(_ccy: str) -> "float | None":
             _ccy = (_ccy or "").strip().upper()
             if not _ccy or _ccy == "TWD":
-                return 0.0
+                return None            # G3：TWD 以 same_currency 明示；空幣別＝未知，不當 TWD、不補 0
             if _ccy in _current_fx_cache:
                 return _current_fx_cache[_ccy]
             try:
@@ -194,38 +198,45 @@ def _render_div_split_estimate(policy_id: str, fund_df: pd.DataFrame) -> None:
                     _fk = ""
                 _fk = _fk or _os_dvs.environ.get("FRED_API_KEY", "")
                 _v = _gf(f"{_ccy}TWD=X", fred_api_key=_fk)
-                _current_fx_cache[_ccy] = float(_v) if _v else 0.0
+                from shared.converters import fx_rate_or_reason as _fxr
+                _current_fx_cache[_ccy] = _fxr(_v)[0]      # 無效（None／0／NaN／bool…）→ None，不補 0
             except Exception:
-                _current_fx_cache[_ccy] = 0.0
+                _current_fx_cache[_ccy] = None
             return _current_fx_cache[_ccy]
 
         out_rows = []
-        total_cash, total_reinv, total_div = 0.0, 0.0, 0.0
+        _est_items: list = []
         for r in rows:
-            _avg_fx_r = float(r.get("avg_fx", 0) or 0)
-            _cur_fx_r = _get_current_fx(str(r.get("currency", "") or ""))
+            _avg_fx_r = r.get("avg_fx")
+            _ccy_r = str(r.get("currency", "") or "").strip().upper()
             est = estimate_dividend_split(
-                invest_twd=float(r.get("invest_twd", 0) or 0),
+                invest_twd=r.get("invest_twd"),
                 annual_div_rate_pct=rate_pct / _div,
-                div_cash_pct=float(r.get("div_cash_pct", 100) or 100),
-                avg_nav=float(r.get("avg_nav", 0) or 0),
+                div_cash_pct=r.get("div_cash_pct", 100) or 100,
+                avg_nav=r.get("avg_nav"),
                 avg_fx=_avg_fx_r,
-                current_fx=_cur_fx_r,  # v18.273
+                **split_fx_args(_ccy_r, _get_current_fx(_ccy_r)),   # v18.273／G3：current_fx 守衛＋same_currency 僅確證 TWD
             )
+            _est_items.append((str(r.get("fund_code", "") or ""), est))
+            _na = "—"   # G3：缺值顯示「—」＋原因，不顯示 0
+            _why = est.get("fx_reason") or est.get("input_reason")
             out_rows.append({
                 "基金代號":                str(r.get("fund_code", "") or ""),
-                "投資金額(TWD)":           int(r.get("invest_twd", 0) or 0),
-                "現金%":                   int(est["cash_pct"]),
-                "單位%":                   int(est["unit_pct"]),
-                f"{_label}配息總額(TWD)":  int(est["annual_div_twd"]),
-                f"{_label}現金流入(TWD)":  int(est["cash_twd"]),
-                f"{_label}再投入(TWD)":    int(est["reinvest_twd"]),
-                f"{_label}新增單位數":      round(est["new_units"], 4),
+                "投資金額(TWD)":           ("—" if invest_display_int(r.get("invest_twd")) is None else invest_display_int(r.get("invest_twd"))),   # 修：int(NaN) 崩頁
+                "現金%":                   _na if est["cash_pct"] is None else int(est["cash_pct"]),
+                "單位%":                   _na if est["unit_pct"] is None else int(est["unit_pct"]),
+                f"{_label}配息總額(TWD)":  _na if est["annual_div_twd"] is None else int(est["annual_div_twd"]),
+                f"{_label}現金流入(TWD)":  _na if est["cash_twd"] is None else int(est["cash_twd"]),
+                f"{_label}再投入(TWD)":    _na if est["reinvest_twd"] is None else int(est["reinvest_twd"]),
+                f"{_label}新增單位數":      _na if est["new_units"] is None else round(est["new_units"], 4),
+                "缺值原因":                 _why or "",
             })
-            total_div += est["annual_div_twd"]
-            total_cash += est["cash_twd"]
-            total_reinv += est["reinvest_twd"]
+        _agg = aggregate_split_estimates(_est_items)      # 缺值列不進合計（合計為「已知列」，不是全組合）
+        total_div, total_cash, total_reinv = _agg["total_div"], _agg["total_cash"], _agg["total_reinv"]
         st.dataframe(pd.DataFrame(out_rows), use_container_width=True, hide_index=True)
+        _sk = skipped_note(_agg["skipped"])
+        if _sk:
+            st.caption(_sk)
         c1, c2, c3 = st.columns(3)
         c1.metric(f"📦 {_label}配息總額", f"NTD {int(total_div):,}")
         c2.metric(f"💵 {_label}現金流入", f"NTD {int(total_cash):,}",
@@ -499,7 +510,10 @@ def render_first_use_wizard(client: Any, sheet_id: str) -> None:
     # 即時算 units 預覽
     if avg_nav > 0 and avg_fx > 0 and inv_twd > 0:
         _u_preview = compute_units(inv_twd, avg_nav, avg_fx)
-        st.info(f"🧮 自動算：持有單位數 ≈ **{_u_preview:.4f}**（= {inv_twd:,} / ({avg_nav:.4f} × {avg_fx:.4f}）")
+        if _u_preview is None:
+            st.info("🧮 無法由對帳單算式推得持有單位數（匯率／淨值／投資額無效）；請手動輸入單位數。")
+        else:
+            st.info(f"🧮 自動算：持有單位數 ≈ **{_u_preview:.4f}**（= {inv_twd:,} / ({avg_nav:.4f} × {avg_fx:.4f}）")
 
     st.markdown("---")
     _ok1, _ok2 = st.columns([2, 3])
