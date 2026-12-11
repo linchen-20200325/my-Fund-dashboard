@@ -734,7 +734,11 @@ class TestReadFailureStillFeedsTheBackoffAndTheCache:
         """讓 `get_pool_store()` 一定選到 Google Sheets 後端(而不是本地 JSON)。"""
         monkeypatch.setattr(pool_mod, "_sa_present", lambda: True, raising=True)
         monkeypatch.setattr(pool_mod, "_pool_sheet_id", lambda: "FAKE_SHEET_ID", raising=True)
-        return pool_mod
+        # 他檔測試可能把成功的 `{}` 留在 `_cached_pool_map`（@st.cache_data 跨測試持久）→ 命中快取就不會呼叫
+        # `_load_pool_map`、也就不登記冷卻；測試前後各清一次，隔離順序相依（斷言與期望值不變）。
+        pool_mod._clear_pool_cache()
+        yield pool_mod
+        pool_mod._clear_pool_cache()
 
     @pytest.fixture()
     def backoff_spy(self, monkeypatch):

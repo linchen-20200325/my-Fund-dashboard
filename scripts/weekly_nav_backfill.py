@@ -352,20 +352,102 @@ def _load_client_and_holdings_sheet():
     return client, (str(_sid) if _sid else None)
 
 
+from shared.restricted_sources import REASON as _ISOLATION_REASON
+from shared.restricted_sources import SOURCE_RIGHTS_UNVERIFIED as _RIGHTS_UNVERIFIED
+
+
+def _tag(r: dict) -> str:
+    """逐檔輸出的代號標籤：CI（公開 repo 的 Actions log／Step Summary）一律不輸出代號（結構性省略，
+    不依賴遮蔽層是否涵蓋該代號）；本機／NAS 保留代號供除錯。公開輸出只留聚合計數與固定原因碼。"""
+    return "(代號略)" if _ci_mode() else str(r.get("code", ""))
+
+
+def _is_isolated_error(text) -> bool:
+    """該檔錯誤是否為『來源隔離』（固定原因碼開頭；非字串掃描別的字樣）。"""
+    return str(text or "").lstrip().startswith(_ISOLATION_REASON)
+
+
+def _is_rights_unverified_error(text) -> bool:
+    """純文字錯誤是否為『保存權利未證』（僅供沒有結構化欄位的文字路徑；逐檔分類請用 `_row_code`）。"""
+    return str(text or "").lstrip().startswith(_RIGHTS_UNVERIFIED)
+
+
+def _row_code(r: dict) -> str:
+    """逐檔結果的**結構化**原因碼（上游 `backfill_to_gs` 設 `reason_code`）；沒有就回空字串＝非隔離／非權利未證。
+    不掃 error 字串（字串中段出現原因碼字樣不算）。"""
+    v = r.get("reason_code")
+    return v if v in (_ISOLATION_REASON, _RIGHTS_UNVERIFIED) else ""
+
+
+def _classify(res: dict) -> dict:
+    """把 backfill_to_gs 結果分成互斥的固定類別計數（只讀聚合欄與逐檔 error，不含任何代號／名稱）。
+
+    - isolated：該檔原因為 restricted_source_isolated（來源隔離，HOLD；非取數失敗）
+    - gate0／ccy：沿用既有（blocked／ccy_refused）
+    - fetch_failed：真取數失敗（error 非空、非隔離、非 Gate 0）
+    - ok：抓到（error 為空且 fetched>0）
+    - write_failed：批次層 gs_error（寫入失敗）
+    - already_complete：有抓到、雲端寫入 0 筆、無寫入錯誤（已齊全無新增）
+    - mixed：同一批同時有隔離與真失敗／已抓到（混合）
+    - not_yet_published：發布規則未核（NV），**不計**，固定 None＝無法判定（publish_rule_unverified）
+    """
+    rows = list(res.get("results") or [])
+    n_iso = sum(1 for r in rows if _row_code(r) == _ISOLATION_REASON)
+    n_rights = sum(1 for r in rows if _row_code(r) == _RIGHTS_UNVERIFIED)
+    n_gate0 = sum(1 for r in rows if r.get("blocked"))
+    n_ok = sum(1 for r in rows if not r.get("error") and r.get("fetched"))
+    n_real = sum(1 for r in rows if r.get("error") and not r.get("blocked") and not _row_code(r))
+    gs_error = bool(res.get("gs_error"))
+    written = int(res.get("gs_written") or 0)
+    return {
+        "total": len(rows), "isolated": n_iso, "rights_unverified": n_rights, "gate0": n_gate0, "fetch_failed": n_real,
+        "ok": n_ok, "write_failed": gs_error,
+        "already_complete": bool(n_ok > 0 and written == 0 and not gs_error),
+        "pure_isolation": bool(rows) and n_iso == len(rows),
+        # HOLD＝全部檔案皆因「隔離」或「保存權利未證」未取得／未保存（兩原因碼互斥分列；皆非成功、非取數失敗）
+        "hold": bool(rows) and (n_iso + n_rights) == len(rows),
+        "mixed": bool((n_iso + n_rights) > 0 and (n_real > 0 or n_ok > 0 or n_gate0 > 0)),
+        "not_yet_published": None,
+    }
+
+
+def _partial_banner(c: dict) -> str:
+    """混合批次置頂標示：有成功寫入、同時有檔因隔離／保存權利未證而未寫入 → 『部分完成』（非成功、非全失敗）。
+    空字串＝不適用。權利阻塞屬『未完成累積』，不是網路失敗。"""
+    held = c["isolated"] + c["rights_unverified"]
+    if held > 0 and c["ok"] > 0:
+        return (f"⚠️ 部分完成：{held} 檔因來源隔離／保存權利未證未寫入（權利阻塞＝未完成累積，非網路失敗）；"
+                f"{c['ok']} 檔已抓到。只有已證已齊全才算成功。")
+    return ""
+
+
+def _classify_line(c: dict) -> str:
+    return (f"原因分列：純隔離={'是' if c['pure_isolation'] else '否'}（{c['isolated']}/{c['total']} 檔隔離）；保存權利未證={c['rights_unverified']} 檔；"
+            f"混合={'是' if c['mixed'] else '否'}；真取數失敗={c['fetch_failed']} 檔；"
+            f"寫入失敗={'是' if c['write_failed'] else '否'}；"
+            f"已齊全無新增={'是' if c['already_complete'] else '否'}；"
+            f"尚未公布=無法判定（發布規則未核 publish_rule_unverified）")
+
+
 _REASON_CODES = {"fetch": "fetch_failed", "gate0": "gate0_integrity_mismatch",
                  "ccy": "ccy_mismatch_refused", "gs": "gs_write_failed"}
 _EXC_PREFIX = re.compile(r"\s*([A-Za-z_][\w.]*(?:Error|Exception|Timeout|Warning))\b")
 
 
-def _reason(text, kind: str) -> str:
+def _reason(text, kind: str, public: bool = False) -> str:
     """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
     自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
     Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
-    if _MASK is None:
-        return str(text or "")
+    if _MASK is None and not public and not _ci_mode():
+        return str(text or "")   # 僅本機／NAS（非 CI）才保留原文；CI 即使遮蔽層缺席也只輸出固定原因碼
     t = str(text or "")
     if not t.strip():
         return ""
+    if _is_isolated_error(t):
+        # 固定原因碼（不含代號／名稱／URL）：隔離不是取數失敗，不得被壓成 fetch_failed
+        return f"{_ISOLATION_REASON}（來源已隔離，暫停取數；HOLD）"
+    if _is_rights_unverified_error(t):
+        return f"{_RIGHTS_UNVERIFIED}（保存權利未證，未寫入；HOLD）"
     m = _EXC_PREFIX.match(t)
     code = _REASON_CODES.get(kind, "error")
     return f"{code}（type={m.group(1)}；細節於 CI 省略，請本機重現）" if m else f"{code}（細節於 CI 省略，請本機重現）"
@@ -426,29 +508,38 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
     _ccy = list(ccy_refused or [])
     _ccy_none = _ccy_nothing_written(_ccy)
     _nb = int(res.get("n_blocked") or 0)
-    _nf = int(res.get("n_fail") or 0) - _nb
+    _cls = _classify(res)
+    _nf = int(res.get("n_fail") or 0) - _nb - _cls["isolated"] - _cls["rights_unverified"]
     _lines = [
         "## NAV 回填結果",
         "",
+        *([f"> {_partial_banner(_cls)}", ""] if _partial_banner(_cls) else []),
         f"- ✅ 抓到並寫入:**{res.get('n_ok', 0)}** 檔（雲端去重後新增 "
         f"**{res.get('gs_written', 0)}** 筆）",
-        f"- ⬜ 抓不到:**{_nf}** 檔",
+        f"- ⏸ 來源已隔離，暫停取數（HOLD，非失敗）:**{_cls['isolated']}** 檔",
+        f"- ⏸ 保存權利未證，未寫入（HOLD，非失敗）:**{_cls['rights_unverified']}** 檔",
+        f"- ⬜ 抓不到:**{_nf}** 檔（真取數失敗；不含隔離）",
         f"- 🔴 被 Gate 0 擋下（**抓到了但沒寫入**）:**{_nb}** 檔",
         f"- 🟠 幣別不一致 → 拒絕換源:**{len(_ccy)}** 檔"
         + (f"（其中 **{_ccy_none}** 檔今天**完全沒有寫入**）" if _ccy_none else ""),
         f"- Gate 0 模式:`{res.get('gate_mode', '?')}`",
+        f"- {_classify_line(_cls)}",
     ]
+    if _cls["hold"]:
+        _lines += ["", "> ⏸ **HOLD**：全部檔案皆因來源隔離／保存權利未證而未取數或未保存；無已核可保存來源。"
+                       "不是成功、也不是取數失敗；run 仍以非 0 結束以提醒人。"]
     if res.get("gs_error"):
-        _lines += ["", f"> 🔴 雲端寫入:{_reason(res['gs_error'], 'gs')}"]
+        _lines += ["", f"> 🔴 雲端寫入:{_reason(res['gs_error'], 'gs', public=True)}"]
     if blocked:
         _lines += [
             "",
             "### 🔴 被 Gate 0 擋下的檔（資料完整性偵測,不是抓不到）",
             "",
-            "| 代號 | 原因 |", "|---|---|",
+            "| 序號 | 原因 |", "|---|---|",
         ]
-        _lines += [f"| `{r['code']}` | {_reason(r.get('error'), 'gate0').replace('|', '/')} |"
-                   for r in blocked]
+        # summary 是公開成品：序號化＋固定原因碼（不依賴遮蔽層；_MASK 為 None 也不外露代號／自由文字）
+        _lines += [f"| #{i} | {_reason(r.get('error'), 'gate0', public=True).replace('|', '/')} |"
+                   for i, r in enumerate(blocked, 1)]
         _lines += [
             "",
             "這幾檔今天**沒有寫入任何淨值**,不處理就會每天重演。",
@@ -459,11 +550,11 @@ def _step_summary(res: dict, blocked: list, ccy_refused: "list | None" = None) -
             "",
             "### 🟠 幣別不一致,已拒絕換源",
             "",
-            "| 代號 | 這一檔今天的結局 | 理由 |", "|---|---|---|",
+            "| 序號 | 這一檔今天的結局 | 理由 |", "|---|---|---|",
         ]
-        _lines += [f"| `{r['code']}` | {_ccy_outcome(r)} | "
-                   f"{_reason(r.get('ccy_refused'), 'ccy').replace('|', '/')} |"
-                   for r in _ccy]
+        _lines += [f"| #{i} | {_ccy_outcome(r)} | "
+                   f"{_reason(r.get('ccy_refused'), 'ccy', public=True).replace('|', '/')} |"
+                   for i, r in enumerate(_ccy, 1)]
         _lines += [
             "",
             "長歷史候選與本檔預期幣別對不上 → **拒絕整條換掉**（§1 不換算、不混寫）。",
@@ -618,27 +709,35 @@ def _main(argv=None) -> int:
     #       （`blocked` → exit 1;全數抓不到 → exit 1）,不需要本旗標再叫一次。
     # 但它一定要被看見,否則這道守門等於沒揭露 —— 逐檔結局走 `_ccy_outcome`。
     _ccy_refused = [r for r in res["results"] if r.get("ccy_refused")]
+    _cls0 = _classify(res)
+    if _partial_banner(_cls0):
+        _log(_partial_banner(_cls0))     # 置頂：混合批次＝部分完成（不得只印「混合=是」）
     for r in res["results"]:
         if r["error"] is None and r["fetched"]:
             # ⚠️ 2026-09-06 P0:這一行是 **fetch 語意**,講的是「抓到幾筆」,**不是**「寫進去幾筆」。
             # 事故當天 log 裡整片 `✅ ACDD19: 1621 筆`,而最後兩行才是「新增 0 筆」+
             # 「⚠️ 雲端寫入失敗」—— 掃一眼會以為一切正常。字面加上「抓到」,讓這一行
             # 自己就講清楚它在講什麼,不必讀到最後兩行才知道(§5 可觀測)。
-            _log(f"  ✅ {r['code']}: 抓到 {r['fetched']} 筆 ({r['date_min']}~{r['date_max']}) "
+            _log(f"  ✅ {_tag(r)}: 抓到 {r['fetched']} 筆 ({r['date_min']}~{r['date_max']}) "
                  f"src={r.get('source')}")
+        elif _row_code(r) == _ISOLATION_REASON:
+            _log(f"  ⏸ {_tag(r)}: 【來源已隔離，暫停取數（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
+        elif _row_code(r) == _RIGHTS_UNVERIFIED:
+            _log(f"  ⏸ {_tag(r)}: 【保存權利未證，未寫入（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
         elif r.get("blocked"):
             # 🔴 不是「抓不到」—— 抓得好好的,是**資料完整性偵測**把它擋下來的。
-            _log(f"  🔴 {r['code']}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")
+            _log(f"  🔴 {_tag(r)}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")
         else:
-            _log(f"  ⬜ {r['code']}: {_reason(r['error'], 'fetch')}")
+            _log(f"  ⬜ {_tag(r)}: {_reason(r['error'], 'fetch')}")
         # 幣別拒絕與上面三態**正交**（一檔可以同時「抓到並寫入」＋「拒絕過換源」）,
         # 故獨立一行,不塞進 if/elif 鏈裡。🟠 而不是 🔴:它沒有造成任何資料遺失。
         if r.get("ccy_refused"):
-            _log(f"  🟠 {r['code']}: 【幣別不一致,已拒絕換源;{_ccy_outcome(r)}】"
+            _log(f"  🟠 {_tag(r)}: 【幣別不一致,已拒絕換源;{_ccy_outcome(r)}】"
                  f"{_reason(r['ccy_refused'], 'ccy')}")
     # 2026-08-28 稽核修正:被擋下的檔**抓得好好的**,舊版把它併進「N 檔抓不到」是說謊。
     _n_blocked = int(res.get("n_blocked") or 0)
-    _n_nofetch = int(res["n_fail"]) - _n_blocked
+    _cls = _classify(res)
+    _n_nofetch = int(res["n_fail"]) - _n_blocked - _cls["isolated"] - _cls["rights_unverified"]
     # 與三行外的 `_n_blocked` 對稱:計數讀 L2 的聚合欄,不在這裡自己數
     # (稽核 minor:上一版加了 `n_ccy_refused` 卻沒有任何生產端讀者,
     #  同一個 commit 寫的唯一呼叫端還是去掃 `results` —— 那個欄位當場變成裝飾品)。
@@ -649,6 +748,11 @@ def _main(argv=None) -> int:
          f"{_n_ccy} 檔幣別不一致拒絕換源"
          f"{f'(其中 {_n_ccy_none} 檔今天完全沒寫入)' if _n_ccy_none else ''}。"
          f" gate_mode={res.get('gate_mode', '?')}")
+    _log(_classify_line(_cls))
+    if _cls["hold"]:
+        _log("⏸ HOLD：全部檔案皆因來源隔離（restricted_source_isolated）或保存權利未證（source_rights_unverified）而未取數／未保存；"
+             "目前無已核可保存來源（缺口；權利阻塞＝未完成累積）。本次**不是**成功，亦非取數失敗；"
+             "解除須本人新權利決策，不得自行關隔離（§1 exit 1）。")
     _step_summary(res, _blocked, _ccy_refused)
     if res.get("gs_error"):
         # ⚠️ 把「上面那些 ✅ 不等於有寫入」講死在同一行 —— 事故當天正是因為這件事
@@ -658,6 +762,13 @@ def _main(argv=None) -> int:
              f"{res.get('gs_written', 0)} 筆(§1 exit 1)")
         return 1
     if res["n_ok"] == 0:
+        if _cls["hold"]:
+            return 1   # 隔離／保存權利未證＝HOLD（原因已於上方明示）；仍非 0 以提醒人，不改 exit 掩紅
+        if _cls["isolated"] + _cls["rights_unverified"] > 0:
+            # 混合且無任何成功：不可稱「全數抓不到」（其中有權利阻塞＝未完成累積，非網路失敗）
+            _log(f"無任何檔案成功：{_cls['isolated']} 檔來源隔離、{_cls['rights_unverified']} 檔保存權利未證、"
+                 f"{_cls['fetch_failed']} 檔真取數失敗（權利阻塞＝未完成累積；§1 exit 1）")
+            return 1
         _log("全數抓不到(§1 exit 1)")
         return 1
     if _blocked:
@@ -674,7 +785,7 @@ def _main(argv=None) -> int:
         #   (c) C1（把「1 天對不上就整檔擋」改成比例/型態門檻）要靠**真實觸發頻率**
         #       才能校準 —— 看得見是校準的前提,所以現在不能靜音。
         _log(f"🔴 {len(_blocked)} 檔被 Gate 0 擋下(資料完整性偵測,**不是抓不到**):"
-             f"{'、'.join(r['code'] for r in _blocked)} —— 這幾檔今天沒有寫入任何淨值,"
+             f"{'、'.join(_tag(r) for r in _blocked)} —— 這幾檔今天沒有寫入任何淨值,"
              f"不處理就會每天重演(§1 exit 1)。"
              f"確認是誤擋 → 設 NAV_GATE0_MODE=observe 先止血,再修來源。")
         return 1

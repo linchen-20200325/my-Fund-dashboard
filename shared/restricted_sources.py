@@ -77,6 +77,38 @@ def is_isolated_moneydj_persist() -> bool:
         c in _ISOLATED_CLASSES for u, c in _registry_units("moneydj:").items())
 
 
+SOURCE_RIGHTS_UNVERIFIED = "source_rights_unverified"   # 保存權利未證（與 REASON＝來源已隔離 互斥分列）
+
+# 回填鏈的來源標籤 → 登記簿單位／代表主機（標籤取括號前；未知標籤一律 fail-closed＝rights_unverified）
+_PERSIST_UNIT = {"moneydj": "moneydj:nav", "yahoo": "yahoo_finance:nav", "morningstar": "morningstar:nav"}
+_PERSIST_HOST = {"moneydj": "www.moneydj.com", "morningstar": "lt.morningstar.com",
+                 "cnyes": "fund.cnyes.com", "fundclear": "www.fundclear.com.tw"}
+
+
+def persist_gate(source: str) -> tuple[bool, str]:
+    """『保存』閘門（與『抓取』分軸）：回 (可保存?, 原因碼)。**預設 fail-closed**。
+
+    - 隔離關（回滾開關）→ (True, "")，維持舊行為。
+    - 來源主機／單位已隔離（tos_restricted／third_party_licensed／登記封鎖主機）→ (False, REASON)。
+    - 其餘僅當登記簿判定 `open_attrib`／`own_content`（證據齊全、未過期）才可保存；
+      未登記／unknown／NV → (False, SOURCE_RIGHTS_UNVERIFIED)。
+    兩原因碼互斥；不另造清單，沿用 host_status／登記簿；不因轉綠改登記簿。"""
+    if not isolation_on():
+        return True, ""
+    name = str(source or "").split("(", 1)[0].strip().lower()
+    host = _PERSIST_HOST.get(name)
+    if host and host_status(host) is not None:
+        return False, REASON
+    unit = _PERSIST_UNIT.get(name)
+    if unit:
+        if is_isolated_unit(unit):
+            return False, REASON
+        from shared.source_license import is_public_allowed
+        if is_public_allowed(unit):
+            return True, ""
+    return False, SOURCE_RIGHTS_UNVERIFIED
+
+
 def isolation_message(what: str) -> str:
     return f"{REASON}: {what}（RESTRICTED_SOURCES_ISOLATION=on；缺≠0，未取得）"
 
