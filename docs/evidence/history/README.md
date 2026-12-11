@@ -83,3 +83,4 @@
 2026-12-11 BACKLOG 狀態詞「待客戶裁示」分類改標前原文（逐字搬移；NOT CURRENT）：`2026-12-11_backlog_status_dai_ke_hu_history.md`（25 列狀態欄改標前編號清單＋L10 圖例原文；基準 `b36a78a6`；BLOCK 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
 2026-12-11 BL-0597 私人化待選句取代前原文（逐字搬移；NOT CURRENT）：`2026-12-11_backlog_bl0597_private_option_history.md`（`docs/BACKLOG.md` BL-0597 一句；基準 `56f49eb4`；BLOCK 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
 2026-12-11 PROJECT_RULES L79／L813／L870 與 DEC-2026-12-11-03 R-2 句取代前原文（逐字搬移；NOT CURRENT）：`2026-12-11_rules_ui_boundary_decision_r2_history.md`（4 區塊；基準 `6d22ad54`；BLOCK 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
+2026-12-11 BL-0486 AL-5「先請客戶答」句取代前原文（逐字搬移；NOT CURRENT）：`2026-12-11_backlog_bl0486_al5_question_history.md`（1 區塊；基準 `84766a07`；清單見 `tests/history_block_manifest.json`）。
