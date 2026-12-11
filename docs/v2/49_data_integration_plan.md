@@ -1244,3 +1244,25 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 - 壓縮說明：持有頁（HLD）壓縮時部分 NV 附註被刪減（如 HLD-04 CHUBB(4) 同口徑、HLD-07 的 12:00 推定值），其判讀一律以「NV」處理；未壓縮原始盤點未入庫，如需追溯由後續普查重做。
 - 未驗證（NV）：供應方條款原文、發布節奏與休市日曆、真實外部回應、`source_license.json` 之外的權利狀態、個人 session 的使用權。
 - 未做：任何連網取數、任何來源開閘、L0～L4 實作、分母常數化（本節不新增分母常數；正式分母僅由已核唯一原始必要需求身份集合導出，未核身份或適用範圍列 NV、分母未定）。
+
+### 9.10 O 列歷史覆蓋核對（B1 #1296 c7607710371；唯讀離線；基準 wt32 `5081f03a`；只記判定與證據指標）
+
+- 口徑：PASS＝依 repo 取數參數／契約欄位可證（**不含來源實際回應長度，也不含預設隔離開關影響**）；FAIL＝repo 證據顯示覆蓋不足或欄缺；NV＝repo 內無證據；N-A＝非時序屬性。觀測窗參數≠不同需求實例，未合併。本節不計正式分母、不新增門檻；各來源實際回應長度一律 NV；`file:line` 以 B1 回讀確認的關鍵行為準，餘為其子代理讀取（列內自引未讀者列 NV）。
+- 覆蓋範圍：37 個 canonical 與 41 個未映射需求列的判定在 B1 原文；本節只落位下列 FAIL／條件式 PASS，其餘 NV／N-A 見該原文。
+
+| 需求 ID | 判定 | 證據指標 |
+|---|---|---|
+| MKT-01／02（TAIEX／SPX 3M～3Y） | PASS（參數層） | `market_view.py:85,92,322-323`（5y）；`yf.py:80-83`；`periods.py:74-78` |
+| MKT-03（VIX） | 路徑 A PASS；路徑 B 3Y **FAIL**、1Y PASS | A `market_view.py:87,321`（5y）；B `market_indicator.py:844`→`yf.py:45`（預設 2y；僅供 1Y 迷你線 `market_page.py:264-269`） |
+| MKT-12／13（UST10Y／2Y） | PASS（參數層） | `market_view.py:94-95,328-336`（n=1500）；`fred.py:283-289`（desc＋limit，日曆長度隨缺值密度浮動，估算僅憑 `market_view.py:99-101` 註解） |
+| MKT-14／15／16 | PASS（參數層；MKT-14 無 3Y 宣稱，3Y 不可用） | `market_indicator.py:153,172-191,852-854`（730d）；`fred_vintage.py:74,82-95` |
+| MKT-17／18／HLD-13 | NV／HLD-13 **FAIL**（閘關） | `market_indicator.py:107`（`FX_OBS_DATE_RULE_VERIFIED=False`）、`:303-306,327` |
+| EXP-12（C-NAV-HIST，5 年／成立至今） | **FAIL** | `fetch_nav_cache.py:176`（回溯 420d≈290 筆）、`:598`（保留 750≈3Y；5Y≈5×252=1260＞750）；`nav_history_store.py:76-80`（無幣別）；`nav_metrics.py:668` `fetch_nav_history_long` 無 production caller；`nav_dividend.py:101` `NAV_HISTORY_PROVENANCE_VERIFIED=False` |
+| EXP-17／HLD-23（C-DIV-EVENT） | NV（舊路徑已關） | 舊 `nav_metrics.py:842` `out[:24]`（月配 5Y=60＞24）被 `nav_dividend.py:93,1294` 擋；A 鏈三解析器歷史長度未證 |
+| HLD-26（本金類佔比） | **FAIL**（來源不給） | `nav_dividend.py:1236`（`div_kind` 恆 unknown）；`contract.py:113` |
+| EXP-24（C-FX-SPOT） | PASS（窗與欄；入表受 `market_indicator.py:107` 閘限制） | `fx_and_main.py:217-231,291`（as_of 逾 5 天→None） |
+| EXP-25（C-FX-HIST） | PASS（≤5y）；成立至今 **FAIL**；實際筆數 NV | `fund_service.py:1695`（range 5y）、`:1673,1704`（ffill limit 5） |
+| EXP-07／08／09（類型／區域／風險；費用） | 欄 **FAIL** | L1 有值 `fund_orchestration.py:1628,1636-1637`；`exp_profile.py:66,69` CELL_FIELDS 無對應；`mgmt_fee_rate_pct` 恆 None `:573,651` |
+| HLD-40／MY-11（C-PREF-RISK）、MY-27／SET-23（C-PREF-NOTIFY） | 必要欄 **FAIL**（無儲存鍵） | `ui_v2/set/spec.py:168-188`（18 鍵無風險／期限／通知偏好） |
+
+缺口索引（B1 G1～G7）：G1 預設隔離 `RESTRICTED_SOURCES_ISOLATION`（`shared/restricted_sources.py:24-26,52-62`；`config/source_license.json:270-278`）使 Yahoo／FRED 取數回空（`yf.py:76-78`、`fred.py:271-274`、`fred_vintage.py:77-78`）——**預設環境下 MKT-01／02／03／12～16 上列 PASS 實得 0 點**（僅陳述執行路徑，權利判定留 G1）；G2 EXP-12 長歷史；G3 配息（舊 `fetch_div` 截 24 筆、契約無級別、`pay_date` 恆 None、`div_kind` 恆 unknown）；G4 FX 閘關與歷史匯率僅 5y；G5 市場頁 B 線僅回看 730d；G6 FRED 日頻「最新 n 筆」；G7 exp 欄位契約缺類型／風險／費用。
