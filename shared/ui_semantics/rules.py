@@ -284,6 +284,14 @@ _APPROVED_LIST = (
     _a("reason_unknown", "原因未明"),
     _a("reason_no_source", "來源資料無法使用"),
     _a("reason_no_observation", "沒有觀測值"),
+    # BL-0614（GPT 2026-12-11 核准；來源隔離／缺值群組／剔除與前移／決策流）
+    _gpt1211("missing_group_title_named", "▸ 尚未取得（{n} 項）：{names}"),
+    _gpt1211("missing_names_sep", "、"),
+    _gpt1211("reason_nonpositive_excluded", "原值 ≤ 0 已剔除，不納入歸一化"),
+    _gpt1211("note_last_obs_shifted", "{label}：最新一筆（{latest}）為非正值已剔除，改用 {used}"),
+    _gpt1211("flow_title", "決策流"),
+    _gpt1211("reason_source_isolated", "來源已隔離，暫停取數"),
+    _gpt1211("source_isolated_line", "{label}：來源已隔離，本次未取得資料"),
     # 依據卡指標名稱（44 3.1；ui_v2 `ui_v2/mkt/logic.py::_CARD_SPECS` 同）
     _a44("fact_vix", "波動度指數"),
     _a44("fact_credit_spread", "高收益信用利差"),

@@ -143,7 +143,8 @@ _REASON_WORDING = {
     "missing": "reason_missing", "insufficient": "insufficient", "no_common_base": "reason_no_common",
     "too_few_common_days": "reason_few_common", "too_few_points": "reason_few_points",
     "no_source": "reason_no_source", "no_observation": "reason_no_observation",
-    "restricted_source_isolated": "reason_missing",   # 受限來源隔離：沿用既有「缺資料」字樣，不新增 Copy
+    "restricted_source_isolated": "reason_source_isolated",   # 受限來源隔離：與「資料未備」「取數失敗」區分（O1 實測；候選字樣，Copy 待核）
+    "nonpositive_excluded": "reason_nonpositive_excluded",   # BL-0614 (11)B：原值 ≤ 0 被剔除（候選字樣，Copy 待核）
 }
 
 
@@ -173,6 +174,8 @@ def status_html(status: str, reason: Optional[str], label_key: str, *, plain: bo
     render = plain_status if plain else chip
     label = W.text(label_key)
     if status == STATUS_MISSING:
+        if reason == "restricted_source_isolated":   # 來源隔離（權利未證，依規停用）：狀態仍是灰色 missing，另補原因字樣，使用者分得出與真缺料
+            return render("missing") + W.span("reason_source_isolated")
         return render("missing")
     if status == STATUS_FAILED:
         if reason == "not_configured":
@@ -261,7 +264,9 @@ def disclosure_notes(model: MarketPageModel) -> list:
 def _reason_phrase(code: Optional[str]) -> str:
     return {"missing": "reason_missing", "fetch_failed": "reason_fetch_failed", "not_configured": "reason_not_configured",
             "insufficient": "insufficient", "no_common_base": "reason_no_common",
-            "too_few_common_days": "reason_few_common", "too_few_points": "reason_few_points"}.get(code or "", "reason_unknown")
+            "too_few_common_days": "reason_few_common", "too_few_points": "reason_few_points",
+            "nonpositive_excluded": "reason_nonpositive_excluded",
+            "restricted_source_isolated": "reason_source_isolated"}.get(code or "", "reason_unknown")
 
 
 def note_html(note: SeriesNote) -> str:
@@ -280,9 +285,11 @@ def primary_notes_html(notes) -> list:
     （`data-summary="series-status"`，純文字、每項＝序列名＋該序列自己的狀態與原因，缺資料／取數失敗／尚未設定各自字樣不合併、
     不寫「正常」）。降級時首屏的 chip 形式元素因此只剩頁級的 5 個名額（客戶 2026-11-03 裁示第三項；`docs/v2/81` 第 10.2 節）；
     各序列來源與取得時間仍在 `▸ 來源與限制`、全量狀態仍在 `▸ 各項資料狀態`。"""
-    dates, pending = [], []
+    dates, pending, shifts = [], [], []
     for note in notes:
         label = _label_of(note.key)
+        if note.last_obs_shifted is True and note.as_of and note.excluded_nonpositive_dates:   # BL-0614 (11)B：最新有效觀測前移（摘要可見）；沒有有效觀測日就不寫「改用」
+            shifts.append(f'<div class="uv3-row" data-note="last-obs-shifted">{W.span("note_last_obs_shifted", label=label, latest=note.excluded_nonpositive_dates[-1], used=note.as_of)}</div>')
         if note.status == STATUS_OK or note.as_of is not None:
             dates.append(f'<div class="uv3-row">{elapsed_html(label, note.as_of, note.elapsed_days)}</div>')
         if note.status != STATUS_OK:
@@ -291,7 +298,7 @@ def primary_notes_html(notes) -> list:
     out = []
     if pending:
         out.append(f'<div class="uv3-row" data-summary="series-status">{W.span("separator").join(pending)}</div>')
-    return out + dates
+    return out + dates + shifts
 
 
 def _label_key_of(key: str) -> str:
@@ -460,7 +467,10 @@ def _render(model: MarketPageModel) -> None:
         for evidence in model.evidence_cards:           # 右 4 欄：三張依據卡垂直堆疊（只移位；內容、來源、順序不變）
             md(f'<div class="uv3-card" data-card="{escape(evidence.code)}"><div class="uv3-hd uv3-hd4" role="heading" aria-level="4">{W.span(evidence.title_key)}</div>'
                + "".join(fact_html(f) for f in evidence.facts) + "</div>")
-    with st.expander(W.text("missing_group_title", n=len(model.missing))):
+    # BL-0614 (3)β：標題直接列出缺項名稱（沿用各項既有 label；沒有缺項時維持原標題，不寫空的「：」）
+    missing_title = (W.text("missing_group_title_named", n=len(model.missing), names=W.text("missing_names_sep").join(W.text(m.label_key) for m in model.missing))
+                     if model.missing else W.text("missing_group_title", n=0))
+    with st.expander(missing_title):
         md("".join(f'<div class="uv3-row">{escape(W.text(m.label_key))} {status_html(m.status, m.reason_code, m.label_key)}</div>'
                    for m in model.missing))
     with st.expander(W.text("status_group_title")):
@@ -478,11 +488,17 @@ def source_limits_html(model: MarketPageModel) -> str:
     parts = []
     for note in model.primary_notes:
         label = _label_of(note.key)
+        if note.reason_code == "restricted_source_isolated":   # 隔離中不寫「來源 Yahoo…」（沒取得就沒有來源可說）；誠實寫隔離狀態
+            parts.append(f'<div class="uv3-note">{W.span("source_isolated_line", label=label)}</div>')
+            continue
         if note.source:
             parts.append(f'<div class="uv3-note">{W.span("source_line", label=label, source=note.source)}</div>')
         if note.fetched_at:
             parts.append(f'<div class="uv3-note">{_fetched_at_line_html(label, note.fetched_at)}</div>')
-    parts.append(f'<div class="uv3-note">{W.span("limits_taiex")}</div>')
+    for label_key, source in model.source_lines:   # BL-0614 (2)B：Secondary 與 MKT-2／MKT-3 有值事實的來源（MKT-1 依設計不列）
+        parts.append(f'<div class="uv3-note">{W.span("source_line", label=W.text(label_key), source=source)}</div>')
+    if not any(n.key == "taiex" and n.reason_code == "restricted_source_isolated" for n in model.primary_notes):   # 隔離中不再宣稱「台股來源為 Yahoo…」
+        parts.append(f'<div class="uv3-note">{W.span("limits_taiex")}</div>')
     parts.append(f'<div class="uv3-note">{W.span("limits_obs_date")}</div>')
     parts.append(f'<div class="uv3-note">{W.span("rates_obs_note")}</div>')
     return "".join(parts)

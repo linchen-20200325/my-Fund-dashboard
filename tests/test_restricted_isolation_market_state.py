@@ -48,9 +48,23 @@ def test_isolated_indicator_error_is_missing_and_real_error_stays_failed():
     assert bad["status"] == STATUS_FAILED
 
 
-def test_isolated_reason_uses_existing_missing_wording_not_unknown():
+def test_isolated_reason_uses_dedicated_isolation_wording_not_missing_nor_unknown():
+    """BL-0614 來源隔離標示（O1 實測、客戶 2026-12-11 核准方向）：隔離不再借用 missing 字樣，改用專屬候選字樣 `reason_source_isolated`
+    （Copy 待核）；仍不得落入 unknown。舊鎖「隔離＝missing 字樣」釘的是被取代的設計，已改。"""
+    from ui_v3.pages import mkt
     from ui_v3.pages.mkt import reason_span
-    assert reason_span(RS.REASON) == reason_span("missing") != reason_span("not-a-code")
+    iso = reason_span(RS.REASON)
+    assert mkt._REASON_WORDING[RS.REASON] == "reason_source_isolated"
+    assert "來源已隔離，暫停取數" in iso and "data-pending-wording" not in iso     # GPT 已核准字樣（純文字）
+    assert iso != reason_span("missing") and iso != reason_span("not-a-code") and iso != reason_span("fetch_failed")
+
+
+def test_isolation_wording_negative_controls():
+    """負控：真缺料／取數失敗／未知碼都不得冒充隔離字樣。"""
+    from ui_v3.pages.mkt import reason_span
+    iso = reason_span(RS.REASON)
+    for code in ("missing", "fetch_failed", "not_configured", "no_observation", "not-a-code"):
+        assert reason_span(code) != iso, code
 
 
 # ── ② 守衛：逐項登記斷言＋枚舉 ──────────────────────────────────────────────
