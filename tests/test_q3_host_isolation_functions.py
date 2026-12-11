@@ -13,6 +13,16 @@ from repositories.fund import sources as S
 pytestmark = pytest.mark.isolation_default
 
 
+@pytest.fixture(autouse=True)
+def _clear_pool_cache_after():
+    """取數函式會經 resolve_secid 等走 `_cached_pool_map`（@st.cache_data，跨測試持久）；
+    本檔不得把成功的 `{}` 殘留給後續測試（否則 test_readonly_query_paths 的失敗登記冷卻斷言被快取命中略過）。"""
+    from repositories import pool_repository as _pool
+    _pool._clear_pool_cache()
+    yield
+    _pool._clear_pool_cache()
+
+
 @pytest.fixture()
 def no_network(monkeypatch):
     reached: list = []
