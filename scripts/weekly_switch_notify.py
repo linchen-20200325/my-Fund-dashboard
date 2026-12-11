@@ -314,6 +314,14 @@ def _fx_label() -> "str | None":
 # ───────────────────────── main ─────────────────────────
 
 def main(argv=None) -> int:
+    """入口：CI 下套用公開 log 防護（白名單＋fd 層＋代碼遮罩；服務層 print 不外露）；本機／NAS 輸出不變。"""
+    from infra.ci_public_log import PublicLogSession
+    from shared.log_redact import redact as _redact
+    with PublicLogSession("[weekly_switch_notify]", mask=_redact):
+        return _main(argv)
+
+
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="每週換股顧問 LINE 週報(headless)")
     ap.add_argument("--dry-run", action="store_true", help="不真的送 LINE,只印訊息預覽")
     ap.add_argument("--notify-empty", action="store_true", help="即使無建議也送一則週報(心跳)")

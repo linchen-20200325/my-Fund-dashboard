@@ -62,8 +62,10 @@ def violations(snap: dict) -> list:
     for m in _PROVIDER.finditer(body):
         bad.append(("provider_name", m.group(1)))
         break
+    # 核准設計更動（GPT 12/11 07:41Z）：「取得資料不代表來源使用或保存權利已核准」是否定句（資料健康度頁尾），不是宣稱權利已核；先剔除該核准整句再查
+    body_ai = body.replace("取得資料不代表來源使用或保存權利已核准", "")
     for p in _AI_ON_PHRASES_PAGE:
-        if p in body:
+        if p in body_ai:
             bad.append(("ai_on_phrase", p))
     m = _SLOT_PHRASES.search(snap.get("onebrain_text", ""))
     if m:
