@@ -27,6 +27,7 @@ NAV_SOURCE_UNITS: dict[str, str] = {
     "tdcc": "tdcc:nav",
     "allianzgi": "allianzgi:nav",
     "yahoo_finance": "yahoo_finance:nav",
+    "yahoo_chart": "yahoo_finance:nav",   # get_latest_nav_with_meta 的 source 標籤（Yahoo Chart REST，與 yahoo_finance 同源）：映射到 tos_restricted 單位＝只會擋、不放行（O1 N-2）
     "bank_platform": "bank_platform:nav",
     "cnyes": "cnyes:nav",
     "sitca": "sitca:nav",

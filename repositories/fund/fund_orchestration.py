@@ -2079,7 +2079,9 @@ def search_fundclear(keyword: str) -> list:
                 # v19.336 review M7:原裸 float() 在單筆 nav 為非數字("N/A"等)時
                 # ValueError 中斷整個迴圈 → 壞筆之後的搜尋結果全部丟失(外層
                 # except 包整批)。改 safe_float 逐筆容錯,單筆壞 nav 只影響該筆。
-                nav = safe_float(item.get("nav") or item.get("latestNav")) or 0.0
+                # 2026-12-10（P1 盤點 D2；Missing≠0）：缺淨值＝None，不是 0.0（真實 0 不可能為淨值，但缺值也不可偽裝成數字）
+                _nav_raw = item.get("nav") if item.get("nav") not in (None, "") else item.get("latestNav")
+                nav = safe_float(_nav_raw)
                 if not code or not name or code in seen: continue
                 seen.add(code)
                 portal = "allianz" if ("安聯" in name or "AGIF" in code) else ""
@@ -2123,7 +2125,7 @@ def search_moneydj_by_name(keyword: str) -> list:
                     name = re.sub(r"^[A-Z0-9]{3,20}\s*[-\u2013]\s*", "",
                                   text.strip(), flags=re.IGNORECASE).strip()
                     results.append({"full_key": fk, "name": name or text.strip(),
-                                    "portal": portal_name, "nav": 0.0, "source": "moneydj_menu"})
+                                    "portal": portal_name, "nav": None, "source": "moneydj_menu"})
         except Exception as e:
             print(f"[fund_page {portal_name}] ERR: {e}")
 
@@ -2143,7 +2145,7 @@ def search_moneydj_by_name(keyword: str) -> list:
                         if fk and len(name) >= 3 and fk not in seen:
                             seen.add(fk)
                             results.append({"full_key": fk, "name": name,
-                                            "portal": "", "nav": 0.0, "source": "mj_search"})
+                                            "portal": "", "nav": None, "source": "mj_search"})
         except Exception as e:
             print(f"[fundsearch] ERR: {e}")
 
