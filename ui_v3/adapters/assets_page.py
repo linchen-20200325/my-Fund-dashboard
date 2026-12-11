@@ -72,7 +72,11 @@ PROVISIONAL_ROW_FIELDS_NOTE = (
     "（含逐檔 cost_twd、value_twd；客戶明示不產生未核准金額）；欄位集合屬 T6，不是規格，不得升格。"
     "已知落差（暫行登記項：bucket_blank_semantics_gap）：預設也不含 bucket——82 §11.3 規定空白＝未分類、獨立呈現、不推斷，"
     "而 _row_fact 把空白一律當缺值；呼叫端仍可明確傳入 bucket，但其空白語意未依 82 處理，不得升格。")
-PROVISIONAL_ROW_FIELDS = ("fund_name", "fund_code", "ccy", "units_shares")
+# 「級別」＝v3.1 線框（SSOT issue 1296 留言 7610185640，GPT 已核）：來源＝帳本 policy_tier／is_core，經 `shared.policy_tier.resolve_tier`（三態；髒值與缺值＝未定，不退回 is_core 猜、不依名稱猜）。
+TIER_FIELD = "policy_tier"
+TIER_UNDEFINED = "undefined"
+TIER_RESOLVED = ("core", "satellite")
+PROVISIONAL_ROW_FIELDS = ("fund_name", "fund_code", "ccy", "units_shares", TIER_FIELD)
 # 證據持倉列裡**會把金額／比例帶進來**的欄位名：未核准金額不得產生（T1＝B、N＝C，`DEC-2026-11-09-02`；客戶 2026-11-14 明示），
 # 呼叫端明確傳 `row_fields` 指名它們時 fail-closed（ValueError）。這是「擋已知金額／比例欄位名」的最小黑名單，**不是**允許清單：
 # 不固化欄位集合（不在名單內也不代表核准）；日後客戶核准某個金額欄位時，由授權的批次從此名單移除。
@@ -263,6 +267,11 @@ def _a60_causes(source_state: str) -> Tuple[vm.CauseFact, ...]:
 
 def _row_fact(field_code: str, raw: Mapping) -> vm.RowFact:
     """逐檔欄位事實。暫行（`PROVISIONAL_ITEMS`：`row_field_missing_always_category_a`）：欄位沒有值或型別不可用一律歸類別 (a)，82 未規定，不得升格。"""
+    if field_code == TIER_FIELD:   # 三態不是缺值：undefined 是「帳本未設定或認不得」的真狀態，值恆為非空字串（不是 0／空白／缺資料）
+        # 契約：`raw["policy_tier"]` 是上游（載入端）以 `shared.policy_tier.resolve_tier`（級別唯一 SSOT）解出的結果 core／satellite／None；本層是純 UI 層（不 import shared.*），
+        # 只認這兩個字串，其餘（None、缺鍵、髒值、未解析的原始值）一律「未定」，不猜、不退回 is_core、不依名稱。上游接線屬正式資料接線（HOLD）。
+        tier = raw.get(field_code)
+        return vm.RowFact(field_code, vm.ROW_STATE_PRESENT, tier if tier in TIER_RESOLVED else TIER_UNDEFINED, None)
     value = raw.get(field_code)
     if value is None or (isinstance(value, str) and not value.strip()):
         code = vm.CAUSE_FIELD_NOT_PROVIDED

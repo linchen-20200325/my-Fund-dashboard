@@ -94,9 +94,18 @@ def split_a60(html):
     return (html, "") if i < 0 else (html[:i], html[i:])
 
 
+J_MARK = '<details class="uv3-j"'
+
+
+def split_judgement(html):
+    """核准設計更動（v3.1 線框，GPT 12/11）：A50 與 A60 之間新增第三層「完整判斷依據」獨立 `<details>`（預設收合；只在有持倉列時畫）。回 (第三層之前, 其後)。"""
+    i = html.find(J_MARK)
+    return (html, "") if i < 0 else (html[:i], html[i:])
+
+
 def split_a50(html):
-    """(非 A50 區, A50 區)。A50 區止於 A60 之前：容器 `<details`（第一個）或 status-only 那一列之後、A60 之前都算 A50。"""
-    html = split_a60(html)[0]
+    """(非 A50 區, A50 區)。A50 區止於第三層與 A60 之前：容器 `<details`（第一個）或 status-only 那一列之後、A60 之前都算 A50。"""
+    html = split_judgement(split_a60(html)[0])[0]
     marks = [html.find(m) for m in ("<details", 'data-a50="status-only"') if html.find(m) >= 0]
     if not marks:
         return html, ""
@@ -425,7 +434,7 @@ def test_model_type_is_checked():
 
 # ───────────────────────── A50：單一容器、四欄唯讀持倉（DEC-2026-11-16-01） ─────────────────────────
 
-FIELD_ORDER = ["fund_name", "fund_code", "ccy", "units_shares"]
+FIELD_ORDER = ["fund_name", "fund_code", "ccy", "units_shares", "policy_tier"]   # 核准設計更動：v3.1 線框（GPT 12/11）新增「級別」欄
 
 
 def test_a50_scenario_populations_are_not_empty_positive_controls():
@@ -435,7 +444,7 @@ def test_a50_scenario_populations_are_not_empty_positive_controls():
 
 @pytest.mark.parametrize("name", A50_SCENARIOS)
 def test_a50_is_exactly_one_collapsed_details_container_with_one_summary_and_no_nesting(name):
-    html = split_a60(html_of(name))[0]   # A50 區在 A60 之前；A60 的結構另有 `test_page_has_a50_and_a60_as_two_sibling_collapsed_details`
+    html = split_judgement(split_a60(html_of(name))[0])[0]   # A50 區在第三層與 A60 之前；A60 的結構另有 `test_page_has_a50_and_a60_as_two_sibling_collapsed_details`
     assert _structure_problems(html) == []                                # 與負控共用同一判定：恰一個 <details>／<summary>、預設收合（DEC 待確認 (c) 未裁；暫行）、不巢狀
     assert html.count('data-block="a50"') == 1
     a50 = html[html.index("<details"):html.index("</details>")]
@@ -478,7 +487,7 @@ def test_a50_field_labels_are_pending_wording_aligned_with_the_adapter_field_set
     from ui_v3.adapters import assets_page as adapter
 
     assert [c for c, _ in AW.A50_FIELD_LABEL_KEYS] == list(adapter.PROVISIONAL_ROW_FIELDS) == FIELD_ORDER
-    assert [AW.preview_wording(k).text for _, k in AW.A50_FIELD_LABEL_KEYS] == ["基金名稱", "基金代號", "幣別", "單位數"]
+    assert [AW.preview_wording(k).text for _, k in AW.A50_FIELD_LABEL_KEYS] == ["基金名稱", "基金代號", "幣別", "單位數", "級別"]
     for key in [k for _, k in AW.A50_FIELD_LABEL_KEYS] + ["a50_title"]:
         item = AW.preview_wording(key)
         assert item.status == "pending" and item.source.strip() and key not in rules.APPROVED_WORDING
@@ -559,7 +568,7 @@ def test_fifty_rows_are_all_present_and_the_container_scrolls_instead_of_truncat
 def test_a50_summary_css_sets_the_touch_target_min_height():
     from ui_v3.shell import nav
 
-    assert re.search(rf"\.uv3-a50 > summary,\.uv3-a60 > summary\{{[^}}]*min-height:{nav.TOUCH_MIN_PX}px", assets.CSS)   # A50 與 A60 的摘要共用同一條規則
+    assert re.search(rf"\.uv3-a50 > summary,\.uv3-a60 > summary,\.uv3-j > summary\{{[^}}]*min-height:{nav.TOUCH_MIN_PX}px", assets.CSS)   # A50 與 A60 的摘要共用同一條規則
 
 
 def test_a50_renderer_rejects_a_field_it_does_not_know_instead_of_guessing():
@@ -570,7 +579,8 @@ def test_a50_renderer_rejects_a_field_it_does_not_know_instead_of_guessing():
 
 def test_same_fund_two_policies_draws_two_rows_with_the_same_fund_code():
     html = html_of("same_fund_two_policies")
-    assert html.count('class="uv3-a50-row"') == 2 and html.count("FK0001") == 2
+    a50 = split_a50(html)[1]   # 第三層（v3.1 新增）另帶同代號；A50 區本身仍是兩列、兩次
+    assert a50.count('class="uv3-a50-row"') == 2 and a50.count("FK0001") == 2
     assert "FAKE-POLICY" not in html and "合併" not in visible(html)
 
 
@@ -596,7 +606,7 @@ def _structure_problems(a50_html_text):
 
 
 def test_structure_checker_is_green_on_the_real_page_and_red_on_injected_mutations():
-    html = split_a60(html_of("multi_currency"))[0]
+    html = split_judgement(split_a60(html_of("multi_currency"))[0])[0]   # A50 區（不含第三層）
     assert _structure_problems(html) == []
     assert "count" in _structure_problems(html + html[html.index("<details"):])                            # 第二個 <details>
     assert "open" in _structure_problems(html.replace("<details class", "<details open class", 1))          # 注入 open
@@ -639,7 +649,7 @@ def a60_of(name):
 def _page_structure_problems(page, *, with_a50):
     """整頁展開容器結構判定（純字串；供負控）：A50（有列才有）與 A60 各恰一個 `<details>`／`<summary>`、都不 open、互不巢狀、A60 在 A50 之後。"""
     bad = []
-    want = 2 if with_a50 else 1
+    want = 3 if with_a50 else 1   # 有持倉列：A50＋第三層＋A60 三個並列 details（第三層為 v3.1 線框新增）
     if not (page.count("<details") == page.count("</details>") == page.count("<summary") == want):
         bad.append("count")
     if re.search(r"<details[^>]*\sopen[\s>=]", page):

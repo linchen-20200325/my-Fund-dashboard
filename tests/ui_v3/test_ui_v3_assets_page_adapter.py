@@ -268,7 +268,7 @@ def test_row_fields_cannot_name_a_field_that_brings_amounts_or_ratios_back(field
 
 
 def test_default_row_fields_contain_no_amount_or_ratio_field_at_all():
-    assert adapter.PROVISIONAL_ROW_FIELDS == ("fund_name", "fund_code", "ccy", "units_shares")
+    assert adapter.PROVISIONAL_ROW_FIELDS == ("fund_name", "fund_code", "ccy", "units_shares", "policy_tier")   # 核准設計更動：v3.1 線框（GPT 12/11）新增級別欄
     assert not set(adapter.PROVISIONAL_ROW_FIELDS) & set(adapter.FORBIDDEN_ROW_FIELDS)
     assert {"value_twd", "cost_twd", "cost_orig_ccy", "share_of_covered_pct", "weight_ratio"} <= set(adapter.FORBIDDEN_ROW_FIELDS)
 
