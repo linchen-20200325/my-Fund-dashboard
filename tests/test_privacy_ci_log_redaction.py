@@ -148,3 +148,28 @@ def test_save_cache_bad_code_skipped_loud(tmp_path, monkeypatch, capsys):
     assert FN.save_cache("../evil", [], "src") is False
     assert not list(tmp_path.glob("**/*.json"))
     assert "不合格" in capsys.readouterr().out
+
+
+# ── G1 N1／N2（實跑路徑）──
+def test_dividend_fetch_skip_log_has_no_code(monkeypatch, capsys):
+    from scripts import dividend_calendar_notify as M
+    import services.moneydj_fetcher as MF
+
+    def boom(c, *a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(MF, "auto_fetch_moneydj", boom)
+    assert M._fetch_divs([SECRET_CODE]) == []
+    cap = capsys.readouterr()
+    assert SECRET_CODE not in cap.out + cap.err and "RuntimeError" in cap.out + cap.err
+
+
+def test_save_cache_logs_mask_code_in_ci(tmp_path, monkeypatch, capsys):
+    import scripts.fetch_nav_cache as FN
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(FN, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(FN, "_sources_ok", lambda s: (True, ""))
+    assert FN.save_cache(SECRET_CODE, [], "src") is True
+    monkeypatch.setattr(FN, "_sources_ok", lambda s: (False, "blocked"))
+    assert FN.save_cache(SECRET_CODE, [], "src") is False
+    cap = capsys.readouterr()
+    assert SECRET_CODE not in cap.out + cap.err and "已遮罩" in cap.out

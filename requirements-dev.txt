@@ -25,4 +25,4 @@ pillow>=10.0
 pixelmatch==0.2.3
 
 # 時間邊界測試（tests/test_tw_time_shared_layer_boundary.py，D1 cherry-pick 5f10d994）用 freeze_time；未宣告則 CI 缺套件紅燈
-freezegun>=1.2
+freezegun>=1.2,<2

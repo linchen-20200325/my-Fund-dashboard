@@ -526,6 +526,11 @@ def fetch_bank_platform_history(base_code: str) -> list:
 # ══════════════════════════════════════════════════════════════════════
 # 主流程
 # ══════════════════════════════════════════════════════════════════════
+def _shown(code) -> str:
+    """公開 Actions log（GITHUB_ACTIONS=true）不印基金代碼（G1 N2）；本機照印。"""
+    return "(代碼已遮罩)" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true" else str(code)
+
+
 def _cache_path(code: str) -> Path:
     """代號 → cache/nav 檔路徑的唯一入口（讀寫共用）：格式閘＋縱深斷言「最終路徑須位於快取根之下」。
     不合格 raise ValueError（讀取端視為 absent、寫入端大聲跳過；不中止整批）。"""
@@ -576,7 +581,7 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
     ok, why = _sources_ok(list(sources) if sources else [source])
     if not ok:
         # 只記代號與單位／理由，不含內容；既有檔不動、不刪
-        print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
+        print(f"[cache] ⛔ {_shown(code)}: 權利閘 fail-closed，未寫入 cache/nav/{_shown(code)}.json — {why}")
         return False
     try:
         cache_file = _cache_path(code)
@@ -597,7 +602,7 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
     # 自己不跑 hook,卻會擋下一個 PR 的 CI)。對齊 update_macro_history.py:367。
     cache_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[cache] ✅ {code}: 已儲存 {len(history)} 筆 → cache/nav/{code}.json")
+    print(f"[cache] ✅ {_shown(code)}: 已儲存 {len(history)} 筆 → cache/nav/{_shown(code)}.json")
     return True
 
 

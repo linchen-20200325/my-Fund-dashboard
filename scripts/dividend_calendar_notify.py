@@ -136,7 +136,7 @@ def _fetch_divs(codes: list) -> list:
             out.append({"code": c, "name": name, "house": detect_house(name),
                         "dividends": fd.get("dividends")})
         except Exception as _e:  # noqa: BLE001 — 單檔抓失敗不拖累整批
-            _log(f"略過 {c}:{type(_e).__name__}")
+            _log(f"略過 1 檔(原因類別 {type(_e).__name__})")   # 公開 Actions log：不印持倉／追蹤代碼（G1 N1）
     return out
 
 
