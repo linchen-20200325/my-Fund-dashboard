@@ -27,12 +27,13 @@ from services.v2_tables import alo_holdings, contract, fund_keys, masking, nav_d
 from .. import active_gate
 from . import live
 
-# 淨值被扣下、畫面印「⬜ 資料未備」的四碼。⛔ 刻意不含 `WITHHELD_INPUT_CONFLICT`（契約被破壞 → raise）。
+# 淨值被扣下、畫面印「⬜ 資料未備」的五碼。⛔ 刻意不含 `WITHHELD_INPUT_CONFLICT`（契約被破壞 → raise）。
 _NAV_UNAVAILABLE_WITHHELD = frozenset({
     nav_dividend.WITHHELD_CCY_MISSING,
     nav_dividend.WITHHELD_CCY_CONFLICT,
     nav_dividend.WITHHELD_FETCHED_AT_MISSING,
     nav_dividend.WITHHELD_FETCHED_AT_FUTURE,
+    nav_dividend.WITHHELD_RESTRICTED_ISOLATED,   # 來源被受限來源隔離擋下：灰態，不是取數失敗
 })
 
 

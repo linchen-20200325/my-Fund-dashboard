@@ -73,6 +73,7 @@ from repositories.fund.sources import (   # 2026-10-13 配息移交：三個配�
     _normalize_declared_ccy, div_dropped_total,
 )
 from repositories.fund.nav_metrics import LIVE_FETCH_ERROR_ATTR, fetch_div_with_error
+from shared.restricted_sources import REASON as RESTRICTED_REASON, collect_isolation_events
 # 2026-10-13 客戶裁示：B 線復用既有多來源淨值鏈（A 鏈）。這是本目錄唯一一個 L2→L2 import，
 # 守衛（`tests/test_v2_tables_market_indicator.py`）只對本檔、只放行這一個模組名（總管同日技術裁定第 1 條）。
 from services.moneydj_fetcher import NAV_ATTEMPTS_KEY, auto_fetch_moneydj, nav_history_shared_reads
@@ -125,6 +126,8 @@ WITHHELD_CCY_NOT_SOURCE_REPORTED = "ccy_not_source_reported"  # dividend：來�
 WITHHELD_FETCHED_AT_MISSING = "fetched_at_missing"         # 取不到真的取得時間（缺、格式不符、沒有時區）
 WITHHELD_FETCHED_AT_FUTURE = "fetched_at_in_future"        # 取得時間晚於當下
 WITHHELD_INPUT_CONFLICT = "input_conflict"                 # 同一檔基金給了互相矛盾的輸入
+# 來源被受限來源隔離擋下（`shared.restricted_sources`）：缺≠0、不是取數失敗；沿用 hld 既有「⬜ 資料未備」灰態，不新增字樣。
+WITHHELD_RESTRICTED_ISOLATED = "restricted_source_isolated"   # 與 `shared.restricted_sources.REASON` 逐字相同（測試以等號守衛）
 # 刻意不取數的原因代碼（`pending`，語意同 `market_indicator` 的 `pending`）。
 PENDING_DIV_DATE_SEMANTICS = "div_date_semantics_unverified"
 
@@ -977,11 +980,23 @@ def fetch_nav_chain_with_error(chain_code: str, full_key: str):
       預存檔那一支照舊由 `rows_from_nav_series` 改取 `cache_updated_at`；累積表的點取各自的 `recorded_at`。
     - 失敗：沒有序列 → `(空 Series, 原文)`，原文逐頁型、逐來源列出 A 鏈交出的失敗原因（未遮蔽）。
     """
-    res, page_type = auto_fetch_moneydj(chain_code, return_page_type=True)
-    return _nav_from_chain(res, page_type, chain_code, full_key)
+    with collect_isolation_events() as isolated:
+        res, page_type = auto_fetch_moneydj(chain_code, return_page_type=True)
+    return _nav_from_chain(res, page_type, chain_code, full_key, isolated)
 
 
-def _nav_from_chain(res, page_type, chain_code: str, full_key: str):
+def _isolation_pure(isolated, lines=()) -> bool:
+    """全部失敗原因皆為隔離——**結構化判定，不掃失敗訊息字串**（D1 補四十三：A 鏈 legacy 備援行固定含
+    「fetch_error」，隔離擋下時也會出現，字串詞表必然誤判不純）。
+
+    依據＝隔離收集器：egress 守衛在連線池層記錄每一次連線檢查，被擋＝進 `isolated` 事件、放行＝`passed` 計數。
+    純＝至少有一次被擋的事件，且範圍內**沒有任何放行的連線**（`passed == 0`）；沒有連出去過，就不可能有
+    「HTTP 狀態／逾時／SSL」之類真失敗，失敗行只是隔離的後果文字。任一來源真的連出去（passed>0）→ 混合→紅。
+    `lines` 僅保留簽名相容，不參與判定。已知限制：完全繞過連線池守衛的取數路徑不在此保護內。"""
+    return bool(isolated) and bool(getattr(isolated, "pure", False))
+
+
+def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=()):
     """A 鏈回傳值 → `(Series, error)`（2026-10-13 自 `fetch_nav_chain_with_error` 抽出，本體一字未改，
     讓 `fetch_chain_with_error` 用同一次 A 鏈呼叫同時取淨值與配息）。"""
     if not isinstance(res, dict):
@@ -993,6 +1008,11 @@ def _nav_from_chain(res, page_type, chain_code: str, full_key: str):
     usable = isinstance(series, pd.Series) and len(series) > 0
     if not usable:
         text = [TEXT_NO_SERIES.format(code=chain_code)]
+        if _isolation_pure(isolated, lines):
+            # 全部失敗原因都是隔離（沒有任何放行的連線）：隔離碼置首，`_merge_one` 據此改走灰態
+            text = list(isolated) + text
+        else:
+            text.extend(isolated)   # 混合（另有放行的來源）或無法判定純度：隔離訊息並列揭露，整體仍是紅色取數失敗
         if got_key and got_key != full_key:
             text.append(TEXT_KEY_MISMATCH.format(got=got_key, want=full_key))
         text.extend(lines)
@@ -1040,12 +1060,16 @@ def _merge_one(code, one, acc):
     acc["rows"].extend(one["rows"])
     acc["fetched"][code] = one["fetched"]
     acc["skipped_rows"][code] = one["skipped_rows"]
-    if one["error"] is not None:
+    if one["error"] is not None and str(one["error"]).startswith(RESTRICTED_REASON):
+        # 被受限來源隔離擋下 ≠ 取數失敗：改走 withheld（hld 灰態「⬜ 資料未備」），原文留在 skipped 供稽核
+        acc["withheld"][code] = WITHHELD_RESTRICTED_ISOLATED
+        acc["skipped"][code] = [str(one["error"])]
+    elif one["error"] is not None:
         acc["errors"][code] = one["error"]
-    if one["withheld"]:
+    if one["withheld"] and code not in acc["withheld"]:
         acc["withheld"][code] = one["withheld"]
     if one["skipped"]:
-        acc["skipped"][code] = one["skipped"]
+        acc["skipped"][code] = list(acc["skipped"].get(code, [])) + list(one["skipped"])   # 不覆蓋隔離原文（含本地失敗行）
     if one["provenance"] is not None:
         acc["provenance"][code] = one["provenance"]
 
@@ -1405,12 +1429,13 @@ def fetch_chain_with_error(chain_code: str, full_key: str):
     - A 鏈回傳的 `full_key` 缺或與 `fund_keys` 不同 → `div["error"]`（不猜哪一個對，同淨值）。
     - `secid_origin` 拒收不適用於配息：那是晨星**淨值**序列的代碼出處；配息三個解析器都以 A 鏈的基金代碼取數，
       不經任何名稱搜尋。累積表（nav_history）只存淨值，不存配息 → 累積表閘門同樣不適用。"""
-    res, page_type = auto_fetch_moneydj(chain_code, return_page_type=True)
-    series, error = _nav_from_chain(res, page_type, chain_code, full_key)
-    return series, error, _div_from_chain(res, full_key)
+    with collect_isolation_events() as isolated:
+        res, page_type = auto_fetch_moneydj(chain_code, return_page_type=True)
+    series, error = _nav_from_chain(res, page_type, chain_code, full_key, isolated)
+    return series, error, _div_from_chain(res, full_key, isolated)
 
 
-def _div_from_chain(res, full_key: str) -> dict:
+def _div_from_chain(res, full_key: str, isolated=()) -> dict:
     if not isinstance(res, dict):
         return {"items": None, "outcome": None,
                 "error": f"{TYPE_ERROR_PREFIX}：auto_fetch_moneydj 預期回 dict，收到 {type(res).__name__}"}
@@ -1422,6 +1447,17 @@ def _div_from_chain(res, full_key: str) -> dict:
         return {"items": None, "outcome": None, "error": text}
     if got_key != full_key:
         return {"items": None, "outcome": None, "error": TEXT_DIV_KEY_MISMATCH.format(got=got_key, want=full_key)}
+    if isolated and not res.get("dividends"):
+        # 沒有配息列、又有來源被隔離擋下：原因碼進 error（缺≠0；不讓「空清單」被讀成沒配息或抓不到）
+        if _isolation_pure(isolated, _chain_failure_lines(res)):
+            # 灰態不吞本地失敗（O1 M-2）：不含隔離碼的失敗行（如預存檔損毀）一併保留在原文，燈號不變
+            local = [str(x) for x in _chain_failure_lines(res) if RESTRICTED_REASON not in str(x)]
+            return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(list(isolated) + local)}
+        # 混合：另有放行的來源，空清單不全是隔離造成 → 不在這裡造 error（交給既有的配息判讀走紅／未定），僅不吞隔離揭露
+        outcome = res.get(DIVIDENDS_OUTCOME_KEY)
+        if not (isinstance(outcome, dict) and outcome.get("outcome") == DIV_OUTCOME_NONE):
+            return {"items": None, "outcome": outcome,
+                    "error": "部分來源被隔離、另有來源取數未成功：\n" + "\n".join(isolated)}
     return {"items": res.get("dividends"), "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": None}
 
 
