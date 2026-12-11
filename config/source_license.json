@@ -291,8 +291,88 @@
         "host_suffix": "tdcc.com.tw",
         "status": "NV",
         "basis": "集保條款未驗證；同上"
+      },
+      {
+        "host_suffix": "sitca.org.tw",
+        "status": "tos_restricted",
+        "basis": "G1 #1296 c7483063806 §1.10 G補記（2026-12-11 讀 /ROC/WEB/WE1002.aspx）：著作權屬投信投顧公會，『未經著作財產權人同意，請勿為其他任何之利用』；無開放授權、未允許自動化取用。合法替代＝data.gov.tw 160547／43476／11109（OGDL v1，候選）"
+      },
+      {
+        "host_suffix": "morningstar.com",
+        "status": "NV",
+        "basis": "條款未讀（G1 2026-12-11 網路拒絕）；程式以 Referer／Origin 偽裝 www.morningstar.com 取用非正式端點（sources.py）；已登記 morningstar:nav＝unknown；預防性隔離（本人 12/11 裁示 Q3＝A）"
+      },
+      {
+        "host_suffix": "morningstar.co.uk",
+        "status": "NV",
+        "basis": "tools.morningstar.co.uk 『token-free』非正式 REST 端點；條款未讀；同上（本人 12/11 裁示 Q3＝A）"
+      },
+      {
+        "host_suffix": "fund.hncb.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：華南銀行網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "fundchannelnew2.sinotrade.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：永豐金網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "fundrwd.entiebank.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：遠東銀行網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "fund.megabank.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：兆豐銀行網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "fund.taipeifubon.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：台北富邦銀行網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "invest.fubonlife.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：富邦人壽網域載 MoneyDJ 引擎白標頁（/w/wb/wb01|wb02.djhtm，sources.py _BANK_PLATFORM_CODES）；moneydj.com 已隔離而同一引擎的銀行／保險網域未隔離＝實質旁路（來源權屬 MoneyDJ，條款 NV；bank_platform:nav 未登記＝unknown）；精準到單一主機，不擴及該行官網其他子網域"
+      },
+      {
+        "host_suffix": "178.taiwanlife.com",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：台灣人壽行動版 .aspx；sources.py _src_taiwanlife_nav 以『嘗試多個可能端點』猜測未公開 API 路徑並帶瀏覽器 UA／Referer；條款未讀（網路拒絕）；法定公開淨值不等於授權自動化取用"
+      },
+      {
+        "host_suffix": "www.taiwanlife.com",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：台灣人壽官網（猜測端點）；sources.py _src_taiwanlife_nav 以『嘗試多個可能端點』猜測未公開 API 路徑並帶瀏覽器 UA／Referer；條款未讀（網路拒絕）；法定公開淨值不等於授權自動化取用"
+      },
+      {
+        "host_suffix": "www.fubon-ins.com.tw",
+        "status": "NV",
+        "basis": "本人 12/11 裁示 Q3＝A（#1296 c7610709823）：富邦人壽官網（猜測端點）；sources.py _src_taiwanlife_nav 以『嘗試多個可能端點』猜測未公開 API 路徑並帶瀏覽器 UA／Referer；條款未讀（網路拒絕）；法定公開淨值不等於授權自動化取用"
+      },
+      {
+        "host_suffix": "www.franklintempleton.com.tw",
+        "status": "NV",
+        "basis": "富蘭克林坦伯頓台灣官網（FL 前綴，_src_franklin_nav）。本人 12/11 裁示 Q3＝A（含發行商官網直連之擴充；#1296 c7610709823）：sources.py _FUND_COMPANY_DIRECT_MAP 發行商官網直連，search_api 為推測端點並帶瀏覽器 UA 與自家官網 Referer；條款未讀；法定公開淨值不等於授權自動化取用；精準到單一主機"
+      },
+      {
+        "host_suffix": "www.franklinresources.com",
+        "status": "NV",
+        "basis": "富蘭克林全球 NAV JSON（FL 前綴，_FUND_COMPANY_DIRECT_MAP nav_api）。本人 12/11 裁示 Q3＝A（含發行商官網直連之擴充；#1296 c7610709823）：sources.py _FUND_COMPANY_DIRECT_MAP 發行商官網直連，search_api 為推測端點並帶瀏覽器 UA 與自家官網 Referer；條款未讀；法定公開淨值不等於授權自動化取用；精準到單一主機"
+      },
+      {
+        "host_suffix": "am.jpmorgan.com",
+        "status": "NV",
+        "basis": "摩根資產管理官網（JF 前綴，_src_jpmorgan_nav）。本人 12/11 裁示 Q3＝A（含發行商官網直連之擴充；#1296 c7610709823）：sources.py _FUND_COMPANY_DIRECT_MAP 發行商官網直連，search_api 為推測端點並帶瀏覽器 UA 與自家官網 Referer；條款未讀；法定公開淨值不等於授權自動化取用；精準到單一主機"
+      },
+      {
+        "host_suffix": "www.nanshanlife.com.tw",
+        "status": "NV",
+        "basis": "南山人壽官網（NS 前綴，_FUND_COMPANY_DIRECT_MAP 僅 site）。本人 12/11 裁示 Q3＝A（含發行商官網直連之擴充；#1296 c7610709823）：sources.py _FUND_COMPANY_DIRECT_MAP 發行商官網直連，search_api 為推測端點並帶瀏覽器 UA 與自家官網 Referer；條款未讀；法定公開淨值不等於授權自動化取用；精準到單一主機"
       }
     ],
-    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send、urllib OpenerDirector.open、urllib3 連線池）。已證可用（不隔離）：Fed 公有領域、Treasury FiscalData（限 fiscaldata.treasury.gov）、ECB。條件式 NV（不隔離但未驗證）：TWSE OpenAPI——限 data.gov.tw 上架 dataset＋顯名；顯名未實作、openapi terms 頁未讀；本 repo 僅 scripts/probe_twse_eps.py 讀取且排程已暫停，無產品 reader。未列於 blocked_hosts 者（Morningstar、er-api、Frankfurter、stooq、Cboe、SITCA、發行商官網等）狀態 NV 未納入，見 PR 說明殘餘。"
+    "blocked_hosts_note": "主機層出口守衛（infra.proxy 載入時安裝；攔 requests.Session.send、urllib OpenerDirector.open、urllib3 連線池）。已證可用（不隔離）：Fed 公有領域、Treasury FiscalData（限 fiscaldata.treasury.gov）、ECB。條件式 NV（不隔離但未驗證）：TWSE OpenAPI——限 data.gov.tw 上架 dataset＋顯名；顯名未實作、openapi terms 頁未讀；本 repo 僅 scripts/probe_twse_eps.py 讀取且排程已暫停，無產品 reader。未列於 blocked_hosts 者（er-api、Frankfurter、stooq、Cboe、發行商官網、銀行平台等）狀態 NV 未納入，見 PR 說明殘餘；SITCA（tos_restricted）與 Morningstar（NV 預防性）逐主機精準隔離（本人 12/11 裁示 Q3＝A，逐主機精準隔離）。"
   }
 }
