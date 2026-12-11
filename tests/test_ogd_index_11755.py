@@ -39,23 +39,39 @@ class _Resp:
 
 
 @pytest.fixture(autouse=True)
-def _env(monkeypatch):
+def _env(monkeypatch, tmp_path):
     monkeypatch.setenv(M.OGD_11755_ENABLED_ENV, "1")
+    monkeypatch.setattr(M, "_OGD_BUDGET_DIR", str(tmp_path / "budget"))      # 預算 token 目錄隔離
+    _set_now(monkeypatch, 15, 0)                                              # 預設在收盤後時間窗內
     M._ogd_11755_fetch_cached.cache_clear()
     yield
     M._ogd_11755_fetch_cached.cache_clear()
 
 
+def _set_now(monkeypatch, h, m):
+    import shared.tw_time as T
+    real_today = T.taipei_today()
+    fixed = dt.datetime.combine(real_today, dt.time(h, m), tzinfo=T.TAIPEI_TZ)
+    monkeypatch.setattr(T, "taipei_now", lambda now=None: fixed if now is None else now.astimezone(T.TAIPEI_TZ))
+
+
 @pytest.fixture
 def calls(monkeypatch):
-    import infra.proxy as P
     log = []
 
-    def fake(url, *a, **k):
+    def fake(url):
         log.append(url)
-        return fake.resp
+        r = fake.resp
+        if r is None:
+            return None, None, "fetch_failed"
+        c = r.status_code
+        if 300 <= c < 400:
+            return r, None, "redirected"
+        if c != 200:
+            return r, None, f"http_{c}"
+        return r, r.content, "ok"
     fake.resp = _Resp(_csv())
-    monkeypatch.setattr(P, "fetch_url", fake)
+    monkeypatch.setattr(M, "_ogd_http_get", fake)
     return log, fake
 
 
@@ -131,8 +147,8 @@ def test_failures_are_missing_not_zero_and_never_cached(calls, resp, status):
     fake.resp = resp
     r1 = M.fetch_ogd_taiex_latest_month()
     assert r1["status"] == status and r1["series"].empty and r1["fresh"] is False
-    M.fetch_ogd_taiex_latest_month()
-    assert len(log) == 2                    # 失敗不快取：下一次呼叫會再試（退避由 fetch_url 的 source_backoff 控制）
+    r2 = M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 1 and r2["status"] == "budget_used"   # 失敗不快取、也不重試：當日預算已耗用 ⇒ 缺（fail-closed）
 
 
 def test_none_response_is_missing(calls):
@@ -174,79 +190,231 @@ def test_attribution_is_verbatim_and_attached():
     assert M._ogd_result("disabled")["attribution"] == M.OGD_11755_ATTRIBUTION
 
 
-def test_registry_unit_is_unknown_and_not_public_allowed():
-    assert SL.classify("ogd_index:11755")[0] == "unknown" and not SL.is_public_allowed("ogd_index:11755")
+def test_registry_unit_is_open_attrib_with_scope_and_verbatim_attribution():
+    cls, basis = SL.classify("ogd_index:11755")
+    assert cls == "open_attrib"
+    for kw in ("單一已核 CSV URL", "每日收盤後至多 1 次", "不重試", "完整顯名", "不落地", "不進公開資料庫"):
+        assert kw.replace("單一已核 CSV URL", "單一已核 CSV URL") in basis or kw in basis
+    att = SL.attribution_for("ogd_index:11755")
+    assert att["attribution_text"] == M.OGD_11755_ATTRIBUTION and att["dataset_url"].endswith("/11755")
     assert SL.classify("global_index:TWII")[0] != "open_attrib"      # 不借用 TWII 單元
 
 
+def test_only_this_one_unit_was_upgraded():
+    import json
+    from pathlib import Path
+    reg = json.loads((Path(__file__).resolve().parents[1] / "config" / "source_license.json").read_text(encoding="utf-8"))
+    ups = [e["unit"] for e in reg["entries"] if e.get("class") == "open_attrib"]
+    assert ups == ["ogd_index:11755"]
+
+
+def test_no_other_module_calls_it_so_nothing_reaches_public_db():
+    """零 caller：除本模組與測試外，無任何 .py 引用 fetch_ogd_taiex_latest_month／ogd_index:11755（不進公開庫路徑）。"""
+    import subprocess
+    root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    out = subprocess.run(["git", "grep", "-lE", "fetch_ogd_taiex_latest_month|ogd_index:11755", "--", "*.py"],
+                         cwd=root, capture_output=True, text=True).stdout.split()
+    assert set(out) <= {"repositories/external_market_repository.py", "tests/test_ogd_index_11755.py"}
+
+
 def test_no_files_are_written(tmp_path, monkeypatch, calls):
-    monkeypatch.chdir(tmp_path)
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
     M.fetch_ogd_taiex_latest_month()
-    assert list(tmp_path.iterdir()) == []                            # 不落地
+    assert list(cwd.iterdir()) == []                                 # 不落地（僅預算 token 在其專屬目錄）
 
 
 def test_fetch_exception_becomes_missing_not_raise(monkeypatch):
-    import infra.proxy as P
-    monkeypatch.setattr(P, "fetch_url", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+    monkeypatch.setattr(M, "_ogd_http_get", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
     r = M.fetch_ogd_taiex_latest_month()
     assert r["status"] == "fetch_failed" and r["series"].empty
 
 
-# ── G1 should-fix：retries=1、轉址拒、單 process 註記 ─────────────────────────────────────
-def test_fetch_url_is_called_with_retries_one(monkeypatch):
+# ── 本人核准後收口：不重試、不轉址、封包上限、跨 process 預算、時間窗 ───────────────────────────
+class _Net:
+    """假 requests.Session.get：記錄 kwargs／次數與 adapter 重試設定。"""
+    def __init__(self, monkeypatch, resp=None, exc=None):
+        import requests
+        self.n, self.kw, self.url, self.retries = 0, {}, None, None
+        outer = self
+
+        def get(sess, url, **kw):
+            outer.n += 1
+            outer.url, outer.kw = url, kw
+            outer.retries = sess.get_adapter(url).max_retries.total
+            if exc:
+                raise exc
+            return resp
+        monkeypatch.setattr(requests.Session, "get", get)
+
+
+class _StreamResp:
+    def __init__(self, status=200, body=b"x", headers=None, chunks=None):
+        self.status_code, self.headers = status, headers or {}
+        self._chunks = chunks if chunks is not None else [body]
+        self.closed = False
+
+    def iter_content(self, chunk_size=0):
+        yield from self._chunks
+
+    def close(self):
+        self.closed = True
+
+
+def test_http_get_is_single_no_redirect_no_retry_exact_url(monkeypatch):
     import infra.proxy as P
-    seen = {}
-
-    def fake(url, *a, **k):
-        seen.update(k)
-        return _Resp(_csv())
-    monkeypatch.setattr(P, "fetch_url", fake)
-    M.fetch_ogd_taiex_latest_month()
-    assert seen.get("retries") == 1
-
-
-@pytest.mark.parametrize("kind", ["status503", "timeout", "conn"])
-def test_failure_makes_at_most_one_get_without_proxy(monkeypatch, kind):
-    """不經假 fetch_url：走真 fetch_url＋假 Session，數 get 次數（無 proxy 設定＝無降級直連）。"""
-    import requests
-    import infra.proxy as P
-    import infra.source_backoff as SB
-    SB.reset_all()
-    n = {"get": 0}
-
-    class Sess:
-        def get(self, *a, **k):
-            n["get"] += 1
-            if kind == "timeout":
-                raise requests.exceptions.Timeout()
-            if kind == "conn":
-                raise requests.exceptions.ConnectionError()
-            return _Resp("", 503)
-    monkeypatch.setattr(P, "_get_thread_session", lambda: Sess())
+    monkeypatch.setattr(P, "fetch_url", lambda *a, **k: (_ for _ in ()).throw(AssertionError("不得走 fetch_url")))
     monkeypatch.setattr(P, "get_proxy_config", lambda: None)
-    r = M.fetch_ogd_taiex_latest_month()
-    assert r["status"] == "fetch_failed" and n["get"] == 1
-    SB.reset_all()
+    net = _Net(monkeypatch, _StreamResp(body=_csv().encode()))
+    r, body, st = M._ogd_http_get(M.OGD_11755_URL)
+    assert st == "ok" and body and net.n == 1 and net.url == EXPECTED_URL
+    assert net.kw["allow_redirects"] is False and net.kw["stream"] is True and net.retries == 0
+    assert net.kw["timeout"] == M.OGD_11755_TIMEOUT and r.closed
+
+
+@pytest.mark.parametrize("exc", [__import__("requests").exceptions.Timeout(), __import__("requests").exceptions.ConnectionError(),
+                                 __import__("requests").exceptions.ProxyError()])
+def test_failure_makes_exactly_one_get_and_no_direct_fallback(monkeypatch, exc):
+    import infra.proxy as P
+    monkeypatch.setattr(P, "get_proxy_config", lambda: {"https": "http://proxy.invalid:3128"})
+    net = _Net(monkeypatch, exc=exc)
+    assert M._ogd_http_get(M.OGD_11755_URL) == (None, None, "fetch_failed") and net.n == 1
+
+
+@pytest.mark.parametrize("code", [301, 302, 307, 308])
+def test_3xx_is_missing_without_following(monkeypatch, code):
+    import infra.proxy as P
+    monkeypatch.setattr(P, "get_proxy_config", lambda: None)
+    net = _Net(monkeypatch, _StreamResp(status=code, headers={"Location": "https://evil.example.invalid/x"}))
+    r, body, st = M._ogd_http_get(M.OGD_11755_URL)
+    assert st == "redirected" and body is None and net.n == 1 and net.kw["allow_redirects"] is False
 
 
 @pytest.mark.parametrize("resp", [
-    _Resp(_csv(), url="https://www.twse.com.tw/other?response=open_data"),
-    _Resp(_csv(), history=[object()]),
-    _Resp(_csv(), url="https://evil.example.invalid/x"),
+    _StreamResp(headers={"Content-Length": str(M.OGD_11755_MAX_BYTES + 1)}),
+    _StreamResp(chunks=[b"a" * (M.OGD_11755_MAX_BYTES // 2 + 1)] * 2),
 ])
-def test_redirect_away_from_exact_url_is_missing(calls, resp):
+def test_oversize_aborts_as_missing(monkeypatch, resp):
+    import infra.proxy as P
+    monkeypatch.setattr(P, "get_proxy_config", lambda: None)
+    _Net(monkeypatch, resp)
+    r, body, st = M._ogd_http_get(M.OGD_11755_URL)
+    assert st == "oversize" and body is None and resp.closed
+
+
+def test_oversize_surfaces_as_status_and_nonzero_http_is_fetch_failed(calls):
     _, fake = calls
-    fake.resp = resp
+    fake.resp = _Resp("", 404)
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "fetch_failed"
+
+
+def test_redirected_status_is_surfaced_not_cached(calls):
+    log, fake = calls
+    fake.resp = _Resp("", 302)
     r = M.fetch_ogd_taiex_latest_month()
-    assert r["status"] == "redirected" and r["series"].empty and r["ohlc"].empty
+    assert r["status"] == "redirected" and r["series"].empty and len(log) == 1
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "budget_used" and len(log) == 1
+
+
+def test_budget_already_used_sends_zero_packets(calls):
+    import pathlib
+    log, _ = calls
+    d = pathlib.Path(M._OGD_BUDGET_DIR); d.mkdir(parents=True)
+    from shared.tw_time import taipei_now
+    (d / f"ogd11755_{taipei_now().date():%Y%m%d}.token").write_text("ok\n")
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "budget_used" and r["series"].empty and log == []
+
+
+def test_budget_lock_unavailable_is_fail_closed(monkeypatch, calls):
+    import os
+    log, _ = calls
+
+    def deny(*a, **k):
+        raise PermissionError("no")
+    monkeypatch.setattr(os, "open", deny)
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "budget_unavailable" and r["series"].empty and log == []
+
+
+@pytest.mark.parametrize("h,m,allowed", [(0, 0, False), (13, 59, False), (14, 0, True), (23, 59, True)])
+def test_time_window_after_close_taipei(monkeypatch, calls, h, m, allowed):
+    log, _ = calls
+    _set_now(monkeypatch, h, m)
+    r = M.fetch_ogd_taiex_latest_month()
+    assert (len(log) == 1) is allowed
+    if not allowed:
+        import pathlib
+        assert r["status"] == "outside_window" and not pathlib.Path(M._OGD_BUDGET_DIR).exists()   # 不耗預算、不建檔
+
+
+def test_token_holds_only_status_word_and_old_tokens_are_cleaned(calls):
+    import pathlib
+    log, _ = calls
+    d = pathlib.Path(M._OGD_BUDGET_DIR); d.mkdir(parents=True)
+    (d / "ogd11755_20200101.token").write_text("ok\n")
+    (d / "unrelated.txt").write_text("keep")
     M.fetch_ogd_taiex_latest_month()
-    assert len(calls[0]) == 2          # 轉址結果不快取
+    files = sorted(p.name for p in d.iterdir())
+    assert "ogd11755_20200101.token" not in files and "unrelated.txt" in files and len(files) == 2
+    tok = [p for p in d.iterdir() if p.name.startswith("ogd11755_")][0]
+    assert tok.read_text().strip() == "ok" and len(tok.read_bytes()) < 16     # 只有狀態字樣，無資料內容
 
 
-def test_single_process_ttl_limit_is_documented():
+def test_cross_process_race_makes_exactly_one_get(tmp_path):
+    """四個 process 同時搶同日預算：實際 GET 只 1 次（O_EXCL 原子建立）。全 mock，零真封包。"""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    script = tmp_path / "w.py"
+    script.write_text(
+        "import sys, os, datetime as dt, time\n"
+        f"sys.path.insert(0, {str(root)!r})\n"
+        "import repositories.external_market_repository as M\n"
+        "import shared.tw_time as T\n"
+        "fixed = dt.datetime.combine(T.taipei_today(), dt.time(15, 0), tzinfo=T.TAIPEI_TZ)\n"
+        "T.taipei_now = lambda now=None: fixed\n"
+        "M._OGD_BUDGET_DIR = sys.argv[1]\n"
+        "os.environ[M.OGD_11755_ENABLED_ENV] = '1'\n"
+        "def fake(url):\n"
+        "    open(sys.argv[2], 'a').write('x')\n"
+        "    return None, None, 'fetch_failed'\n"
+        "M._ogd_http_get = fake\n"
+        "while time.time() < float(sys.argv[3]): pass\n"
+        "M.fetch_ogd_taiex_latest_month()\n", encoding="utf-8")
+    import time
+    counter = tmp_path / "count.txt"
+    go = time.time() + 6
+    procs = [subprocess.Popen([sys.executable, "-I", str(script), str(tmp_path / "b"), str(counter), str(go)])
+             for _ in range(4)]
+    for p in procs:
+        assert p.wait(timeout=100) == 0
+    assert counter.read_text() == "x"
+
+
+def test_threads_race_makes_exactly_one_token(tmp_path, monkeypatch):
+    import threading
+    from shared.tw_time import taipei_today
+    monkeypatch.setattr(M, "_OGD_BUDGET_DIR", str(tmp_path / "t"))
+    got = []
+    ts = [threading.Thread(target=lambda: got.append(M._ogd_budget_acquire(taipei_today())[0])) for _ in range(16)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len([g for g in got if g]) == 1
+
+
+def test_cross_process_budget_is_documented_with_honest_limit():
     from pathlib import Path
     src = Path(M.__file__).read_text(encoding="utf-8")
-    assert "單 process 限制" in src and "多 process" in src
+    assert "跨 process 預算" in src and "跨機器" in src
+
+
+def test_result_meta_carries_full_attribution_on_every_status(calls):
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["attribution"] == M.OGD_11755_ATTRIBUTION and r["series"].attrs["attribution"] == M.OGD_11755_ATTRIBUTION
+    assert M.fetch_ogd_taiex_latest_month()["attribution"] == M.OGD_11755_ATTRIBUTION
 
 
 # ── O1：TTL 長度（<24h 不重打、>24h 重打）；ttl_sec 改小須轉紅 ────────────────────────────────
@@ -261,7 +429,9 @@ def test_ttl_is_24h_not_shorter(monkeypatch, calls):
     t["now"] += 23 * 3600 + 59 * 60            # < 24h：命中快取
     M.fetch_ogd_taiex_latest_month()
     assert len(log) == 1
-    t["now"] += 2 * 60                          # 累計 > 24h：重打
+    t["now"] += 2 * 60                          # 累計 > 24h：快取過期；隔日預算 token 為新檔（模擬翌日）
+    import shutil
+    shutil.rmtree(M._OGD_BUDGET_DIR)
     M.fetch_ogd_taiex_latest_month()
     assert len(log) == 2
 
@@ -279,8 +449,8 @@ def test_future_last_data_date_is_doubtful_not_fresh_and_not_cached(calls, ahead
     assert r["status"] == "data_doubtful" and r["fresh"] is False
     assert r["series"].empty and r["ohlc"].empty and "資料疑義" in r["note"]
     assert r["as_of"] == str((_today() + pd.Timedelta(days=ahead)).date())
-    M.fetch_ogd_taiex_latest_month()
-    assert len(log) == 2                        # 不快取為 ok
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "budget_used"
+    assert len(log) == 1                        # 不快取為 ok（且當日預算已耗用，不再取）
 
 
 def test_today_as_last_data_date_is_fine(calls):

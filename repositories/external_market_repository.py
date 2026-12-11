@@ -390,30 +390,122 @@ def _ogd_parse(text: str) -> dict:
     return _ogd_result("ok", ohlc=out, series=out["close"].astype(float))
 
 
-# ⚠️ 單 process 限制：TTL 快取在行程記憶體內，「每日至多 1 次」只保證**單一 process**。啟用前須評估多 process／多 worker
-#    （每個 process 各自取一次）；本 PR 旗標預設關，不影響現況。
+# 本人 2026-12-11 核准限定啟用條件（旗標預設仍 off；開啟屬 AI2 收口）：僅此精確 URL、全系統每日收盤後至多 1 次實際 GET、
+# 不重試、不跟隨轉址、單次封包上限、完整顯名、不落地、不進公開庫。
+# 跨 process 預算＝當日台北日期 token 檔（O_CREAT|O_EXCL 原子建立，**先於 GET 取得**；內容只有狀態字樣，無資料）：
+#   已存在（今日已用，不論成敗）／無法建立 ⇒ 不發 GET、回缺（fail-closed）。同一台機器內跨 process 可證；
+#   跨機器（例如多個 Actions runner）不在本機制範圍，啟用前須由 AI2 另行裁定單一執行點。
+OGD_11755_WINDOW_START = (14, 0)       # 台北時間 14:00 起（收盤 13:30 後）才可取；之前不發 GET、不耗預算
+OGD_11755_MAX_BYTES = 262144           # 單次回應上限（256 KiB；最新月份 CSV 僅數 KB）；超過即中止
+OGD_11755_TIMEOUT = (5, 15)            # (連線, 讀取) 秒；逾時即缺、不重試
+_OGD_BUDGET_DIR: "str | None" = None   # None＝系統暫存目錄下 fund_ogd_11755；測試可替換
+
+
+def _ogd_budget_dir() -> str:
+    import os
+    import tempfile
+    return _OGD_BUDGET_DIR or os.path.join(tempfile.gettempdir(), "fund_ogd_11755")
+
+
+def _ogd_budget_acquire(today) -> "tuple[str | None, str]":
+    """原子取得今日預算。回 (token 路徑, 原因)；路徑為 None ＝ 不得發 GET。"""
+    import os
+    d = _ogd_budget_dir()
+    try:
+        os.makedirs(d, exist_ok=True)
+        stamp = today.strftime("%Y%m%d")
+        for n in os.listdir(d):                      # 只清自己命名樣式的舊日期 token（防膨脹）
+            if n.startswith("ogd11755_") and n.endswith(".token") and n != f"ogd11755_{stamp}.token":
+                try:
+                    os.remove(os.path.join(d, n))
+                except OSError:
+                    pass
+        path = os.path.join(d, f"ogd11755_{stamp}.token")
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return None, "budget_used"
+    except OSError:
+        return None, "budget_unavailable"
+    try:
+        os.write(fd, b"acquired\n")
+    finally:
+        os.close(fd)
+    return path, ""
+
+
+def _ogd_budget_record(path: str, status: str) -> None:
+    """把結果狀態字樣（不含資料）寫回 token；失敗不影響結果（預算已耗用）。"""
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(str(status)[:40] + "\n")
+    except OSError:
+        pass
+
+
+def _ogd_http_get(url: str):
+    """單次 GET：不重試、不跟隨轉址、串流讀取並限制位元組。回 (response|None, body|None, status)。
+    沿用 proxy 設定（有設 NAS proxy 時走之；**不降級直連**，故每次只會有一個封包）；不改共用層。"""
+    import requests
+    from infra.proxy import get_proxy_config
+    proxy = get_proxy_config() or {}
+    sess = requests.Session()
+    sess.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+    sess.mount("http://", requests.adapters.HTTPAdapter(max_retries=0))
+    r = None
+    try:
+        r = sess.get(url, timeout=OGD_11755_TIMEOUT, allow_redirects=False, stream=True,
+                     proxies=proxy, verify=not bool(proxy),
+                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                              "Accept-Language": "zh-TW,zh;q=0.9"})
+        code = r.status_code
+        if 300 <= code < 400:
+            return r, None, "redirected"
+        if code != 200:
+            return r, None, f"http_{code}"
+        try:
+            if int(r.headers.get("Content-Length") or 0) > OGD_11755_MAX_BYTES:
+                return r, None, "oversize"
+        except (TypeError, ValueError):
+            pass
+        buf = bytearray()
+        for chunk in r.iter_content(chunk_size=16384):
+            buf.extend(chunk)
+            if len(buf) > OGD_11755_MAX_BYTES:
+                return r, None, "oversize"
+        return r, bytes(buf), "ok"
+    except Exception:  # noqa: BLE001 — 逾時／連線／TLS 一律＝缺；不重試
+        return None, None, "fetch_failed"
+    finally:
+        try:
+            if r is not None:
+                r.close()
+            sess.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 @_ttl_cache(ttl_sec=86400, maxsize=2, cache_if=_ogd_cacheable)
 def _ogd_11755_fetch_cached() -> dict:
-    from infra.proxy import fetch_url
-    from shared.tw_time import taipei_today
+    from shared.tw_time import taipei_now
     if not _ogd_url_allowed(OGD_11755_URL):          # 自檢：常數被改動即拒（不依賴呼叫端）
         return _ogd_result("not_whitelisted", note="URL 不在精確白名單")
-    # retries=1：失敗只走一輪（不在 fetch_url 迴圈內重試）。UA 沿既有、不偽裝。
-    # ⚠️ 已知界線（不改共用基礎設施）：共用 Session 的 urllib3 層對 5xx 另有 ≤2 次重試，且設有 NAS proxy 時
-    #    失敗可能再走一次「降級直連」——兩者皆既有引擎行為，本函式不繞過。
-    r = fetch_url(OGD_11755_URL, timeout=15, retries=1)   # 退避／NAS 中繼／出口守衛沿既有引擎
-    code = getattr(r, "status_code", None)
-    if r is None or code != 200:
-        return _ogd_result("fetch_failed", note=f"HTTP {code}")
-    # 轉址離開精確 URL＝拒：requests 預設會跟隨轉址，故跟隨後驗最終 URL 與歷程；不等或有轉址歷程即缺（丟棄內容）。
-    if getattr(r, "url", None) != OGD_11755_URL or getattr(r, "history", None):
-        return _ogd_result("redirected", note="回應經轉址或最終 URL 非精確白名單：拒用（缺）")
-    res = _ogd_parse(_ogd_decode(getattr(r, "content", b"") or b""))
+    now = taipei_now()
+    if (now.hour, now.minute) < OGD_11755_WINDOW_START:
+        return _ogd_result("outside_window", note="未到收盤後取數時間窗（台北 14:00 起）；不發請求、不耗預算")
+    token, why = _ogd_budget_acquire(now.date())
+    if token is None:                                # 預算已用或無法取得鎖 ⇒ fail-closed、零封包
+        return _ogd_result(why, note="今日預算已用或無法取得預算鎖：不發請求（缺）")
+    r, body, st = _ogd_http_get(OGD_11755_URL)
+    if st != "ok":
+        _ogd_budget_record(token, st)
+        return _ogd_result("fetch_failed" if st.startswith(("http_", "fetch_")) else st, note=st)
+    res = _ogd_parse(_ogd_decode(body or b""))
     res["fetched_at"] = pd.Timestamp.now("UTC").isoformat()
+    _ogd_budget_record(token, res["status"])
     if res["status"] != "ok":
         return res
     last = pd.Timestamp(res["ohlc"].index.max()).normalize()
-    age = (pd.Timestamp(taipei_today()).normalize() - last).days
+    age = (pd.Timestamp(now.date()).normalize() - last).days
     res["as_of"] = str(last.date())                   # 以回應內最後資料日為準（不是取得日、不是詮釋資料更新日）
     res["age_days"] = int(age)
     if age < 0:
