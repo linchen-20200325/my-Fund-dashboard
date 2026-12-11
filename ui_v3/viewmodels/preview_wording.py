@@ -26,6 +26,7 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_SET_ZONES = "設定頁篩選／紀錄兩區骨架（AI2 2026-12-11 採 (B)；候選字樣，Copy 待核、不合併）"
 _SRC_AI_PAGE = "「AI」頁名取自 DEC-2026-11-03-11 (4) 導覽短標；「不呼叫任何 AI」沿用 ai_demo.unwired_note 既有句尾；NOTE-LEAK-1364（總管2 讀回核可 #1296 comment 7431413609） N3 修頁名誤指（舊句寫「設定頁」）"
 
 
@@ -124,6 +125,11 @@ _LIST = (
     _w("health_no_snapshot", "尚未評估：這次開啟還沒有市場與利率的資料可看。請先到市場頁；本頁不會自行取數。", _SRC_EXEC),
     # ⚙️ 外觀（D3 暗色切片；客戶 2026-12-07 核准 #1296 c7477770308 D4：資料健康度下方獨立區塊、原生單選、明亮預設／暗色）。**新文案屬執行組暫擬，待客戶定字**；
     # 限制句只寫已經過實測的事實（見 tests/ui_v3/test_ui_v3_appearance_*）：同網址重新整理或書籤會保留；不是永久記住、不跨裝置；沒有參數的新分頁預設明亮。
+    # ⚙️ 篩選／紀錄兩區骨架（只有標題與空態；不接資料、不掛四軸卡）。候選字樣全為 Copy 待核。
+    _w("zone_filter_title", "逐項篩選", _SRC_SET_ZONES),
+    _w("zone_filter_empty", "篩選條件尚未開放", _SRC_SET_ZONES),
+    _w("zone_log_title", "取數與分析紀錄", _SRC_SET_ZONES),
+    _w("zone_log_empty", "尚無紀錄", _SRC_SET_ZONES),
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
