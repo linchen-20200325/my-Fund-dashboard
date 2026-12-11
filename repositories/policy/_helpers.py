@@ -381,12 +381,10 @@ def normalize_invest_twd_column(
 
 
 def _normalize_fx(v: Any) -> Optional[float]:
-    if v is None or v == "":
-        return None
-    try:
-        return float(v)
-    except (ValueError, TypeError):
-        return None
+    """G3 帳本 FX 正式修正：bool／NaN／±inf／≤0／非數值／空 → None（缺值≠0、不當 1）；合法正有限值（含數值字串）不變。
+    原因碼請改用 `shared.converters.fx_rate_or_reason`。"""
+    from shared.converters import fx_rate_or_reason
+    return fx_rate_or_reason(v)[0]
 
 def _normalize_float(v: Any, default: float = 0.0) -> float:
     """容錯：'1,234.56' / '' / None → float（失敗回 default）。"""

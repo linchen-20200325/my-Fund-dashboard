@@ -2575,10 +2575,10 @@ def _render_tab3_ai_summary(gemini_key: str) -> None:
     # 「將有換美元換台幣的匯率都改成即時匯率」
     _v2_buf = st.session_state.get("_v2_buf", {}) or {}
     _current_fx_t3_cache: dict[str, float] = {}
-    def _get_current_fx_t3(_ccy: str) -> float:
+    def _get_current_fx_t3(_ccy: str) -> "float | None":
         _ccy = (_ccy or "").strip().upper()
         if not _ccy or _ccy == "TWD":
-            return 0.0
+            return None                # G3：TWD 以 same_currency 明示；空幣別＝未知，不補 0
         if _ccy in _current_fx_t3_cache:
             return _current_fx_t3_cache[_ccy]
         try:
@@ -2591,13 +2591,14 @@ def _render_tab3_ai_summary(gemini_key: str) -> None:
                 _fk_t3 = ""
             _fk_t3 = _fk_t3 or _os_t3.environ.get("FRED_API_KEY", "")
             _v_t3 = _gf_t3(f"{_ccy}TWD=X", fred_api_key=_fk_t3)
-            _current_fx_t3_cache[_ccy] = float(_v_t3) if _v_t3 else 0.0
+            from shared.converters import fx_rate_or_reason as _fxr_t3
+            _current_fx_t3_cache[_ccy] = _fxr_t3(_v_t3)[0]      # 無效（None／0／NaN／bool…）→ None
         except Exception:
-            _current_fx_t3_cache[_ccy] = 0.0
+            _current_fx_t3_cache[_ccy] = None
         return _current_fx_t3_cache[_ccy]
 
     _div_lines: list[str] = []
-    _total_cash, _total_reinv, _total_div = 0.0, 0.0, 0.0
+    _div_items: list = []              # G3：[(代號, 估算 dict)]；缺匯率／輸入者由 aggregate_split_estimates 列為 skipped（不入合計、非 0）
     for _pid, _buf in _v2_buf.items():
         _fdf = _buf.get("fund") if isinstance(_buf, dict) else None
         if _fdf is None or _fdf.empty:
@@ -2627,22 +2628,26 @@ def _render_tab3_ai_summary(gemini_key: str) -> None:
                     break
             if not _ccy_est:
                 continue   # 幣別未知 / 衝突 → 沿用既有「跳過估算」
+            from repositories.policy_repository import split_fx_args as _split_fx_args  # noqa: PLC0415
             _est = estimate_dividend_split(
                 invest_twd=_inv, annual_div_rate_pct=_adr,
                 div_cash_pct=float(_r.get("div_cash_pct", 100) or 100),
-                avg_nav=float(_r.get("avg_nav", 0) or 0),
-                avg_fx=float(_r.get("avg_fx", 0) or 0),
-                current_fx=_get_current_fx_t3(_ccy_est),
+                avg_nav=_r.get("avg_nav"),
+                avg_fx=_r.get("avg_fx"),
+                **_split_fx_args(_ccy_est, _get_current_fx_t3(_ccy_est)),   # G3：current_fx 守衛＋same_currency 僅確證 TWD
             )
-            _total_div += _est["annual_div_twd"]
-            _total_cash += _est["cash_twd"]
-            _total_reinv += _est["reinvest_twd"]
+            _div_items.append((_code, _est))
+            if _est["annual_div_twd"] is None:         # 缺匯率／輸入：不顯示 0、不入合計（由 aggregate 列入 skipped）
+                continue
             if len(_div_lines) < 6:
                 _div_lines.append(
                     f"  - {_code}（{_pid}）：現金{int(_est['cash_pct'])}%/"
                     f"單位{int(_est['unit_pct'])}%　年配息估{int(_est['annual_div_twd']):,} TWD"
                     f"（現金{int(_est['cash_twd']):,} / 再投入{int(_est['reinvest_twd']):,}）"
                 )
+    from repositories.policy_repository import aggregate_split_estimates as _agg_split, skipped_note as _skipped_note  # noqa: PLC0415
+    _agg = _agg_split(_div_items)
+    _total_div, _total_cash, _total_reinv = _agg["total_div"], _agg["total_cash"], _agg["total_reinv"]
     if _total_div > 0:
         lines.append("- **📊 年配息現金/單位拆分估算（v18.160 新增）**：")
         lines.append(
@@ -2651,6 +2656,9 @@ def _render_tab3_ai_summary(gemini_key: str) -> None:
             f"｜再投入 {int(_total_reinv):,} ({_total_reinv/_total_div*100:.0f}%)"
         )
         lines.extend(_div_lines)
+    _skip_line = _skipped_note(_agg["skipped"])      # G3：缺值必揭露——放在 `_total_div > 0` 守衛之外，全部缺匯率也必顯示
+    if _skip_line:
+        lines.append(_skip_line)
 
     snapshot = "\n".join(lines)
     # v18.196（Task3）：依組合「主資產類別」過濾既有新聞（不額外打網路）。

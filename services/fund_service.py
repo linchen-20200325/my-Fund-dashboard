@@ -1600,18 +1600,36 @@ def fetch_fund_from_moneydj_url_enriched(url: str, oauth_client=None) -> dict:
 
 # ── calc_dividend_estimate ───────────────────────────────────────────
 def calc_dividend_estimate(nav, invest_amount, monthly_div, annual_div,
-                           dist_freq, currency, usd_twd=32.0) -> dict:
+                           dist_freq, currency, usd_twd=None) -> dict:
+    """配息估算。G3 帳本 FX 正式修正：移除硬編 USD/TWD=32.0 預設與「EUR／AUD 套 USD 匯率」「未知幣別當 1.0」：
+    TWD → 匯率 1.0（同幣別確證）；USD → 須由呼叫端明確傳入有效 `usd_twd`（bool／NaN／inf／≤0／None → TWD 欄 None＋`fx_reason`）；
+    EUR／AUD／其他幣別 → 無對應匯率來源 → TWD 欄 None＋`fx_unsupported_currency`（空幣別 → `currency_missing`）。
+    原幣欄位（units／per_dist／monthly／annual）不依賴匯率，照常輸出。"""
     if nav<=0 or invest_amount<=0: return {}
     units=invest_amount/nav
     freq_n={"monthly":12,"quarterly":4,"annual":1}.get(dist_freq,12)
     freq_l={"monthly":"每月","quarterly":"每季","annual":"每年"}.get(dist_freq,"每月")
-    rate=usd_twd if currency.upper() in ("USD","EUR","AUD") else 1.0
+    from shared.converters import fx_rate_or_reason as _fx_ok
+    _c = str(currency or "").strip().upper()
+    if _c == "TWD":
+        rate, _fx_reason = 1.0, None
+    elif _c == "USD":
+        import numbers as _num
+        if isinstance(usd_twd, bool) or not isinstance(usd_twd, _num.Real):
+            rate, _fx_reason = None, "fx_non_numeric"          # 無字串 production caller 證據：非 int／float（含 bool、數值字串）一律拒收
+        else:
+            rate, _fx_reason = _fx_ok(usd_twd)
+    elif not _c:
+        rate, _fx_reason = None, "currency_missing"
+    else:
+        rate, _fx_reason = None, "fx_unsupported_currency"
     return dict(
         units=round(units,4), per_dist=round(units*annual_div/freq_n,4),
         freq_label=freq_l, monthly=round(units*monthly_div,4),
         annual=round(units*annual_div,4),
-        monthly_twd=round(units*monthly_div*rate,0),
-        annual_twd=round(units*annual_div*rate,0),
+        monthly_twd=None if rate is None else round(units*monthly_div*rate,0),
+        annual_twd=None if rate is None else round(units*annual_div*rate,0),
+        fx_reason=_fx_reason,
     )
 
 

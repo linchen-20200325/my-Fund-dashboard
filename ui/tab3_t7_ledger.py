@@ -988,10 +988,13 @@ def render_t7_section() -> None:
                         # v18.154：read-only 自動算單位數預覽（公式 (4) 反推）
                         if _inv > 0 and _cu > 0 and _fx > 0:
                             _u_calc = _t7_compute_units(_inv, _cu, _fx)
-                            st.caption(
-                                f"⬜ 持有單位數（自動算）≈ **{_u_calc:.4f}**　"
-                                f"·　{_inv:,} / ({_cu:.4f} × {_fx:.4f})"
-                            )
+                            if _u_calc is None:                       # G3：算不出來（bool／NaN 等）→ 退回既有預設，不顯示 0
+                                _u_calc = _u_default
+                            else:
+                                st.caption(
+                                    f"⬜ 持有單位數（自動算）≈ **{_u_calc:.4f}**　"
+                                    f"·　{_inv:,} / ({_cu:.4f} × {_fx:.4f})"
+                                )
                         else:
                             _u_calc = _u_default
                         _init_inputs[_pk_f] = (_c, _u_calc, _cu, _fx, _ccy,
@@ -1017,7 +1020,9 @@ def render_t7_section() -> None:
                         if _anw <= 0 and _cumul_div > 0 and _u > 0:
                             from repositories.policy_repository import (
                                 avg_nav_with_div_from_cumul_div_twd as _anwd_calc)
-                            _anw = _anwd_calc(_cu, _fx, _u, _cumul_div)
+                            _anw_r = _anwd_calc(_cu, _fx, _u, _cumul_div)
+                            if _anw_r is not None:                    # G3：None＝無法推算 → 保留原值，不以 0.0 覆寫
+                                _anw = _anw_r
                         # v18.28: pid 變更 → 更新 fund.policy_id + 紀錄遷移
                         _f_obj = _fund_by_pk.get(_pk_f) or {}
                         if _pid_new != _pid_old:

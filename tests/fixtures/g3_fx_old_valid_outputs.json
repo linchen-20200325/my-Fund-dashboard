@@ -1,0 +1,71 @@
+{
+ "compute_units|fx=有效31.5": "40c299e79e79e79e",
+ "avg_nav_with_div|fx=有效31.5": "4020d34d34d34d35",
+ "avg_nav_with_div|截零": "0000000000000000",
+ "avg_nav_with_div|cumul_div=0": "4024000000000000",
+ "avg_nav_with_div|真0(nav=div/unit)": "0000000000000000",
+ "split|avg=cur=31(valid)": {
+  "annual_div_twd": "40ed4c0000000000",
+  "cash_twd": "40e7700000000000",
+  "reinvest_twd": "40c7700000000000",
+  "new_units": "40435ad6b5ad6b5b",
+  "fx_ratio": "3ff0000000000000",
+  "cash_pct": "4054000000000000",
+  "unit_pct": "4034000000000000",
+  "div_cash_pct_state": "value",
+  "div_cash_pct_raw": 80
+ },
+ "split|cur_nav=11": {
+  "annual_div_twd": "40ee3def7bdef7be",
+  "cash_twd": "40de3def7bdef7bd",
+  "reinvest_twd": "40de3def7bdef7bf",
+  "new_units": "4055fe7f9fe7f9ff",
+  "fx_ratio": "3ff0842108421084",
+  "cash_pct": "4049000000000000",
+  "unit_pct": "4049000000000000",
+  "div_cash_pct_state": "value",
+  "div_cash_pct_raw": 50
+ },
+ "calc_div_est|USD|usd_twd=有效31.5": {
+  "units": "4059000000000000",
+  "per_dist": "4024000000000000",
+  "freq_label": "每月",
+  "monthly": "4024000000000000",
+  "annual": "405e000000000000",
+  "monthly_twd": "4073b00000000000",
+  "annual_twd": "40ad880000000000"
+ },
+ "calc_div_est|TWD|usd_twd=31.0": {
+  "units": "4059000000000000",
+  "per_dist": "4024000000000000",
+  "freq_label": "每月",
+  "monthly": "4024000000000000",
+  "annual": "405e000000000000",
+  "monthly_twd": "4024000000000000",
+  "annual_twd": "405e000000000000"
+ },
+ "write_policy_v2|avg_fx=有效31.5|units空": [
+  "P",
+  "AAA",
+  "x",
+  "USD",
+  "",
+  3000000,
+  "4059000000000000",
+  "40c299e79e79e79e",
+  "4024000000000000",
+  "403f800000000000"
+ ],
+ "write_policy_v2|avg_fx=有效31.5|units=100": [
+  "P",
+  "AAA",
+  "x",
+  "USD",
+  "",
+  3000000,
+  "4059000000000000",
+  "4059000000000000",
+  "4024000000000000",
+  "403f800000000000"
+ ]
+}
