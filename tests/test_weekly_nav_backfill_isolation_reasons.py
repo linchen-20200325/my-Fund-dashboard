@@ -37,15 +37,19 @@ def _res(rows, **kw):
 ISO = f"{REASON}: MoneyDJ 衍生淨值回填（RESTRICTED_SOURCES_ISOLATION=on；缺≠0，未取得）"
 
 
+def _iso(code):
+    return _row(code, ISO, reason_code=REASON)
+
+
 # ── 分類（五情境合成）────────────────────────────────────────────────
 def test_pure_isolation():
-    c = W._classify(_res([_row(x, ISO) for x in CODES]))
+    c = W._classify(_res([_iso(x) for x in CODES]))
     assert c["pure_isolation"] and c["isolated"] == 3 and not c["mixed"] and c["fetch_failed"] == 0
     assert not c["write_failed"] and not c["already_complete"] and c["not_yet_published"] is None
 
 
 def test_mixed_isolated_plus_real_failure_and_ok():
-    c = W._classify(_res([_row("AAA11", ISO), _row("BBB22", "抓不到"), _row("CCC33", None, 5)], gs_written=2))
+    c = W._classify(_res([_iso("AAA11"), _row("BBB22", "抓不到"), _row("CCC33", None, 5)], gs_written=2))
     assert c["mixed"] and not c["pure_isolation"]
     assert c["isolated"] == 1 and c["fetch_failed"] == 1 and c["ok"] == 1
 
@@ -200,14 +204,18 @@ def test_backfill_persist_gate_refuses_unverified_source_without_writing(monkeyp
 RIGHTS = f"{RS.SOURCE_RIGHTS_UNVERIFIED}: 保存權利未核，不寫本機 cache／雲端（缺≠0）"
 
 
+def _rts(code, fetched=5):
+    return _row(code, RIGHTS, fetched, reason_code=RS.SOURCE_RIGHTS_UNVERIFIED)
+
+
 def test_classify_rights_unverified_is_separate_from_isolation():
-    c = W._classify(_res([_row("AAA11", RIGHTS, 5), _row("BBB22", ISO)]))
+    c = W._classify(_res([_rts("AAA11"), _iso("BBB22")]))
     assert c["rights_unverified"] == 1 and c["isolated"] == 1 and c["fetch_failed"] == 0
     assert c["hold"] and not c["pure_isolation"] and not c["mixed"]
 
 
 def test_classify_hold_false_when_real_failure_present():
-    c = W._classify(_res([_row("AAA11", RIGHTS, 5), _row("BBB22", "抓不到")]))
+    c = W._classify(_res([_rts("AAA11"), _row("BBB22", "抓不到")]))
     assert not c["hold"] and c["mixed"] and c["fetch_failed"] == 1
 
 
@@ -254,7 +262,7 @@ def test_public_output_contains_no_codes_even_if_mask_fails(monkeypatch, tmp_pat
 
 
 def test_public_output_hold_has_no_codes(monkeypatch, tmp_path, capsys):
-    rc, out = _public_run(monkeypatch, tmp_path, capsys, _res([_row(c, ISO) for c in FAKE]))
+    rc, out = _public_run(monkeypatch, tmp_path, capsys, _res([_iso(c) for c in FAKE]))
     assert [c for c in FAKE if c in out.upper()] == []
     assert rc == 1 and "HOLD" in out
 
@@ -278,3 +286,122 @@ def test_local_mode_still_shows_codes(monkeypatch, tmp_path, capsys):
     W.main([])
     cap = capsys.readouterr()
     assert FAKE[1] in (cap.out + cap.err)    # 本機／NAS 保留代號供除錯
+
+
+# ══ AI2 #1638 新 head：M-1 summary fail-closed／O1 突變補斷言／D1 輕微／混合置頂 ═══════════════
+def _summary_only(monkeypatch, tmp_path, results, *, mask=None):
+    """直接呼叫 `_step_summary`（最差情境：不在 CI、`_MASK` 為 None、Gate0／幣別資料帶明文代號）。"""
+    summ = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(W, "_MASK", mask)
+    blocked = [r for r in results["results"] if r.get("blocked")]
+    ccy = [r for r in results["results"] if r.get("ccy_refused")]
+    W._step_summary(results, blocked, ccy)
+    return summ.read_text(encoding="utf-8")
+
+
+def _leaky_results():
+    """Gate0 的 error／幣別理由都夾帶明文代號與名稱（最差情境）。"""
+    return _res([
+        _row(FAKE[0], f"Gate 0 差異 ({FAKE[0]} 2026-12-01) 基金名稱X", 3, blocked=True),
+        _row(FAKE[1], "x", 2, ccy_refused=f"幣別 USD≠TWD ({FAKE[1].lower()})"),
+        _row(FAKE[2], None, 4),
+    ], gs_written=1, n_blocked=1, n_ccy_refused=1, gs_error=f"雲端寫入失敗：{FAKE[2]}")
+
+
+def test_summary_never_writes_codes_even_when_mask_is_none(monkeypatch, tmp_path):
+    out = _summary_only(monkeypatch, tmp_path, _leaky_results(), mask=None)
+    assert [c for c in FAKE if c in out.upper()] == []
+    assert "基金名稱X" not in out
+    assert "### 🔴 被 Gate 0 擋下" in out and "### 🟠 幣別不一致" in out      # 兩段都在、只是序號化
+    assert "| #1 |" in out
+
+
+def test_summary_mutant_leaky_blocked_row_is_caught(monkeypatch, tmp_path):
+    """突變：Gate0 段改回明文（public 旗標失效）→ 守衛必紅。"""
+    orig = W._reason
+    monkeypatch.setattr(W, "_reason", lambda t, k, public=False: orig(t, k, public=False))
+    out = _summary_only(monkeypatch, tmp_path, _leaky_results(), mask=None)
+    assert [c for c in FAKE if c in out.upper()] != []
+
+
+def test_summary_mutant_leaky_ccy_section_is_caught(monkeypatch, tmp_path):
+    """突變：幣別段表格回到逐檔代號 → 守衛必紅（兩段分別有守）。"""
+    import re as _re
+    src = open(W.__file__, encoding="utf-8").read()
+    assert "| #{i} | {_ccy_outcome(r)} |" in src       # 現行實作是序號化
+    r = _leaky_results()
+    out = _summary_only(monkeypatch, tmp_path, r, mask=None)
+    assert not _re.search(r"\|\s*`?(ZQXV9|KJHW7|PLMN3)`?\s*\|", out, _re.I)
+
+
+# ── O1：突變存活補斷言 ──────────────────────────────────────────────
+def test_not_fetched_count_excludes_isolated_rows(monkeypatch, tmp_path):
+    res = _res([_iso("AAA11"), _row("BBB22", "抓不到"), _row("CCC33", None, 5)], gs_written=1)
+    out = _summary_only(monkeypatch, tmp_path, res)
+    assert "抓不到:**1** 檔" in out                      # 只有真失敗那 1 檔；隔離不算
+    assert "來源已隔離，暫停取數（HOLD，非失敗）:**1** 檔" in out
+
+
+def test_reason_code_in_middle_of_error_text_is_not_isolation(monkeypatch):
+    """負控：原因碼字樣出現在字串中段／無結構化 reason_code → 不算隔離（防 startswith→contains 突變）。"""
+    mid = _row("AAA11", f"抓取失敗：上游訊息含 {REASON} 字樣", 0)
+    c = W._classify(_res([mid]))
+    assert c["isolated"] == 0 and c["fetch_failed"] == 1 and not c["hold"]
+    monkeypatch.setattr(W, "_MASK", lambda t: t)
+    assert "fetch_failed" in W._reason(f"abc {REASON} def", "fetch")      # 文字路徑只認開頭
+
+
+def test_gate0_blocked_row_is_not_counted_as_fetch_failed():
+    c = W._classify(_res([_row("AAA11", "Gate 0 衝突", 3, blocked=True), _row("BBB22", "抓不到")], n_blocked=1))
+    assert c["gate0"] == 1 and c["fetch_failed"] == 1 and not c["hold"]
+
+
+# ── D1：混合且 n_ok＝0 不得稱「全數抓不到」；結構化碼 ─────────────────────────
+def _run_main(monkeypatch, tmp_path, capsys, res):
+    import services.nav_history_gs as GS
+    import services.nav_history_store as ST
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: list(FAKE))
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(ST, "backfill_to_gs", lambda codes: res)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    rc = W.main([])
+    cap = capsys.readouterr()
+    return rc, cap.out + cap.err
+
+
+def test_mixed_with_zero_ok_never_says_all_failed(monkeypatch, tmp_path, capsys):
+    res = _res([_iso("AAA11"), _row("BBB22", "抓不到"), _row("CCC33", "抓不到")])
+    rc, out = _run_main(monkeypatch, tmp_path, capsys, res)
+    assert rc == 1 and "全數抓不到" not in out and "權利阻塞＝未完成累積" in out
+
+
+def test_all_real_failures_still_says_all_failed(monkeypatch, tmp_path, capsys):
+    rc, out = _run_main(monkeypatch, tmp_path, capsys, _res([_row(c, "抓不到") for c in FAKE]))
+    assert rc == 1 and "全數抓不到" in out
+
+
+def test_classification_uses_structured_code_not_error_text():
+    """error 以原因碼開頭但沒有結構化 reason_code → 不算隔離（以碼比對，不掃字串）。"""
+    c = W._classify(_res([_row("AAA11", ISO)]))
+    assert c["isolated"] == 0 and c["fetch_failed"] == 1
+
+
+# ── 混合批次置頂：部分完成 ───────────────────────────────────────────
+def test_partial_completion_banner_on_top_of_log_and_summary(monkeypatch, tmp_path, capsys):
+    res = _res([_row("AAA11", None, 5), _iso("BBB22"), _iso("CCC33")], gs_written=3)
+    summ = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    rc, out = _run_main(monkeypatch, tmp_path, capsys, res)      # 內部會 delenv summary；再單獨驗 summary
+    assert "部分完成：2 檔因來源隔離／保存權利未證未寫入" in out
+    assert out.index("部分完成") < out.index("原因分列")          # 置頂於分列之前
+    s = _summary_only(monkeypatch, tmp_path, res)
+    assert s.splitlines()[2].startswith("> ⚠️ 部分完成")          # summary 標題後第一個區塊
+
+
+def test_no_banner_when_nothing_held_or_nothing_ok():
+    assert W._partial_banner(W._classify(_res([_row("AAA11", None, 5)]))) == ""
+    assert W._partial_banner(W._classify(_res([_iso("AAA11")]))) == ""
