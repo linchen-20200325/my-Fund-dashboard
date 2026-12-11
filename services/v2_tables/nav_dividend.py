@@ -1069,7 +1069,7 @@ def _merge_one(code, one, acc):
     if one["withheld"] and code not in acc["withheld"]:
         acc["withheld"][code] = one["withheld"]
     if one["skipped"]:
-        acc["skipped"][code] = one["skipped"]
+        acc["skipped"][code] = list(acc["skipped"].get(code, [])) + list(one["skipped"])   # 不覆蓋隔離原文（含本地失敗行）
     if one["provenance"] is not None:
         acc["provenance"][code] = one["provenance"]
 
@@ -1450,7 +1450,9 @@ def _div_from_chain(res, full_key: str, isolated=()) -> dict:
     if isolated and not res.get("dividends"):
         # 沒有配息列、又有來源被隔離擋下：原因碼進 error（缺≠0；不讓「空清單」被讀成沒配息或抓不到）
         if _isolation_pure(isolated, _chain_failure_lines(res)):
-            return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(isolated)}
+            # 灰態不吞本地失敗（O1 M-2）：不含隔離碼的失敗行（如預存檔損毀）一併保留在原文，燈號不變
+            local = [str(x) for x in _chain_failure_lines(res) if RESTRICTED_REASON not in str(x)]
+            return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(list(isolated) + local)}
         # 混合：另有放行的來源，空清單不全是隔離造成 → 不在這裡造 error（交給既有的配息判讀走紅／未定），僅不吞隔離揭露
         outcome = res.get(DIVIDENDS_OUTCOME_KEY)
         if not (isinstance(outcome, dict) and outcome.get("outcome") == DIV_OUTCOME_NONE):

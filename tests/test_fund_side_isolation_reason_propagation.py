@@ -262,3 +262,70 @@ def test_isolation_pure_helper_directly(isolation_on):
     assert ND._isolation_pure(pure_ev, ["fetch_error: fetch_nav('X') 即時網址與預存檔皆失敗"]) is True   # 彙總標籤不影響
     assert ND._isolation_pure(mixed_ev, []) is False
     assert ND._isolation_pure((), []) is False
+
+
+# ───────── O1 M-2／G1 S1・S2：灰態不吞本地失敗、守衛冪等安裝、urllib3 池層放行計數負控 ─────────
+
+_LOCAL_FAIL = "預存檔損毀：cache/nav/ZZ9999.json JSONDecodeError"
+
+
+def _fake_with_local_failure(series=None):
+    def fake(chain_code, return_page_type=False):
+        try:
+            RS.check_url(_URL)
+        except OSError:
+            pass
+        res = {"series": series if series is not None else pd.Series(dtype=float), "full_key": "ZZ9999",
+               "dividends": [], "error": _LOCAL_FAIL}
+        return (res, "yp010001") if return_page_type else res
+    return fake
+
+
+def test_nav_grey_state_keeps_local_failure_line_in_skipped(monkeypatch, isolation_on):
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_with_local_failure())
+    out = ND.build_nav_table([_fund()])
+    assert out["errors"] == {} and out["withheld"].get("ZZ9999") == ND.WITHHELD_RESTRICTED_ISOLATED   # 燈號不變
+    assert any(_LOCAL_FAIL in x for x in out["skipped"].get("ZZ9999", []))                             # 本地失敗行不丟
+
+
+def test_dividend_grey_state_keeps_local_failure_line_in_skipped(monkeypatch, isolation_on):
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_with_local_failure(_usable_series()))
+    div = ND.build_nav_dividend_tables([_fund()])["dividend"]
+    assert div["errors"] == {} and div["withheld"].get("ZZ9999") == ND.WITHHELD_RESTRICTED_ISOLATED
+    assert any(_LOCAL_FAIL in x for x in div["skipped"].get("ZZ9999", []))
+
+
+def test_collect_isolation_events_installs_egress_guard_on_entry_and_is_idempotent(monkeypatch):
+    """S1：進入收集範圍即呼叫 install_egress_guard（冪等）；三層包裝裝好且重複安裝不疊包。"""
+    import urllib.request as ur
+    import requests
+    from urllib3.connectionpool import HTTPConnectionPool as Pool
+    calls = []
+    real = RS.install_egress_guard
+    monkeypatch.setattr(RS, "install_egress_guard", lambda: (calls.append(1), real())[1])
+    with RS.collect_isolation_events():
+        pass
+    assert calls == [1]
+    send_before = requests.Session.send
+    with RS.collect_isolation_events():
+        pass
+    assert calls == [1, 1] and requests.Session.send is send_before        # 冪等：不重複包裝
+    for fn in (requests.Session.send, ur.OpenerDirector.open, Pool.urlopen):
+        assert getattr(fn, RS._GUARD_FLAG, False), fn
+
+
+def test_urllib3_pool_layer_counts_passed_for_open_host(monkeypatch, isolation_on):
+    """S2 負控：連線池層放行（非隔離主機）必須計入 passed；拿掉 `check_host`→`_note_passed` 即轉紅。"""
+    from urllib3.connectionpool import HTTPConnectionPool
+    RS.install_egress_guard()
+    pool = HTTPConnectionPool("open-host.invalid", port=9, timeout=0.2, retries=False)
+    with RS.collect_isolation_events() as ev:
+        try:
+            pool.urlopen("GET", "/")
+        except Exception:
+            pass                                          # .invalid 連不上；只關心守衛已放行並計數
+    assert ev.passed == 1 and not ev.pure
+    with RS.collect_isolation_events() as ev2:
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            HTTPConnectionPool("www.moneydj.com", timeout=0.2, retries=False).urlopen("GET", "/")
+    assert ev2.passed == 0 and ev2.pure

@@ -155,6 +155,10 @@ class IsolationEvents(list):
 @contextlib.contextmanager
 def collect_isolation_events():
     """範圍內 `check_url`／`check_host` 擋下的訊息（含 REASON 碼）依序記進回傳物（list 子類，附 `passed`／`pure`）。可巢狀（內層獨立）。"""
+    try:   # G1 S1：守衛原為 infra.proxy import 副作用；僅 import 部分模組時三層未裝 → 進入範圍即冪等補裝（失敗不阻斷：僅少了放行計數）
+        install_egress_guard()
+    except Exception:  # noqa: BLE001
+        pass
     events = IsolationEvents()
     token = _EVENTS.set(events)
     try:
