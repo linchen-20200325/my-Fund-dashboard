@@ -255,13 +255,18 @@ _REASON_CODES = {"fetch": "fetch_failed", "gate0": "gate0_integrity_mismatch",
 _EXC_PREFIX = re.compile(r"\s*([A-Za-z_][\w.]*(?:Error|Exception|Timeout|Warning))\b")
 
 
-def _reason(text, kind: str, public: bool = False) -> str:
+def _reason(text, kind: str, public: bool = False, code: str = "") -> str:
     """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
     自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
     Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
     if _MASK is None and not public and not _ci_mode():
         return str(text or "")   # 僅本機／NAS（非 CI）才保留原文；CI 即使遮蔽層缺席也只輸出固定原因碼
     t = str(text or "")
+    # 結構化原因碼優先（D1 補六十七）：顯示以 reason_code 為準，不依賴 error 文字是否以原因碼開頭
+    if code == _ISOLATION_REASON:
+        return f"{_ISOLATION_REASON}（來源已隔離，暫停取數；HOLD）"
+    if code == _RIGHTS_UNVERIFIED:
+        return f"{_RIGHTS_UNVERIFIED}（保存權利未證，未寫入；HOLD）"
     if not t.strip():
         return ""
     if _is_isolated_error(t):
@@ -542,9 +547,9 @@ def _main(argv=None) -> int:
             _log(f"  ✅ {_tag(r)}: 抓到 {r['fetched']} 筆 ({r['date_min']}~{r['date_max']}) "
                  f"src={r.get('source')}")
         elif _row_code(r) == _ISOLATION_REASON:
-            _log(f"  ⏸ {_tag(r)}: 【來源已隔離，暫停取數（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
+            _log(f"  ⏸ {_tag(r)}: 【來源已隔離，暫停取數（HOLD；非取數失敗）】{_reason(r['error'], 'fetch', code=_row_code(r))}")
         elif _row_code(r) == _RIGHTS_UNVERIFIED:
-            _log(f"  ⏸ {_tag(r)}: 【保存權利未證，未寫入（HOLD；非取數失敗）】{_reason(r['error'], 'fetch')}")
+            _log(f"  ⏸ {_tag(r)}: 【保存權利未證，未寫入（HOLD；非取數失敗）】{_reason(r['error'], 'fetch', code=_row_code(r))}")
         elif r.get("blocked"):
             # 🔴 不是「抓不到」—— 抓得好好的,是**資料完整性偵測**把它擋下來的。
             _log(f"  🔴 {_tag(r)}: 【Gate 0 擋下,未寫入】{_reason(r['error'], 'gate0')}")
