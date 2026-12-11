@@ -80,8 +80,8 @@ class SeriesNote:
     elapsed_days: Optional[int]
     source: Optional[str]
     fetched_at: Optional[str]
-    # #1617 揭露的資料層欄位（本批無畫面消費者）。**None＝未評估**（單序列路徑沒有經過歸一化的非正值剔除，缺值≠中性：不得讀成「無剔除」）；
-    # 只有 compare（`normalize_pair`）路徑會寫入：excluded_nonpositive_dates＝因原值 ≤ 0 被剔除的日期（升冪 ISO 字串 tuple；已評估且無剔除＝空 tuple）、
+    # #1617 揭露的資料層欄位（本批無畫面消費者）。**None＝未評估**（沒有可評估的點，例如缺／失敗；缺值≠中性：不得讀成「無剔除」）；單序列路徑有點可評估時亦填值（BL-0614 (11)B）；
+    # compare（`normalize_pair`）與單序列路徑會寫入：excluded_nonpositive_dates＝因原值 ≤ 0 被剔除的日期（升冪 ISO 字串 tuple；已評估且無剔除＝空 tuple）、
     # last_obs_shifted＝剔除後最後有效觀測日是否早於被剔除的最新日（True＝觀測日前移；已評估且未前移＝False）。兩欄同為 None 或同為已評估值。
     excluded_nonpositive_dates: Optional[Tuple[str, ...]] = None
     last_obs_shifted: Optional[bool] = None

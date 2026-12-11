@@ -66,10 +66,18 @@ def test_multi_date_exclusions_are_ascending_and_fixed_order():
 
 
 @pytest.mark.parametrize("view_key", ["vix", "us10y", "us2y"])
-def test_single_series_path_is_not_evaluated_none_not_neutral(view_key):
-    """單序列路徑沒有經過歸一化的非正值剔除：缺值≠中性——必須是 None（未評估），不得是 ()／False（會被讀成「無剔除」）。"""
+def test_single_series_path_is_evaluated_when_points_exist(view_key):
+    """有意識更新（AI2 裁示；本人已核 BL-0614 (11)B「原因＋有效觀測前移揭露」）：單序列路徑改為「已評估」——
+    有點可評估時兩欄必為 ()／False（已評估且無剔除），不再是 None。無點可評估（缺／失敗）仍為 None（缺值≠中性），見下一測。"""
     page = adapter.build_market_page(ms.view(), ms.table(), period="3M", primary_view=view_key)
     assert page.primary_notes, view_key
+    for n in page.primary_notes:
+        assert n.excluded_nonpositive_dates == () and n.last_obs_shifted is False
+
+
+@pytest.mark.parametrize("view_key", ["vix"])
+def test_single_series_without_points_stays_unevaluated_none(view_key):
+    page = adapter.build_market_page(ms.view(vx="error"), ms.table(), period="3M", primary_view=view_key)
     for n in page.primary_notes:
         assert n.excluded_nonpositive_dates is None and n.last_obs_shifted is None
 
