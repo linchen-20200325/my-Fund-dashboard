@@ -59,12 +59,12 @@ h3{{font-size:{section} !important}}
 .uv3-a20 > .uv3-card{{margin-bottom:0;min-width:0}}
 .uv3-a20 > .uv3-card{{display:flex;align-items:baseline;justify-content:space-between;gap:8px}} /* single column: label and value on one line so a50/a60 summaries stay inside the first 844px fold */
 .uv3-a20 > .uv3-card .uv3-row{{margin:0}}
-.uv3-a50,.uv3-a60{{margin-bottom:{space}}}
-.uv3-a50 > summary,.uv3-a60 > summary{{box-sizing:border-box;min-height:{nav.TOUCH_MIN_PX}px;padding:12px 0;cursor:pointer;font-size:{body};font-weight:600}}
+.uv3-a50,.uv3-a60,.uv3-j{{margin-bottom:{space}}}
+.uv3-a50 > summary,.uv3-a60 > summary,.uv3-j > summary{{box-sizing:border-box;min-height:{nav.TOUCH_MIN_PX}px;padding:12px 0;cursor:pointer;font-size:{body};font-weight:600}}
 .uv3-a50-body{{max-height:70vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}}
-.uv3-a60-body{{max-height:70vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}}
-.uv3-a50-row{{border-top:1px solid {border};padding:{theme.v("space.1")} 0}}
-.uv3-a50-field{{margin:2px 0;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}}
+.uv3-j-body,.uv3-a60-body{{max-height:70vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}}
+.uv3-a50-row,.uv3-j-row{{border-top:1px solid {border};padding:{theme.v("space.1")} 0}}
+.uv3-a50-field,.uv3-j-field{{margin:2px 0;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}}
 @media (min-width:{nav.MOBILE_MAX_PX + 1}px){{
   .uv3-a20{{grid-template-columns:repeat(4,minmax(0,1fr))}}
   .uv3-a20 > .uv3-card{{display:block}}
@@ -214,6 +214,8 @@ def _cell_html(fact: vm.RowFact) -> str:
     missing：已核准的 `◇ 資料未備`（絕不是 0 或空白）。"""
     if fact.state == vm.ROW_STATE_MISSING:
         return _missing()
+    if fact.field_code == "policy_tier":   # 級別三態（核心／衛星／未定）：字樣取暫行表；未知值 Fail Loud，不猜
+        return _label(AW.TIER_WORDING_KEYS[fact.value])
     return escape(" ".join(str(fact.value).split()))
 
 
@@ -234,9 +236,52 @@ def a50_html(a50: vm.A50Section, source_state: str) -> str:
     if a50.state == vm.A50_STATUS_ONLY:
         return f'<div class="uv3-row" data-a50="status-only"><span class="uv3-label">{_label("a50_title")}</span>{source_state_html(source_state)}</div>'
     rows = "".join(a50_row_html(r) for r in a50.rows)
-    note = f'<div class="uv3-note" data-a50="labels-note">{_preview_tip()}</div>'
+    tier_note = f'<div class="uv3-note" data-a50="tier-note">{_label("a50_tier_note")}</div>' if any(
+        f.field_code == "policy_tier" for r in a50.rows for f in r.facts) else ""
+    note = f'<div class="uv3-note" data-a50="labels-note">{_preview_tip()}</div>{tier_note}'
     return (f'<details class="uv3-a50" data-block="a50"><summary>{_label("a50_title")}</summary>'
             f'{note}<div class="uv3-a50-body" data-a50="body">{rows}</div></details>')
+
+
+# ───────────────────────────── 第三層「完整判斷依據」（骨架；預設收合） ─────────────────────────────
+
+_J_ALLOC_COLS = ("j_col_category", "j_col_current", "j_col_target", "j_col_diff", "j_col_band")
+_J_ALLOC_DISABLED_COLS = ("j_col_current", "j_col_diff", "j_col_band")   # 計算口徑未核准期：這三欄不提供數值（目標比重是使用者輸入，類別是使用者定義；本骨架沒有來源，故不畫值）
+
+
+def _j_disabled() -> str:
+    """值停用：`⬜ 無法判定`＋原因（計算口徑未核准，暫不提供數值）；不是 0、不是空白、不是資料未備。"""
+    return f'{_status("undetermined")} ({_label("j_basis_off")})'
+
+
+def judgement_alloc_html() -> str:
+    """配置依據小節：欄標題固定、每格沒有數值（無來源、口徑未核准）；沒有整體偏離聚合、評語、再平衡、總分（受 Gate）。與持股分析缺值互不遮蔽。"""
+    cols = "".join(f'<div class="uv3-j-field" data-j-col="{c}"><span class="uv3-label">{_label(c)}</span>'
+                   f'{_j_disabled() if c in _J_ALLOC_DISABLED_COLS else _missing()}</div>' for c in _J_ALLOC_COLS)
+    return (f'<div class="uv3-j-row" data-j="alloc"><div class="uv3-label">{_label("j_alloc_title")}</div>{cols}'
+            f'<div class="uv3-note">{_missing()}</div></div>')
+
+
+def judgement_holding_html(row: vm.HoldingRow) -> str:
+    """持股分析一列（逐持倉）：名稱／代號取 A50 同列原值；報酬、最大回撤＝值停用；基金類別三欄＝`◇ 資料未備`＋中性來源字樣（無來源、不以名稱猜）。`holding_id` 不進 DOM。"""
+    ident = "".join(_cell_html(f) and f'<div class="uv3-j-field" data-j-field="{escape(f.field_code)}">{_cell_html(f)}</div>'
+                    for f in row.facts if f.field_code in ("fund_name", "fund_code"))
+    metrics = "".join(f'<div class="uv3-j-field" data-j-metric="{k}"><span class="uv3-label">{_label(k)}</span>{_j_disabled()}</div>'
+                      for k in ("j_ret_label", "j_dd_label"))
+    classes = "".join(f'<div class="uv3-j-field" data-j-class="{k}"><span class="uv3-label">{_label(k)}</span>{_missing()}</div>'
+                      for k in ("j_fund_class", "j_fund_class_sys", "j_fund_class_raw"))
+    return (f'<div class="uv3-j-row" data-j="holding" data-j-row="{row.ordinal}">{ident}{metrics}{classes}'
+            f'<div class="uv3-note">{_label("j_source_none")}</div></div>')
+
+
+def judgement_html(a50: vm.A50Section) -> str:
+    """第三層（A50 與 A60 之間的獨立 `<details>`，預設收合、不巢狀、不標首屏）。兩小節各自缺值、無總分。**全程不產生 HTML 空行**。"""
+    if a50.state != vm.A50_ROWS:   # 沒有持倉列（來源未接線／未讀取／失敗／無列）：不畫第三層（沒有可分析的持倉，也不用「資料未備」冒充來源狀態）
+        return ""
+    holdings = "".join(judgement_holding_html(r) for r in a50.rows)
+    return (f'<details class="uv3-j" data-block="judgement"><summary>{_label("j_title")}</summary>'
+            f'<div class="uv3-j-body" data-j="body">{judgement_alloc_html()}'
+            f'<div class="uv3-label" data-j="holdings-title">{_label("j_holdings_title")}</div>{holdings}</div></details>')
 
 
 # ───────────────────────────── A60 ─────────────────────────────
@@ -307,7 +352,7 @@ def page_html(model: vm.AssetsPageModel) -> str:
     if not isinstance(model, vm.AssetsPageModel):
         raise TypeError("model must be an AssetsPageModel")
     return a00_html(model.a00) + a10_html(model.a10, model.a00.source_state) + a20_html(model.a20) + a50_html(model.a50, model.a00.source_state) \
-        + a60_html(model.a60, model.a00.source_state)
+        + judgement_html(model.a50) + a60_html(model.a60, model.a00.source_state)
 
 
 def render(model: vm.AssetsPageModel) -> None:

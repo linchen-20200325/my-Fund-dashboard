@@ -99,7 +99,7 @@ HAS_ROWS = {"multi_currency", "partial", "same_fund_two_policies", "many_rows", 
 def test_a50_container_is_drawn_only_for_scenarios_with_rows_and_never_in_harness(sid):
     at = _select(_run(), sid)
     md = _md(at)
-    assert md.count("<details") == (2 if sid in HAS_ROWS else 1) == md.count("</details>")   # A50（有列才有）＋A60（恆有）；並列、不巢狀
+    assert md.count("<details") == (3 if sid in HAS_ROWS else 1) == md.count("</details>")   # A50＋第三層（v3.1 線框新增，核准設計更動；皆有列才有）＋A60（恆有）；並列、不巢狀
     assert md.count('data-block="a60"') == 1 and md.index('data-block="a60"') > md.find("data-a50=") and md.endswith("</details>")
     assert ('data-block="a50"' in md) is (sid in HAS_ROWS) and ('data-a50="status-only"' in md) is (sid not in HAS_ROWS)
     assert "holding_id" not in md and "FAKE-POLICY" not in md
