@@ -138,7 +138,8 @@ def test_import_nav_csv_multi_prechecks_all_codes_no_partial_write_no_exception(
     from services import nav_history_store as ns
     monkeypatch.setattr(ns, "_CACHE_DIR", tmp_path)
     out = ns.import_nav_csv_multi(_CSV_MIXED)                   # 不得 raise
-    assert any("BAD.CODE" in e for e in out["errors"]), out["errors"]
+    # GPT 12/11 ③：錯誤訊息不回顯代號內容，只報組數與長度
+    assert any("共 1 組" in e for e in out["errors"]) and not any("BAD.CODE" in e for e in out["errors"]), out["errors"]
     assert out["codes"] == ["AAA111", "ZZZ999"]
     assert all(p["code"] != "BAD.CODE" for p in out["points"])
     assert sorted(p.name for p in tmp_path.iterdir()) == ["AAA111.json", "ZZZ999.json"]

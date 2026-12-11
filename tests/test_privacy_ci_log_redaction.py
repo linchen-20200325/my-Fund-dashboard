@@ -173,3 +173,22 @@ def test_save_cache_logs_mask_code_in_ci(tmp_path, monkeypatch, capsys):
     assert FN.save_cache(SECRET_CODE, [], "src") is False
     cap = capsys.readouterr()
     assert SECRET_CODE not in cap.out + cap.err and "已遮罩" in cap.out
+
+
+# ── GPT 12/11 ③：錯誤訊息只報類型／長度／原因，不回顯輸入片段 ──
+@pytest.mark.parametrize("bad", ["../SECRETXY/etc", "ab", "SECRET 99!", "秘密代號ABC", "x" * 40, None, 123])
+def test_safe_cache_code_error_does_not_echo_input(bad):
+    from shared.cache_code import safe_cache_code
+    with pytest.raises(ValueError) as ei:
+        safe_cache_code(bad)
+    msg = str(ei.value)
+    for frag in ("SECRET", "etc", "秘密", "ab'", "xxxx"):
+        assert frag not in msg
+    assert "長度" in msg or "類型" in msg
+
+
+def test_csv_precheck_error_does_not_echo_codes(tmp_path, monkeypatch):
+    import services.nav_history_store as NS
+    src = open(NS.__file__, encoding="utf-8").read()
+    assert "repr(c[:20])" not in src and "repr(code[:8])" not in open(
+        __import__("shared.cache_code", fromlist=["x"]).__file__, encoding="utf-8").read()
