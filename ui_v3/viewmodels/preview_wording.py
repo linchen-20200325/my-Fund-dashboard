@@ -129,7 +129,7 @@ _LIST = (
     _w("zone_filter_title", "逐項篩選", _SRC_SET_ZONES),
     _w("zone_filter_empty", "篩選條件尚未開放", _SRC_SET_ZONES),
     _w("zone_log_title", "取數與分析紀錄", _SRC_SET_ZONES),
-    _w("zone_log_empty", "尚無紀錄", _SRC_SET_ZONES),
+    _w("zone_log_empty", "紀錄功能尚未開放", _SRC_SET_ZONES),
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
