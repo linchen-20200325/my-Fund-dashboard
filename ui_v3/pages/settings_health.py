@@ -339,13 +339,15 @@ def render_detail(health: vm.SettingsHealthModel) -> None:
         md(detail_html(health, cats, sts))
 
 
-def render_diagnostics(health: vm.SettingsHealthModel) -> None:
+def render_diagnostics(health: vm.SettingsHealthModel, extra: tuple = ()) -> None:
     """進階脫敏診斷：預設收合；只列狀態代碼（不列原始錯誤文字、不列金鑰／內部路徑）。沒有快照＝「尚未評估」。"""
     import streamlit as st
 
     with st.container(key=HC_DIAG_KEY):
         with st.expander(W.text("hc_diag_title"), expanded=False):
             st.markdown(f'<div class="uv3-appearance-note" data-diag="note">{W.span("hc_diag_note")}</div>', unsafe_allow_html=True)
+            for code in extra:   # 邊界隔離單項的診斷碼（只有代碼）
+                st.markdown(f'<div class="uv3-row" data-diag-boundary="{escape(code)}">{escape(code)}</div>', unsafe_allow_html=True)
             if not health.rows:
                 st.markdown(f'<div class="uv3-row" data-diag="empty">{W.span("hc_not_evaluated")}</div>', unsafe_allow_html=True)
             for r in health.rows:
@@ -371,7 +373,7 @@ def render(center: "CenterModel", *, market_page: object = None) -> None:
     render_detail(health)
     with st.container(key=LOG_ZONE_KEY):
         md(zone_html("log", "zone_log_title", "zone_log_empty"))
-    render_diagnostics(health)
+    render_diagnostics(health, center.diagnostics)
     with st.container(key=HC_PREFS_KEY):
         md(f'<h3 data-zone-title="prefs">{W.span("hc_prefs_title")}</h3>'
            f'<div class="uv3-appearance-note" data-prefs="notify">{W.span("hc_notify_unavailable")}</div>')

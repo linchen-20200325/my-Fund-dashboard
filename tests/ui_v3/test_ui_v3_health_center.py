@@ -157,3 +157,79 @@ def test_row_carries_both_reason_attributes_and_no_authorization_text(monkeypatc
     assert text.count('data-rights-reason="source_rights_unverified"') == len(FOUR_ROWS)
     visible = re.sub(r"<[^>]+>", "", re.sub(r"<style>.*?</style>", "", text, flags=re.S))
     assert not re.search(r"(?<!不代表)已授權|未授權|已取得授權", visible)                 # 隔離是狀態；只有既有否定句「不代表已授權」
+
+
+# ── delay_fn 邊界隔離（GPT 07:07Z 收口）：每種失敗各一＋突變 ─────────────────────────────────────────────
+
+def _snapshot(monkeypatch):
+    from test_ui_v3_settings_health_page import OK_ROW, STAMP
+    from ui_v3.viewmodels.market_page import DomainStatus
+    two_ok = (OK_ROW, DomainStatus("sp500", "series_sp500", "ok", None, "Yahoo FAKE", "2026-11-02", STAMP),
+              DomainStatus("us2y", "series_us2y", "ok", None, "FRED FAKE", "2026-11-02", STAMP))     # 三個 ok 列（市場兩、利率一＝兩類皆 covered）：驗「只隔離單一項」
+    env = Env(monkeypatch, rows=two_ok)
+    at = env.session()
+    env.visit(at, "mkt")
+    return at.session_state[vm.SNAPSHOT_KEY]
+
+
+def _fresh_rows(center):
+    return [r for c in center.freshness.categories if c.rows for r in c.rows]
+
+
+def test_delay_fn_expected_failure_isolates_to_undetermined_with_diagnostic(monkeypatch):
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+
+    def reject(as_of, fetched_at):
+        raise ValueError("secret-private-text")
+    c = ad.build_center(snap, delay_fn=reject)
+    rows = _fresh_rows(c)
+    assert rows and all(r.delay_days is None and r.reason_code == "delay_unreadable" for r in rows)   # 無法判定，不是 ok、不補 0
+    assert set(c.diagnostics) == {"delay_fn_rejected"} and "secret" not in " ".join(c.diagnostics)   # 診斷只有代碼，不含原始訊息
+
+
+def test_delay_fn_unexpected_error_is_loud_but_isolated(monkeypatch, caplog):
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+    calls = {"n": 0}
+
+    def boom(as_of, fetched_at):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise KeyError("x")                     # 意外程式錯誤：只隔離這一項
+        return 1
+    with caplog.at_level("ERROR"):
+        c = ad.build_center(snap, delay_fn=boom)
+    rows = _fresh_rows(c)
+    assert sum(1 for r in rows if r.reason_code == "delay_unreadable") == 1                          # 單一項
+    assert any(r.delay_days == 1 for r in rows)                                                       # 其他項不受影響
+    assert c.diagnostics == ("delay_fn_error:KeyError",) and "delay_fn 意外錯誤" in caplog.text    # 大聲（log＋診斷碼）、不靜默
+
+
+def test_delay_fn_bad_return_is_isolated_not_whole_page_crash(monkeypatch):
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+    for bad in ("1", 1.5, True, None):
+        c = ad.build_center(snap, delay_fn=lambda a, f, bad=bad: bad)
+        assert all(r.reason_code == "delay_unreadable" and r.delay_days is None for r in _fresh_rows(c)), bad
+        assert set(c.diagnostics) == {"delay_fn_bad_return"}, bad
+
+
+def test_mutant_swallowing_error_as_zero_delay_is_caught(monkeypatch):
+    """突變：若邊界把失敗吞成 0 日（看似最新鮮）→ 這裡的斷言必紅。"""
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+    c = ad.build_center(snap, delay_fn=lambda a, f: (_ for _ in ()).throw(RuntimeError("x")))
+    assert not any(r.delay_days == 0 for r in _fresh_rows(c)) and all(r.delay_days is None for r in _fresh_rows(c))
+
+
+def test_page_renders_with_failing_delay_fn_and_lists_boundary_diagnostic(monkeypatch):
+    from ui_v3.adapters import settings_health_center as ad
+    monkeypatch.setattr(ad, "delay_days", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+    env = Env(monkeypatch, rows=FOUR_ROWS)
+    at = env.session()
+    env.visit(at, "mkt")
+    env.visit(at, "set")
+    assert not at.exception                                                                           # 不拖垮全頁
+    text = md(at)
+    assert 'data-diag-boundary="delay_fn_error:RuntimeError"' in text and len(health_rows(at)) == len(FOUR_ROWS)

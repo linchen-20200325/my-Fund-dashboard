@@ -41,11 +41,14 @@ class CenterModel:
     has_snapshot: bool
     correctness: ax.CorrectnessAxis
     onebrain: ax.OneBrainAxis
+    diagnostics: tuple = ()      # 邊界隔離的診斷碼（類別名／代碼，不含原始訊息）
 
     def __post_init__(self) -> None:
         if not isinstance(self.health, sh.SettingsHealthModel) or not isinstance(self.completeness, sc.CompletenessModel) \
                 or not isinstance(self.freshness, sf.FreshnessModel):
             raise TypeError("CenterModel 的三個模型型別錯誤")
+        if not isinstance(self.diagnostics, tuple) or not all(isinstance(d, str) for d in self.diagnostics):
+            raise TypeError("diagnostics 必須是 str tuple")
         if not isinstance(self.correctness, ax.CorrectnessAxis) or not isinstance(self.onebrain, ax.OneBrainAxis):
             raise TypeError("②④ 必須是 CorrectnessAxis／OneBrainAxis（P1 候選純函式）")
         if not isinstance(self.has_snapshot, bool):
