@@ -79,7 +79,10 @@ def _clean_fx(fx_series) -> "pd.Series | None":
     """USDTWD 序列 → 乾淨升冪 Series(tz-naive, 唯一日期, >0);<2 點 → None。"""
     if fx_series is None:
         return None
-    s = pd.Series(fx_series).dropna()
+    s = pd.Series(fx_series)
+    if s.dtype == object or s.dtype == bool:
+        s = s[[(not isinstance(x, (bool, np.bool_))) for x in s]]   # G3：bool 不是匯率（True 會被當 1.0）
+    s = s.dropna()
     if len(s) < 2:
         return None
     idx = pd.to_datetime(s.index, errors="coerce")
@@ -90,7 +93,7 @@ def _clean_fx(fx_series) -> "pd.Series | None":
     s.index = idx
     s = s.sort_index()
     s = s[~s.index.duplicated(keep="last")]
-    s = s[s > 0]
+    s = s[np.isfinite(s.astype(float)) & (s > 0)]   # G3：±inf 不是匯率
     return s if len(s) >= 2 else None
 
 

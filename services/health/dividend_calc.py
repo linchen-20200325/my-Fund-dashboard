@@ -38,6 +38,7 @@ _LIGHT_EMOJI: dict[str, str] = {
 
 # v19.222 P1-1:_safe_float 收口至 shared/converters.py SSOT
 from shared.converters import safe_float as _safe_float  # noqa: E402
+from shared.converters import fx_rate_or_reason as _fx_ok  # noqa: E402  G3 消費端匯率守衛
 
 
 def _norm_date(v: Any) -> str:
@@ -210,8 +211,8 @@ def _pick_fx_for_date(
     **不要** 在 UI / 其他 service 自行算「dividend × 某 FX」— 一律 import 本函式。
     """
     if fx_by_date and date_iso in fx_by_date:
-        v = _safe_float(fx_by_date[date_iso])
-        if v is not None and v > 0:
+        v, _why = _fx_ok(fx_by_date[date_iso])   # G3：bool／NaN／inf／≤0 的歷史匯率不採用（仍退 spot 並標 source=spot）
+        if v is not None:
             return v, "historical"
     return fx_default, "spot"
 
@@ -261,11 +262,11 @@ def compute_dividend_twd_series(
             _self_calc_fields: list[str] —— 自行計算欄位清單（UI 加 🧮 icon 用）
     """
     p_twd = _safe_float(principal_twd) or 0.0
-    fx_def = _safe_float(fx_rate_default) or 0.0
+    fx_def, _fx_why = _fx_ok(fx_rate_default)    # G3：bool 不再被當 1.0；缺值不補 0
     if p_twd <= 0:
         return {"ok": False, "error": "principal_twd 必須 > 0", "events": []}
-    if fx_def <= 0:
-        return {"ok": False, "error": "fx_rate_default 必須 > 0", "events": []}
+    if fx_def is None:
+        return {"ok": False, "error": f"fx_rate_default 必須為有限正數（{_fx_why}）", "events": []}
     if not isinstance(nav_series, dict) or not nav_series:
         return {"ok": False, "error": "nav_series 為空", "events": []}
 
