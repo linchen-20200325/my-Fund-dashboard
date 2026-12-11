@@ -67,13 +67,14 @@ from . import live
 
 _log = logging.getLogger(__name__)
 
-# 淨值被扣下、畫面印「⬜ 資料未備」的四碼 —— 與 `ui_v2/hld/source.py::_NAV_UNAVAILABLE_WITHHELD` 同一份
+# 淨值被扣下、畫面印「⬜ 資料未備」的五碼 —— 與 `ui_v2/hld/source.py::_NAV_UNAVAILABLE_WITHHELD` 同一份
 # （兩頁不互相 import；tests/ui_v2/test_alo_source.py 比對兩者相等）。⛔ 刻意不含 `WITHHELD_INPUT_CONFLICT`。
 _NAV_UNAVAILABLE_WITHHELD = frozenset({
     nav_dividend.WITHHELD_CCY_MISSING,
     nav_dividend.WITHHELD_CCY_CONFLICT,
     nav_dividend.WITHHELD_FETCHED_AT_MISSING,
     nav_dividend.WITHHELD_FETCHED_AT_FUTURE,
+    nav_dividend.WITHHELD_RESTRICTED_ISOLATED,   # 來源被受限來源隔離擋下：灰態，不是取數失敗（D1 補三十五）
 })
 
 # （hld／alo 現走 `load_alo_tables_active`；只有 `load_alo_tables`［`refetch_nav`，BL-0460］仍讀 `POLICY_SHEET_ID`。）

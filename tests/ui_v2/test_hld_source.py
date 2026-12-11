@@ -37,8 +37,10 @@ def _module_constant(rel, name):
 
 _L1 = "repositories/policy_supplement_repository.py"
 _ND = "services/v2_tables/nav_dividend.py"
+# D1 補三十五：第五碼 `restricted_source_isolated`（來源被受限來源隔離擋下 → 灰態，不是取數失敗）；變數名沿用 _FOUR_WITHHELD 以免動到引用處。
 _FOUR_WITHHELD = frozenset(_module_constant(_ND, n) for n in (
     "WITHHELD_CCY_MISSING", "WITHHELD_CCY_CONFLICT", "WITHHELD_FETCHED_AT_MISSING", "WITHHELD_FETCHED_AT_FUTURE",
+    "WITHHELD_RESTRICTED_ISOLATED",
 ))
 _INPUT_CONFLICT = _module_constant(_ND, "WITHHELD_INPUT_CONFLICT")
 
@@ -166,7 +168,7 @@ def test_代碼對照ok為False的檔不交給L2_不以full_key_None交出(wired
 # ═══════════════════════ L2 常數以參數注入 ═══════════════════════
 
 
-def test_常數注入_扣下清單恰為四碼_不含input_conflict_其餘照L2(monkeypatch, wired):
+def test_常數注入_扣下清單恰為五碼_不含input_conflict_其餘照L2(monkeypatch, wired):
     seen = {}
     sentinel = object()
 

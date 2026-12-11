@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import os
 
 from shared.source_license import load_registry
@@ -133,16 +135,40 @@ def host_status(host: str) -> str | None:
     return None
 
 
+# ── 隔離事件收集（D1 補三十五）：各來源函式常把 OSError 吞成「空結果」，隔離原因碼就此遺失。
+#    呼叫端（A 鏈 L2 轉接）用 `collect_isolation_events()` 包住一次取數，範圍內被擋的主機訊息都記在這裡，
+#    取數結束若沒有序列／配息，就能如實說「被隔離」而非「回傳 0 筆」。範圍外為 no-op；僅同執行緒（contextvar）。
+_EVENTS: "contextvars.ContextVar[list | None]" = contextvars.ContextVar("restricted_isolation_events", default=None)
+
+
+@contextlib.contextmanager
+def collect_isolation_events():
+    """範圍內 `check_url`／`check_host` 擋下的訊息（含 REASON 碼）依序記進回傳的 list。可巢狀（內層獨立）。"""
+    events: list = []
+    token = _EVENTS.set(events)
+    try:
+        yield events
+    finally:
+        _EVENTS.reset(token)
+
+
+def _raise_isolated(msg: str):
+    ev = _EVENTS.get()
+    if ev is not None and msg not in ev:
+        ev.append(msg)
+    raise RestrictedSourceIsolated(msg)
+
+
 def check_url(url: str) -> None:
     st = blocked_host_status(url)
     if st:
-        raise RestrictedSourceIsolated(isolation_message(f"{_url_host(url)}［{st}］"))
+        _raise_isolated(isolation_message(f"{_url_host(url)}［{st}］"))
 
 
 def check_host(host: str) -> None:
     st = host_status(host)
     if st:
-        raise RestrictedSourceIsolated(isolation_message(f"{_norm_host(host)}［{st}］"))
+        _raise_isolated(isolation_message(f"{_norm_host(host)}［{st}］"))
 
 
 _GUARD_FLAG = "_restricted_egress_guard"
