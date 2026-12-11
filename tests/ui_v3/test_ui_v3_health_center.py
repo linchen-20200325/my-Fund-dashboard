@@ -276,3 +276,22 @@ def test_not_evaluated_wording_must_be_exact_not_substring(monkeypatch):
     mutated = text.replace("尚未評估", "未評估")
     assert "未評估" in mutated                                            # 子字串檢查被突變「放過」＝不可靠
     assert mutated.count("尚未評估") == 0 and text.count("尚未評估") >= 1   # 精確比對能抓到突變
+
+
+def test_isolated_row_renders_restricted_source_isolated_rights_reason_end_to_end(monkeypatch):
+    """O1：隔離列輸出 data-rights-reason=restricted_source_isolated（把 rights_reason 改傳 None 的突變必轉紅）；非隔離列＝source_rights_unverified，兩者分立。"""
+    from test_ui_v3_settings_health_page import OK_ROW
+    from ui_v3.viewmodels.common import STATUS_MISSING
+    from ui_v3.viewmodels.market_page import DomainStatus
+    iso = DomainStatus("sp500", "series_sp500", STATUS_MISSING, "restricted_source_isolated", None, None, None)
+    env = Env(monkeypatch, rows=(OK_ROW, iso, DomainStatus("us2y", "series_us2y", "ok", None, "FRED FAKE", "2026-11-02", "2026-11-03T06:00:00+00:00")))
+    at = env.session()
+    env.visit(at, "mkt")
+    env.visit(at, "set")
+    assert not at.exception
+    text = md(at)
+    cards = re.findall(r'<div class="uv3-card uv3-health-row" data-health-key="([a-z0-9_]+)".*?data-rights-reason="([a-z_]+)"', text, re.S)
+    by_key = dict(cards)
+    assert by_key.get("sp500") == "restricted_source_isolated", by_key
+    assert by_key.get("taiex") == "source_rights_unverified", by_key
+    assert "已授權" not in re.sub(r"<[^>]+>", "", text).replace("不代表已授權", "")      # 隔離只是狀態，不寫授權結論
