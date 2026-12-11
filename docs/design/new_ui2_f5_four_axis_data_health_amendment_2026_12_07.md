@@ -18,7 +18,7 @@
 | 軸 | 契約 | 缺值／不可定義時 | 待裁（本檔不自定） |
 |---|---|---|---|
 | ① 取得完整度 | 分兩層：(a) 類別層＝既有八類；(b) 項目層＝每類「應有項」＝獨立需求母集（r06 §3：已定義但無合法來源仍列需求缺口、不縮分母、不因此觸發未核取數）；L1／L2 已登記 domain／series 鍵（market／rates 取 `DOMAIN_ORDER` 與 `INDICATOR_SPECS` 去重後；去重規則未驗）只作來源台帳對照。分子＝`status==ok` 的項目數（現碼局部計數；正式取得按獨立需求去重）；「ok 但證據缺口」（`GAP_FIELDS`＝source／as_of／fetched_at）另列，現碼維持「算 ok、另列缺口」 | 無清單或零分母的類別，分母不可計，呈現語意為「無法判定」（字樣與數值口徑為暫記，正式 VM／Copy 映射屬 r06 §10 待查證），**不得寫成 0／0、0% 或 100%**；`failed`／`not_configured`／`undetermined` 各自獨立，不合併成單一「未取得」 | 六類應有項清單內容；八類以外來源（Cboe／Stooq、FinMind 外資、新聞 RSS、AAII／DefiLlama）是否入分母；ok 缺來源／日期等證據者可列取得但另列證據缺漏及不可用（r06 §3 已定方向，VM 字樣與數值口徑仍依 Copy／公式 Gate）；缺狀態列獨立揭露，非 0 亦非成功；VM 字樣與數值口徑先維持、仍依 Copy／公式 Gate（實作暫記 `no_row`） |
-| ② 正確性 | 產品要求已核（r06 §3）：身分唯一、日期、schema、單位、幣別、既有核准合理範圍與適用對帳，全部必要檢查通過才算通過，區分未通過／尚無法判定／不適用。**已核適用合理範圍屬必要檢查；具體檢查清單、公式與軸聚合待核。** 本檔只登記可作未來輸入的既有確定性檢查類別（schema 驗證、單位／幣別欄位、雙演算法對帳、範圍表、單位陷阱），不是定義、不設門檻。NAV 證據快照 `checks` 屬 #1344 Draft／HOLD，不得引為現行 | 該軸無資料時顯示「⬜ 無法判定」或「軸名＋待裁」，**不顯示成「◇ 資料未備」**（原因是軸尚未裁示，不是缺資料）；**不得以取數成功推定「已驗」** | 整軸定義（公式級 Gate）；哪些既有檢查算正確性；合理範圍是否為正確性判定的一部分。資料權利逐源獨立，不屬四軸，不計入正確性分子，不推定已核（r06 §3） |
+| ② 正確性 | 產品要求已核（r06 §3）：身分唯一、日期、schema、單位、幣別、既有核准合理範圍與適用對帳，全部必要檢查通過才算通過，區分未通過／尚無法判定／不適用。**已核適用合理範圍屬必要檢查；具體檢查清單、公式與軸聚合待核。** 本檔只登記可作未來輸入的既有確定性檢查類別（schema 驗證、單位／幣別欄位、雙演算法對帳、範圍表、單位陷阱），不是定義、不設門檻。NAV 證據快照 `checks` 屬 #1344 Draft／HOLD，不得引為現行 | 該軸無資料時顯示「⬜ 無法判定」或「軸名＋待裁」，**不顯示成「◇ 資料未備」**（原因是軸尚未裁示，不是缺資料）；**不得以取數成功推定「已驗」** | 整軸定義（公式級 Gate）；哪些既有檢查算正確性；已核且適用的合理範圍檢查屬必要項；待核的是各資料項的具體適用範圍、核准門檻、檢查清單、對帳與軸聚合，不再待裁是否屬正確性。資料權利逐源獨立，不屬四軸，不計入正確性分子，不推定已核（r06 §3） |
 | ③ 新鮮度 | 分母＝有 `as_of`（資料日）的 ok 列（僅現行可評子集；缺日期／週期／門檻 NV，保留 `delay_days` 及既有頁級規則）；無 `as_of` 者不判新鮮度。對照候選（待核；不設門檻）：正式來源發布週期、資料日／發布日／取得日及效期；無已核門檻者維持「無法判定」。現行新UI2隔離新鮮度VM可呈現取得日−資料日的延遲（`services/v2_domain/freshness.py::delay_days`原為MKT-7），不是距今或正式新舊判定；NAV尚無核准專屬producer／適用新鮮度判準，舊Preview的10日規則為資產配置、持倉體檢、標的探索既有頁級可用性規則（超過10日不參與適用計算，剛好10日照原契約），不是F5③新鮮度判定；NAV無適用已核新鮮度門檻，不判新舊。持倉體檢、標的探索已確認即時取數失敗後退回超過10日預存淨值者依凍結44及DEC-2026-10-18-02標取數失敗及舊資料日期；不推定此徽章規則擴及配置頁，不改原Gate或接線。（`chrome.py` 的 `datetime.now` 僅用於顯示日期） | 無 `as_of`＝資料日缺漏，沿既有 Missing 字樣，該項新鮮度無法判定；有 `as_of` 無門檻＝只顯示天數與「⬜ 門檻待裁示」（字樣為暫記，正式映射屬 r06 §10 待查證），**不判新舊、不寫「正常」** | 新鮮度門檻整組（Q-05）；主判準候選＝是否錯過下一應有正式發布（r06 §3，候選；不改現行 VM 的 `delay_days`，無週期／門檻不判新舊）；發布至取得延遲、距今、交易日與 TTL 分列顯示待核；既有數字（`CLAUDE.md` §2.4 三／七日、四五／七五日等）**不被本檔修改或取代**（受保護現行正式表，本檔只引用；r06 §3「已核門檻照舊」）；「候選」僅指是否另設新發布週期門檻，不得自動採用新數字，亦不得與快取 TTL（`shared/ttls.py`）混用；實作暫記原因碼 `fetched_at_missing`／`delay_unreadable` 與異常 `negative_delay` 是否成立及字樣；已評估但無可判列（分母 0）如何呈現（不得 0／0、不得「0 項新鮮」；無法判定，正式Copy依原Gate） |
 | ④ OneBrain 分析完整度 | **目標分母**＝本次應分析合格證據的獨立母集（r06 §3；非 UI Top-N、非已讀清單倒推）。**現況無分母**（證據母集分母定義見 #1616 §8.12，合入後生效；空包／無分母維持）：`EvidenceBundle` 只有 approved／refused；real＝`admit([])`；無「應讀」母集、無版本、無有效期。分母須待 OneBrain 證據母集與 Digest／版本契約（BL-0527）定義後才成立。語意映射候選（僅語意，不碰 schema；待核）：應讀身份、未讀／拒收／過期、反證、版本／有效期、接續點 | 母集／producer 未核＝分析完整度無法判定；`card_status` 只有 partial／insufficient，**沒有「完整」**；反證覆蓋無分母 | 整軸分母與「未讀」狀態；依賴 D2-G2／Digest schema HOLD 與權利核定；**不得先於它們宣稱可顯示完整度** |
 
@@ -94,11 +94,11 @@
 | market | `C-IDX-TAIEX`／`SPX`／`NDX`／`MSCIW`／`MSCIEM`（日；obs_date、value_num、source、fetched_at）、`C-VIX`（日；Yahoo 與 FRED VIXCLS 為同一需求之來源候選）；台股成交量／市場統計、EPS 預估與 implied 盈餘＝canonical 未定、來源缺口；合計 10 候選（SET-02） |
 | rates | `C-UST10Y`、`C-UST2Y`、`C-T10Y2Y`（日；他頁自算＝D）、`C-HYOAS`（日）、`C-FEDFUNDS`（月，不與日頻併）；必要欄 obs_date、value_num、release_date（vintage）；5 候選 |
 | fund | `C-FUND-ID`（識別＋級別）、`-NAME`、`-CCY`（來源自報，≠HLD-12 持有人自報）、`-INCEP`、`-DIVPOLICY`、基金／資產類型、投資區域、風險等級與風險指標欄、費用（經理／保管／總費用率／申贖各自獨立）、基準指數（EXP-02～10）；級別以 ISO 4217 幣別＋級別字尾為必要欄，來源無則缺口 |
-| nav | `C-NAV-LATEST`（同基金同級別；併 HLD-10）、`C-NAV-HIST`（日；窗為參數；併 HLD-11）；報酬（含息還原 vs 原始淨值為不同口徑，不併）；回撤＝D；合法長期來源＝缺口（SITCA IN2106 頁面層級候選、權利 NV） |
-| holdings | `C-FUND-HOLD`（前 N 大；月）、`C-FUND-ALLOC`（區域／產業／資產類別各一維）、持有人數（來源未找到＝缺口）；私人持倉（HLD-02～09、17）屬隔離私人層，不併公開母集；SITCA IN2629／IN2614＝頁面層級、權利 NV |
-| dividend | `C-DIV-EVENT`（標的＋級別＋幣別）、`-PAYDATE`、`-RECDATE`、`C-DIV-OUTCOME`（確證無配息／未取得）、配息類型與本金類佔比；契約缺口：事件結構僅 {date, amount, yield_pct}，缺級別／幣別／事件類型（research §1.8）；SITCA IN2213 權利 NV |
+| nav | `C-NAV-LATEST`（同基金同級別；併 HLD-10）、`C-NAV-HIST`（日；窗為參數；併 HLD-11）；報酬（含息還原 vs 原始淨值為不同口徑，不併）；回撤＝D；合法長期來源＝缺口（SITCA IN2106 頁面層級候選；SITCA 網站條款＝著作權保留、無開放授權，候選 tos_restricted（#1296 c7483063806 §1.10 G 補記）） |
+| holdings | `C-FUND-HOLD`（前 N 大；月）、`C-FUND-ALLOC`（區域／產業／資產類別各一維）、持有人數（來源未找到＝缺口）；私人持倉（HLD-02～09、17）屬隔離私人層，不併公開母集；SITCA IN2629／IN2614＝頁面層級；網站條款＝著作權保留、無開放授權，候選 tos_restricted（c7483063806 §1.10） |
+| dividend | `C-DIV-EVENT`（標的＋級別＋幣別）、`-PAYDATE`、`-RECDATE`、`C-DIV-OUTCOME`（確證無配息／未取得）、配息類型與本金類佔比；契約缺口：事件結構僅 {date, amount, yield_pct}，缺級別／幣別／事件類型（research §1.8）；SITCA IN2213；網站條款＝著作權保留、無開放授權，候選 tos_restricted（c7483063806 §1.10） |
 | fx | `C-FX-SPOT[幣對]`（每幣對一需求；USD/TWD＝MKT-17 同 EXP-24／HLD-13）、`C-FX-HIST`（窗與頻率不同獨立）、`C-USDX`（DTWEXBGS）、`C-FX-DEX`（DEX* 備援）；官方源（臺銀、央行）主機不可達＝NV |
-| macro_cycle | `C-NDC-LEAD`、`C-NDC-COIN`（月；現用 FinMind 權利未評估）、CPIAUCSL、PPIACO、UNRATE、PAYEMS、CFNAI、ICSA（頻率不同不併）、M2SL、WALCL、RRPONTSYD、WTREGEN、NDC 對策信號、PMI、出口年增率、外資買賣超（皆「建議拆、待核」，與 49 MKT-22～25 一致）；OB 28 指標權重表是計分母集，不併 |
+| macro_cycle | `C-NDC-LEAD`、`C-NDC-COIN`（月；現用 FinMind＝unknown（條款原文未讀＝NV；拒用登記稿見 #1296 權利帳補充 5））、CPIAUCSL、PPIACO、UNRATE、PAYEMS、CFNAI、ICSA（頻率不同不併）、M2SL、WALCL、RRPONTSYD、WTREGEN、NDC 對策信號、PMI、出口年增率、外資買賣超（皆「建議拆、待核」，與 49 MKT-22～25 一致）；OB 28 指標權重表是計分母集，不併 |
 
 **F5｜來源發布週期／資料日／發布日／取得日／效期對照**（效期欄的 TTL 皆為快取，不是新鮮度門檻；`delay_days`＝取得日−資料日，為唯一已存在計算；既有頁級規則如舊 Preview 10 日、四種門檻 7／10／14／0.6 並存皆非 F5③，不升格）：
 
@@ -106,9 +106,9 @@
 |---|---|---|---|---|
 | Yahoo chart（TAIEX／SPX／VIX／FX） | 交易日 | bar 時間戳（字面） | NV（無來源欄） | `fetched_at`；TTL 600s |
 | FRED vintage（DGS10／2、T10Y2Y、FEDFUNDS、BAML 等） | 日／月（FEDFUNDS 月） | `date` | `realtime_start`→`release_date`（唯一有發布日之來源；真實回應未實測＝NV） | `fetched_at`；TTL 1800s |
-| TWSE openapi／rwd（若採用） | 日／月／季（隨端點） | 回應內日期欄 | 無（`出表日期`≠公告日→無 PIT，research §1.4） | `fetched_at`；效期無；探測樣本 openapi 落後中位 1／最大 5 日（非門檻） |
+| TWSE openapi／rwd（若採用；採用前須先過權利閘：TWSE 使用條款第 6 點＋AI 服務條款第 4 條第 1 項第 7 款限制自動化取用，rwd 高風險、OpenAPI 範圍 NV；見 #1296 權利帳補充 1–3） | 日／月／季（隨端點） | 回應內日期欄 | 無（`出表日期`≠公告日→無 PIT，research §1.4） | `fetched_at`；效期無；探測樣本 openapi 落後中位 1／最大 5 日（非門檻） |
 | TWSE t187ap14／06_ci（財報） | 季 | 當季累積；季切換 11-02（觀察） | 無公告日 | — |
-| NDC 景氣指標（現用 FinMind） | 月 | 月份 | NV | 效期 NV |
+| NDC 景氣指標（現用 FinMind；NDC 31564 實為月刊檔案索引，非數值序列） | 月 | 月份 | NV | 效期 NV |
 | 基金 NAV chain（moneydj／cnyes／tcb／sitca…） | 營業日（SITCA IN2106 每營業日） | `nav_date` | NV | `fetched_at`；L2NAV 成功 900／失敗 300 秒、L1 日快取、chain 15 分（皆快取 TTL） |
 | 配息（tcb／FundClear／鉅亨） | 事件制 | `ex_date` | NV | 效期 NV；SITCA IN2213 月度頁面候選 |
 | 月報持股（SITCA IN2629／MR2001） | 月 | 月底 | NV | 效期 NV |
