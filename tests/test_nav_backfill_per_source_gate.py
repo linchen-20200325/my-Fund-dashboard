@@ -139,3 +139,43 @@ def test_rollback_switch_runs_everything_like_before(monkeypatch):
     _mocks(monkeypatch)
     out = NS.backfill_to_gs(["AAA11"])
     assert called == ["AAA11"] and out["n_ok"] == 1
+
+
+# ── O1：部分放行時摘要逐來源列「略過＋原因碼」（無代號）──────────────────────────────────
+def _partial_result(monkeypatch):
+    import repositories.fund.sources as SRC
+    import repositories.pool_repository as PR
+    monkeypatch.setattr(MF, "auto_fetch_moneydj", _boom)
+    monkeypatch.setattr(SRC, "_src_yahoo_finance_nav", _boom)
+    monkeypatch.setattr(SRC, "_src_morningstar_nav", _boom)
+    monkeypatch.setattr(SRC, "_src_cnyes_nav", lambda code: _series())
+    monkeypatch.setattr(PR, "resolve_isin", lambda code: "XX0000000000")
+    monkeypatch.setattr(NS, "_expected_currency", lambda code, fd: "TWD")
+    monkeypatch.setattr(RS, "persist_gate", _only("cnyes"))
+    _mocks(monkeypatch)
+    return NS.backfill_to_gs(["AAA11"])
+
+
+def test_partial_allow_lists_skipped_sources_with_codes(monkeypatch):
+    out = _partial_result(monkeypatch)
+    assert {(d["source"], d["reason_code"]) for d in out["sources_skipped"]} == {
+        ("moneydj", RS.REASON), ("yahoo", RS.REASON), ("morningstar", RS.REASON)}
+
+
+def test_summary_and_log_show_skipped_sources_without_codes(monkeypatch, tmp_path, capsys):
+    import scripts.weekly_nav_backfill as W
+    out = _partial_result(monkeypatch)
+    summ = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    W._step_summary(out, [], [])
+    text = summ.read_text(encoding="utf-8")
+    assert "略過的來源" in text and "| yahoo | restricted_source_isolated |" in text
+    assert "AAA11" not in text
+
+
+def test_skipped_sources_drops_unknown_labels_and_codes():
+    import scripts.weekly_nav_backfill as W
+    res = {"sources_skipped": [{"source": "yahoo", "reason_code": RS.REASON},
+                               {"source": "機密名稱", "reason_code": RS.REASON},
+                               {"source": "yahoo", "reason_code": "自由文字 AAA11"}, "x"]}
+    assert W._skipped_sources(res) == [("yahoo", RS.REASON)]

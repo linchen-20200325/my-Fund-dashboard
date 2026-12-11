@@ -113,7 +113,7 @@ def main(argv: list | None = None) -> int:
         print("(無可遷移點)")
         return 0
 
-    res = append_points(points)  # (code,date) 去重 + §1 過濾壞點
+    res = append_points(points, source="cache_migration")  # (code,date) 去重 + §1 過濾壞點；來源不可追溯→來源閘 fail-closed
     print(f"\n📊 遷移完成:讀到 {len(points)} 點 → 新寫入 {res['written']} 筆"
           f"(重複/壞點略過 {res['skipped']})")
     return 0

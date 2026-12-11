@@ -71,7 +71,8 @@ def accumulate_once(codes: list, fetch_fn=None, append_fn=None) -> dict:
         fetch_fn = _default_fetch
     if append_fn is None:
         from services.nav_history_gs import append_points
-        append_fn = append_points
+        def append_fn(pts):   # 抓取引擎產出 → 來源閘（隔離中不寫）
+            return append_points(pts, source="moneydj")
 
     points, skipped_fetch = [], []
     funds_ok = 0

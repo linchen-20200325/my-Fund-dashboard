@@ -135,7 +135,7 @@ def _record(pairs: list, source: str) -> None:
                     f"⬜ NAV 累積未啟用:缺 secrets({', '.join(_st['missing'])})→ "
                     f"本次抓到的淨值不會累積。設定後自動恢復(詳見 Tab5 🗂️ NAV 歷史匯入)。")
             return
-        res = append_points(fresh)
+        res = append_points(fresh, source="moneydj")   # 抓取引擎產出（來源閘：隔離中 → 不寫）
         for p in fresh:  # 標記 session,避免同 session 反覆 rerun 重寫
             written.add((p["code"], p["nav_date"]))
         if res.get("written"):

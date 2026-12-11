@@ -700,7 +700,8 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
                  "ccy_refused": None, "reason_code": _code, "source_verdicts": dict(_vmap)} for c in uniq]
         return {"results": _res, "gs_enabled": False, "gs_written": 0, "gs_error": None,
                 "n_ok": 0, "n_fail": len(_res), "n_blocked": 0, "n_ccy_refused": 0,
-                "gate_mode": _gate0_mode()}
+                "gate_mode": _gate0_mode(),
+                "sources_skipped": [{"source": _l, "reason_code": _w} for _l, _w in _vmap.items()]}
 
     # v19.509:SA 齊備**或**注入了使用者 OAuth → 雲端可寫(手機免設 SA)。
     gs_on = nav_history_gs.is_enabled() or oauth_client is not None
@@ -955,7 +956,7 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
                 fund_name = (str(fd.get("fund_name") or fd.get("full_key") or "")
                              if isinstance(fd, dict) else "")
                 _points = [{"code": code, "nav": float(v), "nav_date": idx.date(),
-                            "fund_name": fund_name, "source": "backfill",
+                            "fund_name": fund_name, "source": "backfill", "src_label": src,
                             # 2026-09-01 nav_history 第 7 欄(見上方 `_ccy`)。
                             # 空字串 = 誠實的未知,**不是失敗** —— 全 repo 只有晨星 /
                             # Yahoo / FundClear 會宣告幣別,MoneyDJ 主線不宣告。
@@ -1042,4 +1043,7 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
         # 各自的結局是什麼」仍要掃 `results`(逐檔結局走該檔的 `_ccy_outcome`)。
         "n_ccy_refused": sum(1 for r in results if r.get("ccy_refused")),
         "gate_mode": _gate_mode,          # enforce / observe / off（誠實回報這次跑在哪個模式）
+        # 部分放行時逐來源列出「略過＋原因碼」（無代號；O1 非阻擋項）。全放行時為空 list。
+        "sources_skipped": [{"source": _l, "reason_code": _w}
+                            for _l, (_ok, _w) in _verdicts.items() if not _ok],
     }

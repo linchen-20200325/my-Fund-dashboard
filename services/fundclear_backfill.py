@@ -301,7 +301,7 @@ def download_and_store(organize_code: str, fund_code: str, class_code: str,
         return {**_base, "ok": False, "reason": _reason}
 
     from services.nav_history_gs import append_points
-    _res = append_points(points)
+    _res = append_points(points, source="fundclear")
     return {**_base,
             "written": _res.get("written"),
             "skipped": _res.get("skipped")}

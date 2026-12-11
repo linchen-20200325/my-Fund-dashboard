@@ -612,7 +612,7 @@ def render_nav_csv_manage_section(*, expander_label: str | None = None) -> None:
                 else:
                     try:
                         from services.nav_history_gs import append_points as _gs_append
-                        _g = _gs_append(_mr["points"], oauth_client=_oauth_csv)
+                        _g = _gs_append(_mr["points"], source="user_upload", oauth_client=_oauth_csv)   # 手動 CSV＝使用者自有資料
                         if _g.get("written"):
                             st.caption(f"🗂️ 已同步 {_g['written']} 筆到雲端 nav_history（重啟不丟）")
                         else:
