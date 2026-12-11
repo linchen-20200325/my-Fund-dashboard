@@ -124,6 +124,7 @@ _LIST = (
     _w("health_no_snapshot", "尚未評估：這次開啟還沒有市場與利率的資料可看。請先到市場頁；本頁不會自行取數。", _SRC_EXEC),
     # ⚙️ 外觀（D3 暗色切片；客戶 2026-12-07 核准 #1296 c7477770308 D4：資料健康度下方獨立區塊、原生單選、明亮預設／暗色）。**新文案屬執行組暫擬，待客戶定字**；
     # 限制句只寫已經過實測的事實（見 tests/ui_v3/test_ui_v3_appearance_*）：同網址重新整理或書籤會保留；不是永久記住、不跨裝置；沒有參數的新分頁預設明亮。
+    # ⚙️ 篩選／紀錄兩區骨架 4 鍵已由 GPT 核准（#1296 c7581269117 04:40Z），已搬進規則表 `APPROVED_WORDING`。
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
