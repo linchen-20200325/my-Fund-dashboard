@@ -94,11 +94,11 @@
 | market | `C-IDX-TAIEX`／`SPX`／`NDX`／`MSCIW`／`MSCIEM`（日；obs_date、value_num、source、fetched_at）、`C-VIX`（日；Yahoo 與 FRED VIXCLS 為同一需求之來源候選）；台股成交量／市場統計、EPS 預估與 implied 盈餘＝canonical 未定、來源缺口；合計 10 候選（SET-02） |
 | rates | `C-UST10Y`、`C-UST2Y`、`C-T10Y2Y`（日；他頁自算＝D）、`C-HYOAS`（日）、`C-FEDFUNDS`（月，不與日頻併）；必要欄 obs_date、value_num、release_date（vintage）；5 候選 |
 | fund | `C-FUND-ID`（識別＋級別）、`-NAME`、`-CCY`（來源自報，≠HLD-12 持有人自報）、`-INCEP`、`-DIVPOLICY`、基金／資產類型、投資區域、風險等級與風險指標欄、費用（經理／保管／總費用率／申贖各自獨立）、基準指數（EXP-02～10）；級別以 ISO 4217 幣別＋級別字尾為必要欄，來源無則缺口 |
-| nav | `C-NAV-LATEST`（同基金同級別；併 HLD-10）、`C-NAV-HIST`（日；窗為參數；併 HLD-11）；報酬（含息還原 vs 原始淨值為不同口徑，不併）；回撤＝D；合法長期來源＝缺口（SITCA IN2106 頁面層級候選、權利 NV） |
-| holdings | `C-FUND-HOLD`（前 N 大；月）、`C-FUND-ALLOC`（區域／產業／資產類別各一維）、持有人數（來源未找到＝缺口）；私人持倉（HLD-02～09、17）屬隔離私人層，不併公開母集；SITCA IN2629／IN2614＝頁面層級、權利 NV |
-| dividend | `C-DIV-EVENT`（標的＋級別＋幣別）、`-PAYDATE`、`-RECDATE`、`C-DIV-OUTCOME`（確證無配息／未取得）、配息類型與本金類佔比；契約缺口：事件結構僅 {date, amount, yield_pct}，缺級別／幣別／事件類型（research §1.8）；SITCA IN2213 權利 NV |
+| nav | `C-NAV-LATEST`（同基金同級別；併 HLD-10）、`C-NAV-HIST`（日；窗為參數；併 HLD-11）；報酬（含息還原 vs 原始淨值為不同口徑，不併）；回撤＝D；合法長期來源＝缺口（SITCA IN2106 頁面層級候選；SITCA 網站條款＝著作權保留、無開放授權，候選 tos_restricted（#1296 c7483063806 §1.10 G 補記）） |
+| holdings | `C-FUND-HOLD`（前 N 大；月）、`C-FUND-ALLOC`（區域／產業／資產類別各一維）、持有人數（來源未找到＝缺口）；私人持倉（HLD-02～09、17）屬隔離私人層，不併公開母集；SITCA IN2629／IN2614＝頁面層級；網站條款＝著作權保留、無開放授權，候選 tos_restricted（c7483063806 §1.10） |
+| dividend | `C-DIV-EVENT`（標的＋級別＋幣別）、`-PAYDATE`、`-RECDATE`、`C-DIV-OUTCOME`（確證無配息／未取得）、配息類型與本金類佔比；契約缺口：事件結構僅 {date, amount, yield_pct}，缺級別／幣別／事件類型（research §1.8）；SITCA IN2213；網站條款＝著作權保留、無開放授權，候選 tos_restricted（c7483063806 §1.10） |
 | fx | `C-FX-SPOT[幣對]`（每幣對一需求；USD/TWD＝MKT-17 同 EXP-24／HLD-13）、`C-FX-HIST`（窗與頻率不同獨立）、`C-USDX`（DTWEXBGS）、`C-FX-DEX`（DEX* 備援）；官方源（臺銀、央行）主機不可達＝NV |
-| macro_cycle | `C-NDC-LEAD`、`C-NDC-COIN`（月；現用 FinMind 權利未評估）、CPIAUCSL、PPIACO、UNRATE、PAYEMS、CFNAI、ICSA（頻率不同不併）、M2SL、WALCL、RRPONTSYD、WTREGEN、NDC 對策信號、PMI、出口年增率、外資買賣超（皆「建議拆、待核」，與 49 MKT-22～25 一致）；OB 28 指標權重表是計分母集，不併 |
+| macro_cycle | `C-NDC-LEAD`、`C-NDC-COIN`（月；現用 FinMind＝unknown（條款原文未讀＝NV；拒用登記稿見 #1296 權利帳補充 5））、CPIAUCSL、PPIACO、UNRATE、PAYEMS、CFNAI、ICSA（頻率不同不併）、M2SL、WALCL、RRPONTSYD、WTREGEN、NDC 對策信號、PMI、出口年增率、外資買賣超（皆「建議拆、待核」，與 49 MKT-22～25 一致）；OB 28 指標權重表是計分母集，不併 |
 
 **F5｜來源發布週期／資料日／發布日／取得日／效期對照**（效期欄的 TTL 皆為快取，不是新鮮度門檻；`delay_days`＝取得日−資料日，為唯一已存在計算；既有頁級規則如舊 Preview 10 日、四種門檻 7／10／14／0.6 並存皆非 F5③，不升格）：
 
@@ -106,9 +106,9 @@
 |---|---|---|---|---|
 | Yahoo chart（TAIEX／SPX／VIX／FX） | 交易日 | bar 時間戳（字面） | NV（無來源欄） | `fetched_at`；TTL 600s |
 | FRED vintage（DGS10／2、T10Y2Y、FEDFUNDS、BAML 等） | 日／月（FEDFUNDS 月） | `date` | `realtime_start`→`release_date`（唯一有發布日之來源；真實回應未實測＝NV） | `fetched_at`；TTL 1800s |
-| TWSE openapi／rwd（若採用） | 日／月／季（隨端點） | 回應內日期欄 | 無（`出表日期`≠公告日→無 PIT，research §1.4） | `fetched_at`；效期無；探測樣本 openapi 落後中位 1／最大 5 日（非門檻） |
+| TWSE openapi／rwd（若採用；採用前須先過權利閘：TWSE 使用條款第 6 點＋AI 服務條款第 4 條第 1 項第 7 款限制自動化取用，rwd 高風險、OpenAPI 範圍 NV；見 #1296 權利帳補充 1–3） | 日／月／季（隨端點） | 回應內日期欄 | 無（`出表日期`≠公告日→無 PIT，research §1.4） | `fetched_at`；效期無；探測樣本 openapi 落後中位 1／最大 5 日（非門檻） |
 | TWSE t187ap14／06_ci（財報） | 季 | 當季累積；季切換 11-02（觀察） | 無公告日 | — |
-| NDC 景氣指標（現用 FinMind） | 月 | 月份 | NV | 效期 NV |
+| NDC 景氣指標（現用 FinMind；NDC 31564 實為月刊檔案索引，非數值序列） | 月 | 月份 | NV | 效期 NV |
 | 基金 NAV chain（moneydj／cnyes／tcb／sitca…） | 營業日（SITCA IN2106 每營業日） | `nav_date` | NV | `fetched_at`；L2NAV 成功 900／失敗 300 秒、L1 日快取、chain 15 分（皆快取 TTL） |
 | 配息（tcb／FundClear／鉅亨） | 事件制 | `ex_date` | NV | 效期 NV；SITCA IN2213 月度頁面候選 |
 | 月報持股（SITCA IN2629／MR2001） | 月 | 月底 | NV | 效期 NV |
