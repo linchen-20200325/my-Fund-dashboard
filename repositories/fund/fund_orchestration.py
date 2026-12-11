@@ -49,6 +49,7 @@ from repositories.fund.nav_metrics import (
     fetch_holdings, fetch_nav, fetch_performance_wb01, fetch_risk_metrics,
 )
 from shared.tw_time import taipei_today as _taipei_today  # 台北今日 SSOT（P1 PR-5b）
+from shared.tw_time import taipei_now as _taipei_now  # 台北現在 SSOT
 
 
 def _nav_span_days(_s) -> int:
@@ -1349,8 +1350,8 @@ def fetch_fund_from_moneydj_url(url: str) -> dict:
                   risk_metrics={}, holdings={}, error=None,
                   # C2 v19.208 F-PROV-1:加 source orchestrator-level(§2.2)
                   source="MoneyDJ:fund_url_orchestrator",
-                  _moneydj_fetched_at=_dt_mj.datetime.now().strftime(
-                      "%Y-%m-%d %H:%M:%S"),
+                  _moneydj_fetched_at=_taipei_now().strftime(
+                      "%Y-%m-%d %H:%M:%S"),  # 台北時間（雲端 UTC 不得用 naive now）
                   chain_started_at=_chain_started_at)   # 2026-10-13 新增鍵
 
     # ── v18.22: 先 canonicalize 非標準變體 URL（mobile / 平台子網域）──
