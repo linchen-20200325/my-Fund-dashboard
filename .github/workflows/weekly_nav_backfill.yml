@@ -1,6 +1,7 @@
 name: "每日 NAV 自動補齊 (nav_history)"
 
 # v19.495(user 2026-08-20「基金淨值請於每天淨值確定後抓取」):週更 → **每日**。
+# 檔名／concurrency group／腳本名仍叫 weekly_*（歷史名稱，被 docs、腳本與測試引用；不改名以免斷鏈）；實際排程＝每日，依上述 user 裁示，非誤設。
 # 每天對「持倉 ∪ 選股池」跑 backfill_to_gs,把最新可得淨值 append 進雲端 nav_history。
 # 走 GitHub Actions(**美國 IP**)—— LU 檔的 ISIN→Yahoo secId→chart 只有美國 IP 抓得到
 # (台灣 IP 被擋);TW000 檔靠 MoneyDJ 增量。與 App「一鍵補抓」同一條 L2,(code,date) 冪等

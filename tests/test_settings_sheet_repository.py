@@ -769,23 +769,45 @@ def test_BL0003_容差邊界_相對差1e9內同一筆_超過即矛盾(env):
     assert diff["already_present"] == 0 and len(diff["conflicts"]) == 1
 
 
-def test_BL0003_canon_還原4到7位報價_固定種子():
+def _canon_rate(nd: int, lo: float, hi: float, n: int = 3000, seed: int = 20261210) -> float:
     import random
     import struct
-    rnd = random.Random(20261210)
-    for _ in range(2000):
-        nd = rnd.randint(4, 7)
-        x = float(f"{rnd.uniform(1, 999):.{nd}g}")
+    rnd = random.Random(seed)
+    ok = 0
+    for _ in range(n):
+        x = float(f"{rnd.uniform(lo, hi):.{nd}g}")
         f = struct.unpack("f", struct.pack("f", x))[0]
-        assert R._canon_value(f) == x, (x, f)
+        ok += R._canon_value(f) == x
+    return ok / n
 
 
-def test_BL0003_canon_八位已知限制_不保證還原():
-    # 文件化限制：8 位報價的 float32 長尾值可能還原成別的 ≤9 位字串，但不得拋例外且仍為有限值。
+def test_BL0003_canon_還原率_6位以下100pct_7位高但不保證():
+    for nd in (4, 5, 6):
+        assert _canon_rate(nd, 1, 999_999) == 1.0, nd                 # ≤6 位且 <1e6：必全還原
+    assert _canon_rate(7, 1, 999) >= 0.99                              # 7 位小值 ≈99.9%
+    assert 0.6 <= _canon_rate(7, 65536, 1e6) <= 0.95                   # 7 位大值：實測約 80%，**不是** 100%（docstring 如實）
+    assert _canon_rate(7, 1000, 65535) == 1.0                          # docstring 逐區間數據釘住
+    assert _canon_rate(7, 1e6, 1.6e7) == 1.0                           # 整數域可由 float32 精確表示
+    assert 0.35 <= _canon_rate(7, 1.7e7, 9.9e7) <= 0.65                # 約 49%
+    assert 0.05 <= _canon_rate(7, 1e8, 9.9e8) <= 0.25                  # 約 11%
+    assert _canon_rate(6, 1e6, 1e7) == 1.0                             # 6 位但 ≥1e6：依區間 100%／約 82%／約 25%，「≤6 位 100%」僅限 <1e6
+    assert 0.65 <= _canon_rate(6, 1e7, 1e8) <= 0.95
+    assert 0.1 <= _canon_rate(6, 1e8, 1e9) <= 0.4
+
+
+def test_BL0003_canon_八位限制_有判別力():
+    """8 位約 30%、9 位約 3% 能還原；落在範圍外表示演算法行為變了（變好或變壞都要有人看）。"""
+    assert 0.2 <= _canon_rate(8, 1, 999) <= 0.40                       # 約 27–31%（取樣差）
+    assert 0.0 <= _canon_rate(9, 1, 999) <= 0.08
+
+
+def test_BL0003_canon_未還原者維持原值_不被誤併成別筆():
     import struct
-    x = 12.345678
+    x = 31.927798                                                       # 8 位；float32 往返後 canon 還原成 31.927797（≠x）
     f = struct.unpack("f", struct.pack("f", x))[0]
-    assert R._canon_value(f) == R._canon_value(f)
+    out = R._canon_value(f)
+    assert out != x and out == 31.927797
+    assert struct.unpack("f", struct.pack("f", out))[0] == f           # 仍是同一個 float32：只是換了等價字面，沒有變成另一個值
 
 
 def test_BL0003_canon_假陽性釘住_2的負20次方():

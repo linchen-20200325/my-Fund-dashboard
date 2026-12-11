@@ -219,9 +219,7 @@ def _naive_clock_calls(src: str) -> list[int]:
 # 現存例外：逐檔「最多幾處」＋理由。數量只能降不能升（ratchet）；新增 naive 呼叫必須先判定語意再來這裡登記。
 NAIVE_CLOCK_ALLOWED: dict[str, tuple[int, str]] = {
     "repositories/macro/fred.py": (3, "FRED 發布日快取：對照美國發布日、cached_at 為持久化的 naive ISO；語意未裁示，改動會動儲存格式"),
-    "repositories/snapshot_repository.py": (1, "持久化時間戳字串（naive ISO）；改 tz-aware 會改儲存格式，需另案（含既存資料相容）"),
     "services/fund_history.py": (1, "持久化時間戳字串（naive ISO）；同上，需另案"),
-    "repositories/fund/fund_orchestration.py": (1, "`_moneydj_fetched_at` 顯示／下游解析用的 naive 時間字串；消費端格式未驗證，保留"),
     "services/macro/turning_points.py": (1, "美國總經序列的窗口終點（US 資料日曆）；『台北今天』不是其語意，保留並待 GPT 定語意"),
     "services/macro/validation.py": (1, "同上：美國總經序列驗證的窗口終點"),
     "repositories/macro/alternate.py": (2, "AAII 週結日／ISM PMI 新鮮度（美國資料日曆）；『台北今天』不是其語意，與 turning_points 同類，保留並待 GPT 定語意"),

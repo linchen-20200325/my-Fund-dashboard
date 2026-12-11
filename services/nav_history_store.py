@@ -375,8 +375,9 @@ def import_nav_csv_multi(csv_bytes: bytes) -> dict:
         _bad = set(bad_codes)
         out["points"] = [p for p in out["points"] if p["code"] not in _bad]
         out["errors"].append(
-            "代號格式不合格，整組未匯入（須為 3–30 碼英數，可帶 -後綴）："
-            + "、".join(repr(c[:20]) for c in sorted(bad_codes)[:10]) + (" …" if len(bad_codes) > 10 else ""))
+            f"代號格式不合格，整組未匯入（須為 3–30 碼英數，可帶 -後綴）：共 {len(bad_codes)} 組"
+            f"（長度 {'、'.join(str(len(str(c))) for c in sorted(bad_codes, key=str)[:10])}"
+            + (" …" if len(bad_codes) > 10 else "") + "）；不回顯代號內容")
         if not groups:
             return out
 

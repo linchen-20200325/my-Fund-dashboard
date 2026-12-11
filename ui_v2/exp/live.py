@@ -565,7 +565,7 @@ def _as_date(value, where: str) -> date:
 
 
 def window_start(nav_day: date) -> date:
-    """配息比窗口起點（不含），候選 D（本人 69-DG-5 裁示）：最新淨值日不是月底 → 12 個月前同一天；
+    """配息比窗口起點（不含），客戶裁示 D（本人 69-DG-5 裁示）：最新淨值日不是月底 → 12 個月前同一天；
     是月底 → 12 個月前同月最後一日（2025-02-28 → 2024-02-29；2025-03-31 → 2024-03-31）。鏡像 `shared/dividend_window.py`。"""
     y = nav_day.year - 1
     if (nav_day + timedelta(days=1)).day == 1:

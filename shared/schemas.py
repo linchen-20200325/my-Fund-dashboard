@@ -580,18 +580,25 @@ def validate_foreign_consec_dict(d: Any) -> Any:
     reversed_flag = d.get("reversed")
     if not isinstance(reversed_flag, bool):
         raise ValueError(f"validate_foreign_consec_dict: reversed 須為 bool,實際 = {reversed_flag!r}")
-    # 缺值揭露欄位（2026-12-10；舊快取無此欄 → 不強制存在，有則須一致）：
+    # 缺值揭露欄位（2026-12-10；舊快取無這些欄 → 不強制存在，有則須型別正確且互相一致）：
     #   streak_gap_days ＝ 連續段內遇到的缺值日數；n_net_incomplete ＝ 整個取數窗內 net 缺值筆數，前者必 ≤ 後者；
-    #   streak_incomplete 必等於 (streak_gap_days > 0)——不一致代表缺值揭露被弄丟或偽造。
+    #   streak_incomplete 必等於 (streak_gap_days > 0)，且**不得單獨出現**（沒有 gap 天數就無從核對）。
+    def _nonneg_int(v):
+        return isinstance(v, int) and not isinstance(v, bool) and v >= 0
     gap = d.get("streak_gap_days")
-    if gap is not None:
-        if isinstance(gap, bool) or not isinstance(gap, int) or gap < 0:
-            raise ValueError(f"validate_foreign_consec_dict: streak_gap_days 須為非負 int,實際 = {gap!r}")
+    n_inc = d.get("n_net_incomplete")
+    if n_inc is not None and not _nonneg_int(n_inc):
+        raise ValueError(f"validate_foreign_consec_dict: n_net_incomplete 須為非負 int,實際 = {n_inc!r}")
+    if gap is None:
+        if "streak_incomplete" in d and d.get("streak_incomplete") is not None:
+            raise ValueError("validate_foreign_consec_dict: streak_incomplete 不可在缺 streak_gap_days 時單獨出現")
+    else:
+        if not _nonneg_int(gap):
+            raise ValueError(f"validate_foreign_consec_dict: streak_gap_days 須為非負 int（不接受 bool）,實際 = {gap!r}")
         if d.get("streak_incomplete") is not (gap > 0):
             raise ValueError("validate_foreign_consec_dict: streak_incomplete 與 streak_gap_days 不一致")
-        n_inc = d.get("n_net_incomplete")
-        if n_inc is not None and (isinstance(n_inc, bool) or not isinstance(n_inc, int) or n_inc < gap):
-            raise ValueError(f"validate_foreign_consec_dict: n_net_incomplete 須為 int 且 ≥ streak_gap_days,實際 = {n_inc!r}")
+        if n_inc is not None and n_inc < gap:
+            raise ValueError(f"validate_foreign_consec_dict: n_net_incomplete 須 ≥ streak_gap_days,實際 = {n_inc!r} < {gap!r}")
     return d
 
 

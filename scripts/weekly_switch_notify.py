@@ -58,7 +58,8 @@ _PRINCIPAL = 1_000_000.0     # process_one_fund 的名目本金(僅走管線,不
 
 def _log(msg: str) -> None:
     from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
-    print(f"[weekly_switch_notify] {mask_text(msg)}", file=sys.stderr)
+    from shared.log_redact import redact   # 公開 Actions log：持倉／追蹤代碼 CI 下遮罩（G1 R-1；本機照印）
+    print(redact(f"[weekly_switch_notify] {mask_text(msg)}"), file=sys.stderr)
 
 
 # ───────────────────────── secrets / client ─────────────────────────
@@ -285,9 +286,17 @@ def _macro_composite() -> "float | None":
             _log("--with-macro 但缺 FRED_API_KEY → macro=None")
             return None
         _ind = fetch_all_indicators(_key)
-        _res = calculate_composite_score(_ind)
+        # 2026-12-10（BL-0546 同根因；GPT #1296 c7587043604 第二節）：零個可計分指標時 composite 只是「分母為零」的 0.0，
+        # 不是量測；舊碼把它當真分數交給成長型賣出判斷。以血緣側車的 n_indicators 判斷，0 → None（誠實降級）。
+        _prov: dict = {}
+        _res = calculate_composite_score(_ind, provenance_out=_prov)
+        if not _prov.get("n_indicators"):
+            _log("--with-macro 但無任何可計分指標（來源全失敗或 score 全缺）→ macro=None")
+            return None
         _v = _res.get("score") if isinstance(_res, dict) else _res
-        return float(_v) if isinstance(_v, (int, float)) else None
+        if isinstance(_v, bool) or not isinstance(_v, (int, float)) or _v != _v:
+            return None
+        return float(_v)
     except Exception as _e:  # noqa: BLE001
         _log(f"macro composite 計算失敗 → None:{type(_e).__name__}: {_e}")
         return None
@@ -328,6 +337,8 @@ def main(argv=None) -> int:
 
     _held_codes = _read_holdings(client, sheet_id)
     _watch_codes = _read_watchlist()
+    from shared.log_redact import register as _reg_codes
+    _reg_codes(list(_held_codes) + list(_watch_codes) + list(_pool_by_code))   # 之後所有 _log 輸出 CI 下遮罩代碼
     # 觀察集合 = 持倉 ∪ 追蹤清單(去重保序;source 標記,同檔持倉優先)
     _source_by_code: dict = {}
     for _c in _held_codes:

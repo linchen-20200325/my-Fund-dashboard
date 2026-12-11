@@ -53,7 +53,7 @@ CHANGED_METRICS_KEYS_1B = frozenset({"annual_div", "monthly_div", "annual_div_ra
                                      "std_multi_cn", "std_multi",
                                      # 2026-12-11 B1：`risk_metric_meta` 新增兩個揭露鍵（年化標準差各窗實際筆數／退化、`std_2y` 取值基準）；
                                      # 純新增、不改既有值；黃金檔不重產，新鍵語意由 `tests/test_b1_std_window_disclosure.py` 釘住。
-                                     "std_windows", "std_2y_basis"})
+                                     "std_windows", "std_2y_basis", "std_2y_source"})
 
 
 def _strip(value, keys: frozenset):
