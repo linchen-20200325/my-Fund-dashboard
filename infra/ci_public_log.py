@@ -261,6 +261,7 @@ class PublicLogSession:
         self._saved_streams = (sys.stdout, sys.stderr)
         sys.stdout = MaskedStream(sys.stdout, self._late_mask, whitelist=True, make_filter=self._make_filter)
         sys.stderr = MaskedStream(sys.stderr, self._late_mask, whitelist=True, make_filter=self._make_filter)
+        sys.stderr.write(f"{self._prefix} 公開輸出防護已啟用\n")   # 固定痕跡：不含任何值
         return self
 
     def __exit__(self, exc_type, exc, tb):
@@ -275,4 +276,12 @@ class PublicLogSession:
                 sys.stderr.write(f"{self._prefix} (CI 白名單輸出) 已丟棄 {self.dropped['lines']} 行下游輸出"
                                  "（服務層 print／子行程；為避免暴露名稱／ISIN／來源主機等非代號欄位）\n")
                 sys.stderr.flush()
+        if exc is not None and isinstance(exc, Exception):
+            # M-1：未捕獲例外的訊息可能夾帶已登記代號，而事後的 excepthook 只做 mask_text（不認代號）。
+            # CI 下改由這裡輸出安全 traceback（堆疊框架＋例外型別＋固定說明，不含 str(e)），經遮蔽與受控前綴；
+            # 再以 SystemExit(1) 結束＝非 0 退出碼、不吞例外（Fail Loud）。
+            text = self._mask_fn(safe_traceback(exc))
+            sys.stderr.write("".join(f"{self._prefix}[traceback] {ln}\n" for ln in text.splitlines()))
+            sys.stderr.flush()
+            raise SystemExit(1) from None
         return False

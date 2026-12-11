@@ -300,7 +300,10 @@ def _main(argv=None) -> int:
             print(f"{_PFX}(CI 已遮罩預覽內文：共 {len(items)} 檔)")
             print(f"{_PFX}" + "─" * 40)
         else:
-            print("─" * 40 + "\n" + msg + "\n" + "─" * 40)
+            print(f"{_PFX}" + "─" * 40)
+            for _ln in str(msg).splitlines():
+                print(f"{_PFX}{_ln}")      # 本機預覽每行同前綴（與 CI 輸出格式一致）
+            print(f"{_PFX}" + "─" * 40)
         return 0
 
     try:

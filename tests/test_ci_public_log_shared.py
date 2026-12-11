@@ -123,9 +123,10 @@ def test_session_is_a_noop_locally():
 def test_session_restores_streams_even_when_body_raises(monkeypatch):
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     out0, err0 = sys.stdout, sys.stderr
-    with pytest.raises(RuntimeError):
+    with pytest.raises(SystemExit) as ei:     # CI：例外改成安全 traceback＋SystemExit(1)（不吞、非 0）
         with P.PublicLogSession("[t]"):
             raise RuntimeError("boom")
+    assert ei.value.code == 1
     assert sys.stdout is out0 and sys.stderr is err0
 
 
@@ -253,3 +254,45 @@ def test_watchlist_push_hides_service_layer_leaks_in_ci(monkeypatch, capfd, dry)
 def test_watchlist_push_unchanged_locally_apart_from_prefix(monkeypatch, capfd):
     rc, blob = _run_watchlist(monkeypatch, capfd, ci=False)
     assert rc == 0 and CODE in blob and "[watchlist_push]" in blob and "已丟棄" not in blob
+
+
+# ── G1 M-1：未捕獲例外訊息不得外洩已登記代號；exit 非 0；不吞例外 ─────────────────────────
+_CHILD_EXC = textwrap.dedent('''
+    import sys
+    sys.path.insert(0, {root!r})
+    from infra.source_backoff import install_masking_excepthook
+    install_masking_excepthook()
+    from infra.ci_public_log import PublicLogSession
+    from shared.log_redact import redact, register
+    register(["{code}"])
+    with PublicLogSession("[demo]", mask=redact):
+        _c, _n = "{code_a}" + "{code_b}", "{name_a}" + "{name_b}"   # 執行期才組出（避免原始碼行本身含值）
+        raise KeyError(_c + " failure " + _n)
+''')
+
+
+def _run_exc_child(ci: bool):
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+    if ci:
+        env["GITHUB_ACTIONS"] = "true"
+    return subprocess.run([sys.executable, "-I", "-c", _CHILD_EXC.format(root=str(ROOT), code=CODE, code_a=CODE[:3], code_b=CODE[3:], name_a=NAME[:3], name_b=NAME[3:])],
+                          capture_output=True, text=True, env=env, timeout=60)
+
+
+def test_uncaught_exception_message_never_leaks_in_ci_and_exit_nonzero():
+    r = _run_exc_child(ci=True)
+    blob = r.stdout + r.stderr
+    assert r.returncode != 0
+    assert CODE not in blob and NAME not in blob
+    assert "KeyError" in blob and "[demo]" in blob            # 型別與堆疊仍在（Fail Loud 可診斷）
+
+
+def test_uncaught_exception_unchanged_locally():
+    r = _run_exc_child(ci=False)
+    assert r.returncode != 0 and "KeyError" in r.stderr and "公開輸出防護已啟用" not in r.stderr
+
+
+def test_ci_trace_line_is_fixed_and_valueless():
+    r = _run_child(ci=True)
+    assert "[demo] 公開輸出防護已啟用" in r.stderr
+    assert r.stderr.count("公開輸出防護已啟用") == 1
