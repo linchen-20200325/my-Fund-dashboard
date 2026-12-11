@@ -32,7 +32,7 @@ def test_vix_nonpositive_point_never_appears_as_value(bad):
     note = page.primary_notes[0]
     assert note.as_of is not None and note.excluded_nonpositive_dates is None   # 「未評估」契約（#1624）不變
     # 最新一筆被剔除 → as_of 是剔除後最後有效日，不是被剔除的那天（絕不拿 ≤0 的點當最新值）
-   
+
 
 def test_vix_nonpositive_in_the_middle_is_dropped():
     page = adapter.build_market_page(_vix_view(lambda v: v.__setitem__(-10, -1.0)), ms.table(), period="3M",
