@@ -55,7 +55,6 @@ ui_v2 只經由 `ui_v2/<頁>/source.py` 碰到本檔（`49` §3.3 方案 A）。
 from __future__ import annotations
 
 import math
-import re
 from datetime import date, datetime, timezone
 from typing import Optional
 
@@ -988,15 +987,15 @@ def fetch_nav_chain_with_error(chain_code: str, full_key: str):
 
 # 失敗行中「非隔離造成」的真失敗特徵（HTTP 狀態碼、逾時、連線／SSL 例外、traceback）。隔離的後果行（「0 筆」「unreachable」等
 # 泛稱）不含這些特徵。任一行命中＝混合→紅（O1：pure 不只靠放行計數）。
-_REAL_FAILURE_RX = re.compile(r"(HTTP\s*[1-5]\d\d|\b[1-5]\d\d\s+(?:Client|Server)|Timeout|timed out|ConnectionError|"
-                              r"SSLError|HTTPError|Traceback|Exception|\bError\b)", re.IGNORECASE)
+_REAL_FAILURE_HINTS = ("http 4", "http 5", "http4", "http5", "status 4", "status 5", "timeout", "timed out",
+                       "connectionerror", "sslerror", "httperror", "traceback", "exception", "error")
 
 
 def _isolation_pure(isolated, lines) -> bool:
     """全部失敗原因皆為隔離：事件純（無放行連線）且失敗行裡沒有非隔離的真失敗特徵。"""
     if not (isolated and getattr(isolated, "pure", False)):
         return False
-    return not any(_REAL_FAILURE_RX.search(str(x)) and RESTRICTED_REASON not in str(x) for x in lines)
+    return not any(any(h in str(x).lower() for h in _REAL_FAILURE_HINTS) and RESTRICTED_REASON not in str(x) for x in lines)
 
 
 def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=()):
