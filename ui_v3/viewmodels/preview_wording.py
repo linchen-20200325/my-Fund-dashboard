@@ -112,7 +112,6 @@ _LIST = (
     # 全站 Navigation Shell 的字樣已於客戶 2026-11-03 裁示（`DEC-2026-11-03-11`）全數核准，住 `rules.APPROVED_WORDING`（`shell_*` 鍵）；
     # 這裡不再留任何 Shell 字樣（不建立第二套字樣表）。
     # ⚙️ 設定→資料健康度（BL-0540 Phase 1A；客戶 2026-11-21 裁示 #7056447977）。全部是執行組暫擬，待客戶定字；狀態字樣取規則表。
-    _w("health_title", "資料健康度", _SRC_EXEC),
     _w("health_scope", "涵蓋範圍：市場與利率（本次 {n} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）。不是全站資料健康度。", _SRC_EXEC),
     # D4（2026-12-10，P1 增量；字樣待 GPT 最終驗收、可原位改字）：側欄「n／m 項已取得」同列之後的範圍說明（原位接字，不新增 row）。{total} 與計數同源，不寫死。
     _w("side_status_scope", "（{total} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）", _SRC_EXEC),
@@ -127,15 +126,6 @@ _LIST = (
     # 限制句只寫已經過實測的事實（見 tests/ui_v3/test_ui_v3_appearance_*）：同網址重新整理或書籤會保留；不是永久記住、不跨裝置；沒有參數的新分頁預設明亮。
     # ⚙️ 篩選／紀錄兩區骨架 4 鍵已由 GPT 核准（#1296 c7581269117 04:40Z），已搬進規則表 `APPROVED_WORDING`。
     # 資料健康中心（GPT 2026-12-11 核准版面；以下字樣為執行組暫擬／待核）
-    _w("hc_filter_category", "類別", _SRC_HC),
-    _w("health_field_published", "發布（可得）時點", _SRC_HC),                                                  # 雙案資料發布契約（B1 c7612110717 四時間欄位；本人／GPT 12/11 口徑）
-    _w("axis_freshness_fields_note", "觀測日、發布時點、取得時點各自獨立，不互相代填；發布規則未核時不判新舊，快取期限不當作新鮮度。", _SRC_HC),
-    _w("hc_filter_state", "狀態", _SRC_HC),
-    _w("hc_filter_none", "沒有符合條件的項目", _SRC_HC),
-    _w("hc_diag_title", "進階診斷", _SRC_HC),
-    _w("hc_diag_note", "已脫敏：只列狀態代碼，不列原始錯誤文字", _SRC_HC),
-    _w("hc_prefs_title", "通知與外觀偏好", _SRC_HC),
-    _w("hc_notify_unavailable", "通知偏好尚未開放", _SRC_HC),
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
@@ -163,11 +153,9 @@ _LIST = (
     _w("axis_breakdown", "缺資料 {m} ｜ 取數失敗 {f} ｜ 尚未設定 {u} ｜ 無法判定 {d}", _SRC_EXEC),
     _w("axis_gaps", "其中 {g} 項證據欄位有缺口", _SRC_EXEC),
     _w("axis_none_judgeable", "沒有可判定新鮮度的項目", _SRC_EXEC),
-    _w("axis_delay", "延遲 {d} 日（取得日減資料日，不是距今）", _SRC_EXEC),
     _w("axis_delay_missing", "延遲算不出來", _SRC_EXEC),
     _w("axis_no_as_of", "{k} 項沒有資料日，不判新鮮度", _SRC_EXEC),
-    _w("axis_footer_completeness", "取得完整度高不代表可用，也不代表已授權。", _SRC_EXEC),
-    _w("axis_footer_freshness", "延遲不是距今；新鮮度資訊不代表可用，也不代表已授權。", _SRC_EXEC),
+    _w("axis_footer_freshness", "延遲不是距今；新鮮度資訊不代表可用。", _SRC_EXEC),
     _w("axis_placeholder_correctness", "檢查清單與母集尚未核定", _SRC_EXEC),
     _w("axis_placeholder_onebrain", "分析母集與資料產生端尚未核定", _SRC_EXEC),
     # 💼 離線示範頁（A-AST-MOUNT-FAKE-1；客戶 2026-11-25 方案甲）：四句為客戶已核准字樣（逐字），OneBrain 槽字樣為執行組暫擬

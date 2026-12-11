@@ -19,6 +19,8 @@ from typing import Mapping
 from shared.ui_semantics import rules
 from ui_v3.viewmodels.preview_wording import PendingWording
 
+PAGE_H1 = rules.approved("exp_page_title").text   # 🎯 標的（GPT 12/11 07:41Z 核准；與他頁同級 h1）
+
 SOURCE = "DEC-2026-11-18-04（轉述，待核）"
 
 

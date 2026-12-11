@@ -29,4 +29,21 @@
 16 hc_not_evaluated｜尚未評估
 17 axis_no_list｜應取得項目尚未確定，無法計算比例
 18 hc_partial_scope｜本次僅有市場與利率的資料狀態
+
+健康中心／版面核准字樣（07:41Z 段；SSOT issue 1296 comment 7581269117【12/11 健康中心Copy及NAV混合批次最新裁定】）：
+19 hc_filter_category｜類別
+20 hc_filter_state｜狀態
+21 hc_filter_none｜沒有符合條件的項目
+22 hc_diag_title｜進階診斷
+23 hc_diag_note｜僅顯示必要狀態代碼，不顯示原始錯誤訊息
+24 hc_prefs_title｜通知與外觀偏好
+25 hc_notify_unavailable｜通知偏好尚未開放
+26 health_field_published｜發布（可得）時點
+27 axis_freshness_fields_note｜觀測日、發布時點、取得時點各自獨立，不互相代填；發布規則未核時不判新舊，快取期限不當作新鮮度。
+28 axis_delay｜取得日與資料日相差 {d} 天
+29 axis_footer_rights｜取得資料不代表來源使用或保存權利已核准
+30 shell_status_scope_prefix｜市場與利率（局部）
+31 shell_status_local_note｜本次局部狀態
+32 health_title｜資料健康度
+33 exp_page_title｜🎯 標的
 ```

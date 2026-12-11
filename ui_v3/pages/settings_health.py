@@ -179,7 +179,7 @@ def completeness_html(model: sc.CompletenessModel) -> str:
     """①取得完整度卡：八類固定順序；沒有整體欄位、沒有比例。"""
     if not isinstance(model, sc.CompletenessModel):
         raise TypeError("model 必須是 CompletenessModel")
-    return _axis_card("completeness", "axis_completeness_title", "".join(completeness_category_html(c) for c in model.categories), "axis_footer_completeness")
+    return _axis_card("completeness", "axis_completeness_title", "".join(completeness_category_html(c) for c in model.categories), "axis_footer_rights")
 
 
 def freshness_category_html(cat: sf.CategoryFreshness) -> str:

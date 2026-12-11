@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import contextvars
 from html import escape
 from typing import Mapping, Optional
 from zoneinfo import ZoneInfo
@@ -76,22 +77,19 @@ def status_bar_html(status: ShellStatus, *, today=None) -> str:
         updated = W.span("shell_updated", time=stamp)
     else:   # 沒有取得時間：寫缺資料字樣，不推估
         updated = W.span_html("shell_updated", time=_missing_text())
-    parts = [tag] + ([f"<span>{phrase}</span>"] if phrase else []) + [f"<span>{updated}</span>"]
+    # GPT 12/11 07:41Z：計數是「市場與利率」的局部觀測槽，不是全站、也不是正式需求母集 → 標明範圍與「本次局部狀態」
+    scoped = f'{W.span("shell_status_scope_prefix")}：{phrase}（{W.span("shell_status_local_note")}）' if phrase else ""
+    parts = [tag] + ([f"<span>{scoped}</span>"] if scoped else []) + [f"<span>{updated}</span>"]
     return f'<div class="uv3-statusbar" role="status" data-shell="status-bar">{"".join(parts)}</div>'
 
 
 def sidebar_status_html(status: ShellStatus) -> str:
-    """側欄資料狀態區：取得計數（事實）＋缺資料／失敗說明＋最後更新時間（取得時間，完整）。純文字，不放 chip。"""
-    counts = W.span("shell_status_counts", ok=status.ok_count, total=status.total)
-    scope = f" {W.span('side_status_scope', total=status.total)}"     # D4：同列、計數之後原位接範圍字（不新增 row／div）
-    extra = ""
-    if status.level != LEVEL_OK:
-        extra = f'<div class="uv3-row">{status_phrase_html(status)}</div>'
+    """側欄資料區：只留最後更新時間（取得時間，完整）並標明來源範圍；**不重複計數**（計數只在 Status Bar 的局部字樣與資料健康度頁）。純文字，不放 chip。"""
     stamp = format_taipei(status.last_fetched_at, full=True)
     when = escape(stamp) if stamp else _missing_text()
     return (f'<div class="uv3-side-block" data-shell="side-status">'
-            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_data_status_label")}</span>{counts}{scope}</div>{extra}'
-            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_updated_label")}</span>{when}</div></div>')
+            f'<div class="uv3-row"><span class="uv3-label">{W.span("shell_updated_label")}</span>'
+            f'{W.span("shell_status_scope_prefix")} {when}</div></div>')
 
 
 def disabled_side_html(item: nav.NavItem) -> str:
@@ -125,6 +123,10 @@ def render_navigation(pages: Mapping[str, object], current_slug: Optional[str] =
                     st.page_link(pages[item.slug], label=item.name, icon=item.icon or None)
             else:
                 st.markdown(disabled_side_html(item), unsafe_allow_html=True)
+        health_page = _HEALTH_ENTRY.get()   # app_preview 每次 run 登錄（所有頁的側欄都有，不依賴 Status Bar） ⚙️ 的 st.Page（沒有就不畫入口）
+        if health_page is not None:
+            with st.container(key="uv3-health-entry"):
+                st.page_link(health_page, label=W.text("health_title"), icon="🗂", width="stretch")   # 資料健康度入口：≥48px、鍵盤可達；沒有計數或判斷
     with st.container(key=nav.TOP_KEY, horizontal=True, gap="small"):
         for item in items:
             if item.available:
@@ -137,6 +139,18 @@ def render_navigation(pages: Mapping[str, object], current_slug: Optional[str] =
 def _now_key(where: str, slug: str, current_slug: Optional[str]) -> str:
     """目前頁的容器 key 帶 `uv3-nav-now`（CSS 以它畫粗體＋色條／上緣線＋底線；Streamlit 的 page_link 沒有 aria-current 可依）。"""
     return f"uv3-nav-{'now-' if slug == current_slug else ''}{where}-{slug}"
+
+
+_HEALTH_ENTRY: "contextvars.ContextVar[object]" = contextvars.ContextVar("uv3_health_entry_page", default=None)   # ⚙️ 的 st.Page（入口連結用）；每次 script run 設定、結束 reset，不進 session_state
+
+
+def use_health_entry(page: object):
+    """本次 script run 的「資料健康度」入口頁（`st.Page`）；回傳 token 給 `reset_health_entry`。"""
+    return _HEALTH_ENTRY.set(page)
+
+
+def reset_health_entry(token) -> None:
+    _HEALTH_ENTRY.reset(token)
 
 
 def render_status(status: ShellStatus, *, key: str = "uv3_shell_refresh") -> None:

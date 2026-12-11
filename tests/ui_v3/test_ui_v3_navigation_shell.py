@@ -178,7 +178,8 @@ def test_disabled_nav_items_are_not_links_and_say_under_development():
 def test_sidebar_status_block_has_counts_and_full_fetch_time():
     from ui_v3.pages import chrome
     text = re.sub(r"<[^>]+>", " ", chrome.sidebar_status_html(status()))
-    assert "5／5 項已取得" in text and "2026-11-03 14:00" in text and "正常" not in text
+    # 核准設計更動（GPT 12/11 07:41Z／線框 c7613011379）：側欄不重複計數，只留標明範圍的更新時間
+    assert "5／5" not in text and "2026-11-03 14:00" in text and "市場與利率（局部）" in text and "正常" not in text
 
 
 # ───────────────────────────── view model 驗證 ─────────────────────────────
@@ -381,7 +382,7 @@ def test_sidebar_has_no_collapse_control_and_no_second_nav_on_desktop():
 def test_shell_wording_lives_only_in_the_rules_table_and_matches_the_client_ruling_verbatim():
     """單一 SSOT：`shell_*` 只在規則表；`preview_wording` 不留任何 Shell 鍵（舊暫擬定義已退役）。逐字出處守衛在 `test_ui_v3_semantics_rules`。"""
     shell_keys = [k for k in rules.APPROVED_WORDING if k.startswith("shell_")]
-    assert len(shell_keys) == 20     # 舊值 19；S0 新增 shell_nav_short_my（孤兒 shell_nav_short_ai／shell_nav_not_open 保留）
+    assert len(shell_keys) == 22     # 07:41Z 新增 shell_status_scope_prefix／shell_status_local_note；舊值 20、19；S0 新增 shell_nav_short_my（孤兒 shell_nav_short_ai／shell_nav_not_open 保留）
     assert not [k for k in W.PREVIEW_PENDING_WORDING if k.startswith("shell_")]
     evidence = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_SHELL_RULING).read_text(encoding="utf-8")
     # 互註：同一組 S0 逐字出處也在 test_ui_v3_semantics_rules.py::test_every_approved_plain_wording_appears_verbatim_in_each_cited_doc 與 test_customer_ruling_wording_is_in_decisions…（兩處必須同步；改一處須同改另一處）
@@ -393,6 +394,9 @@ def test_shell_wording_lives_only_in_the_rules_table_and_matches_the_client_ruli
             # 逐字整串在 DECISIONS（DEC-2026-12-07-03）；契約錨點 amendment 文件以逐名對照表承載（每個短標都出現在其中）
             decisions = (Path(__file__).resolve().parents[2] / rules.DOC_DECISIONS).read_text(encoding="utf-8")
             assert item.ruling_text in decisions and item.text in s0_doc and item.source == rules.S0_NAV_RULING_SOURCE and rules.DOC_DECISIONS in item.doc_refs, key
+        elif key in {"shell_status_scope_prefix", "shell_status_local_note"}:   # GPT 12/11 07:41Z 核准（線框 c7613011379）：出處為該日 Copy 核准檔
+            gpt = (Path(__file__).resolve().parents[2] / rules.EVIDENCE_GPT_1211_WORDING).read_text(encoding="utf-8")
+            assert item.ruling_text in gpt and item.source == rules.GPT_1211_COPY_0741_SOURCE, key
         else:
             assert item.ruling_text in evidence and item.source == rules.SHELL_RULING_SOURCE, key
     # 客戶裁示第四項列舉的整串（順序與分隔照裁示逐字）
@@ -461,8 +465,8 @@ def test_app_has_exactly_five_navigable_pages_and_no_empty_shell_pages(monkeypat
     at = run(monkeypatch)
     # 導覽連結＝五頁（各：側欄一個＋頁首一個）；「我的」可見不可進、無連結；沒有任何空殼頁
     links = [e for e in at.get("page_link")] if hasattr(at, "get") else []
-    assert len(links) == 8, links            # 舊值 10（五頁×2）；S0：「我的」可見不可進、沒有連結 → 四頁×2
-    assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"])
+    assert len(links) == 9, links            # 07:41Z 核准：側欄新增唯一「資料健康度」入口；舊值 8、10（五頁×2）；S0：「我的」可見不可進、沒有連結 → 四頁×2
+    assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定", "資料健康度"])
     assert [t.value for t in at.title] == ["📊 市場"]
 
 

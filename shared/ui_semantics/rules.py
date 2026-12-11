@@ -252,10 +252,12 @@ def _a44(key: str, text: str) -> ApprovedWording:
 EVIDENCE_GPT_1211_WORDING = "docs/evidence/decisions/2026-12-11_bl0614_set_zone_wording_gpt_approval.md"
 GPT_1211_WORDING_SOURCE = "GPT 總管核准（本人 2026-12-11 授權；SSOT issue 1296 comment 7581269117 04:40Z 段；逐字存檔見 EVIDENCE_GPT_1211_WORDING）"
 
+GPT_1211_COPY_0741_SOURCE = "GPT 總管核准（本人 2026-12-11 授權；SSOT issue 1296 comment 7581269117 07:41Z【健康中心Copy及NAV混合批次最新裁定】段；逐字存檔見 EVIDENCE_GPT_1211_WORDING）"
 
-def _gpt1211(key: str, text: str) -> ApprovedWording:
+
+def _gpt1211(key: str, text: str, *, source: str = GPT_1211_WORDING_SOURCE) -> ApprovedWording:
     """BL-0614／設定骨架一般文案（GPT 總管 2026-12-11 核准，不再送本人）：逐字錨點＝EVIDENCE_GPT_1211_WORDING（DEC 由 C 線登記）。"""
-    return ApprovedWording(key, text, text, source=GPT_1211_WORDING_SOURCE, doc_refs=(EVIDENCE_GPT_1211_WORDING,))
+    return ApprovedWording(key, text, text, source=source, doc_refs=(EVIDENCE_GPT_1211_WORDING,))
 
 
 _APPROVED_LIST = (
@@ -321,6 +323,21 @@ _APPROVED_LIST = (
     _gpt1211("axis_no_list", "應取得項目尚未確定，無法計算比例"),
     _gpt1211("hc_partial_scope", "本次僅有市場與利率的資料狀態"),
     # 設定頁篩選／紀錄兩區骨架（GPT 2026-12-11 核准）
+    _gpt1211("hc_filter_category","類別", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_filter_state","狀態", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_filter_none","沒有符合條件的項目", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_diag_title","進階診斷", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_diag_note","僅顯示必要狀態代碼，不顯示原始錯誤訊息", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_prefs_title","通知與外觀偏好", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("hc_notify_unavailable","通知偏好尚未開放", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("health_field_published","發布（可得）時點", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("axis_freshness_fields_note","觀測日、發布時點、取得時點各自獨立，不互相代填；發布規則未核時不判新舊，快取期限不當作新鮮度。", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("axis_delay","取得日與資料日相差 {d} 天", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("axis_footer_rights","取得資料不代表來源使用或保存權利已核准", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("shell_status_scope_prefix","市場與利率（局部）", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("shell_status_local_note","本次局部狀態", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("health_title","資料健康度", source=GPT_1211_COPY_0741_SOURCE),
+    _gpt1211("exp_page_title","🎯 標的", source=GPT_1211_COPY_0741_SOURCE),
     _gpt1211("zone_filter_title", "逐項篩選"),
     _gpt1211("zone_filter_empty", "篩選條件尚未開放"),
     _gpt1211("zone_log_title", "取數與分析紀錄"),

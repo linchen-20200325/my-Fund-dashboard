@@ -282,3 +282,49 @@ def test_health_center_four_axes_grid_and_no_overflow_on_direct_visit(base_and_b
     else:
         assert len(xs) == 1 and len({a["y"] for a in m["axes"]}) == 4, m                         # 單欄
     assert m["diag"] and not any(m["diag"]), m                                                   # 進階診斷預設收合
+
+
+_ENTRY_MEASURE = """() => {
+  const c = document.querySelector('[class*="st-key-uv3-health-entry"]');
+  const a = c && c.querySelector('a');
+  const r = a && a.getBoundingClientRect();
+  const side = document.querySelector('[data-testid="stSidebar"]');
+  return {has: !!a, h: r ? r.height : 0, href: a ? a.getAttribute('href') : null, label: a ? a.innerText.trim() : null,
+          sideText: side ? side.innerText.replace(/\\s+/g, ' ') : '', docScrollW: document.documentElement.scrollWidth, vw: window.innerWidth,
+          h1: [...document.querySelectorAll('h1')].map(e => e.innerText.trim())};
+}"""
+
+
+def test_sidebar_health_entry_is_unique_tall_keyboard_reachable_and_sidebar_has_no_counts(base_and_browser):
+    """GPT 12/11 07:41Z／線框 c7613011379：桌機側欄「資料健康度」入口＝唯一連到 /set、≥48px、Tab 可達；側欄不重複計數（無 N／M）。"""
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, 1280, path="/")
+    try:
+        page.wait_for_selector('[class*="st-key-uv3-health-entry"] a', timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_ENTRY_MEASURE)
+        reached = False
+        for _ in range(40):
+            page.keyboard.press("Tab")
+            if page.evaluate("() => !!document.activeElement.closest('[class*=\"st-key-uv3-health-entry\"]')"):
+                reached = True
+                break
+    finally:
+        ctx.close()
+    assert m["has"] and m["label"].endswith("資料健康度") and (m["href"] or "").rstrip("/").split("/")[-1] == "set", m
+    assert m["h"] >= 48, m
+    assert reached, "Tab 沒有落在資料健康度入口"
+    assert not re.search(r"\d\s*／\s*\d", m["sideText"]), m["sideText"]      # 側欄不重複計數（突變：還原側欄計數即轉紅）
+
+
+def test_sidebar_health_entry_no_overflow_at_390_and_exp_h1_matches_other_pages(base_and_browser):
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, 390, path="/exp")
+    try:
+        page.wait_for_selector("h1", timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_ENTRY_MEASURE)
+    finally:
+        ctx.close()
+    assert m["docScrollW"] <= m["vw"], m
+    assert any("標的" in t for t in m["h1"]), m          # /exp 的 h1＝「🎯 標的」，與其他頁同級（舊「找一檔基金」降為 h2）

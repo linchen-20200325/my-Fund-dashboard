@@ -182,6 +182,7 @@ def main() -> None:
 
     st.set_page_config(page_title=pages[0].title, page_icon="📊", layout="wide", initial_sidebar_state="expanded")
     st_pages.update({p.slug: st.Page(renderers[p.slug], title=p.title, url_path=p.slug, default=i == 0) for i, p in enumerate(pages)})
+    entry_token = chrome.use_health_entry(st_pages.get("set"))   # 側欄「資料健康度」入口（唯一 /set；本次 run 的 contextvar，不進 session_state）
     navigation = st.navigation(list(st_pages.values()), position="hidden")   # routing 只用 Streamlit；導覽畫面由 Shell 自畫
     # 外觀模式（客戶 2026-12-07 核准 #1296 c7477770308；G 八條）：每次渲染先由 `theme_pref` 決定（S1 session_state＋S2 單一網址鍵 `theme` 鏡像；非法值 fail closed＝淺色），
     # 再設為本次 script run 的 token 模式（contextvar，不是全域狀態）；渲染結束 reset，避免殘留到同一執行緒的下一次 run。
@@ -194,6 +195,7 @@ def main() -> None:
         navigation.run()
     finally:
         tokens.reset_mode(mode_token)
+        chrome.reset_health_entry(entry_token)
 
 
 if __name__ == "__main__":
