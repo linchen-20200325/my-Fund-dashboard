@@ -6,7 +6,7 @@
 ## §0 性質與授權邊界
 
 - **本檔只是盤點＋規劃，不是動工授權**（`CLAUDE.md §-1`）。授權範圍以客戶裁示為準：客戶 2026-10-09 授權 #3 依 Q1～Q4（§4 Q-A～Q-D）與 §7 文案動工（L2／L3，`47406e2`）；紅隊 M-1 另經客戶裁示採 A，授權**最小** L1 修改（`nav_metrics.fetch_nav` 退回預存時掛即時失敗原文，`b1e4bbf`；不改來源、不改 fallback 策略、不新增文案或來源、不重構 L1）。**接新資料來源與不可逆變更未授權。** 出處：Q-A～Q-D 裁示，客戶 2026-10-09，經協作助手轉達，repo 內無原文；§7 文案核准與動工授權，客戶 2026-10-09，經總管轉達，repo 內無原文。
-- §3 步 2～6 依客戶 2026-10-09 裁示已實作於 `47406e2`（稽核修正見 §7 開頭）；步 1（44 字面就地更正）未做，44 凍結、字句須客戶核准。步 4 後半「alo `nav` 是否改即時取」是**決定不做**：alo 仍不取淨值、市值基準仍無基準值（見 `47406e2` 訊息「alo 仍不取淨值」與 `ui_v2/alo/source.py` 註解）；步 4 前半（set `refetch()` 接淨值層、SET-1 淨值列時間）已實作。§4 Q-A～Q-D 客戶已裁 A；Q-E 依裁示出草稿，見 §7（新文案須客戶核准，不得自行實作；§7 文案客戶已核准）。出處：Q-A～Q-D 裁示，客戶 2026-10-09，經協作助手轉達，repo 內無原文；§7 文案核准與動工授權，客戶 2026-10-09，經總管轉達，repo 內無原文。
+- §3 步 2～6 依客戶 2026-10-09 裁示已實作於 `47406e2`（稽核修正見 §7 開頭）；步 1（44 字面就地更正）未做，44 凍結、字句須客戶核准。步 4 後半「alo `nav` 是否改即時取」是**決定不做**：alo 仍不取淨值、市值基準仍無基準值（見 `47406e2` 訊息「alo 仍不取淨值」與 `ui_v2/alo/source.py` 註解；此為當時決定，現況＝`ui_v2/alo/source.py:193-256` 已取淨值〔`build_nav_table`／`assemble_nav`，10 天門檻〕，B1 稽核 2026-12-11、單組未經第二組驗證）；步 4 前半（set `refetch()` 接淨值層、SET-1 淨值列時間）已實作。§4 Q-A～Q-D 客戶已裁 A；Q-E 依裁示出草稿，見 §7（新文案須客戶核准，不得自行實作；§7 文案客戶已核准）。出處：Q-A～Q-D 裁示，客戶 2026-10-09，經協作助手轉達，repo 內無原文；§7 文案核准與動工授權，客戶 2026-10-09，經總管轉達，repo 內無原文。
 - 本檔不提議任何新資料來源。客戶 2026-10-13 裁示「B 線沿用既有多來源淨值鏈」後，#946（merge `224f233`）把 `services/v2_tables/nav_dividend.py::build_nav_table` 的淨值取數改為 `fetch_nav_chain_with_error` → A 鏈 `services.moneydj_fetcher.auto_fetch_moneydj`（來源、優先序、頁型迴圈、停止條件不改），不再直接呼叫 L1 `fetch_nav_with_error`；A 鏈用的仍是 repo 內既有來源。依據：讀 `224f233` 的 `nav_dividend.py`，`build_nav_table` 迴圈呼叫 `fetch_nav_chain_with_error`，後者呼叫 `auto_fetch_moneydj(chain_code, return_page_type=True)`。
 
 ## §1 現況盤點
@@ -27,14 +27,14 @@
 
 | 項目 | 現況 | 出處 |
 |---|---|---|
-| L2 接線狀態 | `PENDING_TABLES = ("nav", "dividend")`；`WIRED_TIERS = (mi.SOURCE_TIER,)`（只有市場指標）（`c15073d` 時狀態） | `services/v2_tables/settings_store.py:69`、`:71`；註記「`nav`、`dividend` 等到 hld 階段再裁」:66-67 |
+| L2 接線狀態 | `PENDING_TABLES = ("nav", "dividend")`；`WIRED_TIERS = (mi.SOURCE_TIER,)`（只有市場指標）（`c15073d` 時狀態；現況 2026-12-11：`services/v2_tables/settings_store.py:63` `PENDING_TABLES = ("dividend",)`、`:66` `WIRED_TIERS = (mi.SOURCE_TIER, nav_dividend.SOURCE_TIER_NAV)`） | `services/v2_tables/settings_store.py:69`、`:71`；註記「`nav`、`dividend` 等到 hld 階段再裁」:66-67 |
 | hld | 每次開頁即時取淨值、不寫表：`ui_v2/hld/source.py:71` 解代碼 → `:73` `nav_dividend.build_nav_table`；`224f233` 起 `build_nav_table` 經 `fetch_nav_chain_with_error` 走 A 鏈 `auto_fetch_moneydj`（見 §0 第三點）；檔頭明寫「不另疊快取、不寫任何試算表」 | nav_dividend.py:7-8、:14（`224f233` 量測） |
 | L1 快取 | `fetch_nav` 掛 `@_daily_cache`（台灣日曆日為界）。B 線經 A 鏈取數，A 鏈主入口 `repositories/fund/fund_orchestration.py::fetch_fund_from_moneydj_url` 另掛 L1 15 分鐘快取（`cache_if=_moneydj_url_result_cacheable`：序列、名稱、wb07、wb01、持股、配息都成功才存；回傳一律深拷貝），`fetch_nav` 的日快取是 A 鏈的 legacy 最終備援；set 頁重新取數清的是 `nav_dividend.CHAIN_CACHED_FUNCTIONS` 所列各快取 | nav_metrics.py:162-163（`224f233` 量測） |
-| 幣別 | nav_dividend 檔頭：「`fetch_nav` 目前**從不**自報幣別，實務上 `nav.ccy` 只會來自持倉列」；A 鏈回的幣別一律不採用（檔頭註記非逐字），`nav.ccy` 仍只來自持倉列。分工：持倉手填互相矛盾的情形由 `resolve_nav_ccy` 判 `ccy_conflict`；序列宣告的幣別與持倉手填意思不同、或非原生報價來源（晨星／Yahoo／AlphaVantage）序列未宣告幣別，由 `_chain_ccy_gate` 擋下，整檔不寫 | nav_dividend.py:19-20（`224f233` 量測）；`resolve_nav_ccy`、`_chain_ccy_gate` 同檔 |
+| 幣別 | nav_dividend 檔頭：「`fetch_nav` 目前**從不**自報幣別，實務上 `nav.ccy` 只會來自持倉列」；A 鏈回的幣別一律不採用（檔頭註記非逐字），`nav.ccy` 仍只來自持倉列（此為 `224f233` 量測；現況 2026-12-11：`nav_dividend.py:28-31,146-149` 已支援 meta 自報〔`declared_ccy`／`declared_ccy_source`〕，`ui_v2/exp/source.py`、`ui_v2/exp/live.py` 使用 `declared_ccy`，hld／alo 仍持倉手填）。分工：持倉手填互相矛盾的情形由 `resolve_nav_ccy` 判 `ccy_conflict`；序列宣告的幣別與持倉手填意思不同、或非原生報價來源（晨星／Yahoo／AlphaVantage）序列未宣告幣別，由 `_chain_ccy_gate` 擋下，整檔不寫 | nav_dividend.py:19-20（`224f233` 量測）；`resolve_nav_ccy`、`_chain_ccy_gate` 同檔 |
 | 舊序列退回 | 即時網址全敗退回預存序列時，`fetched_at` 改取 `attrs["cache_updated_at"]`，無則整批不寫；不寫進 `is_estimated`（`c15073d` 時狀態） | nav_dividend.py:22-26 |
-| alo | `nav` 寫死空列表（`c15073d` 時狀態） | `ui_v2/alo/source.py:116` |
-| set | `nav` 寫死空列表；`refetch()` 非 `WIRED_TIERS` 一律 `ValueError`（`c15073d` 時狀態） | `ui_v2/set/source.py:120`、`:149-152` |
-| exp | 只有假資料入口，無 `ui_v2/exp/source.py` | `ui_v2/app_exp.py:4`；`git ls-tree -r --name-only c15073d ui_v2 \| grep exp` |
+| alo | `nav` 寫死空列表（`c15073d` 時狀態；現況：`ui_v2/alo/source.py:193-256` 已取淨值） | `ui_v2/alo/source.py:116` |
+| set | `nav` 寫死空列表；`refetch()` 非 `WIRED_TIERS` 一律 `ValueError`（`c15073d` 時狀態；set 的 `refetch` 現況未逐行驗＝待驗） | `ui_v2/set/source.py:120`、`:149-152` |
+| exp | 只有假資料入口，無 `ui_v2/exp/source.py`（`c15073d` 時狀態；現況：`ui_v2/exp/source.py` 已存在） | `ui_v2/app_exp.py:4`；`git ls-tree -r --name-only c15073d ui_v2 \| grep exp` |
 | 寫表端 | 設定試算表 `TAB_SPECS` 為四個分頁（`user_setting_log`、`market_indicator`、`fetch_log`、`fetch_log_open`），無 nav 分頁；`git show c15073d:repositories/settings_sheet_repository.py \| grep -n "^def "` 的清單內無 nav 寫入函式；`SOURCE_TIER_VALUES` 含「淨值」 | `repositories/settings_sheet_repository.py:61-64`、`:97-102`、`:105` |
 | 淨值層 fetch_log | `open_fetch_log` 已支援任何 `SOURCE_TIER_VALUES` 值（:699-705）；非測試呼叫點只有 `settings_store.py:312`，傳的是 `mi.SOURCE_TIER` | `git grep -n "open_fetch_log(" c15073d -- '*.py'`，排除 `tests/` 後 2 行（定義＋該呼叫點） |
 | 既有累積本 | `services/nav_history_gs.py`（`NAV_SHEET_ID`）；A 鏈本身會併入累積表，B 線逐點分辨。累積表出處閘門 `NAV_HISTORY_PROVENANCE_VERIFIED = False` 關閉中：`build_nav_table` 在 `nav_history_shared_reads(skip_reads=True)` 範圍內執行，本次 build 不讀累積表、累積點一律不寫；閘門待客戶裁示才可開 | nav_history_gs.py:103-111（`224f233` 量測）；nav_dividend.py 檔頭 |
@@ -128,7 +128,7 @@
 
 G7 清快取方式（T5）；G8 舊序列標示（只有要加畫面字樣時才送草稿）；`PENDING_TABLES` 與 alo 連動處理；代碼→`full_key` 沿用 `fund_keys`。
 
-## §5 測試連動清單（靜態推論，未實跑）
+## §5 測試連動清單（歷史；靜態推論，未實跑；行號已漂移，不作現行清單——現況：`tests/ui_v2/test_alo_source.py:195` 已劃掉 `"nav" in pending_tables`；`tests/ui_v2/test_set_live_logic.py:851` 現斷言 `"淨值" in WIRED_TIERS and "nav" not in PENDING_TABLES and PENDING_TABLES == ("dividend",)`；`:207`／`:214`／`:219` 現況未核）
 
 拿掉 `PENDING_TABLES` 的 `nav` 或改變 set 文案時會連動：
 
