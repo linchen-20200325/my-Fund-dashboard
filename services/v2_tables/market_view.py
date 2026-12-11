@@ -68,6 +68,7 @@ from services.v2_tables.market_indicator import (
     rows_from_daily_close,
 )
 from shared.fred_series import FRED_DGS2, FRED_DGS10
+from shared.restricted_sources import is_isolated_fred
 
 # 四態（逐字同 `ui_v2/mkt/logic.py::STATE_*`；由 tests/test_v2_tables_market_view.py 與該檔比對）。
 STATE_OK = "ok"
@@ -327,7 +328,9 @@ def build_market_view(*, fetch_vix: Optional[Callable] = None, fetch_taiex: Opti
     has_key = isinstance(fred_api_key, str) and bool(fred_api_key.strip())
     for key, series_id, label in ((DOMAIN_US10Y, US10Y_SERIES, US10Y_SOURCE_LABEL),
                                   (DOMAIN_US2Y, US2Y_SERIES, US2Y_SOURCE_LABEL)):
-        if not has_key:
+        if not has_key and not is_isolated_fred(series_id):
+            # 隔離檢查優先於金鑰檢查：被隔離的序列即使沒設金鑰，也走 L1（隔離分支在 L1 金鑰檢查之前、不打網路）
+            # 得到同一個「隔離」事實（灰 missing＋restricted_source_isolated），不再因金鑰缺而顯示紅色 not_configured。
             frame, f_error = None, MISSING_FRED_API_KEY
         else:
             frame, f_error = _call(fetch_fred if fetch_fred is not None
