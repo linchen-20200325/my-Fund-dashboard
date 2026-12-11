@@ -249,6 +249,15 @@ def _a44(key: str, text: str) -> ApprovedWording:
     return ApprovedWording(key, text, text, source="44 第三節 3.1 MKT-1／MKT-2／MKT-3 塊「來源」欄與規則欄", doc_refs=(DOC_44,))
 
 
+EVIDENCE_GPT_1211_WORDING = "docs/evidence/decisions/2026-12-11_bl0614_set_zone_wording_gpt_approval.md"
+GPT_1211_WORDING_SOURCE = "GPT 總管核准（本人 2026-12-11 授權；SSOT issue 1296 comment 7581269117 04:40Z 段；逐字存檔見 EVIDENCE_GPT_1211_WORDING）"
+
+
+def _gpt1211(key: str, text: str) -> ApprovedWording:
+    """BL-0614／設定骨架一般文案（GPT 總管 2026-12-11 核准，不再送本人）：逐字錨點＝EVIDENCE_GPT_1211_WORDING（DEC 由 C 線登記）。"""
+    return ApprovedWording(key, text, text, source=GPT_1211_WORDING_SOURCE, doc_refs=(EVIDENCE_GPT_1211_WORDING,))
+
+
 _APPROVED_LIST = (
     _a("insufficient", "資料不足"),
     _a("chart_empty", "此圖目前沒有可畫的資料"),
@@ -275,6 +284,14 @@ _APPROVED_LIST = (
     _a("reason_unknown", "原因未明"),
     _a("reason_no_source", "來源資料無法使用"),
     _a("reason_no_observation", "沒有觀測值"),
+    # BL-0614（GPT 2026-12-11 核准；來源隔離／缺值群組／剔除與前移／決策流）
+    _gpt1211("missing_group_title_named", "▸ 尚未取得（{n} 項）：{names}"),
+    _gpt1211("missing_names_sep", "、"),
+    _gpt1211("reason_nonpositive_excluded", "原值 ≤ 0 已剔除，不納入歸一化"),
+    _gpt1211("note_last_obs_shifted", "{label}：最新一筆（{latest}）為非正值已剔除，改用 {used}"),
+    _gpt1211("flow_title", "決策流"),
+    _gpt1211("reason_source_isolated", "來源已隔離，暫停取數"),
+    _gpt1211("source_isolated_line", "{label}：來源已隔離，本次未取得資料"),
     # 依據卡指標名稱（44 3.1；ui_v2 `ui_v2/mkt/logic.py::_CARD_SPECS` 同）
     _a44("fact_vix", "波動度指數"),
     _a44("fact_credit_spread", "高收益信用利差"),
@@ -303,6 +320,11 @@ _APPROVED_LIST = (
     _shell("shell_status_partial", "部分資料未取得（{ok}／{total} 項已取得）", "部分資料未取得（{n}／{m} 項已取得）"),
     _shell("shell_status_failed_note", "其中 {n} 項取數失敗"),
     _shell("shell_status_counts", "{ok}／{total} 項已取得", "{n}／{m} 項已取得"),
+    # 設定頁篩選／紀錄兩區骨架（GPT 2026-12-11 核准）
+    _gpt1211("zone_filter_title", "逐項篩選"),
+    _gpt1211("zone_filter_empty", "篩選條件尚未開放"),
+    _gpt1211("zone_log_title", "取數與分析紀錄"),
+    _gpt1211("zone_log_empty", "紀錄功能尚未開放"),
 )
 APPROVED_WORDING: Mapping[str, ApprovedWording] = MappingProxyType({a.key: a for a in _APPROVED_LIST})
 # 重複鍵檢查在守衛測試（模組層不得有 if；import 零副作用）。

@@ -94,6 +94,13 @@ def main(argv: list | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     migrate_all = "--all" in args
 
+    # Q3＝A：cache/nav 內含 MoneyDJ 衍生資料（TLZF9 等）；來源隔離開啟時禁止灌入 Sheet 持久層
+    # （可逆：RESTRICTED_SOURCES_ISOLATION=off 即恢復；不刪檔）。缺≠0，回 0＝明確略過。
+    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    if is_isolated_moneydj_persist():
+        print("⏸ " + isolation_message("cache/nav → Sheet 遷移（MoneyDJ 衍生持久化）已隔離，略過"))
+        return 0
+
     from services.nav_history_gs import append_points, status
     st = status()
     if not st["enabled"]:

@@ -26,6 +26,8 @@ from ui_v3.viewmodels.common import STATUS_FAILED, STATUS_MISSING, STATUS_UNDETE
 PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "set")
 MARKET_TITLE = next(p.title for p in IA_PAGES if p.slug == "mkt")
 BACK_KEY = "uv3-health-back"
+FILTER_ZONE_KEY = "uv3-zone-filter"      # 篩選區骨架（只有標題＋空態）
+LOG_ZONE_KEY = "uv3-zone-log"            # 紀錄區骨架（只有標題＋空態；沒有筆數，缺值≠0）
 APPEARANCE_KEY = "uv3-appearance"          # 外觀區塊容器（D4）
 APPEARANCE_RADIO_KEY = "uv3-appearance-mode"
 _MODE_LABEL_KEY = {tokens.MODE_LIGHT: "appearance_light", tokens.MODE_DARK: "appearance_dark"}
@@ -242,6 +244,21 @@ def render_appearance() -> None:
         md(f'<div class="uv3-appearance-note" data-appearance="note">{W.span("appearance_note")}</div>')
 
 
+def zone_html(zone: str, title_key: str, empty_key: str) -> str:
+    """篩選／紀錄區骨架：標題＋空態句。沒有任何資料、計數或控件（缺值不寫 0、不假裝有清單）。"""
+    return (f'<div data-zone="{escape(zone)}"><h3 data-zone-title="{escape(zone)}">{W.span(title_key)}</h3>'
+            f'<div class="uv3-appearance-note" data-zone-empty="{escape(zone)}">{W.span(empty_key)}</div></div>')
+
+
+def render_zones() -> None:
+    import streamlit as st
+
+    with st.container(key=FILTER_ZONE_KEY):
+        st.markdown(zone_html("filter", "zone_filter_title", "zone_filter_empty"), unsafe_allow_html=True)
+    with st.container(key=LOG_ZONE_KEY):
+        st.markdown(zone_html("log", "zone_log_title", "zone_log_empty"), unsafe_allow_html=True)
+
+
 def render(model: Optional[vm.SettingsHealthModel], *, market_page: object = None) -> None:
     """`model is None` ＝ 這個 session 還沒有快照。`market_page`：🌍 的 `st.Page`（給返回入口；沒有就不畫連結）。"""
     import streamlit as st
@@ -256,6 +273,7 @@ def render(model: Optional[vm.SettingsHealthModel], *, market_page: object = Non
         md(scope_html(model))
         md(categories_html(model))
         md("".join(row_html(r) for r in model.rows))
+    render_zones()
     render_appearance()
     if market_page is not None:
         with st.container(key=BACK_KEY):

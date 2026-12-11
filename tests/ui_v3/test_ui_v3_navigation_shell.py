@@ -461,8 +461,9 @@ def test_app_has_exactly_five_navigable_pages_and_no_empty_shell_pages(monkeypat
     at = run(monkeypatch)
     # 導覽連結＝五頁（各：側欄一個＋頁首一個）；「我的」可見不可進、無連結；沒有任何空殼頁
     links = [e for e in at.get("page_link")] if hasattr(at, "get") else []
-    assert len(links) == 8, links            # 舊值 10（五頁×2）；S0：「我的」可見不可進、沒有連結 → 四頁×2
-    assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"])
+    # BL-0614 (10)A（客戶 2026-12-11 核准）：頁尾決策流一行＝其餘可進投資頁各一個連結（目前頁不連結、「我的」不可進）。預設頁＝🌍 → 多 標的、持有 各一
+    assert len(links) == 10, links           # 舊值 8（四頁×2）；(10)A 決策流 +2（🌍 頁：標的、持有）
+    assert sorted(l.proto.label for l in links) == sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"] + ["標的", "持有"])
     assert [t.value for t in at.title] == ["📊 市場"]
 
 

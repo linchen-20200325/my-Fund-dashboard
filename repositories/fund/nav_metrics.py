@@ -271,8 +271,13 @@ def fetch_nav(full_key: str, portal: str = "") -> pd.Series:
         if "-" in _cache_code:
             _attempts.append(f"預存檔 cache/nav/{_cache_code}.json → 未查(含 '-' 的鍵不查預存檔,見 DG-2 §10 B)")
         else:
-            _attempts.append(f"預存檔 cache/nav/{_cache_code}.json → 無可用序列"
-                             f"(檔案不存在,或未通過 _src_cache_files 的筆數/schema 檢查)")
+            from shared.restricted_sources import REASON as _ISO_REASON, is_isolated_moneydj_persist as _iso_persist
+            if _iso_persist():
+                # Q3＝A／TLZF9 R-1：隔離開啟時 cache_only 讀取端回缺值並帶原因碼（不刪檔、可逆）
+                _attempts.append(f"預存檔 cache/nav/{_cache_code}.json → {_ISO_REASON}（MoneyDJ 衍生持久化已隔離；缺≠0）")
+            else:
+                _attempts.append(f"預存檔 cache/nav/{_cache_code}.json → 無可用序列"
+                                 f"(檔案不存在,或未通過 _src_cache_files 的筆數/schema 檢查)")
     except Exception as e:
         print(f"[fetch_nav] cache fallback ERR: {e}")
         _attempts.append(f"預存檔 cache/nav/ 讀取失敗 → {type(e).__name__}: {e}")

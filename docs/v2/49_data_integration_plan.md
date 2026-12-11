@@ -749,7 +749,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 ## 9. 獨立需求母集與來源台帳（r06 §3；2026-12-10 B1 普查，基準 origin/main 990a1bba）
 
-> **定位**：本節是 r06（#1296 c7479211156）§2 五頁＋OneBrain 的**資料需求母集（分母）唯一定義處**；§1／§2 的既有章節號與內容不動。OneBrain 證據母集 ①～③層分母以本節為準，67 §8.12 只定第 ④ 層並引用本節（P1 #1616；67 §8.12 為 #1616 待合候選，合入及契約 Gate 後才生效；現況④無已核分母）。來源矩陣（供應方／授權研究證據）仍在 `docs/research/source_matrix_r06_section10_gaps_2026_12_07.md`，本節以其 id 引用、不雙寫其內容；各列 file:line 為壓縮後保留之最關鍵者。
+> **定位**：本節是 r06（#1296 c7479211156）§2 五頁＋OneBrain 的**資料需求母集（分母）唯一定義處**；§1／§2 的既有章節號與內容不動。OneBrain 證據母集 ①～③層分母以本節為準，67 §8.12 只定第 ④ 層並引用本節（P1 #1616；67 §8.12 本文待 #1616（平台拒推 HOLD）落地，現行 main 無此節，合入及契約 Gate 後才生效；現況④無已核分母）。來源矩陣（供應方／授權研究證據）仍在 `docs/research/source_matrix_r06_section10_gaps_2026_12_07.md`，本節以其 id 引用、不雙寫其內容；各列 file:line 為壓縮後保留之最關鍵者。
 > **邊界**：本節只列事實與缺口，不核准任何新來源、不開任何閘門、不改 `44`（凍結 SSOT）；與 `44` 衝突處見 §9.8，待解凍。`NV`＝未驗證（repo 內無證據、不以一般知識補）；「無」＝經 grep 確認 repo 內沒有。
 > **分母規則（r06 §3）**：每列「分母」欄＝市場／指標／期數／標的數；寫「未定義」者＝尚無核定母集，**不得以現有列數、已取得數或 5 項顯示範圍充當分母**，缺漏不縮分母。
 
@@ -1099,6 +1099,10 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 5. 帳號、風險期限偏好、通知偏好、OneBrain 槽皆無實作
 ### 9.5 ⚙️ 資料與設定（SET；列數 N=28）
 
+**現況與候選分列（SET-01～09 共用讀法；現況行號為 main `b99ed6e1`，以符號名為準）**：
+- **現況（實碼）**：`ui_v3/viewmodels/settings_health.py`（約 L67–89）僅 market／rates 共 5 鍵有列，其餘六類（fund／nav／holdings／dividend／fx／macro_cycle）覆蓋態為 `not_evaluated`；`ui_v3/pages/settings_health.py`（約 L201–210）四軸函式存在，但 render（約 L245–264）未呼叫；`ui_v3/app_preview.py`（約 L137）標的頁無快照、持有頁 unwired。下表「現行實作」欄即此現況。
+- **候選（非現況）**：GPT 2026-12-11 已核健康中心一般版面＝首屏摘要→四軸獨立卡→八類逐項可篩選→取數與分析紀錄→進階診斷預設收合→偏好；正式掛載、分母、閾值仍具名 HOLD，不因版面已核而視為已實作或已放行。
+
 | ID | 資料需求 | 來源→欄位 | 分母 | 取數方式／頻率 | 現行實作 | 權利 | L0–L4 | 缺口 | 類型／canonical（草稿，待核） |
 |---|---|---|---|---|---|---|---|---|---|
 | SET-01 | 全站應有資料產品清單（需求母集與來源台帳） | 無來源；`expected_items[category]`→`CategoryCompleteness.expected_keys` | 未定義（市場候選10、B線7鍵，其餘六類無清單） | 無取數；純函式 `build_completeness` | `ui_v3/viewmodels/settings_health_completeness.py:156`；無 production caller（`:2`） | 無 | 無 | 只有「實際取得」有VM；母集與台帳無實體內容 | NV（未入 C1 映射草稿，類型未核） |
@@ -1228,7 +1232,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 
 - **F5 正確性檢查（每項獨立、缺證不 PASS、與權利獨立）**：身分、日期、schema、單位、幣別、合理性、對帳。現況：只有 NAV 幣別閘（`shared/data_quality.py::nav_currency_verdict`）與部分 schema／日期守衛有程式；身分、單位、合理性、對帳無統一實作（合理範圍屬待 GPT 核，見 BL-0546）。未取得證據者一律「無法判定」，不得顯示通過。
 - **新鮮度對照（候選，無核准門檻者維持「無法判定」）**：需對每來源補齊「發布周期／資料日／發布日／取得日／效期」。repo 內可佐證者僅：基金淨值 T+1～T+3 公布（`shared/signal_thresholds.py:117-121` 註解，MJ_FRESH 2／7 日）、FRED 日頻／月頻序列（頻率 spec 見 `services/macro/explain.py::INDICATOR_FREQ_MAP`；填補容許天數見 `shared/ffill_bounds.py::FREQ_TOLERANCE_DAYS`）、NDC 景氣指標無公布日欄（MKT-20／21 pending）；其餘發布周期、休市日曆＝NV。
-- **OneBrain 准入（F6，與 P1 #1616 對齊）**：`approved`／`refused` 僅表示准入，不是應讀母集；需求身分與來源映射＝本節需求 ID；本次應分析合格證據母集（分母）由 67 §8.12 ④ 定義（67 §8.12 為 #1616 待合候選，合入及契約 Gate 後才生效；現況④無已核分母），不在此雙寫。
+- **OneBrain 准入（F6，與 P1 #1616 對齊）**：`approved`／`refused` 僅表示准入，不是應讀母集；需求身分與來源映射＝本節需求 ID；本次應分析合格證據母集（分母）由 67 §8.12 ④ 定義（67 §8.12 本文待 #1616（平台拒推 HOLD）落地，現行 main 無此節，合入及契約 Gate 後才生效；現況④無已核分母），不在此雙寫。
 
 ### 9.8 文件間不一致（本普查發現，未解凍前只登記）
 
@@ -1244,3 +1248,27 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 - 壓縮說明：持有頁（HLD）壓縮時部分 NV 附註被刪減（如 HLD-04 CHUBB(4) 同口徑、HLD-07 的 12:00 推定值），其判讀一律以「NV」處理；未壓縮原始盤點未入庫，如需追溯由後續普查重做。
 - 未驗證（NV）：供應方條款原文、發布節奏與休市日曆、真實外部回應、`source_license.json` 之外的權利狀態、個人 session 的使用權。
 - 未做：任何連網取數、任何來源開閘、L0～L4 實作、分母常數化（本節不新增分母常數；正式分母僅由已核唯一原始必要需求身份集合導出，未核身份或適用範圍列 NV、分母未定）。
+
+### 9.10 O 列歷史覆蓋核對（B1 #1296 c7607710371；唯讀離線；基準 wt32 `5081f03a`；只記判定與證據指標）
+
+- 口徑：PASS＝依 repo 取數參數／契約欄位可證（**不含來源實際回應長度，也不含預設隔離開關影響**）；FAIL＝repo 證據顯示覆蓋不足或欄缺；NV＝repo 內無證據；N-A＝非時序屬性。觀測窗參數≠不同需求實例，未合併。本節不計正式分母、不新增門檻；各來源實際回應長度一律 NV；`file:line` 以 B1 回讀確認的關鍵行為準，餘為其子代理讀取（列內自引未讀者列 NV）。
+- 行號讀法：本節 `file:line` 為 B1 基準 `5081f03a` 之行號，相對 main 可能漂移（O1 核 2～18 行）；**以符號名為準**——`FX_OBS_DATE_RULE_VERIFIED`（`market_indicator.py`）、`NAV_HISTORY_PROVENANCE_VERIFIED`（`nav_dividend.py`）、`fetch_nav_history_long`（`nav_metrics.py`）、`fetch_div` 的 `out[:24]`（`nav_metrics.py`）、`RESTRICTED_SOURCES_ISOLATION`（`shared/restricted_sources.py`）、`CELL_FIELDS`（`exp_profile.py`）、`_FX_FFILL_LIMIT_DAYS`（`services/fund_service.py`）、`fetch_yf_close_with_error`（`market_view.py` 呼叫）；其餘行號僅供定位、以檢索字串核實。
+- 覆蓋範圍：37 個 canonical 與 41 個未映射需求列的判定在 B1 原文；本節只落位下列 FAIL／條件式 PASS，其餘 NV／N-A 見該原文。
+
+| 需求 ID | 判定 | 證據指標 |
+|---|---|---|
+| MKT-01／02（TAIEX／SPX 3M～3Y） | PASS（參數層） | `market_view.py:85,92,322-323`（5y）；`yf.py:80-83`；`periods.py:74-78` |
+| MKT-03（VIX） | 路徑 A PASS；路徑 B 3Y **FAIL**、1Y PASS | A `market_view.py:87,321`（5y）；B `market_indicator.py:844`→`yf.py:45`（預設 2y；僅供 1Y 迷你線 `market_page.py:264-269`） |
+| MKT-12／13（UST10Y／2Y） | PASS（參數層） | `market_view.py:94-95,328-336`（n=1500）；`fred.py:283-289`（desc＋limit，日曆長度隨缺值密度浮動，估算僅憑 `market_view.py:99-101` 註解） |
+| MKT-14／15／16 | PASS（參數層；MKT-14 無 3Y 宣稱，3Y 不可用） | `market_indicator.py:153,172-191,852-854`（730d）；`fred_vintage.py:74,82-95` |
+| MKT-17／18／HLD-13 | NV／HLD-13 **FAIL**（閘關） | `market_indicator.py:107`（`FX_OBS_DATE_RULE_VERIFIED=False`）、`:303-306,327` |
+| EXP-12（C-NAV-HIST，5 年／成立至今） | **FAIL** | `fetch_nav_cache.py:176`（回溯 420d≈290 筆）、`:598`（保留 750≈3Y；5Y≈5×252=1260＞750）；`nav_history_store.py:76-80`（無幣別）；`nav_metrics.py:668` `fetch_nav_history_long` 無 production caller；`nav_dividend.py:101` `NAV_HISTORY_PROVENANCE_VERIFIED=False` |
+| EXP-17／HLD-23（C-DIV-EVENT） | NV（舊路徑已關） | 舊 `nav_metrics.py:842` `out[:24]`（月配 5Y=60＞24）被 `nav_dividend.py:93,1294` 擋；A 鏈三解析器歷史長度未證 |
+| HLD-26（本金類佔比） | **FAIL**（來源不給） | `nav_dividend.py:1236`（`div_kind` 恆 unknown）；`contract.py:113` |
+| EXP-24（C-FX-SPOT） | PASS（窗與欄；入表受 `market_indicator.py:107` 閘限制） | `fx_and_main.py:217-231,291`（as_of 逾 5 天→None） |
+| EXP-25（C-FX-HIST） | PASS（≤5y）；成立至今 **FAIL**；實際筆數 NV | `fund_service.py:1695`（range 5y）、`:1673,1704`（ffill limit 5） |
+| EXP-07／08／09（類型／區域／風險；費用） | 欄 **FAIL** | L1 有值 `fund_orchestration.py:1628,1636-1637`；`exp_profile.py:66,69` CELL_FIELDS 無對應；`mgmt_fee_rate_pct` 恆 None `:573,651` |
+| HLD-40／MY-11（C-PREF-RISK）、MY-27／SET-23（C-PREF-NOTIFY） | 必要欄 **FAIL**（無儲存鍵） | `ui_v2/set/spec.py:168-188`（18 鍵無風險／期限／通知偏好） |
+
+缺口索引（B1 G1～G7）：G1 預設隔離 `RESTRICTED_SOURCES_ISOLATION`（`shared/restricted_sources.py:24-26,52-62`；`config/source_license.json:270-278`）使 Yahoo／FRED 取數回空（`yf.py:76-78`、`fred.py:271-274`、`fred_vintage.py:77-78`）——**預設環境下 MKT-01／02／03／12～16 上列 PASS 實得 0 點**（僅陳述執行路徑，權利判定留 G1）；G2 EXP-12 長歷史；G3 配息（舊 `fetch_div` 截 24 筆、契約無級別、`pay_date` 恆 None、`div_kind` 恆 unknown）；G4 FX 閘關與歷史匯率僅 5y；G5 市場頁 B 線僅回看 730d；G6 FRED 日頻「最新 n 筆」；G7 exp 欄位契約缺類型／風險／費用。
+- 已知限制（#1435 c7572545233）：隔離預設開、未登記來源仍連時，同頁可能第一檔紅、第二檔灰（冷卻略過）；待 G1 逐主機登記（Q3，本人 Gate）後消除，不在文件層處置。

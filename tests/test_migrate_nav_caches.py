@@ -86,3 +86,23 @@ def test_bad_files_skipped_explicitly(tmp_path):
 def test_missing_dirs_return_empty(tmp_path):
     pts, skipped = _MOD.collect_points(tmp_path / "no1", tmp_path / "no2", allow=None)
     assert pts == [] and skipped == []
+
+
+def test_main_skips_sheet_migration_when_moneydj_persist_isolated(monkeypatch, capsys):
+    """Q3＝A：隔離開啟 → 不讀 cache/nav、不寫 Sheet（零 append_points 呼叫），回 0。"""
+    import services.nav_history_gs as G
+    monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "on")
+    called = []
+    monkeypatch.setattr(G, "append_points", lambda *a, **k: called.append(1))
+    monkeypatch.setattr(G, "status", lambda: (_ for _ in ()).throw(AssertionError("must not reach Sheets")))
+    assert _MOD.main([]) == 0
+    assert not called
+    assert "restricted_source_isolated" in capsys.readouterr().out
+
+
+def test_main_not_gated_when_isolation_off(monkeypatch, capsys):
+    """負控：隔離關閉時閘門不擋（回到原流程：Sheets 未設定 → 2）。"""
+    import services.nav_history_gs as G
+    monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")
+    monkeypatch.setattr(G, "status", lambda: {"enabled": False, "missing": ["X"]})
+    assert _MOD.main([]) == 2
