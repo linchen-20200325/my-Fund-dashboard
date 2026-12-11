@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 單序列 ≤0 斷言：VIX／美10Y／美2Y 單序列卡與圖點，原值 ≤ 0 的點不得以數值出現；SeriesNote 兩欄維持「未評估」(None) 契約。"""
+"""P1 單序列 ≤0 斷言：VIX／美10Y／美2Y 單序列卡與圖點，原值 ≤ 0 的點不得以數值出現；SeriesNote 兩欄已評估並揭露剔除日期／觀測日前移（BL-0614 (11)B）。"""
 from __future__ import annotations
 
 import math
@@ -30,7 +30,9 @@ def test_vix_nonpositive_point_never_appears_as_value(bad):
     vals = _values(page)
     assert vals and all(math.isfinite(x) and x > 0 for x in vals)
     note = page.primary_notes[0]
-    assert note.as_of is not None and note.excluded_nonpositive_dates is None   # 「未評估」契約（#1624）不變
+    assert note.as_of is not None
+    assert len(note.excluded_nonpositive_dates) == 2 and note.last_obs_shifted is True   # 最新一筆被剔除 → 觀測日前移，揭露
+    assert note.as_of < note.excluded_nonpositive_dates[-1]
     # 最新一筆被剔除 → as_of 是剔除後最後有效日，不是被剔除的那天（絕不拿 ≤0 的點當最新值）
 
 
@@ -38,11 +40,13 @@ def test_vix_nonpositive_in_the_middle_is_dropped():
     page = adapter.build_market_page(_vix_view(lambda v: v.__setitem__(-10, -1.0)), ms.table(), period="3M",
                                      primary_view=adapter.VIEW_VIX)
     assert all(x > 0 for x in _values(page))
+    note = page.primary_notes[0]
+    assert len(note.excluded_nonpositive_dates) == 1 and note.last_obs_shifted is False   # 中段剔除：揭露但觀測日未前移
 
 
-def test_clean_vix_keeps_unevaluated_contract():
+def test_clean_vix_is_evaluated_with_no_exclusion():
     page = adapter.build_market_page(_vix_view(lambda v: None), ms.table(), period="3M", primary_view=adapter.VIEW_VIX)
-    assert page.primary_notes[0].excluded_nonpositive_dates is None and _values(page)
+    assert page.primary_notes[0].excluded_nonpositive_dates == () and _values(page)
 
 
 def test_rates_secondary_card_skips_nonpositive_latest():

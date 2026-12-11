@@ -235,7 +235,7 @@ def _single_primary(domain: dict, key: str, period: str, tz) -> tuple:
         meta = FactMeta(status=status, source=None, as_of=None, freshness_state=FRESH_UNDETERMINED, reason_code=reason)
         card = ChartCard(label, (ChartSeries(label, meta, ()),), period=period)
         return card, (SeriesNote(key, status, reason, None, None, None, None),), unit
-    clean, _excluded = _split_nonpositive(_points(domain))
+    clean, _excluded = _split_nonpositive(_points(domain))   # ok domain 才會走到這裡
     sliced = periods.slice_period(clean, period)
     last = sliced["last_obs"]
     if sliced["status"] == periods.STATUS_OK and source is not None:
@@ -248,9 +248,11 @@ def _single_primary(domain: dict, key: str, period: str, tz) -> tuple:
                         freshness_state=FRESH_UNDETERMINED, reason_code=reason_code)
         series = ChartSeries(label, meta, ())
         note_status, note_reason = STATUS_UNDETERMINED, reason_code
-    # 兩欄維持 None（單序列路徑「未評估」的既有契約，#1624 鎖；缺值≠中性）：本批只保證 ≤0 點不以數值出現，
-    # 剔除日期／觀測日前移的揭露升級（`_split_nonpositive` 已回剔除日期）待 P1 裁示是否改為「已評估」。
-    note = SeriesNote(key, note_status, note_reason, last, _elapsed(last, fetched_at, tz), source, fetched_at)
+    # 已評估（BL-0614 (11)B「原因＋有效觀測前移揭露」；AI2 裁示採升級）：單序列路徑也填剔除日期與觀測日前移。
+    # 畫面字樣不在此自創（交 A1 集中 Copy 預覽）；status 非 ok（沒有可評估的點）時維持 None＝未評估（缺值≠中性）。
+    shifted = bool(_excluded) and (last is None or max(_excluded) > last)
+    note = SeriesNote(key, note_status, note_reason, last, _elapsed(last, fetched_at, tz), source, fetched_at,
+                      tuple(_excluded), shifted)
     return ChartCard(label, (series,), period=period), (note,), unit
 
 

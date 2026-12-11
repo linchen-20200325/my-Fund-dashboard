@@ -112,3 +112,31 @@ def test_pure_flag_semantics(isolation_on):
         with pytest.raises(RS.RestrictedSourceIsolated):
             RS.check_url(_URL)
     assert not ev2.pure and ev2.passed == 1
+
+
+def _usable_series():
+    s = pd.Series([10.0, 10.1], index=pd.to_datetime(["2026-09-01", "2026-09-02"]))
+    s.attrs = {"source": "MoneyDJ:x", "fetched_at": "2026-09-25T06:00:00+00:00", "currency": "USD"}
+    return s
+
+
+def test_dividend_pure_isolation_with_usable_nav_is_grey(monkeypatch, isolation_on):
+    """D1 補三十八：淨值有可用序列（例如預存檔）、配息來源全被隔離 → 配息不得是紅 error（走灰 withheld／未備）。"""
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, series=_usable_series()))
+    div = ND.build_nav_dividend_tables([_fund()])["dividend"]
+    assert div["errors"] == {} and div["settled"]["ZZ9999"] is False
+    assert div["withheld"].get("ZZ9999") == ND.WITHHELD_RESTRICTED_ISOLATED
+
+
+def test_dividend_mixed_with_usable_nav_stays_red(monkeypatch, isolation_on):
+    monkeypatch.setattr(ND, "auto_fetch_moneydj",
+                        _fake_chain(swallow_isolation=True, series=_usable_series(), also_pass_url=_OPEN_URL))
+    div = ND.build_nav_dividend_tables([_fund()])["dividend"]
+    assert "ZZ9999" in div["errors"] and RS.REASON in div["errors"]["ZZ9999"]
+
+
+def test_isolation_off_dividend_failure_stays_red(monkeypatch):
+    monkeypatch.setenv("RESTRICTED_SOURCES_ISOLATION", "off")
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, series=_usable_series()))
+    div = ND.build_nav_dividend_tables([_fund()])["dividend"]
+    assert div["withheld"].get("ZZ9999") != ND.WITHHELD_RESTRICTED_ISOLATED
