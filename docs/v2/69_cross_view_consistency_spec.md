@@ -106,7 +106,7 @@
 | G-RET-7 | `compute_1y_total_return_mk_simple` 已無 production caller 但仍從 `services/health/__init__.py` 匯出（已重驗） | F | 否 |
 | G-BM-1（B-§3） | benchmark 三種定義：健診／tab2 指數（依幣別）、衛星 SPY／QQQ 使用者切換、vNext 無逐基金 benchmark（後者 UNVERIFIED 窮舉）；基金同類比較限資產類型／級別／幣別／基準／同觀測窗之已核可比資料，未核基準鍵、匯率／估值日（69-DG-3／69-DG-4）、成本公式照原 Gate，不以幣別自動當基金基準 | F／U | 是 |
 | G-FX-1（B-X1／X3） | 舊版估值用最新價 FX（無日期、5 分鐘快取），vNext alo 用 obs_date ≤ NAV 日的 FX 且 USD 閘門關閉；`ui/helpers/io/data_registry.py:851-860` FX 列 `latest_date` 取今日（非觀測日）即判新鮮、source 標籤寫四源與實際（TWD pair 略過 FRED／Frankfurter）不符；`diagnose_fx_sources` 重複一份來源鏈；快取鍵含 `fred_api_key`（P1 c7573838921 單組人工比對，行號未重驗） | F（`FX_OBS_DATE_RULE_VERIFIED=False` 已重驗） | 是（FX cutoff） |
-| G-FX-2（B-X2） | 舊版內部三種 FX 基準：最新價、5y 逐日 ffill、10 分鐘 series（merge_asof 7 日容忍）；實為四規則：另含 `get_fx_rate_by_date` ffill 無上限（`fund_service.py:1601`）、v2 `holdings.py:99-114` 取 `obs_date<=nav_date` 最大者無容忍上限、`dividend_calc._pick_fx_for_date` 精確命中否則 spot；GPT 候選：FX 以 obs_date≤NAV 日、不用未來值、有界最近合法觀測，沿現況常數適用範圍（`BACKTEST_FX_ASOF_TOLERANCE_DAYS=7`，`shared/signal_thresholds.py:329`，僅 backtest 對齊；未見獨立核准來源 DEC），不將 backtest 7 日自動套正式估值，新容忍值需 69-DG-4／69-DG-6 核證（P1 c7573838921 單組人工比對，行號未重驗） | F（引用） | 是 |
+| G-FX-2（B-X2） | 舊版內部三種 FX 基準：最新價、5y 逐日 ffill、10 分鐘 series（merge_asof 7 日容忍）；實為四規則：另含 `get_fx_rate_by_date` 的 ffill（現況 2026-12-11：已修為 `ffill(limit=_FX_FFILL_LIMIT_DAYS)`，常數 `_FX_FFILL_LIMIT_DAYS = 5` 在 `services/fund_service.py:1650`、實呼叫 `:1683`；缺口>5 天不填，走 spot provenance；D1 補三十六；原寫「無上限（`:1601`）」為舊況，`:1601` 現為 import 行）、v2 `holdings.py:99-114` 取 `obs_date<=nav_date` 最大者無容忍上限、`dividend_calc._pick_fx_for_date` 精確命中否則 spot；GPT 候選：FX 以 obs_date≤NAV 日、不用未來值、有界最近合法觀測，沿現況常數適用範圍（`BACKTEST_FX_ASOF_TOLERANCE_DAYS=7`，`shared/signal_thresholds.py:329`，僅 backtest 對齊；未見獨立核准來源 DEC），不將 backtest 7 日自動套正式估值，新容忍值需 69-DG-4／69-DG-6 核證（P1 c7573838921 單組人工比對，行號未重驗） | F（引用） | 是 |
 | G-FX-3（B-X4／X5） | T7 在 FX 失敗時退回帳本平均匯率或寫死表（USD 32.0 等），僅以 session 旗標標示；組合報酬排除非 USD／TWD 基金，健診卻支援其他幣別；失敗行為實為 6 種：`d_mode.py:39/52/86/169/171` 一律 31.0 無旗標（`:148` 幣別未正規化）、`tab3_portfolio.py:422-425`／`v2_editor.py:196-199` 回 0.0 致 `fx_ratio` 靜默 1.0、tab2 強制手填、`fee_deduction`／`checkup`／`investment` 回 None、`fund_row` error；`fee_deduction.py:165-167` 自承與 T7 分歧（P1 c7573838921 單組人工比對，行號未重驗） | F（`_FX_FALLBACK` 存在已重驗；其餘引用） | 是 |
 
 ### 5.3 identity、Sheet、AI（審計 C）
@@ -157,9 +157,9 @@
 | G-DIV-5 | 累計配息 TWD 三語意（模擬 100 萬、實際帳務、手填）欄名需區分；`reinvest` 文件與實作不一致；`investment.py:104` help 寫「MoneyDJ wb05 官方」實為 SSOT | U | 否（UI 文案走草稿先行；作者判斷，GPT／AI2 可改） |
 | G-COST-1 | 含息成本：乘法式（`ledger_service.py:121-126`）對減法式（`policy/v2.py:645-647`）；`avg_nav` 單位加權對投資額加權；ledger 與 funds 兩份成本並存、缺才補；GPT 候選：含息成本不得改真帳本原始成本，持有成本、現金配息／再投入、費匯、實際現金流與 XIRR 沿 `Ledger.position`／CHUBB 原契約，G-4 保持 | U | 是（69-DG-3） |
 | G-ASOF-1 | MM/DD 補年份兩套（`sources.py:371-379` 對 `nav_metrics.py:76-90`；後者 :104-112 自承待登記；前者有測試鎖）；與 #1544 D7 同案 | U | 是（69-DG-6 as-of） |
-| G-TZ-1 | 台北時區物件 20+ 處（固定 offset、`ZoneInfo`、`pd.Timestamp.now(tz=)`）；與 A1 PR-5 `shared/tw_time` 同案，僅收斂、無新語意 | U | 否（收斂；作者判斷，GPT／AI2 可改） |
-| G-TZ-2 | ISO→台北字串 ≥8 套（無時區／無法解析／格式不同；`mkt.py:490-498` 無 try）；失敗行為需一句裁示；與 #1545 D3 同案（#1545 實作失敗→無法判定、待合併；本列為其他實作端的並存登記，不宣稱已統一） | U | 是（69-DG-6） |
-| G-TZ-3 | 「今天」取法：TW 版 6 份對 naive `date.today()`／`datetime.now()` 十餘處（Cloud 為 UTC 差一天，僅依註解）；與 A1 PR-5 同案 | U | 是（69-DG-6） |
+| G-TZ-1 | 台北時區物件 20+ 處（固定 offset、`ZoneInfo`、`pd.Timestamp.now(tz=)`）；`shared/tw_time` 已在 main（production 引用 36 處；D1 補三十六）；與 A1 PR-5 同案，僅收斂、無新語意 | U | 否（收斂；作者判斷，GPT／AI2 可改） |
+| G-TZ-2 | ISO→台北字串 ≥8 套（無時區／無法解析／格式不同；`mkt.py:490-498` 無 try）；失敗行為需一句裁示；現況 2026-12-11：`ui_v3/pages/mkt.py::_fetched_at_line_html` 經 `chrome.format_taipei`（`ui_v3/pages/chrome.py:30`）回 None 時走「無法判定」、不 raise；其他實作端為並存登記，不宣稱已統一（D1 補三十六） | U | 是（69-DG-6） |
+| G-TZ-3 | 「今天」取法：naive `date.today()`／`datetime.now()` 計數＝實碼 25（A 影響語意 10／B 不影響 15／C 死碼 0）＋註解 3（D1 補三十七，單組計數、未獨立複驗；Cloud 為 UTC 差一天，僅依註解）；A 類之 `ui/` 舊 UI 各點（`cloud_io.py:446` 申購交易日、`data_registry.py:232／524／851`、`tab1_macro_ai.py:349`、`mk_clock.py:289`、`tab1_macro.py:2106`、`freshness.py:139`）登記為「舊 UI 停用、不修」；共用層 `fund_orchestration.py:1352`、`snapshot_repository.py:133` 由 D1 另 PR 修正中；與 A1 PR-5 同案 | U | 是（69-DG-6） |
 | G-TZ-4 | `delay_days` 預設 `tz=None` 取 UTC 日，呼叫端傳台北；GPT 候選：評估預設台北僅日期語意，UTC 原 timestamp 保留；與 A1 PR-5、#1545 D6 同案 | U | 是（69-DG-6） |
 
 ## 6. 多來源政策表（資料層定義，頁面不得自行決定）
