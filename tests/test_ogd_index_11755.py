@@ -38,16 +38,59 @@ class _Resp:
         self.text = text
 
 
+class MemLedger(M.OgdDailyLedger):
+    """測試替身（記憶體共用後端）：只存日期、attempted、固定結果碼、非資料操作 ID。"""
+    def __init__(self):
+        import threading
+        self.rows: dict = {}
+        self._lock = threading.Lock()
+        self.fail_claim = False
+        self.fail_record = False
+
+    def latest_day(self):
+        return max(self.rows) if self.rows else None
+
+    def claim(self, day, op_id):
+        if self.fail_claim:
+            raise OSError("backend down")
+        with self._lock:
+            if day in self.rows:
+                return False
+            self.rows[day] = {"attempted": True, "op_id": op_id, "code": None}
+            return True
+
+    def record(self, day, op_id, code):
+        if self.fail_record:
+            raise OSError("write failed")
+        self.rows[day]["code"] = code
+
+
+class Cal(M.OgdTradingCalendar):
+    def __init__(self, v):
+        self.v = v
+
+    def is_trading_day(self, day):
+        if isinstance(self.v, Exception):
+            raise self.v
+        return self.v
+
+
+@pytest.fixture
+def ledger():
+    return MemLedger()
+
+
 @pytest.fixture(autouse=True)
-def _env(monkeypatch, tmp_path):
+def _env(monkeypatch, tmp_path, ledger):
     monkeypatch.setenv(M.OGD_11755_ENABLED_ENV, "1")
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)      # 本機／CI 皆須可跑；CI 閘另有專測
     monkeypatch.delenv("CI", raising=False)
-    monkeypatch.setattr(M, "_OGD_BUDGET_DIR", str(tmp_path / "budget"))      # 預算 token 目錄隔離
+    M.configure_ogd_runtime(ledger=ledger, calendar=Cal(True))               # 測試替身（正式後端未授權）
     _set_now(monkeypatch, 15, 0)                                              # 預設在收盤後時間窗內
     M._ogd_11755_fetch_cached.cache_clear()
     yield
     M._ogd_11755_fetch_cached.cache_clear()
+    M.configure_ogd_runtime()
 
 
 def _set_now(monkeypatch, h, m):
@@ -224,7 +267,7 @@ def test_no_files_are_written(tmp_path, monkeypatch, calls):
     cwd.mkdir()
     monkeypatch.chdir(cwd)
     M.fetch_ogd_taiex_latest_month()
-    assert list(cwd.iterdir()) == []                                 # 不落地（僅預算 token 在其專屬目錄）
+    assert list(cwd.iterdir()) == []                                 # 不落地
 
 
 def test_fetch_exception_becomes_missing_not_raise(monkeypatch):
@@ -320,55 +363,128 @@ def test_redirected_status_is_surfaced_not_cached(calls):
     assert M.fetch_ogd_taiex_latest_month()["status"] == "budget_used" and len(log) == 1
 
 
-def test_budget_already_used_sends_zero_packets(calls):
-    import pathlib
-    log, _ = calls
-    d = pathlib.Path(M._OGD_BUDGET_DIR); d.mkdir(parents=True)
+def test_budget_already_used_sends_zero_packets(calls, ledger):
     from shared.tw_time import taipei_now
-    (d / f"ogd11755_{taipei_now().date():%Y%m%d}.token").write_text("ok\n")
+    log, _ = calls
+    ledger.rows[taipei_now().date().isoformat()] = {"attempted": True, "op_id": "x", "code": "ok"}
     r = M.fetch_ogd_taiex_latest_month()
     assert r["status"] == "budget_used" and r["series"].empty and log == []
 
 
-def test_budget_lock_unavailable_is_fail_closed(monkeypatch, calls):
-    import os
+def test_no_backend_configured_never_fetches(calls):
+    """預設（未授權共用後端）＝永遠不抓；日曆同。"""
     log, _ = calls
+    M.configure_ogd_runtime()
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "ledger_unavailable" and log == []
+    M.configure_ogd_runtime(ledger=MemLedger())
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "calendar_unavailable" and log == []
 
-    def deny(*a, **k):
-        raise PermissionError("no")
-    monkeypatch.setattr(os, "open", deny)
+
+def test_ledger_claim_failure_is_fail_closed(calls, ledger):
+    log, _ = calls
+    ledger.fail_claim = True
     r = M.fetch_ogd_taiex_latest_month()
-    assert r["status"] == "budget_unavailable" and r["series"].empty and log == []
+    assert r["status"] == "ledger_unavailable" and r["series"].empty and log == [] and ledger.rows == {}
+
+
+def test_ledger_record_failure_does_not_refetch(calls, ledger):
+    """結果碼回寫失敗：額度早已於 GET 前占用；下一次呼叫仍零封包。"""
+    log, _ = calls
+    ledger.fail_record = True
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "ok" and len(log) == 1
+    M._ogd_11755_fetch_cached.cache_clear()
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "budget_used" and len(log) == 1
 
 
 @pytest.mark.parametrize("h,m,allowed", [(0, 0, False), (13, 59, False), (14, 0, True), (23, 59, True)])
-def test_time_window_after_close_taipei(monkeypatch, calls, h, m, allowed):
+def test_time_window_after_close_taipei(monkeypatch, calls, ledger, h, m, allowed):
     log, _ = calls
     _set_now(monkeypatch, h, m)
     r = M.fetch_ogd_taiex_latest_month()
     assert (len(log) == 1) is allowed
     if not allowed:
-        import pathlib
-        assert r["status"] == "outside_window" and not pathlib.Path(M._OGD_BUDGET_DIR).exists()   # 不耗預算、不建檔
+        assert r["status"] == "outside_window" and ledger.rows == {}        # 不耗額度
 
 
-def test_token_holds_only_status_word_and_old_tokens_are_cleaned(calls):
-    import pathlib
+@pytest.mark.parametrize("cal,status", [(False, "not_trading_day"), (None, "calendar_unavailable"),
+                                        (RuntimeError("x"), "calendar_unavailable"), ("yes", "calendar_unavailable")])
+def test_trading_day_must_be_proven_else_fail_closed(calls, ledger, cal, status):
     log, _ = calls
-    d = pathlib.Path(M._OGD_BUDGET_DIR); d.mkdir(parents=True)
-    (d / "ogd11755_20200101.token").write_text("ok\n")
-    (d / "unrelated.txt").write_text("keep")
+    M.configure_ogd_runtime(ledger=ledger, calendar=Cal(cal))
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == status and log == [] and ledger.rows == {}        # 非交易日／答不出：不發、不耗額度
+
+
+def test_ledger_stores_only_date_attempted_fixed_code_and_opaque_id(calls, ledger):
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "ok" and len(ledger.rows) == 1
+    (day, row), = ledger.rows.items()
+    assert set(row) == {"attempted", "op_id", "code"} and row["attempted"] is True and row["code"] in M.OGD_11755_RESULT_CODES
+    assert len(row["op_id"]) == 32 and int(row["op_id"], 16) >= 0           # 非資料操作 ID
+    blob = repr(ledger.rows)
+    for leak in ("23,", "23050", "close", "日期", "開盤", M.OGD_11755_URL):
+        assert leak not in blob
+
+
+def test_failure_codes_are_consumed_and_recorded(calls, ledger):
+    log, fake = calls
+    fake.resp = _Resp("", 503)
     M.fetch_ogd_taiex_latest_month()
-    files = sorted(p.name for p in d.iterdir())
-    assert "ogd11755_20200101.token" not in files and "unrelated.txt" in files and len(files) == 2
-    tok = [p for p in d.iterdir() if p.name.startswith("ogd11755_")][0]
-    assert tok.read_text().strip() == "ok" and len(tok.read_bytes()) < 16     # 只有狀態字樣，無資料內容
+    assert list(ledger.rows.values())[0]["code"] == "http_error"
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "budget_used" and len(log) == 1   # 失敗也耗額度
 
 
-def test_cross_process_race_makes_exactly_one_get(tmp_path):
-    """四個 process 同時搶同日預算：實際 GET 只 1 次（O_EXCL 原子建立）。全 mock，零真封包。"""
+def test_clock_regression_and_midnight(monkeypatch, calls, ledger):
+    """今日占額後，時鐘回撥到更早的日期 → 拒；跨午夜到新日期 → 新額度（日期為鍵）。"""
+    import shared.tw_time as T
+    log, _ = calls
+    base = T.taipei_today()
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "ok"
+    y = dt.datetime.combine(base - dt.timedelta(days=1), dt.time(15, 0), tzinfo=T.TAIPEI_TZ)
+    monkeypatch.setattr(T, "taipei_now", lambda now=None: y)
+    M._ogd_11755_fetch_cached.cache_clear()
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "clock_regression" and len(log) == 1
+    t = dt.datetime.combine(base + dt.timedelta(days=1), dt.time(0, 1), tzinfo=T.TAIPEI_TZ)
+    monkeypatch.setattr(T, "taipei_now", lambda now=None: t)
+    assert M.fetch_ogd_taiex_latest_month()["status"] == "outside_window" and len(log) == 1   # 午夜後仍在 14:00 前
+    t2 = dt.datetime.combine(base + dt.timedelta(days=1), dt.time(14, 5), tzinfo=T.TAIPEI_TZ)
+    monkeypatch.setattr(T, "taipei_now", lambda now=None: t2)
+    M._ogd_11755_fetch_cached.cache_clear()
+    assert M.fetch_ogd_taiex_latest_month()["status"] in ("ok", "data_doubtful", "stale") and len(log) == 2
+
+
+def test_two_instances_sharing_one_backend_make_exactly_one_get(monkeypatch):
+    """跨機器模擬：兩個獨立「實例」（各自快取、各自 runtime 註冊）共用同一假後端 → 全系統只 1 次實際 GET。"""
+    shared = MemLedger()
+    log = []
+
+    def fake(url):
+        log.append(url)
+        r = _Resp(_csv())
+        return r, r.content, "ok"
+    monkeypatch.setattr(M, "_ogd_http_get", fake)
+    for _ in range(2):                                   # 兩個實例輪流（各自清快取＝各自重啟）
+        M._ogd_11755_fetch_cached.cache_clear()
+        M.configure_ogd_runtime(ledger=shared, calendar=Cal(True))
+        M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 1
+
+
+def test_two_cases_sharing_the_same_daily_quota_make_exactly_one_get(monkeypatch, ledger):
+    """兩案（不同呼叫端）共用同額：額度鍵只有日期，與呼叫端無關。"""
+    log = []
+    monkeypatch.setattr(M, "_ogd_http_get", lambda url: (log.append(url), (None, None, "fetch_failed"))[1])
+    M.fetch_ogd_taiex_latest_month()
+    M._ogd_11755_fetch_cached.cache_clear()
+    M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 1 and len(ledger.rows) == 1
+
+
+def test_cross_process_race_with_shared_backend_double_makes_exactly_one_get(tmp_path):
+    """四個 process 搶同一假後端（測試替身：檔案 O_EXCL；正式後端另需本人授權）：實際 GET 只 1 次；再啟動一個「重啟後」process 仍 0 次。全 mock。"""
     import subprocess
     import sys
+    import time
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     script = tmp_path / "w.py"
@@ -379,15 +495,26 @@ def test_cross_process_race_makes_exactly_one_get(tmp_path):
         "import shared.tw_time as T\n"
         "fixed = dt.datetime.combine(T.taipei_today(), dt.time(15, 0), tzinfo=T.TAIPEI_TZ)\n"
         "T.taipei_now = lambda now=None: fixed\n"
-        "M._OGD_BUDGET_DIR = sys.argv[1]\n"
         "os.environ[M.OGD_11755_ENABLED_ENV] = '1'\n"
+        "for k in ('GITHUB_ACTIONS', 'CI'): os.environ.pop(k, None)\n"
+        "class L(M.OgdDailyLedger):\n"
+        "    def __init__(s, d): s.d = d; os.makedirs(d, exist_ok=True)\n"
+        "    def latest_day(s):\n"
+        "        n = sorted(os.listdir(s.d)); return n[-1] if n else None\n"
+        "    def claim(s, day, op):\n"
+        "        try: fd = os.open(os.path.join(s.d, day), os.O_CREAT | os.O_EXCL | os.O_WRONLY)\n"
+        "        except FileExistsError: return False\n"
+        "        os.close(fd); return True\n"
+        "    def record(s, day, op, code): pass\n"
+        "class C(M.OgdTradingCalendar):\n"
+        "    def is_trading_day(s, d): return True\n"
+        "M.configure_ogd_runtime(ledger=L(sys.argv[1]), calendar=C())\n"
         "def fake(url):\n"
         "    open(sys.argv[2], 'a').write('x')\n"
         "    return None, None, 'fetch_failed'\n"
         "M._ogd_http_get = fake\n"
         "while time.time() < float(sys.argv[3]): pass\n"
         "M.fetch_ogd_taiex_latest_month()\n", encoding="utf-8")
-    import time
     counter = tmp_path / "count.txt"
     go = time.time() + 6
     procs = [subprocess.Popen([sys.executable, "-I", str(script), str(tmp_path / "b"), str(counter), str(go)])
@@ -395,23 +522,58 @@ def test_cross_process_race_makes_exactly_one_get(tmp_path):
     for p in procs:
         assert p.wait(timeout=100) == 0
     assert counter.read_text() == "x"
+    again = subprocess.run([sys.executable, "-I", str(script), str(tmp_path / "b"), str(counter), "0"], timeout=100)
+    assert again.returncode == 0 and counter.read_text() == "x"          # 重啟後仍用盡
 
 
-def test_threads_race_makes_exactly_one_token(tmp_path, monkeypatch):
+def test_threads_race_on_shared_backend_makes_exactly_one_claim(ledger):
     import threading
-    from shared.tw_time import taipei_today
-    monkeypatch.setattr(M, "_OGD_BUDGET_DIR", str(tmp_path / "t"))
     got = []
-    ts = [threading.Thread(target=lambda: got.append(M._ogd_budget_acquire(taipei_today())[0])) for _ in range(16)]
+    ts = [threading.Thread(target=lambda: got.append(ledger.claim("2026-12-11", "op"))) for _ in range(16)]
     [t.start() for t in ts]
     [t.join() for t in ts]
-    assert len([g for g in got if g]) == 1
+    assert got.count(True) == 1
 
 
-def test_cross_process_budget_is_documented_with_honest_limit():
+def test_no_local_tempfile_budget_remains_in_production_module():
+    import inspect
+    src = inspect.getsource(M)
+    for gone in ("tempfile", "_OGD_BUDGET_DIR", "_ogd_budget_acquire", "O_EXCL", ".token"):
+        assert gone not in src, gone
+
+
+def test_memory_only_no_file_db_log_or_stdout_during_fetch(monkeypatch, calls, capsys, caplog, tmp_path):
+    """純記憶體：取數期間不得開檔寫入、不得連 sqlite、不得印出原文或解析值。"""
+    import builtins
+    import os
+    import sqlite3
+    opened = []
+    real_open, real_osopen = builtins.open, os.open
+
+    def spy_open(f, mode="r", *a, **k):
+        if any(c in mode for c in "wax+"):
+            opened.append(("open", str(f)))
+        return real_open(f, mode, *a, **k)
+
+    def spy_osopen(path, flags, *a, **k):
+        if flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT):
+            opened.append(("os.open", str(path)))
+        return real_osopen(path, flags, *a, **k)
+    monkeypatch.setattr(builtins, "open", spy_open)
+    monkeypatch.setattr(os, "open", spy_osopen)
+    monkeypatch.setattr(sqlite3, "connect", lambda *a, **k: opened.append(("sqlite", a)))
+    with caplog.at_level("DEBUG"):
+        r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "ok" and opened == []
+    out = capsys.readouterr()
+    for blob in (out.out, out.err, caplog.text):
+        assert "23,000" not in blob and "23050" not in blob and "收盤指數" not in blob
+
+
+def test_shared_ledger_contract_is_documented():
     from pathlib import Path
     src = Path(M.__file__).read_text(encoding="utf-8")
-    assert "跨 process 預算" in src and "跨機器" in src
+    assert "共用日額帳本" in src and "不得當正式後端" in src and "交易日須由已核日曆" in src
 
 
 def test_result_meta_carries_full_attribution_on_every_status(calls):
@@ -433,8 +595,8 @@ def test_ttl_is_24h_not_shorter(monkeypatch, calls):
     M.fetch_ogd_taiex_latest_month()
     assert len(log) == 1
     t["now"] += 2 * 60                          # 累計 > 24h：快取過期；隔日預算 token 為新檔（模擬翌日）
-    import shutil
-    shutil.rmtree(M._OGD_BUDGET_DIR)
+    ledger_obj = M._OGD_RUNTIME["ledger"]
+    ledger_obj.rows.clear()                      # 模擬翌日新額度
     M.fetch_ogd_taiex_latest_month()
     assert len(log) == 2
 
@@ -471,7 +633,7 @@ def test_ci_environment_sends_zero_packets_even_when_enabled(monkeypatch, calls,
     monkeypatch.setenv(var, val)
     r = M.fetch_ogd_taiex_latest_month()
     assert r["status"] == "ci_blocked" and r["series"].empty and r["fresh"] is False and log == []
-    assert not pathlib.Path(M._OGD_BUDGET_DIR).exists()              # 不耗預算、不建檔
+    assert M._OGD_RUNTIME["ledger"].rows == {}                         # 不耗額度
     assert r["attribution"] == M.OGD_11755_ATTRIBUTION
 
 
@@ -534,3 +696,28 @@ def test_export_and_local_units_never_reference_this_unit():
             assert "ogd_index" not in p.read_text(encoding="utf-8"), rel
     # 匯出單位清單（實際列舉）：以合成 DB 表名走一遍 _unit_ok 的呼叫者不會產生本單元
     assert not any(u.startswith("ogd_index") for u in getattr(ex, "_LIVE_UNITS", {}).values())
+
+
+@pytest.mark.parametrize("proxy", [None, {"https": "http://proxy.invalid:3128"}])
+def test_adapters_never_retry_with_or_without_proxy(monkeypatch, proxy):
+    """代理層／adapter 重試必須關閉：http／https adapter 的 max_retries 皆為 0（重試會讓一次額度變多次封包）。"""
+    import infra.proxy as P
+    monkeypatch.setattr(P, "get_proxy_config", lambda: proxy)
+    net = _Net(monkeypatch, _StreamResp(body=_csv().encode()))
+    M._ogd_http_get(M.OGD_11755_URL)
+    assert net.retries == 0 and net.n == 1
+
+
+def test_l1_whitelist_is_the_csv_url_and_no_openapi_11755_json_caller():
+    """L1：僅此 CSV 資源；無 11755 專屬 OpenAPI JSON caller（openapi.twse 不得出現在本模組）。"""
+    import inspect
+    assert M.OGD_11755_URL == "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=open_data"
+    assert "openapi.twse.com.tw" not in inspect.getsource(M._ogd_http_get) + inspect.getsource(M._ogd_11755_fetch_cached)
+
+
+def test_ledger_record_only_accepts_fixed_codes(ledger):
+    ledger.rows["2026-12-11"] = {"attempted": True, "op_id": "x", "code": None}
+    M._ogd_ledger_record(ledger, "2026-12-11", "x", "SECRET 23050.40")        # 任意字串（可能含資料）不得寫入
+    assert ledger.rows["2026-12-11"]["code"] == "fetch_failed"
+    M._ogd_ledger_record(ledger, "2026-12-11", "x", "ok")
+    assert ledger.rows["2026-12-11"]["code"] == "ok"

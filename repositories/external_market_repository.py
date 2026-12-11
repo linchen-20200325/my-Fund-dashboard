@@ -392,14 +392,43 @@ def _ogd_parse(text: str) -> dict:
 
 # 本人 2026-12-11 核准限定啟用條件（旗標預設仍 off；開啟屬 AI2 收口）：僅此精確 URL、全系統每日收盤後至多 1 次實際 GET、
 # 不重試、不跟隨轉址、單次封包上限、完整顯名、不落地、不進公開庫。
-# 跨 process 預算＝當日台北日期 token 檔（O_CREAT|O_EXCL 原子建立，**先於 GET 取得**；內容只有狀態字樣，無資料）：
-#   已存在（今日已用，不論成敗）／無法建立 ⇒ 不發 GET、回缺（fail-closed）。同一台機器內跨 process 可證；
-#   跨機器（例如多個 Actions runner）不在本機制範圍，啟用前須由 AI2 另行裁定單一執行點。
+# 全系統每日額度＝「共用日額帳本」介面（`OgdDailyLedger`）：**本模組不提供任何正式後端**。預設未設定後端 ⇒ fail-closed 不抓
+# （現階段即永遠不抓）。後端須由本人 Gate 授權（AI2 評估既有 NAS／服務）後以 `configure_ogd_runtime` 注入；本地檔／記憶體實作只能作
+# 測試替身，不得當正式後端（單機檔鎖不能證明跨機器／runner／重啟／兩案同額）。帳本只存：台北日期、attempted、固定結果碼、
+# 非資料操作 ID（不存回應 hash／指數值／原文／私值）。流程＝原子先占額 → GET；失敗／逾時／崩潰／結果不明皆已消耗，不重試。
+# 交易日須由已核日曆（`OgdTradingCalendar`）證明；無日曆／日曆答不出 ⇒ fail-closed。原始 CSV、解析值與衍生快照只在本次執行記憶體。
 OGD_11755_WINDOW_START = (14, 0)       # 台北時間 14:00 起（收盤 13:30 後）才可取；之前不發 GET、不耗預算
 OGD_11755_MAX_BYTES = 262144           # 單次回應上限（256 KiB；最新月份 CSV 僅數 KB）；超過即中止
 OGD_11755_USER_AGENT = "FundDashboard-OpenDataClient/1.0"   # 誠實通用客戶端名：不仿瀏覽器、不含個人資訊
 OGD_11755_TIMEOUT = (5, 15)            # (連線, 讀取) 秒；逾時即缺、不重試
-_OGD_BUDGET_DIR: "str | None" = None   # None＝系統暫存目錄下 fund_ogd_11755；測試可替換
+OGD_11755_RESULT_CODES = frozenset({
+    "ok", "stale", "data_doubtful", "empty", "schema_changed", "fetch_failed", "redirected", "oversize", "http_error"})
+_OGD_RUNTIME: dict = {"ledger": None, "calendar": None}      # 預設皆無 ⇒ fail-closed
+
+
+class OgdDailyLedger:
+    """共用日額帳本介面（全系統同一份；以台北日期為鍵）。實作須保證 `claim` 跨機器／process／重啟原子且只成功一次。"""
+
+    def latest_day(self) -> "str | None":          # 已占額的最大日期（ISO）；無則 None（防時鐘回撥）
+        raise NotImplementedError
+
+    def claim(self, day: str, op_id: str) -> bool:  # True＝本呼叫取得當日唯一額度；False＝已被占用；無法確認→raise
+        raise NotImplementedError
+
+    def record(self, day: str, op_id: str, code: str) -> None:   # 只寫固定結果碼（見 OGD_11755_RESULT_CODES）
+        raise NotImplementedError
+
+
+class OgdTradingCalendar:
+    """已核交易日曆介面：True＝交易日、False＝非交易日、None／raise＝無法證明（fail-closed）。"""
+
+    def is_trading_day(self, day) -> "bool | None":
+        raise NotImplementedError
+
+
+def configure_ogd_runtime(*, ledger=None, calendar=None) -> None:
+    """注入帳本與交易日曆（本人 Gate 授權後才會有正式實作；測試用替身）。傳 None＝清除。"""
+    _OGD_RUNTIME["ledger"], _OGD_RUNTIME["calendar"] = ledger, calendar
 
 
 def _ogd_in_ci() -> bool:
@@ -407,47 +436,6 @@ def _ogd_in_ci() -> bool:
     import os
     return any(os.environ.get(k, "").strip().lower() not in ("", "0", "false", "no", "off")
                for k in ("GITHUB_ACTIONS", "CI"))
-
-
-def _ogd_budget_dir() -> str:
-    import os
-    import tempfile
-    return _OGD_BUDGET_DIR or os.path.join(tempfile.gettempdir(), "fund_ogd_11755")
-
-
-def _ogd_budget_acquire(today) -> "tuple[str | None, str]":
-    """原子取得今日預算。回 (token 路徑, 原因)；路徑為 None ＝ 不得發 GET。"""
-    import os
-    d = _ogd_budget_dir()
-    try:
-        os.makedirs(d, exist_ok=True)
-        stamp = today.strftime("%Y%m%d")
-        for n in os.listdir(d):                      # 只清自己命名樣式的舊日期 token（防膨脹）
-            if n.startswith("ogd11755_") and n.endswith(".token") and n != f"ogd11755_{stamp}.token":
-                try:
-                    os.remove(os.path.join(d, n))
-                except OSError:
-                    pass
-        path = os.path.join(d, f"ogd11755_{stamp}.token")
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        return None, "budget_used"
-    except OSError:
-        return None, "budget_unavailable"
-    try:
-        os.write(fd, b"acquired\n")
-    finally:
-        os.close(fd)
-    return path, ""
-
-
-def _ogd_budget_record(path: str, status: str) -> None:
-    """把結果狀態字樣（不含資料）寫回 token；失敗不影響結果（預算已耗用）。"""
-    try:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(str(status)[:40] + "\n")
-    except OSError:
-        pass
 
 
 def _ogd_http_get(url: str):
@@ -491,6 +479,14 @@ def _ogd_http_get(url: str):
             pass
 
 
+def _ogd_ledger_record(ledger, day: str, op_id: str, code: str) -> None:
+    """結果碼回寫帳本（只固定碼）；失敗不影響本次結果（額度早已於 GET 前占用）。"""
+    try:
+        ledger.record(day, op_id, code if code in OGD_11755_RESULT_CODES else "fetch_failed")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 @_ttl_cache(ttl_sec=86400, maxsize=2, cache_if=_ogd_cacheable)
 def _ogd_11755_fetch_cached() -> dict:
     from shared.tw_time import taipei_now
@@ -498,19 +494,41 @@ def _ogd_11755_fetch_cached() -> dict:
         return _ogd_result("not_whitelisted", note="URL 不在精確白名單")
     if _ogd_in_ci():                                 # AI2 裁定：單一執行點＝Streamlit 應用程式；CI／Actions runner 一律不得 GET
         return _ogd_result("ci_blocked", note="CI／GitHub Actions 環境不得取數（單一執行點＝應用程式本體）；零封包")
+    ledger, cal = _OGD_RUNTIME.get("ledger"), _OGD_RUNTIME.get("calendar")
+    if ledger is None:                               # 預設無已授權共用後端 ⇒ 永遠不抓（fail-closed）
+        return _ogd_result("ledger_unavailable", note="未設定已授權共用日額帳本：不發請求")
+    if cal is None:
+        return _ogd_result("calendar_unavailable", note="未設定已核交易日曆：不發請求")
     now = taipei_now()
     if (now.hour, now.minute) < OGD_11755_WINDOW_START:
-        return _ogd_result("outside_window", note="未到收盤後取數時間窗（台北 14:00 起）；不發請求、不耗預算")
-    token, why = _ogd_budget_acquire(now.date())
-    if token is None:                                # 預算已用或無法取得鎖 ⇒ fail-closed、零封包
-        return _ogd_result(why, note="今日預算已用或無法取得預算鎖：不發請求（缺）")
+        return _ogd_result("outside_window", note="未到收盤後取數時間窗（台北 14:00 起）；不發請求、不耗額度")
+    try:
+        trading = cal.is_trading_day(now.date())
+    except Exception:  # noqa: BLE001
+        trading = None
+    if not isinstance(trading, bool):
+        return _ogd_result("calendar_unavailable", note="交易日無法證明：不發請求")
+    if trading is False:
+        return _ogd_result("not_trading_day", note="非交易日：不發請求、不耗額度")
+    day = now.date().isoformat()
+    try:
+        latest = ledger.latest_day()
+        if isinstance(latest, str) and day < latest:    # 時鐘回撥：今日早於已占額日期
+            return _ogd_result("clock_regression", note="本機時鐘早於帳本最新占額日：不發請求")
+        import uuid
+        op_id = uuid.uuid4().hex                          # 非資料操作 ID
+        won = ledger.claim(day, op_id)
+    except Exception:  # noqa: BLE001 — 後端不可用／寫入失敗：fail-closed，零封包
+        return _ogd_result("ledger_unavailable", note="帳本不可用或占額失敗：不發請求")
+    if won is not True:
+        return _ogd_result("budget_used", note="今日全系統額度已用：不發請求（缺）")
     r, body, st = _ogd_http_get(OGD_11755_URL)
     if st != "ok":
-        _ogd_budget_record(token, st)
+        _ogd_ledger_record(ledger, day, op_id, "http_error" if st.startswith("http_") else st)
         return _ogd_result("fetch_failed" if st.startswith(("http_", "fetch_")) else st, note=st)
     res = _ogd_parse(_ogd_decode(body or b""))
     res["fetched_at"] = pd.Timestamp.now("UTC").isoformat()
-    _ogd_budget_record(token, res["status"])
+    _ogd_ledger_record(ledger, day, op_id, res["status"])
     if res["status"] != "ok":
         return res
     last = pd.Timestamp(res["ohlc"].index.max()).normalize()
