@@ -115,16 +115,10 @@ def test_every_alloc_column_states_its_own_disabled_or_missing_text():
 
 @pytest.mark.parametrize("col", _DISABLED_COLS)
 def test_removing_the_disabled_text_from_any_single_column_is_caught(monkeypatch, col):
-    real = assets._j_disabled
-    seen = {"n": 0}
-    order = list(_DISABLED_COLS)
-
-    def mutant():
-        i = seen["n"]; seen["n"] += 1
-        return "" if order[i % 3] == col else real()
-    monkeypatch.setattr(assets, "_j_disabled", mutant)
+    """突變：某一欄不再走停用字樣（改走一般缺值）→ 逐欄斷言必須轉紅。"""
+    monkeypatch.setattr(assets, "_J_ALLOC_DISABLED_COLS", tuple(c for c in _DISABLED_COLS if c != col))
     cols = _alloc_cols(assets.page_html(_page(["core"])))
-    assert "無法判定" not in cols[col]            # 該欄字樣被拿掉 → 逐欄斷言會抓到
+    assert "無法判定" not in cols[col]
     with pytest.raises(AssertionError):
         for c in _DISABLED_COLS:
             assert "無法判定" in cols[c] and "計算口徑未核准，暫不提供數值" in cols[c], c
