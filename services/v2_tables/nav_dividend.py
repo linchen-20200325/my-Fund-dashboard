@@ -997,7 +997,11 @@ def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=())
     usable = isinstance(series, pd.Series) and len(series) > 0
     if not usable:
         text = [TEXT_NO_SERIES.format(code=chain_code)]
-        text.extend(isolated)       # 隔離原因碼（各來源函式吞掉例外時，唯一還找得到原因的地方）
+        if isolated and getattr(isolated, "pure", False):
+            # 全部失敗原因都是隔離（沒有任何放行的連線）：隔離碼置首，`_merge_one` 據此改走灰態
+            text = list(isolated) + text
+        else:
+            text.extend(isolated)   # 混合（另有放行的來源）或無法判定純度：隔離訊息並列揭露，整體仍是紅色取數失敗
         if got_key and got_key != full_key:
             text.append(TEXT_KEY_MISMATCH.format(got=got_key, want=full_key))
         text.extend(lines)
@@ -1045,7 +1049,7 @@ def _merge_one(code, one, acc):
     acc["rows"].extend(one["rows"])
     acc["fetched"][code] = one["fetched"]
     acc["skipped_rows"][code] = one["skipped_rows"]
-    if one["error"] is not None and RESTRICTED_REASON in str(one["error"]):
+    if one["error"] is not None and str(one["error"]).startswith(RESTRICTED_REASON):
         # 被受限來源隔離擋下 ≠ 取數失敗：改走 withheld（hld 灰態「⬜ 資料未備」），原文留在 skipped 供稽核
         acc["withheld"][code] = WITHHELD_RESTRICTED_ISOLATED
         acc["skipped"][code] = [str(one["error"])]
@@ -1434,7 +1438,13 @@ def _div_from_chain(res, full_key: str, isolated=()) -> dict:
         return {"items": None, "outcome": None, "error": TEXT_DIV_KEY_MISMATCH.format(got=got_key, want=full_key)}
     if isolated and not res.get("dividends"):
         # 沒有配息列、又有來源被隔離擋下：原因碼進 error（缺≠0；不讓「空清單」被讀成沒配息或抓不到）
-        return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(isolated)}
+        if getattr(isolated, "pure", False):
+            return {"items": None, "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": "\n".join(isolated)}
+        # 混合：另有放行的來源，空清單不全是隔離造成 → 不在這裡造 error（交給既有的配息判讀走紅／未定），僅不吞隔離揭露
+        outcome = res.get(DIVIDENDS_OUTCOME_KEY)
+        if not (isinstance(outcome, dict) and outcome.get("outcome") == DIV_OUTCOME_NONE):
+            return {"items": None, "outcome": outcome,
+                    "error": "部分來源被隔離、另有來源取數未成功：\n" + "\n".join(isolated)}
     return {"items": res.get("dividends"), "outcome": res.get(DIVIDENDS_OUTCOME_KEY), "error": None}
 
 

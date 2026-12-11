@@ -13,8 +13,10 @@ from ui_v2.hld import source as HS
 _URL = "https://www.moneydj.com/funddj/ya/yp010001.djhtm?a=ZZ9999"
 
 
-def _fake_chain(*, swallow_isolation: bool, series=None):
+def _fake_chain(*, swallow_isolation: bool, series=None, also_pass_url=None):
     def fake(chain_code, return_page_type=False):
+        if also_pass_url:
+            RS.check_url(also_pass_url)     # 另一個來源（未被隔離）真的連出去、但沒取到序列（真失敗）
         try:
             RS.check_url(_URL)              # 真的隔離守衛（預設隔離開啟；moneydj.com 在登記簿隔離清單）
         except OSError:
@@ -79,3 +81,34 @@ def test_isolation_does_not_hide_usable_series(monkeypatch, isolation_on):
     monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, series=s))
     out = ND.build_nav_table([_fund()])
     assert ND.WITHHELD_RESTRICTED_ISOLATED not in out["withheld"].values()   # 有可用序列＝不扣下
+
+
+_OPEN_URL = "https://example.org/nav"
+
+
+def test_mixed_isolated_plus_real_failure_stays_red_error_with_isolation_listed(monkeypatch, isolation_on):
+    """P1 c7606251831 退修：一來源隔離＋另一來源真失敗 → 不得整體降灰；紅 error 保留，隔離原因並列揭露。"""
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, also_pass_url=_OPEN_URL))
+    out = ND.build_nav_table([_fund()])
+    assert "ZZ9999" in out["errors"] and out["withheld"] == {}
+    assert RS.REASON in out["errors"]["ZZ9999"]               # 隔離原因並列揭露，不被吞
+    assert not out["errors"]["ZZ9999"].startswith(RS.REASON)
+
+
+def test_mixed_dividend_stays_error_not_grey(monkeypatch, isolation_on):
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", _fake_chain(swallow_isolation=True, also_pass_url=_OPEN_URL))
+    div = ND.build_nav_dividend_tables([_fund()])["dividend"]
+    assert "ZZ9999" in div["errors"] and RS.REASON in div["errors"]["ZZ9999"]
+    assert div["withheld"].get("ZZ9999") != ND.WITHHELD_RESTRICTED_ISOLATED
+
+
+def test_pure_flag_semantics(isolation_on):
+    with RS.collect_isolation_events() as ev:
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    assert ev.pure and ev.passed == 0
+    with RS.collect_isolation_events() as ev2:
+        RS.check_url(_OPEN_URL)
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    assert not ev2.pure and ev2.passed == 1

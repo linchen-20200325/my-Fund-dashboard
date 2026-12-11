@@ -141,10 +141,21 @@ def host_status(host: str) -> str | None:
 _EVENTS: "contextvars.ContextVar[list | None]" = contextvars.ContextVar("restricted_isolation_events", default=None)
 
 
+class IsolationEvents(list):
+    """擋下的訊息（含 REASON 碼）。`passed`＝範圍內**未被擋、實際放行**的連線檢查次數：>0 代表同一次取數還有別的來源真的連出去過，
+    其失敗（若有）不是隔離造成的 → 呼叫端不得把整體失敗降成「只是被隔離」（P1 c7606251831 混合原因）。"""
+    passed: int = 0
+
+    @property
+    def pure(self) -> bool:
+        """只有隔離、沒有任何放行的連線 → 失敗原因全部是隔離。"""
+        return bool(self) and self.passed == 0
+
+
 @contextlib.contextmanager
 def collect_isolation_events():
-    """範圍內 `check_url`／`check_host` 擋下的訊息（含 REASON 碼）依序記進回傳的 list。可巢狀（內層獨立）。"""
-    events: list = []
+    """範圍內 `check_url`／`check_host` 擋下的訊息（含 REASON 碼）依序記進回傳物（list 子類，附 `passed`／`pure`）。可巢狀（內層獨立）。"""
+    events = IsolationEvents()
     token = _EVENTS.set(events)
     try:
         yield events
@@ -159,16 +170,24 @@ def _raise_isolated(msg: str):
     raise RestrictedSourceIsolated(msg)
 
 
+def _note_passed() -> None:
+    ev = _EVENTS.get()
+    if ev is not None:
+        ev.passed += 1
+
+
 def check_url(url: str) -> None:
     st = blocked_host_status(url)
     if st:
         _raise_isolated(isolation_message(f"{_url_host(url)}［{st}］"))
+    _note_passed()
 
 
 def check_host(host: str) -> None:
     st = host_status(host)
     if st:
         _raise_isolated(isolation_message(f"{_norm_host(host)}［{st}］"))
+    _note_passed()
 
 
 _GUARD_FLAG = "_restricted_egress_guard"
