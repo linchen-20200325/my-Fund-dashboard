@@ -80,3 +80,4 @@
 2026-12-10 #1435 留言封存（NOT CURRENT；現共 312 則，前 5 則為已取代管理留言，逐字）：`issue1435_comments_archive/`（`7504774722`／`7505857816`／`7505903793`／`7506025969`／`7548495618`；格式與完整性守衛同 `issue1296_comments_archive`；封存不等於可刪，實刪須本人逐批具名授權）。
 2026-12-10 BL-0188／BL-0148／BL-0238 結案（逐字搬移；NOT CURRENT）：`2026-12-10_backlog_closed_bl0188_bl0148_bl0238_history.md`（`docs/BACKLOG.md` 三列結案前原列；基準 origin/main `37e65ec3`；ROW 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
 2026-12-11 BL-0346／BL-0490／BL-0540 現行欄取代前原文（逐字搬移；NOT CURRENT）：`2026-12-11_backlog_bl0346_bl0490_bl0540_history.md`（`docs/BACKLOG.md` 三列欄位取代前原文；基準 `a451858d`；BLOCK 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。
+2026-12-11 BACKLOG 狀態詞「待客戶裁示」分類改標前原文（逐字搬移；NOT CURRENT）：`2026-12-11_backlog_status_dai_ke_hu_history.md`（35 列狀態欄改標前編號清單＋L10 圖例原文；基準 `b36a78a6`；BLOCK 區塊 sha256／bytes 見該檔，清單見 `tests/history_block_manifest.json`）。

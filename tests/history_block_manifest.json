@@ -412,5 +412,9 @@
   "BLOCK:BL0490-F10",
   "BLOCK:BL0540-G3",
   "BLOCK:BL0540-F8"
+ ],
+ "2026-12-11_backlog_status_dai_ke_hu_history.md": [
+  "BLOCK:BACKLOG-STATUS-DAIKEHU",
+  "BLOCK:BACKLOG-LEGEND-L10"
  ]
 }
