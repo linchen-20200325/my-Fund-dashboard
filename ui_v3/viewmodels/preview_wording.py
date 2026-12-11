@@ -26,6 +26,7 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_HC = "資料健康中心（GPT 2026-12-11 核准版面；字樣暫擬，待核）"
 _SRC_AI_PAGE = "「AI」頁名取自 DEC-2026-11-03-11 (4) 導覽短標；「不呼叫任何 AI」沿用 ai_demo.unwired_note 既有句尾；NOTE-LEAK-1364（總管2 讀回核可 #1296 comment 7431413609） N3 修頁名誤指（舊句寫「設定頁」）"
 
 
@@ -125,6 +126,14 @@ _LIST = (
     # ⚙️ 外觀（D3 暗色切片；客戶 2026-12-07 核准 #1296 c7477770308 D4：資料健康度下方獨立區塊、原生單選、明亮預設／暗色）。**新文案屬執行組暫擬，待客戶定字**；
     # 限制句只寫已經過實測的事實（見 tests/ui_v3/test_ui_v3_appearance_*）：同網址重新整理或書籤會保留；不是永久記住、不跨裝置；沒有參數的新分頁預設明亮。
     # ⚙️ 篩選／紀錄兩區骨架 4 鍵已由 GPT 核准（#1296 c7581269117 04:40Z），已搬進規則表 `APPROVED_WORDING`。
+    # 資料健康中心（GPT 2026-12-11 核准版面；以下字樣為執行組暫擬／待核）
+    _w("hc_filter_category", "類別", _SRC_HC),
+    _w("hc_filter_state", "狀態", _SRC_HC),
+    _w("hc_filter_none", "沒有符合條件的項目", _SRC_HC),
+    _w("hc_diag_title", "進階診斷", _SRC_HC),
+    _w("hc_diag_note", "已脫敏：只列狀態代碼，不列原始錯誤文字", _SRC_HC),
+    _w("hc_prefs_title", "通知與外觀偏好", _SRC_HC),
+    _w("hc_notify_unavailable", "通知偏好尚未開放", _SRC_HC),
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
@@ -148,14 +157,9 @@ _LIST = (
     _w("health_cov_not_wired", "資料來源尚待建立", _SRC_EXEC),
     _w("health_cov_pending_ruling", "判定規則待客戶裁示", _SRC_EXEC),
     # 設定頁四軸（①取得完整度、③新鮮度＋②④占位；承 F5 文字線框版位，客戶 2026-12-09 核准版位）：卡標題、計數句式、卡尾句全為執行組暫擬，正式用字走原核准流程
-    _w("axis_completeness_title", "取得完整度", _SRC_EXEC),
-    _w("axis_freshness_title", "新鮮度", _SRC_EXEC),
-    _w("axis_correctness_title", "正確性", _SRC_EXEC),
-    _w("axis_onebrain_title", "OneBrain 分析完整度", _SRC_EXEC),
     _w("axis_obtained", "已取得 {a}／應有 {n} 項", _SRC_EXEC),
     _w("axis_breakdown", "缺資料 {m} ｜ 取數失敗 {f} ｜ 尚未設定 {u} ｜ 無法判定 {d}", _SRC_EXEC),
     _w("axis_gaps", "其中 {g} 項證據欄位有缺口", _SRC_EXEC),
-    _w("axis_no_list", "尚無應有項清單", _SRC_EXEC),
     _w("axis_none_judgeable", "沒有可判定新鮮度的項目", _SRC_EXEC),
     _w("axis_delay", "延遲 {d} 日（取得日減資料日，不是距今）", _SRC_EXEC),
     _w("axis_delay_missing", "延遲算不出來", _SRC_EXEC),

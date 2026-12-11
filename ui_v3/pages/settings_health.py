@@ -19,14 +19,15 @@ from ui_v3.pages import chrome, mkt
 from ui_v3.shell.registry import IA_PAGES
 from ui_v3.viewmodels import preview_wording as W
 from ui_v3.viewmodels import settings_health as vm
+from ui_v3.viewmodels import settings_health_axes as axs
 from ui_v3.viewmodels import settings_health_completeness as sc
 from ui_v3.viewmodels import settings_health_freshness as sf
+from ui_v3.viewmodels.settings_health_center import CenterModel
 from ui_v3.viewmodels.common import STATUS_FAILED, STATUS_MISSING, STATUS_UNDETERMINED
 
 PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "set")
 MARKET_TITLE = next(p.title for p in IA_PAGES if p.slug == "mkt")
 BACK_KEY = "uv3-health-back"
-FILTER_ZONE_KEY = "uv3-zone-filter"      # 篩選區骨架（只有標題＋空態）
 LOG_ZONE_KEY = "uv3-zone-log"            # 紀錄區骨架（只有標題＋空態；沒有筆數，缺值≠0）
 APPEARANCE_KEY = "uv3-appearance"          # 外觀區塊容器（D4）
 APPEARANCE_RADIO_KEY = "uv3-appearance-mode"
@@ -47,6 +48,9 @@ def css() -> str:
             f".uv3-health-row .uv3-row{{overflow-wrap:anywhere}}"
             f".uv3-health-label{{font-size:{caption};color:{text2};margin-right:6px}}"
             f".uv3-health-scope{{margin:.4rem 0;line-height:1.55}}"
+            f".uv3-hc-axes{{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}}"                       # 手機（320／390）單欄、無橫捲
+            f"@media (min-width:769px){{.uv3-hc-axes{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}"        # 桌機 2×2（順序＝①②③④）
+            f".uv3-hc-cat{{margin:.4rem 0}}"
             f".uv3-appearance-note{{font-size:{caption};color:{text2};line-height:1.5;margin:.15rem 0;overflow-wrap:anywhere}}</style>")
 
 
@@ -200,16 +204,74 @@ def freshness_html(model: sf.FreshnessModel) -> str:
     return _axis_card("freshness", "axis_freshness_title", "".join(freshness_category_html(c) for c in model.categories), "axis_footer_freshness")
 
 
+def _placeholder_cards(correctness=None, onebrain=None) -> tuple:
+    """②正確性、④OneBrain：母集未定（population_undefined；現況唯一狀態）＝「無法判定」＋「應取得項目尚未確定，無法計算比例」，不造計數／比例。
+    其他 basis（evaluable／zero_denominator）尚未掛載（HOLD）：維持誠實「無法判定」占位，不顯示任何數字。"""
+    def body(axis, key):
+        undefined = axis is None or axis.basis == axs.BASIS_POPULATION_UNDEFINED
+        note = W.span("axis_no_list") if undefined else W.span(key)
+        return f'<div class="uv3-row" data-basis="{escape("population_undefined" if undefined else "placeholder")}">{_undetermined(note)}</div>'
+    cor = _axis_card("correctness", "axis_correctness_title", body(correctness, "axis_placeholder_correctness"))
+    one = _axis_card("onebrain", "axis_onebrain_title", body(onebrain, "axis_placeholder_onebrain"))
+    return cor, one
+
+
 def axis_placeholders_html() -> str:
     """②正確性、④OneBrain 分析完整度：只保留軸名與「無法判定」占位（母集／檢查清單／產生端未核；非真值、非掛載）。"""
-    cor = _axis_card("correctness", "axis_correctness_title", f'<div class="uv3-row" data-basis="placeholder">{_undetermined(W.span("axis_placeholder_correctness"))}</div>')
-    one = _axis_card("onebrain", "axis_onebrain_title", f'<div class="uv3-row" data-basis="placeholder">{_undetermined(W.span("axis_placeholder_onebrain"))}</div>')
+    cor, one = _placeholder_cards()
     return cor + one
 
 
 def four_axes_html(completeness: sc.CompletenessModel, freshness: sf.FreshnessModel) -> str:
     """四軸各自獨立呈現：①、③、②占位、④占位；不合成總分。**純函式；呼叫端（尚未有）才決定掛載**。"""
     return completeness_html(completeness) + freshness_html(freshness) + axis_placeholders_html()
+
+
+def ordered_axes_html(completeness: sc.CompletenessModel, freshness: sf.FreshnessModel, correctness=None, onebrain=None) -> str:
+    """健康中心四軸：①取得完整度 ②正確性 ③新鮮度 ④OneBrain 分析完整度（GPT 核准順序）。各自獨立卡、沒有總分；桌機 2×2、手機單欄（CSS grid）。"""
+    cor, one = _placeholder_cards(correctness, onebrain)
+    return (f'<div class="uv3-hc-axes" data-health="axes">{completeness_html(completeness)}{cor}{freshness_html(freshness)}{one}</div>')
+
+
+def summary_html(health: vm.SettingsHealthModel, has_snapshot: bool) -> str:
+    """設定首屏健康摘要＋實際覆蓋範圍。沒有快照：只有「尚未評估」；有局部快照：標明「本次僅有市場與利率的資料狀態」，不冒全站。"""
+    if not has_snapshot:
+        return (f'<div class="uv3-health-scope" data-health="scope" data-snapshot="none">'
+                f'<div class="uv3-row" data-health="not-evaluated">{W.span("hc_not_evaluated")}</div>{no_snapshot_html()}</div>')
+    partial = f'<div class="uv3-row" data-health="partial-scope">{W.span("hc_partial_scope")}</div>' if health.uncovered_keys else ""
+    return partial + scope_html(health)
+
+
+def filter_rows(health: vm.SettingsHealthModel, categories, states) -> tuple:
+    """本地過濾（類別、狀態）；空選＝不過濾該維度。純函式；不取數、不改列。"""
+    cats, sts = tuple(categories or ()), tuple(states or ())
+    for c in cats:
+        if c not in vm.HEALTH_CATEGORY_KEYS:
+            raise ValueError(f"未知類別 {c!r}")
+    for st in sts:
+        if st not in vm.HEALTH_STATES:
+            raise ValueError(f"未知狀態 {st!r}")
+    return tuple(r for r in health.rows if (not cats or r.category_key in cats) and (not sts or r.state in sts))
+
+
+def detail_html(health: vm.SettingsHealthModel, categories, states) -> str:
+    """八類逐項明細：每類一段（固定順序，受類別選擇限制）。covered 類別列出（已過濾）的列；其餘類別誠實「尚未評估」（沒有列、沒有數字）。"""
+    shown = filter_rows(health, categories, states)
+    wanted = set(categories or vm.HEALTH_CATEGORY_KEYS)
+    out = []
+    for cat in health.categories:
+        if cat.category_key not in wanted:
+            continue
+        name = W.span(f"health_cat_{cat.category_key}")
+        if cat.coverage != vm.COVERAGE_COVERED:
+            symbol = escape(rules.entry("undetermined").symbol)
+            body = f'<div class="uv3-row" data-detail-empty="not-evaluated">{symbol} {W.span("hc_not_evaluated")}</div>'
+        else:
+            mine = [r for r in shown if r.category_key == cat.category_key]
+            body = "".join(row_html(r) for r in mine) or f'<div class="uv3-row" data-detail-empty="no-match">{W.span("hc_filter_none")}</div>'
+        out.append(f'<div class="uv3-hc-cat" data-detail-cat="{escape(cat.category_key)}" data-coverage="{escape(cat.coverage)}">'
+                   f'<div class="uv3-row"><strong>{name}</strong></div>{body}</div>')
+    return f'<div data-health="detail">{"".join(out)}</div>'
 
 
 def no_snapshot_html() -> str:
@@ -250,31 +312,67 @@ def zone_html(zone: str, title_key: str, empty_key: str) -> str:
             f'<div class="uv3-appearance-note" data-zone-empty="{escape(zone)}">{W.span(empty_key)}</div></div>')
 
 
-def render_zones() -> None:
+HC_AXES_KEY = "uv3-hc-axes"
+HC_DETAIL_KEY = "uv3-hc-detail"
+HC_DIAG_KEY = "uv3-hc-diagnostics"
+HC_PREFS_KEY = "uv3-hc-prefs"
+FILTER_CAT_KEY = "uv3_hc_filter_cat"
+FILTER_STATE_KEY = "uv3_hc_filter_state"
+
+
+def render_detail(health: vm.SettingsHealthModel) -> None:
+    """八類逐項明細＋篩選（類別、狀態）：選擇只存在 widget 本身（session 內），不取數、不寫任何快照鍵；無列的類別誠實「尚未評估」。"""
     import streamlit as st
 
-    with st.container(key=FILTER_ZONE_KEY):
-        st.markdown(zone_html("filter", "zone_filter_title", "zone_filter_empty"), unsafe_allow_html=True)
-    with st.container(key=LOG_ZONE_KEY):
-        st.markdown(zone_html("log", "zone_log_title", "zone_log_empty"), unsafe_allow_html=True)
+    md = lambda html: st.markdown(html, unsafe_allow_html=True)  # noqa: E731
+    state_label = {vm.STATE_OK: lambda: W.text("health_state_ok"), vm.STATE_MISSING: lambda: rules.entry("missing").wording,
+                   vm.STATE_FAILED: lambda: rules.entry("fetch_failed").wording, vm.STATE_NOT_CONFIGURED: lambda: rules.entry("not_configured").wording,
+                   vm.STATE_UNDETERMINED: lambda: rules.entry("undetermined").wording}
+    with st.container(key=HC_DETAIL_KEY):
+        md(f'<h3 data-zone-title="filter">{W.span("zone_filter_title")}</h3>')
+        cats = st.multiselect(W.text("hc_filter_category"), vm.HEALTH_CATEGORY_KEYS, key=FILTER_CAT_KEY,
+                              format_func=lambda k: W.text(f"health_cat_{k}"))
+        sts = st.multiselect(W.text("hc_filter_state"), vm.HEALTH_STATES, key=FILTER_STATE_KEY, format_func=lambda k: state_label[k]())
+        md(detail_html(health, cats, sts))
 
 
-def render(model: Optional[vm.SettingsHealthModel], *, market_page: object = None) -> None:
-    """`model is None` ＝ 這個 session 還沒有快照。`market_page`：🌍 的 `st.Page`（給返回入口；沒有就不畫連結）。"""
+def render_diagnostics(health: vm.SettingsHealthModel) -> None:
+    """進階脫敏診斷：預設收合；只列狀態代碼（不列原始錯誤文字、不列金鑰／內部路徑）。沒有快照＝「尚未評估」。"""
     import streamlit as st
 
+    with st.container(key=HC_DIAG_KEY):
+        with st.expander(W.text("hc_diag_title"), expanded=False):
+            st.markdown(f'<div class="uv3-appearance-note" data-diag="note">{W.span("hc_diag_note")}</div>', unsafe_allow_html=True)
+            if not health.rows:
+                st.markdown(f'<div class="uv3-row" data-diag="empty">{W.span("hc_not_evaluated")}</div>', unsafe_allow_html=True)
+            for r in health.rows:
+                st.markdown(f'<div class="uv3-row" data-diag-row="{escape(r.key)}" data-state="{escape(r.state)}" data-reason="{escape(r.reason_code or "")}">'
+                            f'{escape(r.key)}：{escape(r.state)}{" ／ " + escape(r.reason_code) if r.reason_code else ""}</div>', unsafe_allow_html=True)
+
+
+def render(center: "CenterModel", *, market_page: object = None) -> None:
+    """資料健康中心（GPT 2026-12-11 核准版面）：首屏摘要＋覆蓋範圍 → 四軸（①②③④各自獨立卡）→ 各類別覆蓋 → 八類逐項明細＋篩選 →
+    取數與分析紀錄（未接明示）→ 進階脫敏診斷（預設收合）→ 通知／外觀偏好。沒有快照也顯示同一架構（未評估）；不取數、不自動讀市場。
+    `market_page`：🌍 的 `st.Page`（給返回入口；沒有就不畫連結）。"""
+    import streamlit as st
+
+    health = center.health
     md = lambda html: st.markdown(html, unsafe_allow_html=True)  # noqa: E731
     md(css())
     st.title(PAGE_TITLE, anchor=False)
     md(f'<h3 data-health="title">{W.span("health_title")}</h3>')
-    if model is None:
-        md(no_snapshot_html())
-    else:
-        md(scope_html(model))
-        md(categories_html(model))
-        md("".join(row_html(r) for r in model.rows))
-    render_zones()
-    render_appearance()
+    md(summary_html(health, center.has_snapshot))
+    with st.container(key=HC_AXES_KEY):
+        md(ordered_axes_html(center.completeness, center.freshness, center.correctness, center.onebrain))
+    md(categories_html(health))
+    render_detail(health)
+    with st.container(key=LOG_ZONE_KEY):
+        md(zone_html("log", "zone_log_title", "zone_log_empty"))
+    render_diagnostics(health)
+    with st.container(key=HC_PREFS_KEY):
+        md(f'<h3 data-zone-title="prefs">{W.span("hc_prefs_title")}</h3>'
+           f'<div class="uv3-appearance-note" data-prefs="notify">{W.span("hc_notify_unavailable")}</div>')
+        render_appearance()
     if market_page is not None:
         with st.container(key=BACK_KEY):
             st.page_link(market_page, label=MARKET_TITLE)

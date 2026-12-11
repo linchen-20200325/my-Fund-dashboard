@@ -312,6 +312,14 @@ _APPROVED_LIST = (
     _shell("shell_status_partial", "部分資料未取得（{ok}／{total} 項已取得）", "部分資料未取得（{n}／{m} 項已取得）"),
     _shell("shell_status_failed_note", "其中 {n} 項取數失敗"),
     _shell("shell_status_counts", "{ok}／{total} 項已取得", "{n}／{m} 項已取得"),
+    # 資料健康中心（GPT 2026-12-11 核准；同一核准段）
+    _gpt1211("axis_completeness_title", "取得完整度"),
+    _gpt1211("axis_correctness_title", "正確性"),
+    _gpt1211("axis_freshness_title", "新鮮度"),
+    _gpt1211("axis_onebrain_title", "OneBrain 分析完整度"),
+    _gpt1211("hc_not_evaluated", "尚未評估"),
+    _gpt1211("axis_no_list", "應取得項目尚未確定，無法計算比例"),
+    _gpt1211("hc_partial_scope", "本次僅有市場與利率的資料狀態"),
     # 設定頁篩選／紀錄兩區骨架（GPT 2026-12-11 核准）
     _gpt1211("zone_filter_title", "逐項篩選"),
     _gpt1211("zone_filter_empty", "篩選條件尚未開放"),

@@ -182,7 +182,7 @@ def test_fresh_session_on_settings_url_has_no_rows_and_other_sessions_never_leak
         try:
             fresh.wait_for_selector('[data-health="no-snapshot"]', timeout=60000)
             rows, m = fresh.evaluate(_ROWS), fresh.evaluate(_MEASURE)
-            assert rows == [] and "市場與利率" not in (m["scopeText"] or ""), (rows, m)
+            assert rows == [] and "不是全站" not in (m["scopeText"] or "") and "本次僅有" not in (m["scopeText"] or ""), (rows, m)   # 無快照：只有「尚未評估」＋提示句，不宣稱任何覆蓋範圍
             assert fresh.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]:not(.st-key-uv3-top-nav a)', has_text="📊 市場").count() == 1
             assert m["docScrollW"] <= m["vw"]
         finally:
@@ -251,3 +251,34 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
         # （👤 我的為停用入口；其焦點行為由 market_adaptation_browser 負責）
     finally:
         ctx.close()
+
+
+_AXES_MEASURE = """() => {
+  const cards = [...document.querySelectorAll('[data-health="axis"]')];
+  const r = cards.map(c => { const b = c.getBoundingClientRect(); return {axis: c.dataset.axis, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width)}; });
+  const main = document.querySelector('[data-testid="stMain"]');
+  return {axes: r, docScrollW: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+          mainScrollW: main.scrollWidth, mainClientW: main.clientWidth,
+          diag: [...document.querySelectorAll('[data-testid="stExpander"] details')].map(d => d.open)};
+}"""
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+def test_health_center_four_axes_grid_and_no_overflow_on_direct_visit(base_and_browser, width):
+    """資料健康中心（客戶 12/11 糾偏）：直接進 /set（無快照）＝四軸卡 ①②③④ 依序；桌機 2×2、手機單欄；無橫向溢出；診斷預設收合。"""
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, width, path="/set")
+    try:
+        page.wait_for_selector('[data-health="axis"][data-axis="onebrain"]', timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_AXES_MEASURE)
+    finally:
+        ctx.close()
+    assert [a["axis"] for a in m["axes"]] == ["completeness", "correctness", "freshness", "onebrain"], m
+    assert m["docScrollW"] <= m["vw"] and m["mainScrollW"] <= m["mainClientW"] + 1, m          # 無橫向溢出
+    xs = {a["x"] for a in m["axes"]}
+    if width >= 769:
+        assert len(xs) == 2 and len({a["y"] for a in m["axes"]}) == 2, m                         # 2×2
+    else:
+        assert len(xs) == 1 and len({a["y"] for a in m["axes"]}) == 4, m                         # 單欄
+    assert m["diag"] and not any(m["diag"]), m                                                   # 進階診斷預設收合

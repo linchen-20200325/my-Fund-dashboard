@@ -135,7 +135,8 @@ def test_direct_visit_without_snapshot_shows_not_evaluated_and_market_entry_and_
     assert [t.value for t in at.title] == ["🗂 資料與設定"]   # S0 新值（舊值「⚙️ 設定」；客戶 c7471691818／C #1397）
     text = md(at)
     assert 'data-health="no-snapshot"' in text and W.text("health_no_snapshot") in text
-    assert 'data-health="scope"' not in text and not health_rows(at)         # 沒有範圍／計數／逐列：不偽造成功、不給總數
+    # 健康中心集中化（客戶 12/11 糾偏）：沒有快照也顯示同一架構，但全部「尚未評估」；仍無逐列、無總數
+    assert 'data-health="scope"' in text and 'data-snapshot="none"' in text and not health_rows(at)
     assert env.calls == 0                                                      # 設定頁不取數
     assert vm.SNAPSHOT_KEY not in at.session_state
     assert len([e for e in at.get("page_link") if e.proto.label == "📊 市場"]) == 1   # 返回市場入口
@@ -501,7 +502,9 @@ def test_apptest_settings_page_shows_the_category_layer_only_when_a_snapshot_exi
     env = Env(monkeypatch, rows=FOUR_ROWS)
     at = env.session()
     env.visit(at, "set")                                                     # 直接進入：沒有快照
-    assert 'data-health="no-snapshot"' in md(at) and 'data-health="categories"' not in md(at)
+    nosnap = md(at)                                                          # 同一架構：類別層也在，但八類全為 not_evaluated（不偽造覆蓋）
+    assert 'data-health="no-snapshot"' in nosnap and 'data-health="categories"' in nosnap
+    assert all(c[1] == "not_evaluated" for c in _CAT_RE.findall(nosnap)) and len(_CAT_RE.findall(nosnap)) == len(_CAT_ORDER)
     env.visit(at, "mkt")
     env.visit(at, "set")
     assert not at.exception, at.exception

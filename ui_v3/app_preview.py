@@ -57,6 +57,7 @@ def _render_set(pages: dict) -> None:
     """⚙️ 頁：只讀同 session 已有的快照（`_render_mkt` 留下的）；**不呼叫 `adapter.load`、不取數**。沒有快照 → 如實顯示尚未評估＋市場入口。"""
     import streamlit as st
 
+    from ui_v3.adapters import settings_health_center as center_adapter
     from ui_v3.pages import chrome
     from ui_v3.pages import settings_health as page
     from ui_v3.viewmodels import settings_health
@@ -66,7 +67,7 @@ def _render_set(pages: dict) -> None:
         raise TypeError(f"session 快照型別錯誤：{type(snapshot).__name__}（不猜、不忽略）")
     if snapshot is not None:
         chrome.render_status(snapshot.shell_status)
-    page.render(None if snapshot is None else settings_health.build_from_snapshot(snapshot), market_page=pages.get("mkt"))
+    page.render(center_adapter.build_center(snapshot), market_page=pages.get("mkt"))
 
 
 # 💼 頁的資料來源模式（模組常數，**不是** widget、不讀環境變數／使用者輸入）：唯一合法值＝"unwired"（資料來源尚未接線；非 FAKE 安全分支：**沒有讀取任何持倉或設定**，
