@@ -94,6 +94,7 @@ _LIST = (
     _w("evidence_no_rule_note", "僅列已取得的觀測值，沒有正式規則可判定", _SRC_EXEC),
     # 尚未取得／各項狀態
     _w("missing_group_title", "▸ 尚未取得（{n} 項）", _SRC_81),
+    # BL-0614 / 設定骨架 11 鍵已由 GPT 核准（#1296 c7581269117 04:40Z），已搬進規則表 `APPROVED_WORDING`（本檔不再保留）。
     _w("status_group_title", "▸ 各項資料狀態", _SRC_81),
     _w("missing_taiex_volume", "台股成交量", _SRC_UIV2),
     _w("missing_market_stats", "市場統計", _SRC_UIV2),

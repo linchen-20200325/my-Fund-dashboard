@@ -33,6 +33,26 @@ def safe_float(v: Any, default: Optional[float] = None) -> Optional[float]:
     return f
 
 
+def fx_rate_or_reason(v: Any) -> "tuple[Optional[float], Optional[str]]":
+    """G3：消費端匯率單一守衛 → `(rate, None)` 或 `(None, 原因碼)`。
+    拒絕：None／空白（fx_missing）、bool（fx_bool；True 會被 float() 當 1.0）、非數值（fx_non_numeric）、
+    NaN／±inf（fx_nonfinite）、≤0（fx_nonpositive）。數值字串（如 "31.5"）維持可解析以不改既有輸入契約。
+    缺值≠0：回 None，不補預設。不改任何正式公式。"""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None, "fx_missing"
+    if isinstance(v, bool) or type(v).__name__ in ("bool_", "bool"):   # 含 numpy.bool_（不 import numpy，維持 shared 層輕量）
+        return None, "fx_bool"
+    try:
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None, "fx_non_numeric"
+    if math.isnan(f) or math.isinf(f):
+        return None, "fx_nonfinite"
+    if f <= 0.0:
+        return None, "fx_nonpositive"
+    return f, None
+
+
 def safe_num(v: Any) -> Optional[float]:
     """寬鬆數值轉換:吃 float / '12.3%' / '1,234' / None → float | None。
 

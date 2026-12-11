@@ -207,9 +207,11 @@ def _compare_notes(comparison, card: ChartCard, by_key: dict, tz) -> tuple:
     for result, series in zip(comparison.series, card.series):
         domain = by_key[result.key]
         info = fresh[result.key]
+        isolated = domain_state(domain)[1] == REASON_RESTRICTED_ISOLATED   # 來源已隔離，暫停取數：照實標示，不寫成一般缺資料、也不掛來源
         notes.append(SeriesNote(
-            result.key, _meta_status(series.meta), _reason_for(series, card.disclosure.status),
-            info.last_obs_date, info.elapsed_days, domain.get("source"), domain.get("fetched_at"),
+            result.key, _meta_status(series.meta),
+            REASON_RESTRICTED_ISOLATED if isolated else _reason_for(series, card.disclosure.status),
+            info.last_obs_date, info.elapsed_days, None if isolated else domain.get("source"), domain.get("fetched_at"),
             tuple(result.excluded_nonpositive_dates), bool(result.last_obs_shifted)))
     return tuple(notes)
 
@@ -341,9 +343,24 @@ def _evidence_cards(table: dict) -> tuple:
     )
 
 
+# 依據卡事實的來源名（BL-0614 (2)B；只給 MKT-2／MKT-3 的有值事實，格式同 `_RATES_SOURCE`；測試鎖與 B 線 `INDICATOR_SPECS` 一致）。
+# MKT-1（fact_vix／fact_credit_spread）依 F5-VIX-IDENTITY-MAP-1 設計不顯示來源、不借用 5y VIX 路徑的；pending／閘門未開的事實沒有值也沒有來源。
+_FACT_SOURCE = {"fact_policy_rate": _RATES_SOURCE[RATES_POLICY]}
+_SECONDARY_LABEL_KEY = {KEY_VIX: "series_vix", **_RATES_LABEL_KEY}
+
+
+def _source_lines(secondary, evidence_cards) -> tuple:
+    """「來源與限制」展開區補列：有值且有來源的 Secondary 卡（各自 `source`）＋ MKT-2／MKT-3 有值事實的來源（`_FACT_SOURCE`）。"""
+    lines = [(_SECONDARY_LABEL_KEY[c.key], c.source) for c in secondary if c.status == STATUS_OK and c.source]
+    for card in evidence_cards:
+        lines += [(f.label_key, _FACT_SOURCE[f.label_key]) for f in card.facts if f.status == STATUS_OK and f.label_key in _FACT_SOURCE]
+    return tuple(lines)
+
+
 def _domain_row(domain: dict, label_key: str) -> DomainStatus:
     status, reason = domain_state(domain)
-    return DomainStatus(domain["domain"], label_key, status, reason, domain.get("source"), domain.get("obs_date"),
+    source = None if reason == REASON_RESTRICTED_ISOLATED else domain.get("source")   # 隔離列不掛來源名（沒取得就沒有來源可說）
+    return DomainStatus(domain["domain"], label_key, status, reason, source, domain.get("obs_date"),
                         domain.get("fetched_at"))
 
 
@@ -377,13 +394,15 @@ def build_market_page(view: dict, table: dict, *, period: str, primary_view: str
                                                 vix.get("source"), vix.get("fetched_at"), tz))
     secondary.append(_rates_card(table, rates_key, tz))
 
+    evidence_cards = _evidence_cards(table)
     return MarketPageModel(
         period=period, view=primary_view,
         evidence_comparable=cmp_card.disclosure.comparable, comparison_mode=comparison.mode,
         evidence_changes=_evidence_changes(comparison, cmp_card),
         primary_card=primary_card, primary_notes=primary_notes, primary_unit=unit,
         secondary=tuple(secondary), rates_key=rates_key,
-        evidence_cards=_evidence_cards(table),
+        evidence_cards=evidence_cards,
         missing=tuple(_domain_row(by_key[k], lk) for k, lk in _MISSING_DOMAINS),
         statuses=tuple(_domain_row(by_key[k], lk) for k, lk in _STATUS_ROWS),
+        source_lines=_source_lines(secondary, evidence_cards),
     )

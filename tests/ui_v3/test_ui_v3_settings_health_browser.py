@@ -128,7 +128,7 @@ def test_keyboard_reaches_only_enabled_links_with_visible_focus_and_enter_return
     try:
         _go_settings(page, width)
         path = []
-        for _ in range(14):
+        for _ in range(22):   # 07:41Z 核准：側欄多一個「資料健康度」入口；主區返回連結順位後移
             page.keyboard.press("Tab")
             path.append(page.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e);
                 return {tag: e.tagName, text: (e.innerText || '').replace(/\\s+/g, ' ').trim(), disabled: !!e.closest('[aria-disabled="true"]'),

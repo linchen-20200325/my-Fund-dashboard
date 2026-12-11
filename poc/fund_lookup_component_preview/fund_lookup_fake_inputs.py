@@ -38,7 +38,7 @@ FAKE_CODES: Dict[str, Tuple[str, str]] = {
     "FAKE-NAME1": ("頁面可辨識但基金名稱無法確認", "PAGE_UNMATCHED/name_unconfirmed"),
     "FAKE-REJ1": ("取數鍵被 L2 拒絕", "BLOCKED/key_rejected"),
 }
-HARNESS_CODES_HINT = "FAKE 示範代碼：" + "、".join(FAKE_CODES) + "；其他合法格式的代碼＝找不到對應頁面；ISIN 形、網址形、空白等會在入口被攔截"
+HARNESS_CODES_HINT = "FAKE 示範代碼：" + " ／ ".join(FAKE_CODES) + "；其他合法格式的代碼＝找不到對應頁面；ISIN 形、網址形、空白等會在入口被攔截"
 
 
 def _cell(status: str, value=None) -> dict:
