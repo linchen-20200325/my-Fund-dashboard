@@ -405,3 +405,29 @@ def test_partial_completion_banner_on_top_of_log_and_summary(monkeypatch, tmp_pa
 def test_no_banner_when_nothing_held_or_nothing_ok():
     assert W._partial_banner(W._classify(_res([_row("AAA11", None, 5)]))) == ""
     assert W._partial_banner(W._classify(_res([_iso("AAA11")]))) == ""
+
+
+# ══ D1 補六十四／O1 補強 ═══════════════════════════════════════════════
+def test_ci_mode_reason_never_returns_free_text_even_when_mask_is_none(monkeypatch):
+    """CI 模式下 `_MASK is None`（遮蔽層缺席）→ 原因欄仍只輸出固定原因碼，不回傳含代號的自由文字。"""
+    monkeypatch.setattr(W, "_MASK", None)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    out = W._reason(f"Gate 0 差異 ({FAKE[0]} 2026-12-01)", "gate0")
+    assert FAKE[0] not in out and "gate0_integrity_mismatch" in out
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert FAKE[0] in W._reason(f"Gate 0 差異 ({FAKE[0]} 2026-12-01)", "gate0")   # 本機保留原文
+
+
+def test_mutant_reason_ignoring_ci_mode_is_caught(monkeypatch):
+    monkeypatch.setattr(W, "_MASK", None)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(W, "_ci_mode", lambda: False)    # 突變：CI 判斷失效
+    assert FAKE[0] in W._reason(f"x {FAKE[0]}", "fetch")  # 失效時外露→正式版以 _ci_mode 擋住，此處證明守衛有效
+
+
+def test_not_fetched_count_excludes_rights_unverified_in_summary_and_log(monkeypatch, tmp_path, capsys):
+    res = _res([_rts("AAA11"), _iso("BBB22"), _row("CCC33", "抓不到")], gs_written=0)
+    out = _summary_only(monkeypatch, tmp_path, res)
+    assert "抓不到:**1** 檔" in out and "保存權利未證，未寫入（HOLD，非失敗）:**1** 檔" in out
+    rc, log = _run_main(monkeypatch, tmp_path, capsys, res)
+    assert "1 檔抓不到" in log and rc == 1                # 隔離與權利未證都不算進「抓不到」

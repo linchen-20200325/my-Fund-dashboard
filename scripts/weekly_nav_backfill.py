@@ -438,8 +438,8 @@ def _reason(text, kind: str, public: bool = False) -> str:
     """CI（遮蔽啟用）下，把下游回傳的自由文字改成『例外型別／固定原因碼』：
     自由文字可能夾帶基金名稱、URL、ISIN 等遮罩層無從得知的欄位。本機（未遮蔽）原樣返回，語意不變。
     Fail Loud 不受影響：退出碼與錯誤類別（型別／原因碼）仍可見。"""
-    if _MASK is None and not public:
-        return str(text or "")
+    if _MASK is None and not public and not _ci_mode():
+        return str(text or "")   # 僅本機／NAS（非 CI）才保留原文；CI 即使遮蔽層缺席也只輸出固定原因碼
     t = str(text or "")
     if not t.strip():
         return ""
