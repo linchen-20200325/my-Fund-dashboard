@@ -130,7 +130,7 @@
 | GPT 要求 | repo 現況（FACT） | 差額／缺口 |
 |---|---|---|
 | 同級別 | 配息事件結構僅 `[{date, amount, yield_pct}]`（`repositories/fund/fund_orchestration.py:1324` docstring；`services/fund_service.py:286` `_total_return_nav` 只讀 `date`、`amount`） | **無級別欄**：事件是否屬該 NAV 序列的同一級別無法在計算層核（NV；取決於來源頁是否逐級別） |
-| 幣別 | 事件無幣別欄（同上）；基金層另有 `currency`（`fund_orchestration.py:1322`） | 事件幣別與 NAV 計價幣別是否一致＝**無法核**；兩者不一致時還原會混幣（缺口） |
+| 幣別 | 事件**已有** `currency` 欄（MoneyDJ 第 7 格、FundClear `Currency`；B1 實證，#1296 c7618270591 §三.5，原「事件無幣別欄」已過時）；基金層另有 `currency`（`fund_orchestration.py:1322`） | 事件幣別與 NAV 計價幣別是否一致＝**無法核**；兩者不一致時還原會混幣（缺口） |
 | 事件日 | `date` 斜線正規化後以日期 left-join 到淨值日；**落在非淨值日者不被加回**（`fund_service.py:306-309` docstring）；不區分除息日／基準日／發放日 | 事件日語意（哪一種日期）未標；落非淨值日的事件被丟、無對外旗標（只有 `_info["restored_div_dates"]` 內部計數） |
 | 金額 | `amount<=0` 不還原；金額／日期無法解析者略過並印 stderr 計數（`fund_service.py:323-338`，D10） | 略過筆數不進回傳值，下游看不到「有 N 筆事件沒納入」 |
 | 拆併／重複 | 同日重複配息使 left-merge 膨脹 → **回退原始 `s`**（`fund_service.py:314-315`） | 回退只印 stderr，**無旗標**表示「此指標是原始 NAV 基準、非總報酬基準」 |
