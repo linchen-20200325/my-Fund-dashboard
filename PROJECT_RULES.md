@@ -572,6 +572,8 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 5. **與 Auto-Ship 的關係**（客戶治理第 4 項，`DEC-2026-10-16-06`）：Auto-Ship 的「稽核通過」前提依第 2 點分級滿足；低風險變更以自驗滿足此前提（治理第 3、4 項合併推導，總管讀法，可被客戶推翻）；治理規則／data semantics 等級以上仍須真正獨立稽核；任一必要條件不成立，不得強行 merge。
 6. **驗收不通過**（GPT 既有口徑 08 的執行引申，不是新增風險分級；GPT 釐清 [`7459722211`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459722211)；客戶原話 [`7459424491`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7459424491)〈二〉）：退回原責任人／原 writer，以同一問題 ID 追蹤，不得由驗收者代改；對應附錄 B §8「退回閘門」。
 
+7. **成品審查與證據核對指標**（客戶永久補充 [`7254253832`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7254253832) 第 1 節，原句逐字摘錄）：「能實際證明隔離才叫盲審，已有同源資訊或無法隔離則明列非盲審/NOT VERIFIED，不冒稱獨立盲審PASS」「無原始證據標NOT VERIFIED」。
+
 **既有錨點**：附錄 A §-2 規則 3／4、§-2.A 第 5 款「派工單本身納入稽核範圍」；附錄 A v1 第一條第 3 點；交接本（歷史）§0.6；附錄 B §8 角色鏈與獨立性。
 
 ## 第 9 節｜Minimum Necessary Change／Scope Control
@@ -983,6 +985,7 @@ agent、sub-agent、scratchpad、worktree、內部稽核流程都是內部實作
 5. 各角色「接續」＝永久靜默自主執行已授權未完成任務；停派角色不自行啟動。問題路由見第 16 節第 9 點；不新增角色與台帳。
 6. 總管每輪必列**立即／條件式／暫不接續**角色；角色分配與接續通知寫入運作讀序（第 2 節）／PR／`docs/HANDOFF.md`，不在客戶聊天輸出（3.3 CURRENT）。無法安排合法工作時須寫原因、責任人、恢復條件（第 16 節第 1 點）；等待須區分 AI2／GPT／本人／QA·CI·依賴／平台·證據，每筆保留原 ID、真正責任人、精確問題或證據、可獨立續行範圍與恢復點；切片驗收見第 16 節第 1 點。（客戶核准 [`7469103945`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7469103945)。）
 7. 硬底線不變：`missing ≠ 0`、`unknown ≠ safe`、`STALE ≠ fresh`、`FAKE ≠ 真實功能`、`CI PASS ≠ 產品交付`。
+8. 成果優先之派工指標（客戶永久裁示 [`7132100934`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7132100934) 第四節，原句逐字摘錄）：「不以文件完成冒充功能完成」「總管不得只記錄阻塞而不指定排除阻塞的負責人」。
 
 ---
 
@@ -2362,6 +2365,7 @@ Auto-Ship 常設授權（開 PR→CI→稽核→merge）：見 PROJECT_RULES.md 
 - 啟動除錯協議：由 AI2（總管2）具名安排合法診斷／他組雙重驗證，僅真需客戶本人操作時才上拋（客戶 [`7439062930`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439062930)、[`7439366571`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7439366571)；`DEC-2026-12-05-04`）。
 - 📌 **現行（`CLAUDE.md §-1.5` 未收斂本節）**：§-1.5 第一條的「**不得中斷請示技術細節**」**不涵蓋本節**。本節停下來不是「請示」而是「**求救**」，且觸發條件是**客觀的重試次數**（同一報錯連續 2 次），不是總管的主觀判斷 —— 正因為內部自決區變大、客戶不再當第二雙眼睛，這道客觀煞車**更**不能鬆。
   - **門檻不變**：不得因「閉環不得中斷」而放寬到 3 次、5 次，也不得以「這還在內部自決區」為由續試。稽核退修／NV／升級依管理公版 `c7506187123` 第 2、4 點。與 §7「同一問題至多 3 次」、熔斷（[`7408709398`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7408709398)：同根因連續兩次有效修正未改善即停止盲修）**取嚴者為準**（次數先到者先停）。
+  - **修正防循環指標**（客戶永久補充 [`7254253832`](https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7254253832) 第 1 節，原句逐字摘錄）：「每次實質修正記「缺陷ID／根因假設／同條件負控→結果／head或證據」」「相同根因連續兩次有效修正未改善，即停止盲試該缺陷」「最多三次一組」。
   - **停機後的求救對象**：同上第二條與第 4 節客觀停手門檻（AI2 具名安排；僅真需客戶本人操作時才屬「請客戶操作 + 揭露」，見開頭三分法）。
 
 ### 附錄 B §6 動態重規劃與條件分支 (Dynamic Re-planning & Conditional Branching)
