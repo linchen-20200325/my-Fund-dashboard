@@ -173,6 +173,7 @@ def reset_flow(token: Token) -> None:
 def flow_css() -> str:
     return (f"<style>.st-key-{FLOW_KEY}{{flex-wrap:wrap !important;align-items:center !important;gap:.25rem .5rem !important;margin:.5rem 0}}"
             f".st-key-{FLOW_KEY} a,.st-key-{FLOW_KEY} .uv3-flow-step{{min-height:{nav.TOUCH_MIN_PX}px;display:inline-flex;align-items:center;box-sizing:border-box}}"
+            f".st-key-{FLOW_KEY} a:focus-visible{{outline:2px solid currentColor;outline-offset:-3px}}"   # D1：鍵盤焦點可見（比照導覽列：2px 實線、currentColor 內縮環；只在 :focus-visible）
             f".st-key-{FLOW_KEY} .uv3-flow-now{{font-weight:700}}"
             f".st-key-{FLOW_KEY} .uv3-flow-off{{opacity:.7}}</style>")
 

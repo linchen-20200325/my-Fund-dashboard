@@ -145,3 +145,42 @@ def test_flow_link_really_navigates_and_my_is_inert(base_and_browser):
         assert violations(page.evaluate(_MEASURE), "exp") == []
     finally:
         ctx.close()
+
+
+# ── D1 退修：決策流連結鍵盤焦點環（確定性：直接把焦點放到連結，不依賴 Tab 掃描順序）──
+def focus_ring_violations(style: dict) -> list:
+    """純函式（供負控）：焦點時的 computed outline 必須是實線、≥2px、非 none。"""
+    bad = []
+    if style.get("outlineStyle") in (None, "none", "hidden"):
+        bad.append(("焦點時沒有 outline", style))
+    if style.get("outlineStyle") not in (None, "none", "hidden") and style.get("outlineStyle") != "solid":
+        bad.append(("焦點環不是實線", style))
+    try:
+        if float(str(style.get("outlineWidth", "0")).replace("px", "")) < 2:
+            bad.append(("焦點環寬度不足 2px", style))
+    except ValueError:
+        bad.append(("焦點環寬度無法判讀", style))
+    return bad
+
+
+def test_focus_ring_violation_function_negative_controls():
+    assert focus_ring_violations({"outlineStyle": "solid", "outlineWidth": "2px"}) == []
+    assert focus_ring_violations({"outlineStyle": "none", "outlineWidth": "0px"})
+    assert focus_ring_violations({"outlineStyle": "solid", "outlineWidth": "1px"})
+    assert focus_ring_violations({"outlineStyle": "dashed", "outlineWidth": "2px"})
+    assert focus_ring_violations({})
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_flow_link_has_visible_keyboard_focus_ring(base_and_browser, mode):
+    base, browser = base_and_browser
+    ctx, page = _open(browser, base, "/" if mode == "light" else "/?theme=dark", 1280)
+    try:
+        link = page.locator('.st-key-uv3-decision-flow a').first
+        page.keyboard.press("Shift")                       # 先有一次鍵盤互動 → 之後的 script focus 屬 :focus-visible
+        link.focus()
+        assert link.evaluate("e => e.matches(':focus-visible')") is True
+        style = link.evaluate("e => { const s = getComputedStyle(e); return {outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth}; }")
+        assert focus_ring_violations(style) == [], style
+    finally:
+        ctx.close()
