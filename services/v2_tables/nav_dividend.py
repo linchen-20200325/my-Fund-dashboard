@@ -985,17 +985,15 @@ def fetch_nav_chain_with_error(chain_code: str, full_key: str):
     return _nav_from_chain(res, page_type, chain_code, full_key, isolated)
 
 
-# 失敗行中「非隔離造成」的真失敗特徵（HTTP 狀態碼、逾時、連線／SSL 例外、traceback）。隔離的後果行（「0 筆」「unreachable」等
-# 泛稱）不含這些特徵。任一行命中＝混合→紅（O1：pure 不只靠放行計數）。
-_REAL_FAILURE_HINTS = ("http 4", "http 5", "http4", "http5", "status 4", "status 5", "timeout", "timed out",
-                       "connectionerror", "sslerror", "httperror", "traceback", "exception", "error")
+def _isolation_pure(isolated, lines=()) -> bool:
+    """全部失敗原因皆為隔離——**結構化判定，不掃失敗訊息字串**（D1 補四十三：A 鏈 legacy 備援行固定含
+    「fetch_error」，隔離擋下時也會出現，字串詞表必然誤判不純）。
 
-
-def _isolation_pure(isolated, lines) -> bool:
-    """全部失敗原因皆為隔離：事件純（無放行連線）且失敗行裡沒有非隔離的真失敗特徵。"""
-    if not (isolated and getattr(isolated, "pure", False)):
-        return False
-    return not any(any(h in str(x).lower() for h in _REAL_FAILURE_HINTS) and RESTRICTED_REASON not in str(x) for x in lines)
+    依據＝隔離收集器：egress 守衛在連線池層記錄每一次連線檢查，被擋＝進 `isolated` 事件、放行＝`passed` 計數。
+    純＝至少有一次被擋的事件，且範圍內**沒有任何放行的連線**（`passed == 0`）；沒有連出去過，就不可能有
+    「HTTP 狀態／逾時／SSL」之類真失敗，失敗行只是隔離的後果文字。任一來源真的連出去（passed>0）→ 混合→紅。
+    `lines` 僅保留簽名相容，不參與判定。已知限制：完全繞過連線池守衛的取數路徑不在此保護內。"""
+    return bool(isolated) and bool(getattr(isolated, "pure", False))
 
 
 def _nav_from_chain(res, page_type, chain_code: str, full_key: str, isolated=()):

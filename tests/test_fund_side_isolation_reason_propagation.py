@@ -187,15 +187,31 @@ def test_connecting_to_loopback_or_configured_proxy_is_not_counted_as_pass(monke
     assert ev.passed == 0 and ev.pure
 
 
-def test_pure_events_but_a_real_failure_line_is_mixed_red(monkeypatch, isolation_on):
-    """O1：未經守衛的取數路徑若真失敗（失敗行有 HTTP 5xx／逾時特徵），不得被誤算為純隔離。"""
+def test_pure_isolation_with_legacy_fallback_fetch_error_line_is_grey(monkeypatch, isolation_on):
+    """D1 補四十三：A 鏈 legacy 備援行固定含「fetch_error: fetch_nav(...) 即時網址與預存檔皆失敗」，純隔離仍須走灰態。"""
     def fake(chain_code, return_page_type=False):
         try:
             RS.check_url(_URL)
         except OSError:
             pass
         res = {"series": pd.Series(dtype=float), "full_key": "ZZ9999", "dividends": [],
-               "error": "HTTPError: 503 Server Error for https://other.example/x"}
+               "error": "fetch_error: fetch_nav('ZZ9999') 即時網址與預存檔皆失敗:\n  moneydj: unreachable"}
+        return (res, "yp010001") if return_page_type else res
+    monkeypatch.setattr(ND, "auto_fetch_moneydj", fake)
+    out = ND.build_nav_table([_fund()])
+    assert out["errors"] == {} and out["withheld"].get("ZZ9999") == ND.WITHHELD_RESTRICTED_ISOLATED
+
+
+def test_mixed_with_legacy_fallback_line_stays_red(monkeypatch, isolation_on):
+    """另一來源真的連出去（passed>0）又失敗＋legacy 備援行 → 混合→紅。"""
+    def fake(chain_code, return_page_type=False):
+        RS.check_url(_OPEN_URL)
+        try:
+            RS.check_url(_URL)
+        except OSError:
+            pass
+        res = {"series": pd.Series(dtype=float), "full_key": "ZZ9999", "dividends": [],
+               "error": "fetch_error: fetch_nav('ZZ9999') 即時網址與預存檔皆失敗"}
         return (res, "yp010001") if return_page_type else res
     monkeypatch.setattr(ND, "auto_fetch_moneydj", fake)
     out = ND.build_nav_table([_fund()])
@@ -234,7 +250,7 @@ def test_loopback_host_is_not_counted_as_pass(isolation_on):
 
 
 def test_isolation_pure_helper_directly(isolation_on):
-    """配息路徑用的 _isolation_pure：純事件＋無真失敗行 → True；有真失敗行／混合事件／空 → False。"""
+    """配息路徑用的 _isolation_pure：純事件 → True（不看訊息字串）；混合事件／空 → False。"""
     with RS.collect_isolation_events() as pure_ev:
         with pytest.raises(RS.RestrictedSourceIsolated):
             RS.check_url(_URL)
@@ -243,6 +259,6 @@ def test_isolation_pure_helper_directly(isolation_on):
         with pytest.raises(RS.RestrictedSourceIsolated):
             RS.check_url(_URL)
     assert ND._isolation_pure(pure_ev, ["來源 A 無資料"]) is True
-    assert ND._isolation_pure(pure_ev, ["HTTPError: 503 Server Error for https://x.example/y"]) is False
+    assert ND._isolation_pure(pure_ev, ["fetch_error: fetch_nav('X') 即時網址與預存檔皆失敗"]) is True   # 彙總標籤不影響
     assert ND._isolation_pure(mixed_ev, []) is False
     assert ND._isolation_pure((), []) is False
