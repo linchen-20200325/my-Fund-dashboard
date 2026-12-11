@@ -214,3 +214,42 @@ def test_dividend_ci_dry_run_preview_stays_visible_but_masked(monkeypatch, capfd
     blob = cap.out + cap.err
     assert rc == 0 and "CI 已遮罩預覽內文" in blob
     assert NAME not in blob and CODE not in blob
+
+
+# ── watchlist_push：輸出加受控前綴後套同一白名單（AI2 裁定併入）──────────────────────
+def _run_watchlist(monkeypatch, capfd, ci: bool, dry: bool = True):
+    import scripts.watchlist_push as WP
+    if ci:
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    else:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.invalid/x.csv")
+    monkeypatch.setattr(WP, "fetch_csv", lambda u, **k: "x")
+    monkeypatch.setattr(WP, "extract_items_from_csv", lambda t: [CODE])
+
+    def _fetch(code):
+        _leaky_service()
+        return {"fund_name": NAME, "nav": 1.0}
+    monkeypatch.setattr(WP, "_default_fetch", _fetch)
+    monkeypatch.setattr(WP, "_default_hist", lambda c: (_leaky_service(), None)[1])
+    monkeypatch.setattr(WP, "send", lambda m, **k: (_leaky_service(), {"sent": 1, "chunks": 1})[1])
+    rc = WP.main(["--dry-run"] if dry else [])
+    cap = capfd.readouterr()
+    return rc, cap.out + cap.err
+
+
+@pytest.mark.parametrize("dry", [True, False])
+def test_watchlist_push_hides_service_layer_leaks_in_ci(monkeypatch, capfd, dry):
+    rc, blob = _run_watchlist(monkeypatch, capfd, ci=True, dry=dry)
+    for leak in LEAKS:
+        assert leak not in blob, leak
+    assert "追蹤 1 檔" in blob                       # 受控輸出仍在
+    if dry:
+        assert "CI 已遮罩預覽內文" in blob and rc == 0
+    else:
+        assert "已送" in blob and "已丟棄" in blob
+
+
+def test_watchlist_push_unchanged_locally_apart_from_prefix(monkeypatch, capfd):
+    rc, blob = _run_watchlist(monkeypatch, capfd, ci=False)
+    assert rc == 0 and CODE in blob and "[watchlist_push]" in blob and "已丟棄" not in blob
