@@ -1266,3 +1266,4 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 | HLD-40／MY-11（C-PREF-RISK）、MY-27／SET-23（C-PREF-NOTIFY） | 必要欄 **FAIL**（無儲存鍵） | `ui_v2/set/spec.py:168-188`（18 鍵無風險／期限／通知偏好） |
 
 缺口索引（B1 G1～G7）：G1 預設隔離 `RESTRICTED_SOURCES_ISOLATION`（`shared/restricted_sources.py:24-26,52-62`；`config/source_license.json:270-278`）使 Yahoo／FRED 取數回空（`yf.py:76-78`、`fred.py:271-274`、`fred_vintage.py:77-78`）——**預設環境下 MKT-01／02／03／12～16 上列 PASS 實得 0 點**（僅陳述執行路徑，權利判定留 G1）；G2 EXP-12 長歷史；G3 配息（舊 `fetch_div` 截 24 筆、契約無級別、`pay_date` 恆 None、`div_kind` 恆 unknown）；G4 FX 閘關與歷史匯率僅 5y；G5 市場頁 B 線僅回看 730d；G6 FRED 日頻「最新 n 筆」；G7 exp 欄位契約缺類型／風險／費用。
+- 已知限制（#1435 c7572545233）：隔離預設開、未登記來源仍連時，同頁可能第一檔紅、第二檔灰（冷卻略過）；待 G1 逐主機登記（Q3，本人 Gate）後消除，不在文件層處置。
