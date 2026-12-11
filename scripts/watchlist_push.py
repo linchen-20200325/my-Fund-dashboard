@@ -181,6 +181,8 @@ def build_message(items: list, *, fetch_fn=None, hist_fn=None, as_of: str = "",
         fetch_fn = _default_fetch
     _as_of = as_of or _dt.datetime.now(
         _dt.timezone(_dt.timedelta(hours=8))).date().isoformat()
+    from shared.log_redact import redact_print as _rprint, register as _reg_codes
+    _reg_codes(items)   # 公開 Actions log：追蹤代碼 CI 下遮罩（G1 R-1；本機照印）
     lines = [f"📈 追蹤清單淨值（{_as_of}）", f"共 {len(items)} 檔", ""]
     _miss = 0
     _stale = 0
@@ -188,14 +190,14 @@ def build_message(items: list, *, fetch_fn=None, hist_fn=None, as_of: str = "",
         try:
             fd = fetch_fn(code)
         except Exception as _e:  # noqa: BLE001 — 抓取層錯誤 → 該檔標資料不足,不整批中斷
-            print(f"  ⚠️ {code} 抓取失敗:{type(_e).__name__}")   # §3.3 留痕(只印型別)
+            _rprint(f"  ⚠️ {code} 抓取失敗:{type(_e).__name__}")   # §3.3 留痕(只印型別)
             fd = {}
         line = _fund_line(code, fd)
         if "資料不足" in line and hist_fn is not None:      # live 抓不到 → 退累積存檔
             try:
                 _s = hist_fn(code)
             except Exception as _e:  # noqa: BLE001 — nav_history I/O 失敗 → 放棄退路,不中斷
-                print(f"  ⚠️ {code} nav_history 退路失敗:{type(_e).__name__}")
+                _rprint(f"  ⚠️ {code} nav_history 退路失敗:{type(_e).__name__}")
                 _s = None
             _hl = _hist_line(code, fd, _s)
             if _hl is not None:

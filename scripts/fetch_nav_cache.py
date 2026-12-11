@@ -555,6 +555,7 @@ def load_cache(code: str) -> dict:
     return {}
 
 
+from shared.log_redact import redact_print as print, register as _register_codes, redact as _redact  # noqa: E402,A004  公開 Actions log：已登記的持倉代碼 CI 下一律遮罩（G1 R-1；本機照印）
 from shared import license_units as _LC  # noqa: E402  權利閘單位對應表（單一處）
 from infra.source_backoff import mask_text as _mask_text  # noqa: E402  Actions log 公開：例外文字先遮試算表 ID／URL（BL-0600 同一函式）
 
@@ -660,8 +661,8 @@ def _emit_coverage_alert(summary: list) -> dict:
                     _f.write(
                         f"### ⚠️ NAV 快取覆蓋過低（{len(fresh)}/{total} 檔有新資料）\n\n"
                         f"{msg}\n\n"
-                        f"- 本次有新資料:{', '.join(fresh) or '（無）'}\n"
-                        f"- 完全無快取:{', '.join(no_data) or '（無）'}\n"
+                        f"- 本次有新資料:{_redact(', '.join(fresh)) or '（無）'}\n"
+                        f"- 完全無快取:{_redact(', '.join(no_data)) or '（無）'}\n"
                     )
             except Exception as _e:
                 print(f"[step-summary] 寫入失敗:{_mask_text(_e)}")
@@ -704,6 +705,7 @@ def main():
     _summary: list[dict] = []
 
     _codes = _discover_fund_codes()   # v18.202：baseline ∪ 既有 cache ∪ Sheet
+    _register_codes(_codes)           # 之後所有輸出（含各來源函式的 {code} 訊息）CI 下遮罩
     print(f"📋 目標基金代碼共 {len(_codes)} 檔：{', '.join(_codes)}\n")
     for code in _codes:
         print(f"\n── {code} ──────────────────────────────")

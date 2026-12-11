@@ -58,7 +58,8 @@ _PRINCIPAL = 1_000_000.0     # process_one_fund 的名目本金(僅走管線,不
 
 def _log(msg: str) -> None:
     from infra.source_backoff import mask_text   # Actions log 公開：例外文字可能夾帶試算表 ID／URL → 一律先遮（BL-0600 同一函式）
-    print(f"[weekly_switch_notify] {mask_text(msg)}", file=sys.stderr)
+    from shared.log_redact import redact   # 公開 Actions log：持倉／追蹤代碼 CI 下遮罩（G1 R-1；本機照印）
+    print(redact(f"[weekly_switch_notify] {mask_text(msg)}"), file=sys.stderr)
 
 
 # ───────────────────────── secrets / client ─────────────────────────
@@ -328,6 +329,8 @@ def main(argv=None) -> int:
 
     _held_codes = _read_holdings(client, sheet_id)
     _watch_codes = _read_watchlist()
+    from shared.log_redact import register as _reg_codes
+    _reg_codes(list(_held_codes) + list(_watch_codes) + list(_pool_by_code))   # 之後所有 _log 輸出 CI 下遮罩代碼
     # 觀察集合 = 持倉 ∪ 追蹤清單(去重保序;source 標記,同檔持倉優先)
     _source_by_code: dict = {}
     for _c in _held_codes:
