@@ -141,7 +141,8 @@ def test_reason_groups_are_separate_and_not_authorization_claims():
     from ui_v3.viewmodels import settings_health_center as hc
     assert hc.published_reason() == "publish_rule_unverified"
     assert hc.published_reason(rule_verified=True, calendar_covers=False) == "calendar_not_covering"
-    assert hc.published_reason(rule_verified=True, calendar_covers=True) == ""
+    assert hc.published_reason(rule_verified=True, calendar_covers=True) == "publish_rule_unverified"   # fail-closed：不回空字串
+    assert hc.published_reason(True, True) != "" and hc.published_reason(False, False) == "publish_rule_unverified"
     assert hc.rights_reason("restricted_source_isolated") == "restricted_source_isolated"
     assert hc.rights_reason(None) == "source_rights_unverified" and hc.rights_reason("fetch_failed") == "source_rights_unverified"
     assert not set(hc.PUBLISH_REASONS) & set(hc.RIGHTS_REASONS) and len(set(hc.PUBLISH_REASONS + hc.RIGHTS_REASONS)) == 4
@@ -233,3 +234,45 @@ def test_page_renders_with_failing_delay_fn_and_lists_boundary_diagnostic(monkey
     assert not at.exception                                                                           # 不拖垮全頁
     text = md(at)
     assert 'data-diag-boundary="delay_fn_error:RuntimeError"' in text and len(health_rows(at)) == len(FOUR_ROWS)
+
+
+# ── O1 缺口補測 ───────────────────────────────────────────────────────────────
+
+def test_onebrain_qualified_must_be_subset_of_demand():
+    from ui_v3.viewmodels import settings_health_axes as ax
+    with pytest.raises(ValueError):
+        ax.build_onebrain_completeness(["a", "b"], ["c"], [])            # 未證合法者不得混入合格分母、也不得憑空多出需求
+    ok = ax.build_onebrain_completeness(["a", "b"], ["a"], ["a"])
+    assert (ok.demand_total, ok.qualified_total, ok.analyzed) == (2, 1, 1)
+    with pytest.raises(ValueError):
+        ax.build_onebrain_completeness([], ["a"], [])                    # 空需求母集不得有 qualified
+
+
+def test_center_model_without_snapshot_cannot_claim_covered_categories():
+    from ui_v3.viewmodels.settings_health_center import CenterModel
+    c = build_center(None)
+    # 以真實快照建出含 covered 類別的 health，再謊稱沒有快照 → 必須拒絕
+    assert c.has_snapshot is False and c.health.covered_keys == ()
+    with pytest.raises((ValueError, TypeError)):
+        CenterModel(page_health_with_covered(), c.completeness, c.freshness, False, c.correctness, c.onebrain)
+
+
+def page_health_with_covered():
+    from ui_v3.viewmodels import settings_health as sh
+    from ui_v3.viewmodels.market_page import DomainStatus
+    from test_ui_v3_settings_health_page import OK_ROW, STAMP
+    rows = (OK_ROW, DomainStatus("us2y", "series_us2y", "ok", None, "FRED FAKE", "2026-11-02", STAMP))
+    return sh.build_settings_health(rows, row_category=sh.DEFAULT_ROW_CATEGORY, coverage=sh.PHASE_1A_COVERAGE)
+
+
+def test_not_evaluated_wording_must_be_exact_not_substring(monkeypatch):
+    """突變：把「尚未評估」改成「未評估」，子字串比對仍會誤過；精確比對與逐處計數必須轉紅。"""
+    env = Env(monkeypatch)
+    at = env.session()
+    env.visit(at, "set")
+    text = md(at)
+    exact = W.text("hc_not_evaluated")
+    assert exact == "尚未評估" and text.count(exact) >= 1
+    mutated = text.replace("尚未評估", "未評估")
+    assert "未評估" in mutated                                            # 子字串檢查被突變「放過」＝不可靠
+    assert mutated.count("尚未評估") == 0 and text.count("尚未評估") >= 1   # 精確比對能抓到突變

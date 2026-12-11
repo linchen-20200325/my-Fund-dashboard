@@ -22,14 +22,18 @@ RIGHTS_REASONS = (REASON_RESTRICTED_SOURCE_ISOLATED, REASON_SOURCE_RIGHTS_UNVERI
 
 
 def published_reason(rule_verified: bool = False, calendar_covers: bool = True) -> str:
-    """發布（可得）時點無法判定的原因：規則未核與日曆未涵蓋分立；現況無已核規則 → publish_rule_unverified。"""
-    if not rule_verified:
-        return REASON_PUBLISH_RULE_UNVERIFIED
-    return REASON_CALENDAR_NOT_COVERING if not calendar_covers else ""
+    """發布（可得）時點無法判定的原因：規則未核與日曆未涵蓋分立。fail-closed：現況無已核規則，且即使呼叫端宣稱規則已核且日曆涵蓋，
+    本層仍沒有可顯示「已判定」的發布時點（發布時點只取來源自報值，本層沒有）→ 一律回 publish_rule_unverified，絕不回空字串。
+    只有「規則已核但日曆未涵蓋」才回 calendar_not_covering。"""
+    if rule_verified and not calendar_covers:
+        return REASON_CALENDAR_NOT_COVERING
+    return REASON_PUBLISH_RULE_UNVERIFIED
 
 
 def rights_reason(reason_code) -> str:
-    """列的來源權利面：隔離＝restricted_source_isolated；其餘未核＝source_rights_unverified。皆為『狀態』，不是已授權／未授權結論。"""
+    """列的來源權利面：隔離＝restricted_source_isolated；其餘＝source_rights_unverified。
+    ⚠️「非隔離＝source_rights_unverified」是**保守預設**（fail-closed），不是逐源核證結果；皆為『狀態』，不是已授權／未授權結論。
+    日後逐源權利以 `config/source_license.json`（SSOT）輸入為準；現況不接 registry（本層沒有權利資料，不自行推斷）。"""
     return REASON_RESTRICTED_SOURCE_ISOLATED if reason_code == REASON_RESTRICTED_SOURCE_ISOLATED else REASON_SOURCE_RIGHTS_UNVERIFIED
 
 
