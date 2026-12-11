@@ -74,7 +74,7 @@ _LIST = (
     PendingWording("j_basis_off", "計算口徑未核准，暫不提供數值", _SRC_TIER),
     PendingWording("j_fund_class", "基金類別", _SRC_TIER),
     PendingWording("j_fund_class_sys", "系統推算類型", _SRC_TIER),
-    PendingWording("j_fund_class_raw", "原始 MoneyDJ 類別", _SRC_TIER),
+    PendingWording("j_fund_class_raw", "原始類別", _SRC_TIER),
     PendingWording("j_source_none", "目前沒有可顯示的來源", _SRC_TIER + "；G1 Q8 中性字樣"),
 )
 

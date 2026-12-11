@@ -86,3 +86,53 @@ def test_judgement_layer_absent_without_holding_rows():
     for result in (sup.complete_no_rows_result(), sup.no_active_result(), sup.read_failed_result()):
         model = build_assets_page(result)
         assert assets.judgement_html(model.a50) == "" and 'data-block="judgement"' not in assets.page_html(model)
+
+
+def test_ui_never_names_a_restricted_source_in_the_judgement_layer():
+    """G1：UI 不點名受限來源（欄標用中性「原始類別」）；負控：把欄標改回含來源名必須被抓到。"""
+    html = assets.page_html(_page(["core"]))
+    body = html.split('data-block="judgement"')[1].split("</details>")[0]
+    assert "MoneyDJ" not in body and "原始類別" in _txt(body)
+    assert "MoneyDJ" in _txt(body.replace("原始類別", "原始 MoneyDJ 類別"))      # 負控：偵測條件本身有效
+
+
+_DISABLED_COLS = ("j_col_current", "j_col_diff", "j_col_band")
+
+
+def _alloc_cols(html):
+    body = html.split('data-j="alloc"')[1].split('data-j="holdings-title"')[0]
+    return {m.group(1): _txt(m.group(2)) for m in re.finditer(r'data-j-col="([^"]+)">(.*?)</div>', body)}
+
+
+def test_every_alloc_column_states_its_own_disabled_or_missing_text():
+    """O1 突變：拿掉任一欄（含容許帶）的停用字樣必須轉紅 → 逐欄各自斷言，不靠整段 contains。"""
+    cols = _alloc_cols(assets.page_html(_page(["core"])))
+    assert set(cols) == set(assets._J_ALLOC_COLS)
+    for c in _DISABLED_COLS:
+        assert "無法判定" in cols[c] and "計算口徑未核准，暫不提供數值" in cols[c], (c, cols[c])
+    assert "資料未備" in cols["j_col_category"] and "資料未備" in cols["j_col_target"], cols
+
+
+@pytest.mark.parametrize("col", _DISABLED_COLS)
+def test_removing_the_disabled_text_from_any_single_column_is_caught(monkeypatch, col):
+    real = assets._j_disabled
+    seen = {"n": 0}
+    order = list(_DISABLED_COLS)
+
+    def mutant():
+        i = seen["n"]; seen["n"] += 1
+        return "" if order[i % 3] == col else real()
+    monkeypatch.setattr(assets, "_j_disabled", mutant)
+    cols = _alloc_cols(assets.page_html(_page(["core"])))
+    assert "無法判定" not in cols[col]            # 該欄字樣被拿掉 → 逐欄斷言會抓到
+    with pytest.raises(AssertionError):
+        for c in _DISABLED_COLS:
+            assert "無法判定" in cols[c] and "計算口徑未核准，暫不提供數值" in cols[c], c
+
+
+def test_every_holding_metric_column_states_disabled_text():
+    html = assets.page_html(_page(["core", None]))
+    body = html.split('data-j="holdings-title"')[1].split("</details>")[0]
+    metrics = re.findall(r'data-j-metric="([^"]+)">(.*?)</div>', body)
+    assert len(metrics) == 4 and {k for k, _ in metrics} == {"j_ret_label", "j_dd_label"}
+    assert all("無法判定" in _txt(v) and "計算口徑未核准，暫不提供數值" in _txt(v) for _, v in metrics)
