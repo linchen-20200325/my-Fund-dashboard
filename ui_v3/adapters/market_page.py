@@ -236,6 +236,8 @@ def _single_primary(domain: dict, key: str, period: str, tz) -> tuple:
         card = ChartCard(label, (ChartSeries(label, meta, ()),), period=period)
         return card, (SeriesNote(key, status, reason, None, None, None, None),), unit
     clean, _excluded = _split_nonpositive(_points(domain))   # ok domain 才會走到這裡
+    # 資料層（rows_from_daily_close 值域規則，#1614）已在入表前剔除 ≤0 的觀測日並隨 domain 傳出；與 adapter 層剔除合併揭露（不丟失）
+    _excluded = tuple(sorted(set(_excluded) | set(domain.get("excluded_nonpositive_dates") or ())))
     sliced = periods.slice_period(clean, period)
     last = sliced["last_obs"]
     if sliced["status"] == periods.STATUS_OK and source is not None:
