@@ -498,9 +498,9 @@ API key：
 
 | Key | 類別 | 工作 | 前置／Gate | 本輪狀態 |
 |---|---|---|---|---|
-| OB-01 | architecture debt | Provider abstraction：typed interface + fake provider | 本檔 | deferred |
-| OB-02 | architecture debt | OneBrain normalized input / Decision Digest adapter contract | `docs/v2/67`、BL-0527 | deferred |
-| OB-03 | tech debt | analysis fingerprint / cache contract + tests | OB-02 | deferred |
+| OB-01 | architecture debt | Provider abstraction：typed interface + fake provider | 本檔 | 契約已建（`services/onebrain/provider_interface.py`、`provider_types.py`、`evidence_input.py`〔`FINGERPRINT_VERSION="ob-fp-2"`〕）；正式 caller 仍 HOLD（`provider=None`、`enabled=False`），未接線 |
+| OB-02 | architecture debt | OneBrain normalized input / Decision Digest adapter contract | `docs/v2/67`、BL-0527 | 契約已建（`services/onebrain/provider_interface.py`、`provider_types.py`、`evidence_input.py`〔`FINGERPRINT_VERSION="ob-fp-2"`〕）；正式 caller 仍 HOLD（`provider=None`、`enabled=False`），未接線 |
+| OB-03 | tech debt | analysis fingerprint / cache contract + tests | OB-02 | 契約已建（`services/onebrain/provider_interface.py`、`provider_types.py`、`evidence_input.py`〔`FINGERPRINT_VERSION="ob-fp-2"`〕）；正式 caller 仍 HOLD（`provider=None`、`enabled=False`），未接線 |
 | OB-04 | governance | trace / audit schema（analysis_id、source refs、usage、cost、fallback） | OB-01/02 | deferred |
 | OB-05 | governance | budget policy（soft/hard cap、per-analysis cap、per-feature budget） | OB-01 | deferred |
 | OB-06 | architecture debt | prompt / policy versioning + output schema registry | OB-02 | deferred |
