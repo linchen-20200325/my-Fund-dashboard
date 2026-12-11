@@ -479,7 +479,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         _wb07_vals = set()
         _wb07_n_periods = 0
         _std_src = "wb07"
-        _official_keys: set = set()      # 候選（std_2y 值來源標籤）：std_dict 內「仍是 wb07 官方值」的鍵；被自算覆蓋或棄用者移除
+        _official_keys: set = set()      # 候選（std_2y 值來源標籤）：std_dict 內「仍是第三方 wb07 提供值」的鍵；被自算覆蓋或棄用者移除
         _std_windows.clear()      # wb07 路徑：窗口揭露只記「本地自算覆蓋」者（官方值之窗長非本地決定）
         for period_key, period_name in [("六個月","6M"),("一年","1Y"),("三年","3Y"),("五年","5Y")]:
             raw_v = risk_tbl.get(period_key, {}).get("標準差")
@@ -516,7 +516,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # 可追溯（B1 稽核項 8；不改值）：兩分支的 `std_2y` 語意不同——此分支＝3Y→2Y→wb07 一年值；NAV-only 分支＝2年→1年→全序列
         _std_2y_basis = "3Y" if "3Y" in std_dict else ("2Y" if "2Y" in std_dict else ("wb07_1Y_fallback" if _wb07_fallback is not None else None))
         _std_2y_source = (None if _std_2y_basis is None else
-                          ("wb07_official" if (_std_2y_basis == "wb07_1Y_fallback" or _std_2y_basis in _official_keys) else "self_calc"))
+                          ("wb07_provided" if (_std_2y_basis == "wb07_1Y_fallback" or _std_2y_basis in _official_keys) else "self_calc"))
         std_1y = std_dict.get("1Y", _wb07_fallback)
         if _wb07_all_same and std_1y is None:
             _std_reason = (f"wb07 各期標準差完全相同（可疑，未採用），且 NAV 報酬僅 {len(log_ret)} 筆(<20)，無法自算")
@@ -1159,7 +1159,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
         # B1（AI2 稽核項 2／8）：年化標準差各窗的實際樣本數／退化揭露，與 `std_2y` 取值基準（值皆未更動）
         "std_windows": _std_windows,
         "std_2y_basis": _std_2y_basis,
-        # 候選（P1，僅加欄、不改值）：同一欄 `std_2y` 的**值來源**——wb07_official（MoneyDJ 官方值，觀測窗未證＝NV）／self_calc（本地 log 報酬，窗長見 std_windows）
+        # 候選（P1，僅加欄、不改值）：同一欄 `std_2y` 的**值來源**——wb07_provided（第三方 wb07 提供值；非主管機關官方、權利未核；觀測窗／年化口徑 NV）／self_calc（本地 log 報酬，窗長見 std_windows）
         "std_2y_source": _std_2y_source,
         # §1 疑義標註:年 / 2年 / 3年 高低點視窗的實際涵蓋(值未被更動,只揭露)
         "hl_windows": _hl_windows,
