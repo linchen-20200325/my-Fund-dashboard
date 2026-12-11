@@ -113,3 +113,24 @@ def test_center_model_rejects_wrong_axis_types():
     c = build_center(None)
     with pytest.raises(TypeError):
         CenterModel(c.health, c.completeness, c.freshness, False, object(), c.onebrain)
+
+
+def test_published_time_is_separate_and_never_backfilled_from_fetched(monkeypatch):
+    """雙案發布契約（B1 c7612110717）：觀測日／發布（可得）時點／取得時點分開；發布時點無已核來源＝「無法判定」，不以取得時間回填。"""
+    env = Env(monkeypatch, rows=FOUR_ROWS)
+    at = env.session()
+    env.visit(at, "mkt")
+    env.visit(at, "set")
+    text = md(at)
+    n = len(health_rows(at))
+    assert text.count('data-published="undetermined"') == n and n == len(FOUR_ROWS)
+    assert W.text("health_field_published") in text and W.text("axis_freshness_fields_note") in text
+    block = text[text.index('data-health="freshness-fields"'):][:300]
+    assert "TTL" not in re.sub(r"<[^>]+>", "", block)                                       # 快取期限不當作新鮮度
+
+
+def test_published_line_is_independent_of_fetched_at():
+    """有取得時間的列，發布時點仍是「無法判定」（不隨 fetched_at 變）；負控：把發布時點換成取得時間的實作會被抓到。"""
+    src = open(page.__file__, encoding="utf-8").read()
+    seg = src[src.index('data-published="undetermined"'):][:260]
+    assert "fetched" not in seg and "as_of" not in seg                                     # 發布時點那行不讀任何取得／觀測欄位

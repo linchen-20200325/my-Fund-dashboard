@@ -90,6 +90,8 @@ def row_html(row: vm.HealthRow) -> str:
     head = f'<div class="uv3-row"><strong>{escape(W.text(row.label_key))}</strong> {_state_html(row)}</div>'
     body = (line("health_field_source", _value_html(row.source)) + line("health_field_as_of", _value_html(row.as_of))
             + line("health_field_fetched", _fetched_html(row.fetched_at)))
+    # 發布（可得）時點：來源自報才算；目前沒有任何列帶已核發布時點／發布規則 → 「無法判定」，不以取得時間回填、不拿快取期限（TTL）冒充
+    body += f'<div class="uv3-row" data-published="undetermined"><span class="uv3-health-label">{W.span("health_field_published")}</span>{_undetermined("")}</div>'
     return f'<div class="uv3-card uv3-health-row" {attrs}>{head}{body}</div>'
 
 
@@ -201,7 +203,8 @@ def freshness_html(model: sf.FreshnessModel) -> str:
     """③新鮮度卡：八類固定順序；沒有整體欄位、沒有比例、沒有任何新舊判定。"""
     if not isinstance(model, sf.FreshnessModel):
         raise TypeError("model 必須是 FreshnessModel")
-    return _axis_card("freshness", "axis_freshness_title", "".join(freshness_category_html(c) for c in model.categories), "axis_footer_freshness")
+    note = f'<div class="uv3-row" data-health="freshness-fields">{W.span("axis_freshness_fields_note")}</div>'
+    return _axis_card("freshness", "axis_freshness_title", "".join(freshness_category_html(c) for c in model.categories) + note, "axis_footer_freshness")
 
 
 def _placeholder_cards(correctness=None, onebrain=None) -> tuple:
