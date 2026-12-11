@@ -105,3 +105,29 @@ def test_watchlist_push_build_message_logs_mask_codes(monkeypatch, capsys):
     WP.build_message([CODE], fetch_fn=fetch, hist_fn=None, as_of="2026-01-01")
     cap = capsys.readouterr()
     assert "抓取失敗" in cap.out and CODE not in cap.out + cap.err
+
+
+def test_register_also_masks_base_of_suffixed_code(monkeypatch):
+    LR.register(["ABC123-XY"])
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    out = LR.redact("a ABC123-XY b ABC123 c")
+    assert "ABC123" not in out
+
+
+@pytest.mark.parametrize("dry", [True, False])
+def test_watchlist_push_main_masks_codes_and_names_in_ci(monkeypatch, capsys, dry):
+    import scripts.watchlist_push as WP
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("WATCH_CSV_URL", "https://example.invalid/x.csv")
+    monkeypatch.setattr(WP, "fetch_csv", lambda u, **k: "code\nZQXK77\nQWER88-AB\n")
+    monkeypatch.setattr(WP, "extract_items_from_csv", lambda t: ["ZQXK77", "QWER88-AB"])
+    monkeypatch.setattr(WP, "_default_fetch", lambda c: {"fund_name": "機密基金名稱甲", "nav": 1.0})
+    monkeypatch.setattr(WP, "build_message", lambda items, **k: "機密基金名稱甲 ZQXK77 QWER88-AB")
+    monkeypatch.setattr(WP, "send", lambda m, **k: {"sent": 1, "chunks": 1})
+    WP.main(["--dry-run"] if dry else [])
+    cap = capsys.readouterr()
+    blob = cap.out + cap.err
+    for frag in ("ZQXK77", "QWER88", "機密基金名稱甲"):
+        if dry or frag != "機密基金名稱甲":
+            assert frag not in blob, frag
+    assert "2 檔" in blob

@@ -275,14 +275,19 @@ def main(argv=None) -> int:
     if not items:
         print("❌ 解析 0 個代號 → 不送（清單空或表頭欄未命中）")
         return 1
-    print(f"📋 追蹤 {len(items)} 檔:{', '.join(items)}")
+    from shared.log_redact import in_ci as _in_ci, redact_print as _rprint, register as _reg_codes
+    _reg_codes(items)   # 解析後立即登記：之後所有輸出（含 dry-run）CI 下遮罩持倉／追蹤代碼（G1 F1）
+    _rprint(f"📋 追蹤 {len(items)} 檔" + ("" if _in_ci() else f":{', '.join(items)}"))
 
     _stats: dict = {}
     # hist_fn=_default_hist:live 抓不到時退用已累積 nav_history 最近一筆(§ 美國 IP 退路)
     msg = build_message(items, hist_fn=_default_hist, stats_out=_stats)
     _all_missing = len(items) > 0 and _stats.get("missing", 0) >= len(items)
     if args.dry_run:
-        print("─" * 40 + "\n" + msg + "\n" + "─" * 40)
+        if _in_ci():   # 內文含基金名稱（不在代碼白名單）→ CI 只印筆數（G1 F1）
+            print("─" * 40 + f"\n(CI 已遮罩預覽內文：共 {len(items)} 檔)\n" + "─" * 40)
+        else:
+            print("─" * 40 + "\n" + msg + "\n" + "─" * 40)
         return 0
 
     try:

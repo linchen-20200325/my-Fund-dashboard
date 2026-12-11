@@ -26,7 +26,11 @@ def register(codes: Iterable[object]) -> None:
     global _RX
     for c in codes or ():
         if isinstance(c, str) and len(c.strip()) >= 3:
-            _CODES.add(c.strip().upper())
+            _u = c.strip().upper()
+            _CODES.add(_u)
+            _base = _u.split("-", 1)[0]          # 平台後綴碼（ABC123-XX）的 base 代碼單獨出現也要遮（G1 F2）
+            if len(_base) >= 3:
+                _CODES.add(_base)
     _RX = None
 
 
