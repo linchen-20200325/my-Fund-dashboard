@@ -233,3 +233,24 @@ def test_single_process_ttl_limit_is_documented():
     from pathlib import Path
     src = Path(M.__file__).read_text(encoding="utf-8")
     assert "單 process 限制" in src and "多 process" in src
+
+
+# ── O1：TTL 長度（<24h 不重打、>24h 重打）；ttl_sec 改小須轉紅 ────────────────────────────────
+def test_ttl_is_24h_not_shorter(monkeypatch, calls):
+    import infra.cache as C
+    log, _ = calls
+    t = {"now": 1_000_000.0}
+    monkeypatch.setattr(C._time, "time", lambda: t["now"])
+    M._ogd_11755_fetch_cached.cache_clear()
+    M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 1
+    t["now"] += 23 * 3600 + 59 * 60            # < 24h：命中快取
+    M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 1
+    t["now"] += 2 * 60                          # 累計 > 24h：重打
+    M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 2
+
+
+def test_ttl_declared_value_is_86400():
+    assert M._ogd_11755_fetch_cached.cache_info()["ttl_sec"] == 86400
