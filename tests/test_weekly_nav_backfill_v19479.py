@@ -203,7 +203,8 @@ def test_step_summary_lists_the_blocked_funds(monkeypatch, tmp_path):
     _patch_backfill(monkeypatch, _res([_OK_ROW, _BLOCKED_ROW]))
     W.main([])
     _txt = _f.read_text(encoding="utf-8")
-    assert "被 Gate 0 擋下" in _txt and "`B`" in _txt
+    # G1 c7612632741 ⑤／M-1：summary 是公開成品 → 序號化、不寫代號（原本斷言 "`B`" 已隨規格改為序號列）
+    assert "被 Gate 0 擋下" in _txt and "| #1 |" in _txt and _txt.count("`B`") == 0
     assert "抓不到:**0** 檔" in _txt, "summary 也不可以把被擋講成抓不到"
     assert "NAV_GATE0_MODE=observe" in _txt
 
@@ -256,7 +257,7 @@ def test_step_summary_lists_the_currency_refusals(monkeypatch, tmp_path):
     _patch_backfill(monkeypatch, _res([_OK_ROW, _CCY_ROW]))
     W.main([])
     _txt = _f.read_text(encoding="utf-8")
-    assert "拒絕換源" in _txt and "`C`" in _txt
+    assert "拒絕換源" in _txt and "| #1 |" in _txt and _txt.count("`C`") == 0   # 同上：序號化，不寫代號
     assert "**1** 檔" in _txt
     # 2026-09-01 稽核 🔴 C:這裡原本是 `assert "有寫入" in _txt`,而全文含「有寫入」的
     # **只有**「…**不是每一檔都有寫入**」那一行 —— 它是靠**對立句的子字串**通過的,

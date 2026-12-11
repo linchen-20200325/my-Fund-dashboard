@@ -17,10 +17,29 @@ BLOCKED = [
     "https://api.stlouisfed.org/fred/series", "https://fred.stlouisfed.org/x",
     "https://api.cnyes.com/x", "https://fund.cnyes.com/y",
     "https://www.fundclear.com.tw/z", "https://openapi.tdcc.com.tw/v1/x",
+    # Q3＝A：SITCA（tos_restricted）與 Morningstar（NV，預防性）
+    "https://www.sitca.org.tw/ROC/Industry/IN2106.aspx", "https://sitca.org.tw/x",
+    "https://lt.morningstar.com/j2uwuwirjh/util/SecuritySearch.ashx", "https://www.morningstar.com/x",
+    "https://tools.morningstar.co.uk/api/rest.svc/x",
+    # Q3＝A 方案B：MoneyDJ 引擎白標銀行／保險網域（精準到主機）與猜測端點之官網
+    "https://fund.hncb.com.tw/w/wb/wb02.djhtm?a=TLZF9-1180", "https://fundchannelnew2.sinotrade.com.tw/w/wb/wb01.djhtm",
+    "https://fundrwd.entiebank.com.tw/w/wb/wb01.djhtm", "https://fund.megabank.com.tw/w/wb/wb02.djhtm",
+    "https://fund.taipeifubon.com.tw/w/wb/wb01.djhtm", "https://invest.fubonlife.com.tw/w/wb/wb02.djhtm",
+    "https://178.taiwanlife.com/mobile/b1.aspx", "https://www.taiwanlife.com/api/fund/navhistory?code=X",
+    "https://www.fubon-ins.com.tw/api/fund/GetFundPrice?code=X",
+    # Q3＝A A4：發行商官網直連（推測端點）
+    "https://www.franklintempleton.com.tw/api/fund/search?q=FLFM1", "https://www.franklinresources.com/content/dam/data/navHistory.json",
+    "https://am.jpmorgan.com/tw/zh/asset-management/gim/adv/api/fund-finder?q=JFZN3", "https://www.nanshanlife.com.tw/x",
 ]
 ALLOWED = ["https://openapi.twse.com.tw/v1/x", "https://api.fiscaldata.treasury.gov/x",
            "https://www.federalreserve.gov/x", "https://data-api.ecb.europa.eu/x",
-           "https://sheets.googleapis.com/x", "https://notmoneydj.com.evil.example/x"]
+           "https://sheets.googleapis.com/x", "https://notmoneydj.com.evil.example/x",
+           # Q3＝A 負控：官方開放資料與近名網域不得被誤擋
+           "https://data.gov.tw/dataset/11755", "https://www.morningstar.com.tw/", "https://notsitca.org.tw.evil.example/x", "https://www.sitca.org.tw.evil.example/x",
+           # Q3＝A 方案B 負控：精準到主機，不得誤擋同行其他網域／近名網域
+           "https://www.hncb.com.tw/", "https://www.megabank.com.tw/", "https://www.taipeifubon.com.tw/", "https://tw.allianzgi.com/zh-tw/", "https://fund.hncb.com.tw.evil.example/x", "https://notwww.taiwanlife.com.evil.example/x",
+           # Q3＝A A4 負控：同公司其他網域／近名網域不得被誤擋
+           "https://www.franklintempleton.com/", "https://www.jpmorgan.com/", "https://www.nanshanlife.com/", "https://am.jpmorgan.com.evil.example/x", "https://notwww.nanshanlife.com.tw.evil.example/x"]
 
 
 @pytest.mark.parametrize("u", BLOCKED)

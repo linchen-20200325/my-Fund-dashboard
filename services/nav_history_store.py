@@ -680,12 +680,12 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
     # 受限來源隔離（GPT c7553554243）：本函式走 MoneyDJ 來源鏈並把序列保存到雲端 Sheet／本機 cache
     # （= 資料庫建立，MoneyDJ 條款 §6 須書面同意）。預設停止新增擷取／保存：不抓、不寫，逐檔明示原因。
     # 缺≠0；既有存量不動。回滾＝RESTRICTED_SOURCES_ISOLATION=off。
-    from shared.restricted_sources import is_isolated_moneydj_persist, isolation_message
+    from shared.restricted_sources import REASON, is_isolated_moneydj_persist, isolation_message
     if is_isolated_moneydj_persist():
         _msg = isolation_message("MoneyDJ 衍生淨值回填（雲端 Sheet／本機 cache）")
         _res = [{"code": c, "fetched": 0, "date_min": None, "date_max": None, "source": None,
                  "span_days": None, "error": _msg, "blocked": False, "gate_observed": None,
-                 "ccy_refused": None} for c in uniq]
+                 "ccy_refused": None, "reason_code": REASON} for c in uniq]
         return {"results": _res, "gs_enabled": False, "gs_written": 0, "gs_error": None,
                 "n_ok": 0, "n_fail": len(_res), "n_blocked": 0, "n_ccy_refused": 0,
                 "gate_mode": _gate0_mode()}
@@ -927,6 +927,15 @@ def backfill_to_gs(codes, *, progress_cb=None, oauth_client=None) -> dict:
                 r["date_max"] = str(s.index.max().date())
                 r["source"] = src
                 r["span_days"] = _span(s)
+                # 保存閘門（與抓取分軸；G1 c7612632741）：來源權利逐來源判，預設 fail-closed。
+                # 僅 open_attrib／own_content 可保存；隔離＝restricted_source_isolated，未證＝source_rights_unverified。
+                from shared.restricted_sources import persist_gate as _persist_gate
+                _save_ok, _save_why = _persist_gate(src)
+                if not _save_ok:
+                    r["error"] = f"{_save_why}: 保存權利未核，不寫本機 cache／雲端（缺≠0）"
+                    r["reason_code"] = _save_why   # 結構化原因碼（呼叫端以碼比對，不掃字串）
+                    results.append(r)
+                    continue
                 fund_name = (str(fd.get("fund_name") or fd.get("full_key") or "")
                              if isinstance(fd, dict) else "")
                 _points = [{"code": code, "nav": float(v), "nav_date": idx.date(),

@@ -71,7 +71,7 @@ def test_ci_output_has_no_codes_but_keeps_counts(run):
     out = run(ci=True)
     assert _leaks(out) == []
     assert "將補抓 4 檔" in out          # 計數保留
-    assert "#1/4" in out                 # 逐檔以序號顯示
+    assert "(代號略)" in out              # 逐檔不輸出代號（G1 c7612632741 ⑤：結構性省略，不依賴遮蔽層）
     assert "NAV 回填結果" in out         # Step Summary 仍有寫
 
 
@@ -84,6 +84,7 @@ def test_local_output_keeps_codes(run):
 def test_mutant_without_masking_is_caught(monkeypatch, run):
     """拔掉遮蔽（identity）→ CI 輸出必含代號 → 守衛必紅。"""
     monkeypatch.setattr(W, "_build_mask", lambda codes: (lambda t: t))
+    monkeypatch.setattr(W, "_tag", lambda r: str(r.get("code", "")))   # 兩層（遮蔽＋結構性省略）都拔掉才會外露
     assert _leaks(run(ci=True)) != []
 
 
