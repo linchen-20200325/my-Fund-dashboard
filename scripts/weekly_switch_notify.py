@@ -285,9 +285,17 @@ def _macro_composite() -> "float | None":
             _log("--with-macro 但缺 FRED_API_KEY → macro=None")
             return None
         _ind = fetch_all_indicators(_key)
-        _res = calculate_composite_score(_ind)
+        # 2026-12-10（BL-0546 同根因；GPT #1296 c7587043604 第二節）：零個可計分指標時 composite 只是「分母為零」的 0.0，
+        # 不是量測；舊碼把它當真分數交給成長型賣出判斷。以血緣側車的 n_indicators 判斷，0 → None（誠實降級）。
+        _prov: dict = {}
+        _res = calculate_composite_score(_ind, provenance_out=_prov)
+        if not _prov.get("n_indicators"):
+            _log("--with-macro 但無任何可計分指標（來源全失敗或 score 全缺）→ macro=None")
+            return None
         _v = _res.get("score") if isinstance(_res, dict) else _res
-        return float(_v) if isinstance(_v, (int, float)) else None
+        if isinstance(_v, bool) or not isinstance(_v, (int, float)) or _v != _v:
+            return None
+        return float(_v)
     except Exception as _e:  # noqa: BLE001
         _log(f"macro composite 計算失敗 → None:{type(_e).__name__}: {_e}")
         return None

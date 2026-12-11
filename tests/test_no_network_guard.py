@@ -161,17 +161,36 @@ def test_strict_exemption_is_only_the_guard_selftest_file(request):
         del blocked[before:]
 
 
-def test_allow_network_marker_is_not_spreading():
-    """allow_network 是對斷網守衛的例外：全專案只允許 1 支（ui_v2 lane guard 的死代理測試，連的是本機 loopback:9）。
-    新增使用者必須先改本斷言並說明理由——避免用標記把守衛整體架空。"""
-    import re
+def _allow_network_users(root) -> "list[tuple[str, int]]":
+    """掃 root 下所有 .py（排除守衛本身與 conftest）中 `allow_network` 的**任意文字出現**次數（含 pytestmark／別名匯入／字串形）。"""
     from pathlib import Path
-    tests_dir = Path(__file__).resolve().parent
-    users = []
-    for f in sorted(tests_dir.rglob("*.py")):
+    out = []
+    for f in sorted(Path(root).rglob("*.py")):
         if f.name in ("test_no_network_guard.py", "conftest.py"):
             continue
-        n = len(re.findall(r"^\s*@pytest\.mark\.allow_network\b", f.read_text(encoding="utf-8"), re.M))
+        n = f.read_text(encoding="utf-8").count("allow_network")
         if n:
-            users.append((f.relative_to(tests_dir).as_posix(), n))
-    assert users == [("ui_v2/test_ui_v2_lane_guards.py", 1)], users
+            out.append((f.relative_to(root).as_posix(), n))
+    return out
+
+
+def test_allow_network_marker_is_not_spreading():
+    """allow_network 是對斷網守衛的例外：全專案只允許 1 支（ui_v2 lane guard 的死代理測試，連的是本機 loopback:9）。
+    以「全檔文字出現計數」判定（不依賴特定寫法）；新增任何使用者（任意形式）必須先改本斷言並說明理由。"""
+    from pathlib import Path
+    users = _allow_network_users(Path(__file__).resolve().parent)
+    assert users == [("ui_v2/test_ui_v2_lane_guards.py", EXPECTED_LANE_GUARD_MENTIONS)], users
+
+
+EXPECTED_LANE_GUARD_MENTIONS = 2          # 該檔：理由註解 1 處＋裝飾器 1 處
+
+
+@pytest.mark.parametrize("body", [
+    "import pytest\npytestmark = pytest.mark.allow_network\n",                 # 模組層 pytestmark
+    "from pytest import mark\n\n@mark.allow_network\ndef test_x():\n    pass\n",    # 別名匯入
+    "import pytest\n\ndef test_x(request):\n    request.applymarker('allow_network')\n",   # 字串形
+])
+def test_allow_network_scan_catches_bypass_forms(tmp_path, body):
+    """探針：各種繞過寫法放進樹中都必須被掃到（正則只認 @pytest.mark.allow_network 的舊實作會漏）。"""
+    (tmp_path / "test_probe.py").write_text(body, encoding="utf-8")
+    assert _allow_network_users(tmp_path) == [("test_probe.py", 1)]

@@ -978,7 +978,7 @@ def _cnyes_parse_holdings(data) -> dict:
         name = _cnyes_pick(item, _CNYES_SECTOR_NAME_KEYS)
         pct = safe_float(_cnyes_pick(item, _CNYES_PCT_KEYS))
         if name and pct is not None and 0 < pct <= 100:
-            amount = safe_float(_cnyes_pick(item, _CNYES_AMOUNT_KEYS)) or 0.0
+            amount = safe_float(_cnyes_pick(item, _CNYES_AMOUNT_KEYS))      # 2026-12-10（P1 盤點 D2）：缺金額＝None，不捏造 0.0
             sectors.append({"name": str(name).strip(),
                             "pct": pct, "amount": amount})
     if sectors:

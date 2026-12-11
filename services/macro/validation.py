@@ -125,11 +125,13 @@ def aggregate_score(scored: dict[str, tuple[float, float]]) -> tuple[float, str]
         norm = (earned_w + total_w) / (2 * total_w) * 10
     """
     if not scored:
-        return 5.0, "復甦"
+        # Missing≠中性：無任何可評指標＝資料不足，不得回 5.0／「復甦」（舊行為把缺值當中性，BL-0546 同根因）
+        return float("nan"), "資料不足"
     total_w = sum(w for w, _ in scored.values())
     earned_w = sum(s for _, s in scored.values())
     if total_w <= 0:
-        norm = 5.0
+        # 權重總和≤0＝無有效權重可聚合 → Missing（與空集合一致），不得回中性 5.0（BL-0546 同根因）
+        return float("nan"), "資料不足"
     else:
         # 每個指標 score 已 clip 到 [-w, +w]（由 SCORE_RULES 保證），此處不再 clip
         norm = (earned_w + total_w) / (2 * total_w) * 10
@@ -300,6 +302,7 @@ def calc_macro_score_series(
             _freq_mismatch[key] = aligned[key].attrs["freq_mismatch"]
 
     rows = []
+    _n_no_indicator = 0
     for dt in date_range:
         scored: dict[str, tuple[float, float]] = {}
         for key, (w, score_fn) in SCORE_RULES.items():
@@ -315,6 +318,9 @@ def calc_macro_score_series(
             # clip 到 [-w, +w] 保險（鏡像 calc_macro_phase 行 861）
             s = max(-w, min(w, s))
             scored[key] = (w, s)
+        if not scored:
+            _n_no_indicator += 1      # 該日無任何可評指標：排除出序列並揭露（attrs），不以中性分數混入回測
+            continue
         score, phase = aggregate_score(scored)
         rows.append({
             "date": dt,
@@ -325,6 +331,7 @@ def calc_macro_score_series(
 
     df = pd.DataFrame(rows)
     df.attrs["freq_mismatch"] = _freq_mismatch
+    df.attrs["n_days_no_indicator"] = _n_no_indicator
     if df.empty:
         return df
     return df.set_index("date")        # attrs（freq_mismatch）由 set_index 沿用，不需重複指派

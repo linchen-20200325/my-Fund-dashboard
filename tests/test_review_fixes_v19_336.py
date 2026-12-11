@@ -42,14 +42,14 @@ class TestSearchFundclearBadNav:
         monkeypatch.setattr(FO.requests, "post", lambda *a, **k: _FakeResp())
         out = FO.search_fundclear("測試")
         # 舊行為:第二筆 float("N/A") ValueError 中斷 → 只剩 1 筆
-        # 新行為:壞筆 nav=0.0 保留,三筆齊全
+        # 新行為:壞筆保留、三筆齊全；壞筆 nav 為 None（2026-12-10 P1 D2：缺值不偽裝成 0.0）
         assert [r["full_key"] for r in out] == ["AAA01", "BBB02", "CCC03"]
-        assert out[1]["nav"] == 0.0
+        assert out[1]["nav"] is None
         assert out[2]["nav"] == pytest.approx(56.78)
 
     def test_source_uses_safe_float(self):
         src = _src("repositories/fund/fund_orchestration.py")
-        assert 'nav = safe_float(item.get("nav") or item.get("latestNav")) or 0.0' in src
+        assert "nav = safe_float(_nav_raw)" in src and "or 0.0" not in src.split("_nav_raw = ")[1].split("\n")[0]
         assert 'nav  = float(item.get("nav") or item.get("latestNav") or 0)' not in src
 
 

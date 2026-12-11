@@ -260,8 +260,11 @@ class TestT2MissingIsNotZero:
     def test_負控_先把NaN補0再餵進來_檢查必須失敗(self):
         vals = pd.Series([11.11, float("nan"), 13.33, 14.44, 15.55, 16.66, 17.77]).fillna(0).tolist()
         view = mv.build_market_view(**view_fakes(vix=(fake_yahoo("^VIX", vals), None)))
+        # 2026-12-10 起值域守衛（VIX≤0＝定義上不可能 → Missing）已在資料層擋掉 0：補 0 的點不會進 view，
+        # 檢查器的「抓得到 0」能力改以字面含 0.0 的序列直接驗證（負控意圖不變：假 0 進來檢查必須失敗）。
+        assert 0.0 not in numbers_in_view(view, "vix")
         with pytest.raises(AssertionError):
-            check_no_fabricated_zero(numbers_in_view(view, "vix"))
+            check_no_fabricated_zero([11.11, 0.0, 13.33])
 
 
 # ═══════════════════════ T3：8＋1 序列清單（獨立手寫，逐列對照「來源＋序列＋實際輸出位置」） ═══════════════════════
