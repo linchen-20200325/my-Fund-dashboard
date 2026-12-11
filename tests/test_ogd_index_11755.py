@@ -30,7 +30,9 @@ def _csv(days_ago=(3, 2, 1), roc=True, head=HEAD, extra=""):
 
 
 class _Resp:
-    def __init__(self, text="", status=200, raw=None):
+    def __init__(self, text="", status=200, raw=None, url=None, history=()):
+        self.url = url if url is not None else M.OGD_11755_URL
+        self.history = list(history)
         self.status_code = status
         self.content = raw if raw is not None else text.encode("utf-8")
         self.text = text
@@ -174,3 +176,60 @@ def test_fetch_exception_becomes_missing_not_raise(monkeypatch):
     monkeypatch.setattr(P, "fetch_url", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
     r = M.fetch_ogd_taiex_latest_month()
     assert r["status"] == "fetch_failed" and r["series"].empty
+
+
+# ── G1 should-fix：retries=1、轉址拒、單 process 註記 ─────────────────────────────────────
+def test_fetch_url_is_called_with_retries_one(monkeypatch):
+    import infra.proxy as P
+    seen = {}
+
+    def fake(url, *a, **k):
+        seen.update(k)
+        return _Resp(_csv())
+    monkeypatch.setattr(P, "fetch_url", fake)
+    M.fetch_ogd_taiex_latest_month()
+    assert seen.get("retries") == 1
+
+
+@pytest.mark.parametrize("kind", ["status503", "timeout", "conn"])
+def test_failure_makes_at_most_one_get_without_proxy(monkeypatch, kind):
+    """不經假 fetch_url：走真 fetch_url＋假 Session，數 get 次數（無 proxy 設定＝無降級直連）。"""
+    import requests
+    import infra.proxy as P
+    import infra.source_backoff as SB
+    SB.reset_all()
+    n = {"get": 0}
+
+    class Sess:
+        def get(self, *a, **k):
+            n["get"] += 1
+            if kind == "timeout":
+                raise requests.exceptions.Timeout()
+            if kind == "conn":
+                raise requests.exceptions.ConnectionError()
+            return _Resp("", 503)
+    monkeypatch.setattr(P, "_get_thread_session", lambda: Sess())
+    monkeypatch.setattr(P, "get_proxy_config", lambda: None)
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "fetch_failed" and n["get"] == 1
+    SB.reset_all()
+
+
+@pytest.mark.parametrize("resp", [
+    _Resp(_csv(), url="https://www.twse.com.tw/other?response=open_data"),
+    _Resp(_csv(), history=[object()]),
+    _Resp(_csv(), url="https://evil.example.invalid/x"),
+])
+def test_redirect_away_from_exact_url_is_missing(calls, resp):
+    _, fake = calls
+    fake.resp = resp
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "redirected" and r["series"].empty and r["ohlc"].empty
+    M.fetch_ogd_taiex_latest_month()
+    assert len(calls[0]) == 2          # 轉址結果不快取
+
+
+def test_single_process_ttl_limit_is_documented():
+    from pathlib import Path
+    src = Path(M.__file__).read_text(encoding="utf-8")
+    assert "單 process 限制" in src and "多 process" in src

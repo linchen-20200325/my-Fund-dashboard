@@ -385,16 +385,24 @@ def _ogd_parse(text: str) -> dict:
     return _ogd_result("ok", ohlc=out, series=out["close"].astype(float))
 
 
+# ⚠️ 單 process 限制：TTL 快取在行程記憶體內，「每日至多 1 次」只保證**單一 process**。啟用前須評估多 process／多 worker
+#    （每個 process 各自取一次）；本 PR 旗標預設關，不影響現況。
 @_ttl_cache(ttl_sec=86400, maxsize=2, cache_if=_ogd_cacheable)
 def _ogd_11755_fetch_cached() -> dict:
     from infra.proxy import fetch_url
     from shared.tw_time import taipei_today
     if not _ogd_url_allowed(OGD_11755_URL):          # 自檢：常數被改動即拒（不依賴呼叫端）
         return _ogd_result("not_whitelisted", note="URL 不在精確白名單")
-    r = fetch_url(OGD_11755_URL, timeout=15)          # 退避／NAS 中繼／出口守衛沿既有引擎；單次 GET
+    # retries=1：失敗只走一輪（不在 fetch_url 迴圈內重試）。UA 沿既有、不偽裝。
+    # ⚠️ 已知界線（不改共用基礎設施）：共用 Session 的 urllib3 層對 5xx 另有 ≤2 次重試，且設有 NAS proxy 時
+    #    失敗可能再走一次「降級直連」——兩者皆既有引擎行為，本函式不繞過。
+    r = fetch_url(OGD_11755_URL, timeout=15, retries=1)   # 退避／NAS 中繼／出口守衛沿既有引擎
     code = getattr(r, "status_code", None)
     if r is None or code != 200:
         return _ogd_result("fetch_failed", note=f"HTTP {code}")
+    # 轉址離開精確 URL＝拒：requests 預設會跟隨轉址，故跟隨後驗最終 URL 與歷程；不等或有轉址歷程即缺（丟棄內容）。
+    if getattr(r, "url", None) != OGD_11755_URL or getattr(r, "history", None):
+        return _ogd_result("redirected", note="回應經轉址或最終 URL 非精確白名單：拒用（缺）")
     res = _ogd_parse(_ogd_decode(getattr(r, "content", b"") or b""))
     res["fetched_at"] = pd.Timestamp.now("UTC").isoformat()
     if res["status"] != "ok":
@@ -416,7 +424,7 @@ def _ogd_11755_fetch_cached() -> dict:
 def fetch_ogd_taiex_latest_month() -> dict:
     """加權指數「最新月份」每日 OHLC（OGDL v1，data.gov.tw 11755）。啟用旗標預設關；關閉時不發任何封包。
 
-    回傳 dict：`status`（disabled／ok／stale／fetch_failed／empty／schema_changed／not_whitelisted）、`series`（收盤，空＝缺）、
+    回傳 dict：`status`（disabled／ok／stale／fetch_failed／redirected／empty／schema_changed／not_whitelisted）、`series`（收盤，空＝缺）、
     `ohlc`、`as_of`（回應內最後資料日）、`fresh`、`age_days`、`attribution`（顯示／匯出必附）、`note`。
     ⚠️ 僅最新月份，不是 5 年歷史；不落地；呼叫端不得把結果寫入 fund.db／Sheet／公開資料。"""
     if not _ogd_11755_enabled():
