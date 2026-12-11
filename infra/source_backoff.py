@@ -486,7 +486,9 @@ def record_failure(key: str, kind: str) -> int:
     """
     try:   # 受限來源隔離中的主機：失敗是「被隔離擋下」不是來源故障，不進冷卻（D1 補四十二；關閉隔離後可立即連線）
         from shared.restricted_sources import host_status as _hs
-        if _hs(str(key).split(":", 1)[0]):
+        # 僅「實際隔離中」（登記簿命中 tos_restricted／NV 等）才略過；`registry_unreadable`＝登記簿讀不到、
+        # 並非該主機被隔離，必須照常記冷卻（否則所有主機含 gspread 都不退避＝連續轟炸來源）。
+        if _hs(str(key).split(":", 1)[0]) not in (None, "registry_unreadable"):
             return 0
     except Exception:  # noqa: BLE001 — 隔離判定自身壞掉不得影響退避：照常記錄
         pass

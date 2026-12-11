@@ -200,3 +200,49 @@ def test_pure_events_but_a_real_failure_line_is_mixed_red(monkeypatch, isolation
     monkeypatch.setattr(ND, "auto_fetch_moneydj", fake)
     out = ND.build_nav_table([_fund()])
     assert "ZZ9999" in out["errors"] and out["withheld"] == {}
+
+
+# ───────── AI2 退回：registry_unreadable 不得停用退避；O1：loopback 排除與配息 _isolation_pure 測試鎖 ─────────
+
+def test_registry_unreadable_still_records_cooldown_for_all_hosts(monkeypatch, isolation_on):
+    """登記簿讀不到 → host_status 回 registry_unreadable；這不是「該主機被隔離」，退避須照常（含 gspread 類非受限主機）。"""
+    from infra import source_backoff as SB
+    SB._STATE.clear()
+    monkeypatch.setattr(RS, "blocked_hosts", lambda: (_ for _ in ()).throw(OSError("registry broken")))
+    assert RS.host_status("sheets.googleapis.com") == "registry_unreadable"
+    assert SB.record_failure("sheets.googleapis.com", "unreachable") > 0
+    assert SB.should_skip("sheets.googleapis.com")[0] is True
+    SB._STATE.clear()
+
+
+def test_actually_isolated_host_still_skipped_negative_control(monkeypatch, isolation_on):
+    """負控：實際隔離（登記簿命中）仍不進冷卻——避免修正過頭。"""
+    from infra import source_backoff as SB
+    SB._STATE.clear()
+    assert RS.host_status("www.moneydj.com") not in (None, "registry_unreadable")
+    assert SB.record_failure("www.moneydj.com", "unreachable") == 0
+    SB._STATE.clear()
+
+
+def test_loopback_host_is_not_counted_as_pass(isolation_on):
+    for h in ("localhost", "127.0.0.1", "::1"):
+        with RS.collect_isolation_events() as ev:
+            RS.check_host(h)
+            with pytest.raises(RS.RestrictedSourceIsolated):
+                RS.check_url(_URL)
+        assert ev.passed == 0 and ev.pure, h
+
+
+def test_isolation_pure_helper_directly(isolation_on):
+    """配息路徑用的 _isolation_pure：純事件＋無真失敗行 → True；有真失敗行／混合事件／空 → False。"""
+    with RS.collect_isolation_events() as pure_ev:
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    with RS.collect_isolation_events() as mixed_ev:
+        RS.check_url(_OPEN_URL)
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    assert ND._isolation_pure(pure_ev, ["來源 A 無資料"]) is True
+    assert ND._isolation_pure(pure_ev, ["HTTPError: 503 Server Error for https://x.example/y"]) is False
+    assert ND._isolation_pure(mixed_ev, []) is False
+    assert ND._isolation_pure((), []) is False
