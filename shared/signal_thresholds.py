@@ -476,8 +476,11 @@ SATELLITE_STOP_GAIN_FORCE_PCT: float = 20.0   # 衛星未實現獲利 ≥ 此 �
 # 硬剔除只限「定義上不可能」與非有限值：value ≤ 0 的必為正指標 → Missing＋原因（不轉 0／中性、不前值填補）。
 # 其餘「合理範圍」（離群、殖利率／利差界、跳動幅度）**不在此硬剔**：屬待 GPT 內容核的候選，只能做 §1 資料疑義旗標
 # （不改值、不進燈號／分數／四軸），登記於 BACKLOG 原 ID；未核前不實作旗標，亦不新增任何使用者面字樣。
+# 注意：taiex／sp500 **不在**此取數層硬剔集合——它們的 ≤0 由 L2 `normalize_pair`（#1617／#1622）剔除並揭露專用原因碼
+# `nonpositive_excluded`；若在取數層先剔，整條序列變成「缺」，L2 的具體原因會降級成 both_missing（揭露流失；
+# tests/ui_v3/test_ui_v3_market_nonpositive_e2e.py 鎖住）。
 INDICATOR_MUST_BE_POSITIVE_KEYS: frozenset[str] = frozenset(
-    {"vol_index", "taiex", "sp500", "leading_index", "coincident_index"})
+    {"vol_index", "leading_index", "coincident_index"})
 INDICATOR_FX_KEY_PREFIX: str = "fx_twd_per_"      # 匯率價格必為正（TWD／外幣）
 INDICATOR_NONPOSITIVE_DISTRUSTED_KEYS: frozenset[str] = frozenset({"credit_spread_pct"})
 # HY OAS ≤ 0：實務不成立、常為缺值替身 → 視為不可信（原因須寫「不可信」，不寫「不可能」）

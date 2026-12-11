@@ -17,10 +17,17 @@ from tests.test_v2_tables_market_indicator import _series
 from tests.test_v2_tables_market_indicator_fred import _frame
 
 
-@pytest.mark.parametrize("key", ["vol_index", "taiex", "sp500", "leading_index", "coincident_index", "fx_twd_per_usd", "fx_twd_per_eur"])
+@pytest.mark.parametrize("key", ["vol_index", "leading_index", "coincident_index", "fx_twd_per_usd", "fx_twd_per_eur"])
 @pytest.mark.parametrize("bad", [0.0, -0.0, -1.0, -1e-9])
 def test_must_be_positive_keys_reject_nonpositive(key, bad):
     assert nonpositive_value_reason(key, bad) is not None and "必為正" in nonpositive_value_reason(key, bad)
+
+
+@pytest.mark.parametrize("key", ["taiex", "sp500"])
+@pytest.mark.parametrize("bad", [0.0, -1.0])
+def test_taiex_sp500_not_hard_rejected_at_fetch_layer_l2_owns_the_reason(key, bad):
+    """taiex／sp500 的 ≤0 由 L2 normalize_pair 以 `nonpositive_excluded` 揭露；取數層先剔會讓具體原因降級（#1617／#1622 鎖）。"""
+    assert nonpositive_value_reason(key, bad) is None
 
 
 @pytest.mark.parametrize("ok", [1e-9, 0.01, 12.5, 1e6])
