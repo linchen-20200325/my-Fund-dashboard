@@ -46,3 +46,11 @@ def test_render_order_in_source():
     src = open(page.__file__, encoding="utf-8").read()
     body = src[src.index("def render(model"):]
     assert body.index("render_zones()") < body.index("render_appearance()")
+
+
+def test_zone_candidate_wording_is_exact():
+    """G1 Low：鎖精確候選字樣（Copy 待核；本人裁定改字時此斷言隨之更新）。"""
+    expected = {"zone_filter_title": "逐項篩選", "zone_filter_empty": "篩選條件尚未開放",
+                "zone_log_title": "取數與分析紀錄", "zone_log_empty": "紀錄功能尚未開放"}
+    for k, v in expected.items():
+        assert W.text(k) == v, k
