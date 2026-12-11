@@ -109,8 +109,8 @@
 | TWSE openapi／rwd（若採用；採用前須先過權利閘：TWSE 使用條款第 6 點＋AI 服務條款第 4 條第 1 項第 7 款限制自動化取用，rwd 高風險、OpenAPI 範圍 NV；見 #1296 權利帳補充 1–3） | 日／月／季（隨端點） | 回應內日期欄 | 無（`出表日期`≠公告日→無 PIT，research §1.4） | `fetched_at`；效期無；探測樣本 openapi 落後中位 1／最大 5 日（非門檻） |
 | TWSE t187ap14／06_ci（財報） | 季 | 當季累積；季切換 11-02（觀察） | 無公告日 | — |
 | NDC 景氣指標（現用 FinMind；NDC 31564 實為月刊檔案索引，非數值序列） | 月 | 月份 | NV | 效期 NV |
-| 基金 NAV chain（moneydj／cnyes／tcb／sitca…） | 營業日（SITCA IN2106 每營業日） | `nav_date` | NV | `fetched_at`；L2NAV 成功 900／失敗 300 秒、L1 日快取、chain 15 分（皆快取 TTL） |
-| 配息（tcb／FundClear／鉅亨） | 事件制 | `ex_date` | NV | 效期 NV；SITCA IN2213 月度頁面候選 |
-| 月報持股（SITCA IN2629／MR2001） | 月 | 月底 | NV | 效期 NV |
+| 基金 NAV chain（moneydj／cnyes／tcb／sitca…） | 營業日（SITCA IN2106 每營業日） | `nav_date` | NV | `fetched_at`；L2NAV 成功 900／失敗 300 秒、L1 日快取、chain 15 分（皆快取 TTL）；權利見 F4／附錄 A §1.10（SITCA 候選 tos_restricted，不推定可採用） |
+| 配息（tcb／FundClear／鉅亨） | 事件制 | `ex_date` | NV | 效期 NV；SITCA IN2213 月度頁面候選；權利見 F4／附錄 A §1.10（SITCA 候選 tos_restricted，不推定可採用） |
+| 月報持股（SITCA IN2629／MR2001） | 月 | 月底 | NV | 效期 NV；權利見 F4／附錄 A §1.10（SITCA 候選 tos_restricted，不推定可採用） |
 | 匯率備援（open.er-api／frankfurter） | 日 | — | NV | 效期 NV（unknown） |
 | NAV 專屬 producer | — | — | — | 無核准適用新鮮度判準（§2 ③） |
