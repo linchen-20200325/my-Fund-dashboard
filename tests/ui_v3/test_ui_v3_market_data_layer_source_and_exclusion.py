@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """BL-0614 (2 部分)(11) 資料層（無畫面消費者）：`SeriesNote` 的剔除日期／觀測日前移、`SecondaryCard.source` 傳遞（`EvidenceFact.source` 與既有 F5-VIX-IDENTITY-MAP-1 鎖「MKT-1 不帶來源」衝突，已回報總管裁示，本批不做）。
 
-畫面零改動：同一頁在有／無新欄位下 DOM 相同（見 `test_dom_does_not_change_when_new_fields_are_stripped`）。
+畫面：本檔原證「零改動」；BL-0614 (11)B 核准後，有／無新欄位的 DOM 差異＝恰好「最新觀測前移」一列（見 `test_dom_does_not_change_when_new_fields_are_stripped`）。
 缺值規則：沒有 source → None（不補字、不補「—」）；compare 路徑已評估且無剔除 → ()／False；單序列路徑未評估 → None（缺值≠中性）。
 """
 from __future__ import annotations
@@ -133,4 +133,10 @@ def test_dom_does_not_change_when_new_fields_are_stripped(monkeypatch):
         assert not at.exception
         return "".join(m.value for m in at.markdown)
 
-    assert run(False) == run(True)
+    # 本檔原為「資料層 PR 畫面零改動」證明；BL-0614 (11)B（客戶 2026-12-11 核准）之後，新欄位唯一的畫面消費者＝摘要的「最新觀測前移」一列
+    # （`data-note="last-obs-shifted"`）。因此：有欄位 DOM ＝ 無欄位 DOM ＋ 恰好這一列；其餘位元組完全相同（不得有第二處因新欄位而變）。
+    import re
+    with_fields, stripped = run(False), run(True)
+    row = re.compile(r'<div class="uv3-row" data-note="last-obs-shifted">.*?</div>')
+    assert len(row.findall(with_fields)) == 1 and not row.findall(stripped)
+    assert row.sub("", with_fields) == stripped

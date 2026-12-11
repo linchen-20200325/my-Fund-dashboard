@@ -321,7 +321,9 @@ def test_only_market_search_and_settings_are_navigable_on_all_three_pages(monkey
         assert not at.exception
         links = sorted(l.proto.label for l in at.get("page_link"))
         # S0 新值（舊值：市場與趨勢／市場／我的資產／資產／找基金×2／AI 投資總結／AI／設定×2；「我的」可見不可進、沒有連結）
-        expected = sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"] + (["📊 市場"] if slug == "set" else []))
+        # BL-0614 (10)A（客戶 2026-12-11 核准）：投資頁（🌍／🔍／💼）頁尾決策流＝其餘可進投資頁各一個連結；⚙️ 沒有決策流
+        flow = {"mkt": ["標的", "持有"], "exp": ["市場", "持有"], "ast": ["市場", "標的"], "set": []}[slug]
+        expected = sorted(["市場", "市場", "標的", "標的", "持有", "持有", "資料與設定", "資料與設定"] + flow + (["📊 市場"] if slug == "set" else []))
         assert links == expected, (slug, links)
         side = "\n".join(m.value for m in at.sidebar.markdown)
         assert side.count('aria-disabled="true"') == 1 and 'data-nav="my"' in side   # 舊值：沒有停用項；S0：唯一停用項＝「我的」（可見不可進＋既有「開發中」）

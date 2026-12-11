@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from datetime import date as _date
 from typing import Optional
 
+from shared.converters import fx_rate_or_reason  # G3 消費端匯率守衛
+
 # 從 models 層取資料型別（dataclass / DTO）
 from models.ledger import (  # noqa: F401  re-export so callers can `from services.ledger_service import Transaction, ...`
     _TXN_TYPES,
@@ -68,7 +70,11 @@ class Ledger:
         加權平均：cost_unit、fx_avg、cost_unit_with_div 三者皆以單位數加權
         （新單位 cost_unit_with_div 採當日 nav，與 cost_unit 相同——首次買入時兩者必相等）。
         """
-        if amount_twd <= 0 or fx_rate <= 0 or nav <= 0:
+        _fx, _why = fx_rate_or_reason(fx_rate)        # G3：bool／NaN／inf／≤0 一律拒絕並說明原因
+        if _fx is None:
+            raise ValueError(f"subscribe: fx_rate invalid ({_why})")
+        fx_rate = _fx
+        if amount_twd <= 0 or nav <= 0:
             raise ValueError("subscribe: amount_twd / fx_rate / nav must all be positive")
         new_units = (amount_twd / fx_rate) / nav
         old_units = self.position.units
@@ -112,7 +118,11 @@ class Ledger:
         """
         if self.position.units <= 0:
             raise ValueError("dividend_cash: no holdings to receive dividend")
-        if div_per_unit <= 0 or fx_rate <= 0:
+        _fx, _why = fx_rate_or_reason(fx_rate)        # G3
+        if _fx is None:
+            raise ValueError(f"dividend_cash: fx_rate invalid ({_why})")
+        fx_rate = _fx
+        if div_per_unit <= 0:
             raise ValueError("dividend_cash: div_per_unit / fx_rate must be positive")
         cash_orig = self.position.units * div_per_unit
         cash_twd = cash_orig * fx_rate
