@@ -80,7 +80,13 @@ def is_isolated_moneydj_persist() -> bool:
 SOURCE_RIGHTS_UNVERIFIED = "source_rights_unverified"   # 保存權利未證（與 REASON＝來源已隔離 互斥分列）
 
 # 回填鏈的來源標籤 → 登記簿單位／代表主機（標籤取括號前；未知標籤一律 fail-closed＝rights_unverified）
-_PERSIST_UNIT = {"moneydj": "moneydj:nav", "yahoo": "yahoo_finance:nav", "morningstar": "morningstar:nav"}
+_PERSIST_UNIT = {"moneydj": "moneydj:nav", "yahoo": "yahoo_finance:nav", "morningstar": "morningstar:nav",
+                 # G1 L-3（c.7610995862 之後）：回填鏈實際產出的來源標籤。下列五個 MoneyDJ 引擎別名（主線／銀行平台／保險子網域／
+                 # 30 日頁）與 yahoo_finance 都是既有登記單位的同源別名——**狀態仍由登記簿判**（`is_isolated_unit`），
+                 # 不是寫死「受限」：登記簿改了，這裡跟著變。未列入的未知標籤仍 fail-closed＝source_rights_unverified。
+                 "tcb_moneydj": "moneydj:nav", "moneydj_www": "moneydj:nav", "moneydj_nav30": "moneydj:nav",
+                 "insurance_subdomain": "moneydj:nav", "bank_platform": "moneydj:nav",
+                 "yahoo_finance": "yahoo_finance:nav"}
 _PERSIST_HOST = {"moneydj": "www.moneydj.com", "morningstar": "lt.morningstar.com",
                  "cnyes": "fund.cnyes.com", "fundclear": "www.fundclear.com.tw"}
 

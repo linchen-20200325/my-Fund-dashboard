@@ -147,6 +147,31 @@ def test_persist_gate_is_fail_closed_per_source(src, expected):
     assert RS.persist_gate(src) == expected
 
 
+_CHAIN_LABELS = ["tcb_moneydj", "moneydj_www", "moneydj_nav30", "insurance_subdomain", "bank_platform", "yahoo_finance"]
+
+
+@pytest.mark.isolation_default
+@pytest.mark.parametrize("label", _CHAIN_LABELS)
+def test_persist_gate_chain_labels_are_isolated_not_unverified(label):
+    """G1 L-3：回填鏈實際產出的 MoneyDJ 引擎／Yahoo 標籤＝已證 tos_restricted（登記簿），應判 restricted_source_isolated，
+    不得被當成『權利未證』（兩碼互斥，錯分會誤導補救方向）。含帶括號後綴的寫法。"""
+    assert RS.persist_gate(label) == (False, RS.REASON)
+    assert RS.persist_gate(f"{label}(ISIN)") == (False, RS.REASON)
+
+
+@pytest.mark.isolation_default
+@pytest.mark.parametrize("label", _CHAIN_LABELS)
+def test_persist_gate_chain_labels_follow_registry_not_a_hardcoded_list(monkeypatch, label):
+    """分類來自登記簿：單位被判為非隔離且未證公開可用 → 退回 fail-closed 的 rights_unverified（證明不是寫死受限）。"""
+    import shared.source_license as SL
+    monkeypatch.setattr(RS, "is_isolated_unit", lambda u: False)
+    monkeypatch.setattr(RS, "host_status", lambda h: None)
+    monkeypatch.setattr(SL, "is_public_allowed", lambda u, *a, **k: False)
+    assert RS.persist_gate(label) == (False, RS.SOURCE_RIGHTS_UNVERIFIED)
+    monkeypatch.setattr(SL, "is_public_allowed", lambda u, *a, **k: True)   # 登記簿證明可保存才放行
+    assert RS.persist_gate(label) == (True, "")
+
+
 @pytest.mark.isolation_default
 def test_persist_gate_isolated_host_wins_over_unverified(monkeypatch):
     """來源主機已隔離（例如 Q3＝A 的 Morningstar）→ 判隔離，不是 rights_unverified（互斥）。"""
