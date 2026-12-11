@@ -564,7 +564,14 @@ def save_cache(code: str, history: list, source: str, fund_name: str = "", sourc
         # 只記代號與單位／理由，不含內容；既有檔不動、不刪
         print(f"[cache] ⛔ {code}: 權利閘 fail-closed，未寫入 cache/nav/{code}.json — {why}")
         return False
-    cache_file = CACHE_DIR / f"{code}.json"
+    try:
+        from shared.cache_code import safe_cache_code
+        _safe = safe_cache_code(code)
+    except ValueError as _e:
+        # 與上方權利閘同一模式：大聲跳過（log）＋回 False，不拼成路徑片段、不讓一個壞代號拖垮整批
+        print(f"[cache] ⛔ 代碼格式不合格，未寫入 cache/nav：{_mask_text(str(_e))}")
+        return False
+    cache_file = CACHE_DIR / f"{_safe}.json"
     data = {
         "code": code,
         "fund_name": fund_name,

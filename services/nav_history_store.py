@@ -43,8 +43,9 @@ _ERR_KEEP = 500
 
 
 def _path(code: str) -> Path:
-    """code → cache file path（自動 normalize）。"""
-    return _CACHE_DIR / f"{str(code or '').strip().upper()}.json"
+    """code → cache file path（自動 normalize；格式不合格 → ValueError，Fail Loud，不拼成路徑片段）。"""
+    from shared.cache_code import safe_cache_code
+    return _CACHE_DIR / f"{safe_cache_code(code)}.json"
 
 
 def _load_cache_series(code: str) -> pd.Series:
@@ -359,6 +360,25 @@ def import_nav_csv_multi(csv_bytes: bytes) -> dict:
             f"全部 row 都解析不出有效 (代號,日期,NAV)（code_col={code_col} "
             f"date_col={date_col} nav_col={nav_col}）")
         return out
+
+    # 入口先預檢**全部**代號（B1／O1 S-1）：不合格者整組丟棄並進 errors（UI 走 `_mr["errors"]`），合格者照寫；
+    # 避免逐組寫入到一半才遇到壞代號 → 部分寫入＋紅 traceback。points 同步剔除不合格組，不進雲端 nav_history。
+    from shared.cache_code import safe_cache_code
+    bad_codes = []
+    for code in list(groups):
+        try:
+            safe_cache_code(code)
+        except ValueError:
+            bad_codes.append(code)
+            groups.pop(code, None)
+    if bad_codes:
+        _bad = set(bad_codes)
+        out["points"] = [p for p in out["points"] if p["code"] not in _bad]
+        out["errors"].append(
+            "代號格式不合格，整組未匯入（須為 3–30 碼英數，可帶 -後綴）："
+            + "、".join(repr(c[:20]) for c in sorted(bad_codes)[:10]) + (" …" if len(bad_codes) > 10 else ""))
+        if not groups:
+            return out
 
     for code, (dates, vals) in groups.items():
         out["results"][code] = _merge_pairs_into_cache(code, dates, vals)
