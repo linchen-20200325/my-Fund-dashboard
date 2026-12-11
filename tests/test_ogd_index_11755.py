@@ -273,6 +273,7 @@ def test_http_get_is_single_no_redirect_no_retry_exact_url(monkeypatch):
     assert st == "ok" and body and net.n == 1 and net.url == EXPECTED_URL
     assert net.kw["allow_redirects"] is False and net.kw["stream"] is True and net.retries == 0
     assert net.kw["timeout"] == M.OGD_11755_TIMEOUT and r.closed
+    assert net.kw["verify"] is True and net.kw["headers"]["User-Agent"] == M.OGD_11755_USER_AGENT
 
 
 @pytest.mark.parametrize("exc", [__import__("requests").exceptions.Timeout(), __import__("requests").exceptions.ConnectionError(),
@@ -479,3 +480,57 @@ def test_non_ci_values_do_not_block(monkeypatch, calls, var, val):
     log, _ = calls
     monkeypatch.setenv(var, val)
     assert M.fetch_ogd_taiex_latest_month()["status"] == "ok" and len(log) == 1
+
+
+# ── AI2 補：誠實 UA、TLS 一律驗證、匯出／落地不含本單元 ───────────────────────────────────────
+@pytest.mark.parametrize("proxy", [None, {"https": "http://proxy.invalid:3128"}])
+def test_tls_always_verified_even_with_proxy(monkeypatch, proxy):
+    import infra.proxy as P
+    monkeypatch.setattr(P, "get_proxy_config", lambda: proxy)
+    net = _Net(monkeypatch, _StreamResp(body=_csv().encode()))
+    M._ogd_http_get(M.OGD_11755_URL)
+    assert net.kw["verify"] is True            # 有 proxy 也不得 verify=False
+
+
+def test_user_agent_is_honest_generic_client_name():
+    ua = M.OGD_11755_USER_AGENT
+    assert ua == "FundDashboard-OpenDataClient/1.0"
+    for bad in ("Mozilla", "Chrome", "Safari", "Windows", "@", "http", "linchen", "gmail"):
+        assert bad.lower() not in ua.lower()
+
+
+def test_no_verify_false_in_dedicated_path():
+    import inspect
+    src = inspect.getsource(M._ogd_http_get)
+    assert "verify=False" not in src and "verify=not" not in src and "Mozilla" not in src
+
+
+def test_export_and_local_units_never_reference_this_unit():
+    """匯出／落地對應不含 ogd_index:11755：即使 is_public_allowed 為真，也沒有任何匯出單位可指向它（拔掉防線即紅）。"""
+    import importlib
+    import pathlib
+    assert SL.is_public_allowed("ogd_index:11755")                       # 登記上可公開，故防線必須在匯出端
+    root = pathlib.Path(__file__).resolve().parents[1]
+    ex = importlib.import_module("scripts.export_fund_db")
+
+    def strings(o, depth=0):
+        if depth > 4:
+            return
+        if isinstance(o, str):
+            yield o
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                yield from strings(k, depth + 1)
+                yield from strings(v, depth + 1)
+        elif isinstance(o, (list, tuple, set, frozenset)):
+            for v in o:
+                yield from strings(v, depth + 1)
+    hits = [s for name, v in vars(ex).items() if not name.startswith("__") and not callable(v)
+            for s in strings(v) if "ogd_index" in s or "11755" in s]
+    assert hits == []
+    for rel in ("scripts/export_fund_db.py", "shared/source_license.py", "infra/asset_publish.py"):
+        p = root / rel
+        if p.exists():
+            assert "ogd_index" not in p.read_text(encoding="utf-8"), rel
+    # 匯出單位清單（實際列舉）：以合成 DB 表名走一遍 _unit_ok 的呼叫者不會產生本單元
+    assert not any(u.startswith("ogd_index") for u in getattr(ex, "_LIVE_UNITS", {}).values())

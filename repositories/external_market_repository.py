@@ -397,6 +397,7 @@ def _ogd_parse(text: str) -> dict:
 #   跨機器（例如多個 Actions runner）不在本機制範圍，啟用前須由 AI2 另行裁定單一執行點。
 OGD_11755_WINDOW_START = (14, 0)       # 台北時間 14:00 起（收盤 13:30 後）才可取；之前不發 GET、不耗預算
 OGD_11755_MAX_BYTES = 262144           # 單次回應上限（256 KiB；最新月份 CSV 僅數 KB）；超過即中止
+OGD_11755_USER_AGENT = "FundDashboard-OpenDataClient/1.0"   # 誠實通用客戶端名：不仿瀏覽器、不含個人資訊
 OGD_11755_TIMEOUT = (5, 15)            # (連線, 讀取) 秒；逾時即缺、不重試
 _OGD_BUDGET_DIR: "str | None" = None   # None＝系統暫存目錄下 fund_ogd_11755；測試可替換
 
@@ -451,7 +452,7 @@ def _ogd_budget_record(path: str, status: str) -> None:
 
 def _ogd_http_get(url: str):
     """單次 GET：不重試、不跟隨轉址、串流讀取並限制位元組。回 (response|None, body|None, status)。
-    沿用 proxy 設定（有設 NAS proxy 時走之；**不降級直連**，故每次只會有一個封包）；不改共用層。"""
+    沿用 proxy 設定（有設 NAS proxy 時走之；**不降級直連**，故每次只會有一個封包）；TLS 一律 verify=True；不改共用層。"""
     import requests
     from infra.proxy import get_proxy_config
     proxy = get_proxy_config() or {}
@@ -461,9 +462,8 @@ def _ogd_http_get(url: str):
     r = None
     try:
         r = sess.get(url, timeout=OGD_11755_TIMEOUT, allow_redirects=False, stream=True,
-                     proxies=proxy, verify=not bool(proxy),
-                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                              "Accept-Language": "zh-TW,zh;q=0.9"})
+                     proxies=proxy, verify=True,        # TLS 一律驗證（需自訂 CA 用 REQUESTS_CA_BUNDLE，不關驗證）
+                     headers={"User-Agent": OGD_11755_USER_AGENT, "Accept-Language": "zh-TW,zh;q=0.9"})
         code = r.status_code
         if 300 <= code < 400:
             return r, None, "redirected"
