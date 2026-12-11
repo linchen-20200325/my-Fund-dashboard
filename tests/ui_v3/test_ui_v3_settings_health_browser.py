@@ -128,7 +128,7 @@ def test_keyboard_reaches_only_enabled_links_with_visible_focus_and_enter_return
     try:
         _go_settings(page, width)
         path = []
-        for _ in range(14):
+        for _ in range(22):   # 07:41Z 核准：側欄多一個「資料健康度」入口；主區返回連結順位後移
             page.keyboard.press("Tab")
             path.append(page.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e);
                 return {tag: e.tagName, text: (e.innerText || '').replace(/\\s+/g, ' ').trim(), disabled: !!e.closest('[aria-disabled="true"]'),
@@ -182,7 +182,7 @@ def test_fresh_session_on_settings_url_has_no_rows_and_other_sessions_never_leak
         try:
             fresh.wait_for_selector('[data-health="no-snapshot"]', timeout=60000)
             rows, m = fresh.evaluate(_ROWS), fresh.evaluate(_MEASURE)
-            assert rows == [] and "市場與利率" not in (m["scopeText"] or ""), (rows, m)
+            assert rows == [] and "不是全站" not in (m["scopeText"] or "") and "本次僅有" not in (m["scopeText"] or ""), (rows, m)   # 無快照：只有「尚未評估」＋提示句，不宣稱任何覆蓋範圍
             assert fresh.locator('[data-testid="stMain"] a[data-testid="stPageLink-NavLink"]:not(.st-key-uv3-top-nav a)', has_text="📊 市場").count() == 1
             assert m["docScrollW"] <= m["vw"]
         finally:
@@ -251,3 +251,80 @@ def test_desktop_1280_sidebar_keyboard_acceptance_with_integrated_main(base_and_
         # （👤 我的為停用入口；其焦點行為由 market_adaptation_browser 負責）
     finally:
         ctx.close()
+
+
+_AXES_MEASURE = """() => {
+  const cards = [...document.querySelectorAll('[data-health="axis"]')];
+  const r = cards.map(c => { const b = c.getBoundingClientRect(); return {axis: c.dataset.axis, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width)}; });
+  const main = document.querySelector('[data-testid="stMain"]');
+  return {axes: r, docScrollW: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+          mainScrollW: main.scrollWidth, mainClientW: main.clientWidth,
+          diag: [...document.querySelectorAll('[data-testid="stExpander"] details')].map(d => d.open)};
+}"""
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+def test_health_center_four_axes_grid_and_no_overflow_on_direct_visit(base_and_browser, width):
+    """資料健康中心（客戶 12/11 糾偏）：直接進 /set（無快照）＝四軸卡 ①②③④ 依序；桌機 2×2、手機單欄；無橫向溢出；診斷預設收合。"""
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, width, path="/set")
+    try:
+        page.wait_for_selector('[data-health="axis"][data-axis="onebrain"]', timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_AXES_MEASURE)
+    finally:
+        ctx.close()
+    assert [a["axis"] for a in m["axes"]] == ["completeness", "correctness", "freshness", "onebrain"], m
+    assert m["docScrollW"] <= m["vw"] and m["mainScrollW"] <= m["mainClientW"] + 1, m          # 無橫向溢出
+    xs = {a["x"] for a in m["axes"]}
+    if width >= 769:
+        assert len(xs) == 2 and len({a["y"] for a in m["axes"]}) == 2, m                         # 2×2
+    else:
+        assert len(xs) == 1 and len({a["y"] for a in m["axes"]}) == 4, m                         # 單欄
+    assert m["diag"] and not any(m["diag"]), m                                                   # 進階診斷預設收合
+
+
+_ENTRY_MEASURE = """() => {
+  const c = document.querySelector('[class*="st-key-uv3-health-entry"]');
+  const a = c && c.querySelector('a');
+  const r = a && a.getBoundingClientRect();
+  const side = document.querySelector('[data-testid="stSidebar"]');
+  return {has: !!a, h: r ? r.height : 0, href: a ? a.getAttribute('href') : null, label: a ? a.innerText.trim() : null,
+          sideText: side ? side.innerText.replace(/\\s+/g, ' ') : '', docScrollW: document.documentElement.scrollWidth, vw: window.innerWidth,
+          h1: [...document.querySelectorAll('h1')].map(e => e.innerText.trim())};
+}"""
+
+
+def test_sidebar_health_entry_is_unique_tall_keyboard_reachable_and_sidebar_has_no_counts(base_and_browser):
+    """GPT 12/11 07:41Z／線框 c7613011379：桌機側欄「資料健康度」入口＝唯一連到 /set、≥48px、Tab 可達；側欄不重複計數（無 N／M）。"""
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, 1280, path="/")
+    try:
+        page.wait_for_selector('[class*="st-key-uv3-health-entry"] a', timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_ENTRY_MEASURE)
+        reached = False
+        for _ in range(40):
+            page.keyboard.press("Tab")
+            if page.evaluate("() => !!document.activeElement.closest('[class*=\"st-key-uv3-health-entry\"]')"):
+                reached = True
+                break
+    finally:
+        ctx.close()
+    assert m["has"] and m["label"].endswith("資料健康度") and (m["href"] or "").rstrip("/").split("/")[-1] == "set", m
+    assert m["h"] >= 48, m
+    assert reached, "Tab 沒有落在資料健康度入口"
+    assert not re.search(r"\d\s*／\s*\d", m["sideText"]), m["sideText"]      # 側欄不重複計數（突變：還原側欄計數即轉紅）
+
+
+def test_sidebar_health_entry_no_overflow_at_390_and_exp_h1_matches_other_pages(base_and_browser):
+    base, browser = base_and_browser
+    ctx, page = _new(browser, base, 390, path="/exp")
+    try:
+        page.wait_for_selector("h1", timeout=60000)
+        page.wait_for_timeout(500)
+        m = page.evaluate(_ENTRY_MEASURE)
+    finally:
+        ctx.close()
+    assert m["docScrollW"] <= m["vw"], m
+    assert any("標的" in t for t in m["h1"]), m          # /exp 的 h1＝「🎯 標的」，與其他頁同級（舊「找一檔基金」降為 h2）

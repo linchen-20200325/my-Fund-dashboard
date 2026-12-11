@@ -26,6 +26,7 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_HC = "資料健康中心（GPT 2026-12-11 核准版面；字樣暫擬，待核）"
 _SRC_AI_PAGE = "「AI」頁名取自 DEC-2026-11-03-11 (4) 導覽短標；「不呼叫任何 AI」沿用 ai_demo.unwired_note 既有句尾；NOTE-LEAK-1364（總管2 讀回核可 #1296 comment 7431413609） N3 修頁名誤指（舊句寫「設定頁」）"
 
 
@@ -112,7 +113,6 @@ _LIST = (
     # 全站 Navigation Shell 的字樣已於客戶 2026-11-03 裁示（`DEC-2026-11-03-11`）全數核准，住 `rules.APPROVED_WORDING`（`shell_*` 鍵）；
     # 這裡不再留任何 Shell 字樣（不建立第二套字樣表）。
     # ⚙️ 設定→資料健康度（BL-0540 Phase 1A；客戶 2026-11-21 裁示 #7056447977）。全部是執行組暫擬，待客戶定字；狀態字樣取規則表。
-    _w("health_title", "資料健康度", _SRC_EXEC),
     _w("health_scope", "涵蓋範圍：市場與利率（本次 {n} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）。不是全站資料健康度。", _SRC_EXEC),
     # D4（2026-12-10，P1 增量；字樣待 GPT 最終驗收、可原位改字）：側欄「n／m 項已取得」同列之後的範圍說明（原位接字，不新增 row）。{total} 與計數同源，不寫死。
     _w("side_status_scope", "（{total} 條主要資料序列；未包含期限利差、信用利差、政策利率及其他未備資料）", _SRC_EXEC),
@@ -126,6 +126,7 @@ _LIST = (
     # ⚙️ 外觀（D3 暗色切片；客戶 2026-12-07 核准 #1296 c7477770308 D4：資料健康度下方獨立區塊、原生單選、明亮預設／暗色）。**新文案屬執行組暫擬，待客戶定字**；
     # 限制句只寫已經過實測的事實（見 tests/ui_v3/test_ui_v3_appearance_*）：同網址重新整理或書籤會保留；不是永久記住、不跨裝置；沒有參數的新分頁預設明亮。
     # ⚙️ 篩選／紀錄兩區骨架 4 鍵已由 GPT 核准（#1296 c7581269117 04:40Z），已搬進規則表 `APPROVED_WORDING`。
+    # 資料健康中心（GPT 2026-12-11 核准版面；以下字樣為執行組暫擬／待核）
     _w("appearance_title", "外觀", _SRC_EXEC),
     _w("appearance_label", "顯示模式", _SRC_EXEC),
     _w("appearance_light", "☀️ 明亮（預設）", _SRC_EXEC),
@@ -149,20 +150,13 @@ _LIST = (
     _w("health_cov_not_wired", "資料來源尚待建立", _SRC_EXEC),
     _w("health_cov_pending_ruling", "判定規則待客戶裁示", _SRC_EXEC),
     # 設定頁四軸（①取得完整度、③新鮮度＋②④占位；承 F5 文字線框版位，客戶 2026-12-09 核准版位）：卡標題、計數句式、卡尾句全為執行組暫擬，正式用字走原核准流程
-    _w("axis_completeness_title", "取得完整度", _SRC_EXEC),
-    _w("axis_freshness_title", "新鮮度", _SRC_EXEC),
-    _w("axis_correctness_title", "正確性", _SRC_EXEC),
-    _w("axis_onebrain_title", "OneBrain 分析完整度", _SRC_EXEC),
     _w("axis_obtained", "已取得 {a}／應有 {n} 項", _SRC_EXEC),
     _w("axis_breakdown", "缺資料 {m} ｜ 取數失敗 {f} ｜ 尚未設定 {u} ｜ 無法判定 {d}", _SRC_EXEC),
     _w("axis_gaps", "其中 {g} 項證據欄位有缺口", _SRC_EXEC),
-    _w("axis_no_list", "尚無應有項清單", _SRC_EXEC),
     _w("axis_none_judgeable", "沒有可判定新鮮度的項目", _SRC_EXEC),
-    _w("axis_delay", "延遲 {d} 日（取得日減資料日，不是距今）", _SRC_EXEC),
     _w("axis_delay_missing", "延遲算不出來", _SRC_EXEC),
     _w("axis_no_as_of", "{k} 項沒有資料日，不判新鮮度", _SRC_EXEC),
-    _w("axis_footer_completeness", "取得完整度高不代表可用，也不代表已授權。", _SRC_EXEC),
-    _w("axis_footer_freshness", "延遲不是距今；新鮮度資訊不代表可用，也不代表已授權。", _SRC_EXEC),
+    _w("axis_footer_freshness", "延遲不是距今；新鮮度資訊不代表可用。", _SRC_EXEC),
     _w("axis_placeholder_correctness", "檢查清單與母集尚未核定", _SRC_EXEC),
     _w("axis_placeholder_onebrain", "分析母集與資料產生端尚未核定", _SRC_EXEC),
     # 💼 離線示範頁（A-AST-MOUNT-FAKE-1；客戶 2026-11-25 方案甲）：四句為客戶已核准字樣（逐字），OneBrain 槽字樣為執行組暫擬

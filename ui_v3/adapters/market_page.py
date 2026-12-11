@@ -207,7 +207,7 @@ def _compare_notes(comparison, card: ChartCard, by_key: dict, tz) -> tuple:
     for result, series in zip(comparison.series, card.series):
         domain = by_key[result.key]
         info = fresh[result.key]
-        isolated = domain_state(domain)[1] == REASON_RESTRICTED_ISOLATED   # 來源隔離（權利未證，依規停用）：照實標示，不寫成一般缺資料、也不掛來源
+        isolated = domain_state(domain)[1] == REASON_RESTRICTED_ISOLATED   # 來源已隔離，暫停取數：照實標示，不寫成一般缺資料、也不掛來源
         notes.append(SeriesNote(
             result.key, _meta_status(series.meta),
             REASON_RESTRICTED_ISOLATED if isolated else _reason_for(series, card.disclosure.status),
