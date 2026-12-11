@@ -431,3 +431,50 @@ def test_not_fetched_count_excludes_rights_unverified_in_summary_and_log(monkeyp
     assert "抓不到:**1** 檔" in out and "保存權利未證，未寫入（HOLD，非失敗）:**1** 檔" in out
     rc, log = _run_main(monkeypatch, tmp_path, capsys, res)
     assert "1 檔抓不到" in log and rc == 1                # 隔離與權利未證都不算進「抓不到」
+
+
+# ══ O1 comment 7612855120：權利分支端到端鎖（只加測試）═══════════════════════════
+def _stub_success_unverified_source(monkeypatch):
+    """stub 成功取數＋『非隔離的未核來源』：隔離早退繞過、主機／單位皆非隔離、登記簿不放行 → persist_gate 判 rights_unverified。"""
+    import pandas as pd
+    import services.moneydj_fetcher as MF
+    import services.nav_history_gs as GS
+    import services.nav_history_store as NS
+    monkeypatch.setattr(RS, "is_isolated_moneydj_persist", lambda: False)
+    monkeypatch.setattr(RS, "is_isolated_unit", lambda u: False)
+    monkeypatch.setattr(RS, "host_status", lambda h: None)
+    s = pd.Series([10.0, 10.1], index=pd.to_datetime(["2024-01-02", "2024-01-03"]), dtype=float)
+    monkeypatch.setattr(MF, "auto_fetch_moneydj", lambda code, **kw: {"series": s, "fund_name": "X"})
+    monkeypatch.setattr(GS, "is_enabled", lambda: True)
+    monkeypatch.setattr(GS, "load_points", lambda *a, **k: [])
+    monkeypatch.setattr(GS, "append_points", lambda pts, **kw: {"written": len(pts), "skipped": 0})
+    monkeypatch.setattr(NS, "_save_cache_series", lambda c, x: None)
+    monkeypatch.setattr(NS, "_load_cache_series", lambda c: pd.Series(dtype=float))
+
+
+@pytest.mark.isolation_default
+def test_e2e_unverified_source_rows_carry_structured_code_and_hold_exit1(monkeypatch, tmp_path, capsys):
+    _stub_success_unverified_source(monkeypatch)
+    monkeypatch.setattr(W, "_load_client_and_holdings_sheet", lambda: (object(), "SID"))
+    monkeypatch.setattr(W, "_gather_codes", lambda c, s: ["AAA11", "BBB22"])
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    summ = tmp_path / "s.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    import services.nav_history_store as NS
+    out = NS.backfill_to_gs(["AAA11", "BBB22"])
+    assert [r["reason_code"] for r in out["results"]] == [RS.SOURCE_RIGHTS_UNVERIFIED] * 2   # 結構化碼必須存在
+    rc = W.main([])
+    cap = capsys.readouterr()
+    text = cap.out + cap.err + summ.read_text(encoding="utf-8")
+    assert rc == 1                                                    # 不掩紅
+    assert "HOLD" in text and "保存權利未證=2 檔" in text            # 權利分支生效
+    assert "全數抓不到" not in text and "抓不到:**0** 檔" in text    # 沒被當成真取數失敗
+
+
+def test_not_fetched_count_deducts_rights_unverified_exactly(monkeypatch, tmp_path, capsys):
+    """鎖『抓不到』＝n_fail − blocked − isolated − rights（兩處：summary 與 log），各扣一檔。"""
+    res = _res([_rts("AAA11"), _rts("BBB22"), _iso("CCC33"), _row("DDD44", "抓不到"), _row("EEE55", None, 5)], gs_written=1)
+    out = _summary_only(monkeypatch, tmp_path, res)
+    assert "抓不到:**1** 檔" in out
+    _, log = _run_main(monkeypatch, tmp_path, capsys, res)
+    assert "1 檔抓不到" in log
