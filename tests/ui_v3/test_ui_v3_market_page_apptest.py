@@ -178,7 +178,9 @@ def test_evidence_cards_and_missing_groups_are_present_and_missing_stays_missing
     text = plain(page_text(at))
     for code in ("MKT-1", "MKT-2", "MKT-3"):
         assert html_count(at, f'data-card="{code}"') == 1
-    assert "▸ 尚未取得（7 項）" in [e.label for e in at.expander]
+    # BL-0614 (3)β（本人 2026-12-11 核方向）：標題直接列出缺項名稱（舊標題只有數量；字樣候選待 Copy 核）
+    missing_titles = [e.label for e in at.expander if e.label.startswith("▸ 尚未取得（7 項）：")]
+    assert len(missing_titles) == 1 and all(n in missing_titles[0] for n in ("台股成交量", "NASDAQ", "MSCI EM"))
     assert "▸ 各項資料狀態" in [e.label for e in at.expander]
     assert "▸ 來源與限制" in [e.label for e in at.expander]
     assert "Yahoo Finance ^TWII（非 TWSE 官方）" in text

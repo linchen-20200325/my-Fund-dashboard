@@ -436,11 +436,13 @@ def render_form() -> Optional[str]:
     return raw if submitted else None
 
 
-def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None) -> None:
+def render_card(view: FundLookupView, *, nav: Optional[ExpNavView] = None, before_slot=None) -> None:
     import streamlit as st
 
     st.markdown(lookup_card_html(view, nav=nav), unsafe_allow_html=True)
     render_browse()   # 「依條件篩選」正式骨架（無假資料；來源未接線時為空態）
+    if before_slot is not None:
+        before_slot()   # BL-0614 (10)A：頁尾決策流一行在槽之上（由 app_preview 注入；本檔不得 import ui_v3.pages，保持匯入白名單）
     st.markdown(onebrain_slot_html(), unsafe_allow_html=True)   # r06 §2／S0 §2 第4列：每個投資頁頁底恆有唯一靜態 OneBrain 槽（恆「未啟用」；不依查詢狀態、不接證據）
 
 

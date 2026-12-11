@@ -26,6 +26,7 @@ STATUS_PENDING = "pending"
 _SRC_81 = "81 第 3.1 節「擬：」（PENDING，待客戶定字）"
 _SRC_UIV2 = "沿用 ui_v2 既有字樣（核准狀態未查證）"
 _SRC_EXEC = "執行組暫擬（Preview 用；可被客戶推翻）"
+_SRC_BL0614 = "BL-0614 候選字樣（本人 2026-12-11 核介面方向；字樣 Copy 待核，不是已核准文字）"
 _SRC_AI_PAGE = "「AI」頁名取自 DEC-2026-11-03-11 (4) 導覽短標；「不呼叫任何 AI」沿用 ai_demo.unwired_note 既有句尾；NOTE-LEAK-1364（總管2 讀回核可 #1296 comment 7431413609） N3 修頁名誤指（舊句寫「設定頁」）"
 
 
@@ -93,6 +94,15 @@ _LIST = (
     _w("evidence_no_rule_note", "僅列已取得的觀測值，沒有正式規則可判定", _SRC_EXEC),
     # 尚未取得／各項狀態
     _w("missing_group_title", "▸ 尚未取得（{n} 項）", _SRC_81),
+    # ── BL-0614 本人 2026-12-11 核方向（#1296 c7581269117）後的**候選字樣**：全部 Copy 待核（不是已核准字樣；本人預覽核可前不得合併）──
+    _w("missing_group_title_named", "▸ 尚未取得（{n} 項）：{names}", _SRC_BL0614),
+    _w("missing_names_sep", "、", _SRC_BL0614),
+    _w("reason_nonpositive_excluded", "原值 ≤ 0 已剔除，不納入歸一化", _SRC_BL0614),
+    _w("note_last_obs_shifted", "{label}：最新一筆（{latest}）為非正值已剔除，改用 {used}", _SRC_BL0614),
+    _w("flow_title", "決策流", _SRC_BL0614),
+    # 來源隔離（O1 實測 main 7b672c84）：預設隔離下主序列為灰 missing（restricted_source_isolated），須與「資料未備」「取數失敗」區分
+    _w("reason_source_isolated", "來源已隔離（權利未證，依規停用）", _SRC_BL0614),
+    _w("source_isolated_line", "{label} 來源已隔離（權利未證，依規停用），本次未取得資料", _SRC_BL0614),
     _w("status_group_title", "▸ 各項資料狀態", _SRC_81),
     _w("missing_taiex_volume", "台股成交量", _SRC_UIV2),
     _w("missing_market_stats", "市場統計", _SRC_UIV2),

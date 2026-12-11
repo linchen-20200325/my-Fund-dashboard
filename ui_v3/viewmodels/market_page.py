@@ -223,6 +223,9 @@ class MarketPageModel:
     missing: Tuple[DomainStatus, ...]
     statuses: Tuple[DomainStatus, ...]
     freshness_state: str = "undetermined"
+    # 「來源與限制」展開區補列的來源行（BL-0614 (2)B）：((label_key, 來源字串), …)。只含有值且有來源者；MKT-1 依 F5-VIX-IDENTITY-MAP-1 設計不列、
+    # 不借用其他路徑的來源；沒有來源＝不列（不補「—」）。EvidenceFact 不帶 source（設計鎖）。
+    source_lines: Tuple[Tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if self.view not in PRIMARY_VIEWS:
@@ -233,6 +236,9 @@ class MarketPageModel:
             raise TypeError("primary_card 必須是 ChartCard")
         if self.freshness_state != "undetermined":
             raise ValueError("門檻未裁示前 freshness_state 只能是 undetermined")
+        if not isinstance(self.source_lines, tuple) or not all(
+                isinstance(x, tuple) and len(x) == 2 and all(isinstance(t, str) and t.strip() for t in x) for x in self.source_lines):
+            raise TypeError("source_lines 必須是 (label_key, source) 非空字串二元組的 tuple")
         if len(self.evidence_cards) > 3:
             raise ValueError("依據卡至多 3 張（UI-12 (3)）")
         if len(self.secondary) > 2:

@@ -150,7 +150,9 @@ def _render_exp_unwired() -> None:
     view = st.session_state.get(page.KEY_VIEW, not_queried())
     if not isinstance(view, FundLookupView):
         raise TypeError(f"session 的查詢結果型別錯誤：{type(view).__name__}（不猜、不忽略）")
-    page.render_card(view)
+    from ui_v3.pages import chrome
+
+    page.render_card(view, before_slot=chrome.render_decision_flow)
 
 
 def _render_exp() -> None:
@@ -189,8 +191,13 @@ def main() -> None:
 
     mode_token = tokens.use_mode(theme_pref.resolve_theme(st.session_state, st.query_params).mode)
     try:
-        chrome.render_navigation(st_pages, next((p.slug for p in pages if p.title == navigation.title), None))   # 五頁導覽（側欄＋手機頁首 S1 五格）；未掛載的頁可見但不可進，不建空殼
-        navigation.run()
+        current_slug = next((p.slug for p in pages if p.title == navigation.title), None)
+        flow_token = chrome.use_flow(st_pages, current_slug)   # 頁尾決策流脈絡（BL-0614 (10)A）；run 結束 reset
+        try:
+            chrome.render_navigation(st_pages, current_slug)   # 五頁導覽（側欄＋手機頁首 S1 五格）；未掛載的頁可見但不可進，不建空殼
+            navigation.run()
+        finally:
+            chrome.reset_flow(flow_token)
     finally:
         tokens.reset_mode(mode_token)
 
