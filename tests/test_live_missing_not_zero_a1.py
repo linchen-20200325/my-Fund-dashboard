@@ -2,7 +2,7 @@
 A3 已撤回：replacement_candidate 僅舊 UI 可達（舊 UI 停用），不施工。
 
 A1 `policy_supplement_repository._process_policy_tab`：div_cash_pct 缺值／不明不再被填成 100。
-A2 `us_indicators.calc_macro_phase` 警示以中性預設補缺：呼叫端只在舊 UI（ui/、ui/views），ui_v3／mcp／scripts 不可達 → 僅登記，未施工。
+A2 `us_indicators.calc_macro_phase` 警示以中性預設補缺：**MCP 可達**（mcp_server/tools_macro.py:84），屬 BL-0546；其 alerts 缺值揭露已另以 alerts_unevaluated 處理（見 test_live_missing_not_zero_macro_alerts.py），ui_v3／scripts 不可達。
 """
 from __future__ import annotations
 

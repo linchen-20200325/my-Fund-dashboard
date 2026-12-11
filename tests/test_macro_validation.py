@@ -91,9 +91,28 @@ def test_aggregate_score_neutral():
 
 
 def test_aggregate_score_empty_dict():
-    """空字典 → 預設 5 / 復甦（避免崩潰）。"""
+    """空字典 → Missing（NaN／資料不足）；不得回中性 5.0／復甦（Missing≠中性，BL-0546 同根因）。"""
+    import math
     score, phase = aggregate_score({})
-    assert score == 5.0
+    assert math.isnan(score) and phase == "資料不足"
+
+
+def test_aggregate_score_zero_total_weight_is_missing_not_neutral():
+    """total_w≤0（無有效權重）→ NaN／資料不足，與空集合一致；不得回中性 5.0（BL-0546 同根因）。"""
+    import math
+    for scored in ({"A": (0.0, 0.0)}, {"A": (-1.0, 0.0)}):
+        score, phase = aggregate_score(scored)
+        assert math.isnan(score) and phase == "資料不足"
+
+
+def test_series_excludes_days_without_any_indicator_and_discloses():
+    """無任何指標涵蓋的日期：不進序列（不混入 5.0 中性），並於 attrs 揭露天數。"""
+    import math
+    df = calc_macro_score_series({}, years=2, freq="ME", prefer_parquet=False)
+    assert df.empty and df.attrs.get("n_days_no_indicator", 0) > 0
+    # 序列中不得出現 NaN／假中性分數
+    if not df.empty:
+        assert not df["score"].isna().any()
 
 
 # ──────────────────────────────────────────────────────────────

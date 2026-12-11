@@ -52,7 +52,7 @@ def test_parse_holdings_with_sector_allocation():
     assert out["top_holdings"][0]["name"] == "TSMC"
     secs = {s["name"]: (s["pct"], s["amount"]) for s in out["sector_alloc"]}
     assert secs["科技"] == (40.0, 1000.0)
-    assert secs["金融"] == (30.0, 0.0)  # 缺 amount → 0.0
+    assert secs["金融"] == (30.0, None)  # 缺 amount → None（2026-12-10 P1 D2：缺值不偽裝成 0.0）
 
 
 def test_parse_holdings_asset_allocation_only():

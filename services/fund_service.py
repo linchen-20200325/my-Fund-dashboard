@@ -25,6 +25,8 @@ import numpy as np
 from shared.colors import GRAY_55, MATERIAL_GREEN, MATERIAL_ORANGE, MATERIAL_RED, MD_DEEP_ORANGE_400, MD_GREEN_A200, MD_PURPLE_500, TRAFFIC_NEUTRAL, WARN_AMBER
 from shared.data_quality import BUY_MODE_RANGE_FALLBACK, assess_window_coverage  # §1 疑義標註 SSOT
 from shared.signal_thresholds import (  # v19.74 W2 SSOT
+    ADR_COVERAGE_CAP_DAYS,
+    ADR_COVERAGE_FULL_DAYS,
     TRADING_DAYS_PER_YEAR,
     NEAR_DIVIDEND_WARNING_PCT,
     HOLDINGS_NAV_SANITY_LOWER_RATIO,
@@ -965,7 +967,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 _ret_1y_div_count = None
 
     # 2026-10-23 裁示 1B:年化配息率 SSOT 公式 = 近 12 個月**實際**配息合計 ÷ 最新淨值 × 100。
-    # 窗口 = (anchor 往前 12 個月的同一天, anchor](日曆月,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
+    # 窗口 = (anchor 往前 12 個月的同一天；錨為月底則取 12 個月前同月最後一日, anchor](日曆月,客戶裁示 D,`shared/dividend_window.py`),anchor = 最後一筆 NAV 日期。窗內**無配息紀錄 → None**
     # (不是 0:0 是「這檔不配息」的真實值,None 是「沒有資料可算」,§1 兩者要分得開)。
     # `annual_div` = 該 12M 合計、`monthly_div` = annual_div / 12,同樣無紀錄 → None。
     # 舊公式「平均單次配息 × 偵測頻率 ÷ 淨值」已退役 —— 它把 3 個月的紀錄乘成一整年,
@@ -1027,7 +1029,7 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                 if _ddt == pd.Timestamp.min:
                     continue
                 # 2026-12-10（DEC-2026-10-23-02 1B「近 12 個月」＝日曆月；原 365 天在閏年偏離）：
-                # 窗口 (anchor 往前 12 個月同一天, anchor]，以日曆日比較（無 tz-aware／naive 混用問題）
+                # 窗口 (anchor 往前 12 個月同一天（錨為月底→12 個月前同月最後一日）, anchor]，以日曆日比較（無 tz-aware／naive 混用問題）
                 _in_win = _in_adr_window(_ddt, _adr_anchor)
                 if _in_win:
                     _adr_sum += _amt
@@ -1043,11 +1045,11 @@ def calc_metrics(s: pd.Series, divs: list, risk_override: dict = None) -> dict:
                         _earliest = min(_valid_dts)
                         _adr_coverage_days = int(min((_adr_anchor.tz_localize(None) if _adr_anchor.tzinfo else _adr_anchor)
                                                      - (_earliest.tz_localize(None) if _earliest.tzinfo else _earliest),
-                                                     pd.Timedelta(days=365)).days)
+                                                     pd.Timedelta(days=ADR_COVERAGE_CAP_DAYS)).days)
                     except (TypeError, ValueError):
                         _adr_coverage_days = None
                 _adr_partial = bool(
-                    (_adr_coverage_days is not None and _adr_coverage_days < 335)
+                    (_adr_coverage_days is not None and _adr_coverage_days < ADR_COVERAGE_FULL_DAYS)
                     or (_adr_div_count < div_freq_n)
                 )
         # 穩定度仍看「最近一個配息週期」的逐筆變異(與年化率不同概念,不動)
@@ -1668,6 +1670,9 @@ def get_latest_vix() -> "float | None":
         return v if v == v and v > 0 else None    # NaN / 非正 → None
     except Exception:  # noqa: BLE001 — VIX 為加值輸入,抓不到不阻斷 235(退兩維判燈)
         return None
+
+
+# 年化配息率（ADR）涵蓋天數門檻 ADR_COVERAGE_CAP_DAYS／ADR_COVERAGE_FULL_DAYS：SSOT 在 shared/signal_thresholds.py（D10；與 350 天 NAV 窗是不同量）。
 
 
 _FX_FFILL_LIMIT_DAYS = 5   # 週末＋連假；超過視為來源缺口，不填（走 spot provenance）
