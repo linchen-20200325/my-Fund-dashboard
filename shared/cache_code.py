@@ -16,11 +16,17 @@ _CACHE_CODE_RE = re.compile(CACHE_CODE_PATTERN)
 
 
 def safe_cache_code(code: object) -> str:
-    """回正規化後（strip＋upper）的安全代碼；不合格 raise ValueError（訊息不含完整原值，只含長度與前 8 碼的 repr）。"""
+    """回正規化後（strip＋upper）的安全代碼；不合格 raise ValueError（訊息只含類型／長度／原因，不含任何輸入片段）。"""
     # 先驗 ASCII 再 upper：`"ſ".upper()=="S"`、`"ı".upper()=="I"`、`"ﬁ".upper()=="FI"` 等 Unicode 別名經 upper 會變成合格字元而繞過格式閘。
     text = code.strip() if isinstance(code, str) and code.isascii() else ""
     text = text.upper()
     if not _CACHE_CODE_RE.fullmatch(text):
-        shown = repr(code[:8]) if isinstance(code, str) else type(code).__name__
-        raise ValueError(f"快取代碼格式不合格（須為 [A-Z0-9]{{3,30}} 可帶 -[A-Z0-9]{{2,20}}）：{shown}…")
+        # 只報類型、長度與失敗原因，不回顯輸入任何片段（GPT 12/11 ③；與 N1/N2 同一遮罩原則）
+        if not isinstance(code, str):
+            why = f"類型 {type(code).__name__}"
+        elif not code.isascii():
+            why = f"含非 ASCII 字元，長度 {len(code)}"
+        else:
+            why = f"長度 {len(code.strip())} 或字元不符"
+        raise ValueError(f"快取代碼格式不合格（須為 [A-Z0-9]{{3,30}} 可帶 -[A-Z0-9]{{2,20}}）：{why}")
     return text

@@ -58,6 +58,7 @@ def test_main_all_fetch_returned_none_does_not_send(monkeypatch):
 
 
 def test_main_dry_run_prints_summary(monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)   # 本機路徑；CI 路徑遮罩見 test_privacy_ci_log_redaction.py
     _patch_readers(monkeypatch, held=["TLZF9"], watch=["TLZF9", "JFZN3"])   # TLZF9 重複
     seen = {}
 
