@@ -245,6 +245,20 @@
       "class": "unknown",
       "basis": "G1 #1435 c7574327209（#1554 來源權利盤點）：c7478810655 §1 權利『未評估』、條款全缺（NV）；DEC-2026-10-29 另載 results[0] 採用行為未核准；**不得寫成已授權**",
       "decided": "2026-12-10"
+    },
+    {
+      "unit": "ogd_index:11755",
+      "source": "data.gov.tw 資料集 11755 發行量加權股價指數歷史資料（TWSE indicesReport/MI_5MINS_HIST?response=open_data；僅最新月份每日 OHLC）",
+      "class": "open_attrib",
+      "basis": "G1 #1296 c7615978871（F04）：授權 OGDL v1 成立、須顯名。本人 2026-12-11 核准升級並限定啟用：僅此單一已核 CSV URL、全系統每日收盤後至多 1 次實際 GET、不重試、完整顯名、不落地、不進公開資料庫（本登記僅為來源權利判定，不授權寫入 fund.db／Sheet／pages／匯出；啟用旗標預設 off，開啟另由 AI2 收口）",
+      "evidence_url": "https://github.com/linchen-20200325/my-Fund-dashboard/issues/1296#issuecomment-7615978871",
+      "reviewed_by": "G1 #1296 c7615978871（非作者）",
+      "review_by": "2027-06-11",
+      "attribution_text": "金融監督管理委員會證券期貨局（臺灣證券交易所）｜發行量加權股價指數歷史資料（data.gov.tw 資料集 11755）｜上架 2017-05-23；詮釋資料更新日 2024-12-05（官方未載版本號）｜依政府資料開放授權條款－第1版釋出：https://data.gov.tw/license",
+      "required_in": "任何顯示或匯出此序列之處（UI 使用處與資料 meta）",
+      "license_id": "OGDL-Taiwan-1.0",
+      "dataset_url": "https://data.gov.tw/dataset/11755",
+      "decided": "2026-12-11"
     }
   ],
   "isolation": {
