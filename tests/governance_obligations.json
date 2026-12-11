@@ -978,6 +978,14 @@
      [
       "規範句：本點不要求完成所有舊項才准接",
       "本點不要求完成所有舊項才准接新項，不是全域\\ Gate"
+     ],
+     [
+      "規範句：未完成工作僅在有證據過期時退出",
+      "未完成工作僅在有證據過期（核第一手出處、現行\\ caller\\ 與依賴）時退出，其餘持續執行"
+     ],
+     [
+      "規範句：久未結不等於過期；真互斥雙 ID 交 GPT 裁",
+      "久未結不等於過期；新舊任務真互斥時，以雙\\ ID\\ 提交\\ GPT\\ 總管裁定保留哪個，裁定前兩者皆保留未結"
      ]
    ]
   },
@@ -11464,8 +11472,12 @@
      "\\*\\*不得\\*\\*由寫下該\\ ratchet\\ 的\\ \\#802\\ NAV\\ 重試實作組承接"
     ],
     [
-     "規範句：現況已被 `tests/test",
-     "現況已被\\ `tests/test_nav_append_retry\\.py::test_known_gap_non_transient_statuses_are_currently_retried`\\ 以\\ ratchet\\ 釘住（該測試自陳「釘的是現況，不是應然」）"
+     "規範句：非暫時性狀態碼曾被重試",
+     "非暫時性狀態碼\\*\\*曾被重試\\*\\*，且\\*\\*文件與行為不符\\*\\*（\\*\\*2026\\-09\\-07\\ 已修\\*\\*：400／404／407\\ 第一次失敗即拋、只呼叫\\ 1\\ 次）"
+    ],
+    [
+     "規範句：修復後已由 `tests/test",
+     "修復後已由\\ `tests/test_nav_append_retry\\.py::test_known_gap_non_transient_statuses_are_no_longer_retried`\\ 釘住應然（新增獨立重試軸\\ `is_transient_gspread_error\\(\\)`，冷卻分類\\ `kind_for_status`／`kind_for_gspread_error`\\ 原封不動）"
     ]
    ]
   },
@@ -12083,8 +12095,12 @@
      "\\*\\*不得\\*\\*由寫下該\\ ratchet\\ 的\\ \\#802\\ NAV\\ 重試實作組承接"
     ],
     [
-     "規範句：現況已被 `tests/test",
-     "現況已被\\ `tests/test_nav_append_retry\\.py::test_known_gap_non_transient_statuses_are_currently_retried`\\ 以\\ ratchet\\ 釘住（該測試自陳「釘的是現況，不是應然」）"
+     "規範句：非暫時性狀態碼曾被重試",
+     "非暫時性狀態碼\\*\\*曾被重試\\*\\*，且\\*\\*文件與行為不符\\*\\*（\\*\\*2026\\-09\\-07\\ 已修\\*\\*：400／404／407\\ 第一次失敗即拋、只呼叫\\ 1\\ 次）"
+    ],
+    [
+     "規範句：修復後已由 `tests/test",
+     "修復後已由\\ `tests/test_nav_append_retry\\.py::test_known_gap_non_transient_statuses_are_no_longer_retried`\\ 釘住應然（新增獨立重試軸\\ `is_transient_gspread_error\\(\\)`，冷卻分類\\ `kind_for_status`／`kind_for_gspread_error`\\ 原封不動）"
     ]
    ]
   },

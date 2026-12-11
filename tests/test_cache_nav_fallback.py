@@ -64,7 +64,7 @@ def test_cache_path_points_to_repo_root(_seed_cache):
 
 def test_src_cache_files_missing_returns_empty():
     """檔案不存在 → 回空 Series(§1 不炸、不造假)。"""
-    s = _src_cache_files("NOSUCHCODE_ZZZ")
+    s = _src_cache_files("NOSUCHCODEZZZ")      # 合法代碼文法（無底線）但無檔 → 空；不合格格式見 test_cache_code_safety
     assert isinstance(s, pd.Series) and s.empty
 
 

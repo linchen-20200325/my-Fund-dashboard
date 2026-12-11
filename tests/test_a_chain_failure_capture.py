@@ -50,7 +50,10 @@ CHANGED_METRICS_KEYS_1B = frozenset({"annual_div", "monthly_div", "annual_div_ra
                                      "std_reason", "annual_div_rate_coverage_days", "annual_div_rate_partial",
                                      # 2026-12-10：3 年／5 年窗口資料不足 → None（原退用 std_2y／全序列冒充）。黃金檔是修前錄的、
                                      # 不得重產；`std_multi_cn` 兩邊同時拿掉，新語意由 `tests/test_std_window_insufficient_is_none.py` 釘住。
-                                     "std_multi_cn", "std_multi"})
+                                     "std_multi_cn", "std_multi",
+                                     # 2026-12-11 B1：`risk_metric_meta` 新增兩個揭露鍵（年化標準差各窗實際筆數／退化、`std_2y` 取值基準）；
+                                     # 純新增、不改既有值；黃金檔不重產，新鍵語意由 `tests/test_b1_std_window_disclosure.py` 釘住。
+                                     "std_windows", "std_2y_basis"})
 
 
 def _strip(value, keys: frozenset):

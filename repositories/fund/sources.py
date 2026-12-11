@@ -1399,7 +1399,8 @@ def _src_cache_files(code: str) -> "pd.Series":
     # v19.319 修路徑 bug:GitHub Actions 寫入 repo 根目錄 cache/nav/(scripts/fetch_nav_cache.py
     # CACHE_DIR = __file__.parent.parent / cache/nav)。本檔 = repositories/fund/sources.py,
     # 原 .parent 指到 repositories/fund/cache/nav(不存在)→ 永遠讀不到。parents[2] = repo 根。
-    cache_file = _Path(__file__).resolve().parents[2] / "cache" / "nav" / f"{code}.json"
+    from shared.cache_code import safe_cache_code
+    cache_file = _Path(__file__).resolve().parents[2] / "cache" / "nav" / f"{safe_cache_code(code)}.json"   # 格式不合格 → ValueError（Fail Loud，不拼路徑片段）
     if not cache_file.exists():
         return pd.Series(dtype=float)
     try:
