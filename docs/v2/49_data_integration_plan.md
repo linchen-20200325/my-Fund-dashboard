@@ -1099,6 +1099,10 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 5. 帳號、風險期限偏好、通知偏好、OneBrain 槽皆無實作
 ### 9.5 ⚙️ 資料與設定（SET；列數 N=28）
 
+**現況與候選分列（SET-01～09 共用讀法；現況行號為 main `b99ed6e1`，以符號名為準）**：
+- **現況（實碼）**：`ui_v3/viewmodels/settings_health.py`（約 L67–89）僅 market／rates 共 5 鍵有列，其餘六類（fund／nav／holdings／dividend／fx／macro_cycle）覆蓋態為 `not_evaluated`；`ui_v3/pages/settings_health.py`（約 L201–210）四軸函式存在，但 render（約 L245–264）未呼叫；`ui_v3/app_preview.py`（約 L137）標的頁無快照、持有頁 unwired。下表「現行實作」欄即此現況。
+- **候選（非現況）**：GPT 2026-12-11 已核健康中心一般版面＝首屏摘要→四軸獨立卡→八類逐項可篩選→取數與分析紀錄→進階診斷預設收合→偏好；正式掛載、分母、閾值仍具名 HOLD，不因版面已核而視為已實作或已放行。
+
 | ID | 資料需求 | 來源→欄位 | 分母 | 取數方式／頻率 | 現行實作 | 權利 | L0–L4 | 缺口 | 類型／canonical（草稿，待核） |
 |---|---|---|---|---|---|---|---|---|---|
 | SET-01 | 全站應有資料產品清單（需求母集與來源台帳） | 無來源；`expected_items[category]`→`CategoryCompleteness.expected_keys` | 未定義（市場候選10、B線7鍵，其餘六類無清單） | 無取數；純函式 `build_completeness` | `ui_v3/viewmodels/settings_health_completeness.py:156`；無 production caller（`:2`） | 無 | 無 | 只有「實際取得」有VM；母集與台帳無實體內容 | NV（未入 C1 映射草稿，類型未核） |
