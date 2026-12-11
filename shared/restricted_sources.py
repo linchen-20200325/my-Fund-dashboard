@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import os
 
 from shared.source_license import load_registry
@@ -133,16 +135,87 @@ def host_status(host: str) -> str | None:
     return None
 
 
+# ── 隔離事件收集（D1 補三十五）：各來源函式常把 OSError 吞成「空結果」，隔離原因碼就此遺失。
+#    呼叫端（A 鏈 L2 轉接）用 `collect_isolation_events()` 包住一次取數，範圍內被擋的主機訊息都記在這裡，
+#    取數結束若沒有序列／配息，就能如實說「被隔離」而非「回傳 0 筆」。範圍外為 no-op；僅同執行緒（contextvar）。
+_EVENTS: "contextvars.ContextVar[list | None]" = contextvars.ContextVar("restricted_isolation_events", default=None)
+
+
+class IsolationEvents(list):
+    """擋下的訊息（含 REASON 碼）。`passed`＝範圍內**未被擋、實際放行**的連線檢查次數：>0 代表同一次取數還有別的來源真的連出去過，
+    其失敗（若有）不是隔離造成的 → 呼叫端不得把整體失敗降成「只是被隔離」（P1 c7606251831 混合原因）。"""
+    passed: int = 0
+
+    @property
+    def pure(self) -> bool:
+        """只有隔離、沒有任何放行的連線 → 失敗原因全部是隔離。"""
+        return bool(self) and self.passed == 0
+
+
+@contextlib.contextmanager
+def collect_isolation_events():
+    """範圍內 `check_url`／`check_host` 擋下的訊息（含 REASON 碼）依序記進回傳物（list 子類，附 `passed`／`pure`）。可巢狀（內層獨立）。"""
+    try:   # G1 S1：守衛原為 infra.proxy import 副作用；僅 import 部分模組時三層未裝 → 進入範圍即冪等補裝（失敗不阻斷：僅少了放行計數）
+        install_egress_guard()
+    except Exception:  # noqa: BLE001
+        pass
+    events = IsolationEvents()
+    token = _EVENTS.set(events)
+    try:
+        yield events
+    finally:
+        _EVENTS.reset(token)
+
+
+def _raise_isolated(msg: str):
+    ev = _EVENTS.get()
+    if ev is not None and msg not in ev:
+        ev.append(msg)
+    raise RestrictedSourceIsolated(msg)
+
+
+_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"})
+
+
+def _proxy_hosts() -> frozenset:
+    """環境變數設定的 forward proxy 主機（連 proxy 不是連來源，不得算放行）。"""
+    from urllib.parse import urlparse
+    out = set()
+    for k in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"):
+        v = os.environ.get(k, "").strip()
+        if v:
+            try:
+                h = urlparse(v if "://" in v else "//" + v).hostname
+            except ValueError:
+                h = None
+            if h:
+                out.add(h.lower())
+    return frozenset(out)
+
+
+def _note_passed(host: str = "") -> None:
+    """放行計數：以**實際目標主機**判定；loopback 與設定的 proxy 主機不算（否則 proxy 環境永遠被判成混合）。"""
+    ev = _EVENTS.get()
+    if ev is None:
+        return
+    h = _norm_host(host)
+    if h and (h in _LOOPBACK or h in _proxy_hosts()):
+        return
+    ev.passed += 1
+
+
 def check_url(url: str) -> None:
     st = blocked_host_status(url)
     if st:
-        raise RestrictedSourceIsolated(isolation_message(f"{_url_host(url)}［{st}］"))
+        _raise_isolated(isolation_message(f"{_url_host(url)}［{st}］"))
+    _note_passed(_url_host(url))
 
 
 def check_host(host: str) -> None:
     st = host_status(host)
     if st:
-        raise RestrictedSourceIsolated(isolation_message(f"{_norm_host(host)}［{st}］"))
+        _raise_isolated(isolation_message(f"{_norm_host(host)}［{st}］"))
+    _note_passed(host)
 
 
 _GUARD_FLAG = "_restricted_egress_guard"

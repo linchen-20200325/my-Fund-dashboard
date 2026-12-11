@@ -18,6 +18,7 @@ exit:缺 SA/GS 未啟用 → 2;讀取失敗 → 1;部分寫入失敗 → 1;成�
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -39,6 +40,11 @@ def _derive_ccy(name: str) -> "tuple[str, str]":
 def _mask(e) -> str:
     from infra.source_backoff import mask_text   # Actions log 公開（BL-0600 同一遮罩函式）
     return mask_text(e)
+
+
+def _who(e) -> str:
+    """CI（公開 Actions log）不印選股池代碼，只留「一筆」。"""
+    return "一筆" if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true" else str(e.code)
 
 
 def main() -> int:
@@ -75,10 +81,12 @@ def main() -> int:
 
     print(f"[fill_pool_currency] 選股池 {len(pool)} 檔;空白 currency 可補 {len(to_fill)} 檔"
           f",判不出 {len(skipped)} 檔")
-    for e, ccy, how in to_fill:
-        print(f"  ✏️  {e.code:<8} {e.name[:22]:<22} → {ccy}   ({how})")
-    for e in skipped:
-        print(f"  ⬜  {e.code:<8} {e.name[:22]:<22} → 判不出幣別,留空(請手動)")
+    if os.environ.get("GITHUB_ACTIONS", "").strip().lower() != "true":
+        # 公開 Actions log 不列選股池代碼／名稱（G1 #1296 c7605537883 L3）；本機才逐檔列
+        for e, ccy, how in to_fill:
+            print(f"  ✏️  {e.code:<8} {e.name[:22]:<22} → {ccy}   ({how})")
+        for e in skipped:
+            print(f"  ⬜  {e.code:<8} {e.name[:22]:<22} → 判不出幣別,留空(請手動)")
 
     if args.dry_run:
         print("[fill_pool_currency] --dry-run:僅列出,未寫入")
@@ -94,7 +102,7 @@ def main() -> int:
             add_or_update(e)                # upsert by code,其餘欄原樣保留
             n_ok += 1
         except Exception as ex:  # noqa: BLE001 — 單筆失敗續補其餘,末尾回非 0
-            print(f"[fill_pool_currency] {e.code} 寫入失敗:{type(ex).__name__}: {_mask(ex)}",
+            print(f"[fill_pool_currency] {_who(e)} 寫入失敗:{type(ex).__name__}: {_mask(ex)}",
                   file=sys.stderr)
     print(f"[fill_pool_currency] 已補 {n_ok}/{len(to_fill)} 檔 currency")
     return 0 if n_ok == len(to_fill) else 1
