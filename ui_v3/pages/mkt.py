@@ -143,7 +143,7 @@ _REASON_WORDING = {
     "missing": "reason_missing", "insufficient": "insufficient", "no_common_base": "reason_no_common",
     "too_few_common_days": "reason_few_common", "too_few_points": "reason_few_points",
     "no_source": "reason_no_source", "no_observation": "reason_no_observation",
-    "restricted_source_isolated": "reason_source_isolated",   # 受限來源隔離：與「資料未備」「取數失敗」區分（O1 實測；候選字樣，Copy 待核）
+    "restricted_source_isolated": "reason_source_isolated",   # 受限來源隔離：與「資料未備」「取數失敗」區分（O1 實測；字樣已核：GPT 核准 11 鍵，#1296 c7581269117）
     "nonpositive_excluded": "reason_nonpositive_excluded",   # BL-0614 (11)B：原值 ≤ 0 被剔除（候選字樣，Copy 待核）
 }
 
