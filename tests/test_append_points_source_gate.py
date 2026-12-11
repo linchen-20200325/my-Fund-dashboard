@@ -89,3 +89,21 @@ def test_all_production_callers_pass_a_source_label():
         assert re.search(r"(?:_gs_append|append_points)\([^)]*source=", txt), f
     store = (root / "services/nav_history_store.py").read_text(encoding="utf-8")
     assert '"src_label": src' in store
+
+
+# ── G1 should-fix①：user_upload 維持程式常數、放行集合與呼叫點不得擴充 ──────────────────────────
+def test_user_upload_allow_set_is_frozen_and_call_sites_are_exactly_two():
+    import re
+    from pathlib import Path
+    assert RS._PERSIST_OWN_DATA == frozenset({"user_upload"})      # 放行集合不得擴充（擴充須走 registry Gate）
+    root = Path(__file__).resolve().parents[1]
+    hits = []
+    for p in root.rglob("*.py"):
+        rel = p.relative_to(root).as_posix()
+        if rel.startswith(("tests/", ".git/")) or "/.venv/" in rel or rel.startswith(("venv/", ".venv/")):
+            continue
+        n = len(re.findall(r"source\s*=\s*[\"']user_upload[\"']|src_label\s*=\s*[\"']user_upload[\"']",
+                           p.read_text(encoding="utf-8", errors="ignore")))
+        if n:
+            hits.append((rel, n))
+    assert sorted(hits) == [("services/nav_history_gs.py", 1), ("ui/tab_manage.py", 1)], hits
