@@ -113,3 +113,23 @@ def test_nonfinite_guard_removed_mutant_turns_red(monkeypatch):
     monkeypatch.setattr(mi.math, "isfinite", lambda _x: True)
     _rows_out, _err, skipped = _rows([18.0, math.nan, 19.5, 20.0])
     assert not any("非有限值" in m for m in skipped)
+
+
+# ── 跨層鎖（AI2／D1 補三十三 (b)）：值域閘只管 B 線指標；TAIEX／S&P 的 ≤0 剔除揭露（excluded 日期／shifted）必須原樣保留到 L2 ──
+def test_last_nonpositive_taiex_point_keeps_excluded_date_and_shifted_flag_through_the_view():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent / "ui_v3"))
+    import market_stubs as ms
+    from services.v2_domain.normalization import normalize_pair
+    from ui_v3.adapters import market_page as adapter
+
+    td, ud = ms.long_tw_dates(), ms.long_us_dates()
+    tw_vals = ms.wave(len(td), 15000, 3.0, 400)
+    tw_vals[-1] = 0.0                                              # 最新一筆為 0
+    us_vals = ms.wave(len(ud), 4000, 1.5, 150)
+    view = ms.view(tw=(ms.taiex(td, tw_vals), None), us=(ms.sp500(ud, us_vals), None))
+    by_key = adapter._by_key(view)
+    comparison = normalize_pair({k: adapter._points(by_key[k]) for k in ("taiex", "sp500")}, "3M")
+    tw = [r for r in comparison.series if r.key == "taiex"][0]
+    assert len(tw.excluded_nonpositive_dates) == 1 and tw.last_obs_shifted is True   # 取數層未先吞掉揭露
