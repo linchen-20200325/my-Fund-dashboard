@@ -265,17 +265,19 @@ def page_health_with_covered():
     return sh.build_settings_health(rows, row_category=sh.DEFAULT_ROW_CATEGORY, coverage=sh.PHASE_1A_COVERAGE)
 
 
-def test_not_evaluated_wording_must_be_exact_not_substring(monkeypatch):
-    """突變：把「尚未評估」改成「未評估」，子字串比對仍會誤過；精確比對與逐處計數必須轉紅。"""
+def test_not_evaluated_wording_is_locked_to_the_rules_table(monkeypatch):
+    """D1 Low：鎖規則表（shared/ui_semantics）真值，不是測試內自改的文字——產品側把「尚未評估」改字（含改成「未評估」）時必須轉紅。"""
+    from shared.ui_semantics import rules
     env = Env(monkeypatch)
     at = env.session()
     env.visit(at, "set")
     text = md(at)
-    exact = W.text("hc_not_evaluated")
-    assert exact == "尚未評估" and text.count(exact) >= 1
-    mutated = text.replace("尚未評估", "未評估")
-    assert "未評估" in mutated                                            # 子字串檢查被突變「放過」＝不可靠
-    assert mutated.count("尚未評估") == 0 and text.count("尚未評估") >= 1   # 精確比對能抓到突變
+    approved = rules.approved("hc_not_evaluated").text
+    assert approved == "尚未評估"                                                   # 規則表真值（GPT 核准字樣）
+    assert W.text("hc_not_evaluated") == approved
+    assert text.count(f">{approved}<") >= 1                                       # 畫面逐處是規則表字樣（精確、非子字串）
+    assert not re.search(r"(?<!尚)未評估", re.sub(r"<[^>]+>", "", text))          # 不得出現被改短的「未評估」
+
 
 
 def test_isolated_row_renders_restricted_source_isolated_rights_reason_end_to_end(monkeypatch):
