@@ -157,6 +157,21 @@ def _points(domain: dict) -> Optional[list]:
     return [{"obs_date": p["obs_date"], "value_num": to_float(p["value_num"])} for p in domain["points"]]
 
 
+def _split_nonpositive(points: Optional[list]) -> tuple:
+    """單序列路徑的值域防線（P1 單序列 ≤0 斷言）：原值 ≤ 0 或非有限值的點不得以數值出現（卡片／圖點／迷你線）。
+    回 `(保留的點, 被剔除日期 tuple〔升冪〕)`；None（缺）原樣回 `(None, ())`。缺值（value_num=None）不算剔除，維持原樣。"""
+    if points is None:
+        return None, ()
+    keep, dropped = [], []
+    for p in points:
+        v = p["value_num"]
+        if v is not None and not (math.isfinite(v) and v > 0):
+            dropped.append(p["obs_date"])
+        else:
+            keep.append(p)
+    return keep, tuple(sorted(dropped))
+
+
 def _elapsed(as_of: Optional[str], fetched_at: Optional[str], tz) -> Optional[int]:
     if as_of is None or fetched_at is None:
         return None
@@ -220,7 +235,8 @@ def _single_primary(domain: dict, key: str, period: str, tz) -> tuple:
         meta = FactMeta(status=status, source=None, as_of=None, freshness_state=FRESH_UNDETERMINED, reason_code=reason)
         card = ChartCard(label, (ChartSeries(label, meta, ()),), period=period)
         return card, (SeriesNote(key, status, reason, None, None, None, None),), unit
-    sliced = periods.slice_period(_points(domain), period)
+    clean, _excluded = _split_nonpositive(_points(domain))
+    sliced = periods.slice_period(clean, period)
     last = sliced["last_obs"]
     if sliced["status"] == periods.STATUS_OK and source is not None:
         meta = FactMeta(status=STATUS_OK, source=source, as_of=last, freshness_state=FRESH_UNDETERMINED)
@@ -232,6 +248,8 @@ def _single_primary(domain: dict, key: str, period: str, tz) -> tuple:
                         freshness_state=FRESH_UNDETERMINED, reason_code=reason_code)
         series = ChartSeries(label, meta, ())
         note_status, note_reason = STATUS_UNDETERMINED, reason_code
+    # 兩欄維持 None（單序列路徑「未評估」的既有契約，#1624 鎖；缺值≠中性）：本批只保證 ≤0 點不以數值出現，
+    # 剔除日期／觀測日前移的揭露升級（`_split_nonpositive` 已回剔除日期）待 P1 裁示是否改為「已評估」。
     note = SeriesNote(key, note_status, note_reason, last, _elapsed(last, fetched_at, tz), source, fetched_at)
     return ChartCard(label, (series,), period=period), (note,), unit
 
@@ -252,6 +270,7 @@ def _spark(points: list) -> tuple:
 def _secondary_from_points(key, status, reason, points, unit, source, fetched_at, tz) -> SecondaryCard:
     if status != STATUS_OK:
         return SecondaryCard(key, status, reason, None, unit, None, None, None)
+    points, _excluded = _split_nonpositive(points)   # ≤0／非有限值不得成為卡片值或迷你線點
     last = _last_valid(points)
     if last is None or source is None:   # 有 ok 卻沒有可用值或來源：不補（無法判定的資料問題→缺）
         return SecondaryCard(key, STATUS_MISSING, "no_observation" if last is None else "no_source", None, unit, None, None, None)
