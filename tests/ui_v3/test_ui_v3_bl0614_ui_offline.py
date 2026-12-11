@@ -207,3 +207,13 @@ def test_isolated_compare_notes_carry_reason_and_no_source():
     notes = {n.key: n for n in _model(_iso_view(), ms.table(errors=_ISO_ERRORS, drop=tuple(_ISO_ERRORS))).primary_notes}
     for k in ("taiex", "sp500"):
         assert notes[k].reason_code == "restricted_source_isolated" and notes[k].source is None
+
+
+def test_cached_history_is_kept_when_isolated_error_present():
+    """GPT 02:56Z：隔離狀態與歷史快取分列——表內仍有合法歷史列時，該序列照實顯示值並保留「原」取得時點，不被抹成隔離、也不改成本次取得。"""
+    table = ms.table(errors={"vol_index": "restricted_source_isolated: x"})     # vol_index 有歷史列 ＋ 隔離錯誤
+    series = adapter._indicator_series(table, "vol_index")
+    assert series["status"] == adapter.STATUS_OK and series["reason"] is None
+    assert series["fetched_at"] == ms.FETCHED and series["points"]                # 原取得時點（非現在）
+    gone = adapter._indicator_series(ms.table(errors={"vol_index": "restricted_source_isolated: x"}, drop=("vol_index",)), "vol_index")
+    assert gone["status"] == adapter.STATUS_MISSING and gone["reason"] == adapter.REASON_RESTRICTED_ISOLATED and gone["fetched_at"] is None
