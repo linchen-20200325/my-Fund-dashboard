@@ -89,10 +89,24 @@ def test_non_whitelisted_urls_are_rejected(url):
     assert M._ogd_url_allowed(M.OGD_11755_URL) is True
 
 
-def test_changed_url_constant_is_refused_without_fetch(monkeypatch, calls):
+EXPECTED_URL = "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=open_data"   # 測試端獨立硬寫
+
+
+def test_constant_and_frozen_literal_and_expected_are_all_equal():
+    assert M.OGD_11755_URL == M._OGD_11755_URL_FROZEN == EXPECTED_URL
+
+
+@pytest.mark.parametrize("bad", [
+    "https://www.twse.com.tw/indicesReport/OTHER?response=open_data",      # 同主機他路徑
+    "http://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=open_data",   # http
+    "https://www.twse.com.tw.evil.example/indicesReport/MI_5MINS_HIST?response=open_data",   # 相似網域
+    "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=json",
+    EXPECTED_URL + "&x=1",
+])
+def test_changed_url_constant_is_refused_without_fetch(monkeypatch, calls, bad):
+    """常數被改（同主機他路徑／http／相似網域…）→ not_whitelisted、零封包（自檢比對獨立凍結字面值，不同源）。"""
     log, _ = calls
-    monkeypatch.setattr(M, "OGD_11755_URL", M.OGD_11755_URL + "&x=1")
-    monkeypatch.setattr(M, "_ogd_url_allowed", lambda u: False)
+    monkeypatch.setattr(M, "OGD_11755_URL", bad)
     assert M.fetch_ogd_taiex_latest_month()["status"] == "not_whitelisted" and log == []
 
 
@@ -254,3 +268,23 @@ def test_ttl_is_24h_not_shorter(monkeypatch, calls):
 
 def test_ttl_declared_value_is_86400():
     assert M._ogd_11755_fetch_cached.cache_info()["ttl_sec"] == 86400
+
+
+# ── D1 補七十八：未來日＝資料疑義 ────────────────────────────────────────────────────────
+@pytest.mark.parametrize("ahead", [1, 5])
+def test_future_last_data_date_is_doubtful_not_fresh_and_not_cached(calls, ahead):
+    log, fake = calls
+    fake.resp = _Resp(_csv(days_ago=(2, 1, -ahead)))
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "data_doubtful" and r["fresh"] is False
+    assert r["series"].empty and r["ohlc"].empty and "資料疑義" in r["note"]
+    assert r["as_of"] == str((_today() + pd.Timedelta(days=ahead)).date())
+    M.fetch_ogd_taiex_latest_month()
+    assert len(log) == 2                        # 不快取為 ok
+
+
+def test_today_as_last_data_date_is_fine(calls):
+    _, fake = calls
+    fake.resp = _Resp(_csv(days_ago=(2, 1, 0)))
+    r = M.fetch_ogd_taiex_latest_month()
+    assert r["status"] == "ok" and r["fresh"] is True and r["age_days"] == 0

@@ -307,9 +307,14 @@ def _ogd_11755_enabled() -> bool:
     return os.environ.get(OGD_11755_ENABLED_ENV, "").strip().lower() in ("1", "true", "yes")
 
 
+# 白名單的「獨立凍結字面值」：與上方 OGD_11755_URL 刻意各寫一次（不同源）。自檢比對的是這一個，
+# 故 OGD_11755_URL 被改成同主機他路徑／http／相似網域時，自檢必不通過（測試斷言兩者相等並鎖定改動）。
+_OGD_11755_URL_FROZEN = "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=open_data"
+
+
 def _ogd_url_allowed(url: str) -> bool:
-    """精確 URL 白名單（不是主機、不是前綴；大小寫與查詢參數都必須完全相同）。"""
-    return str(url) == OGD_11755_URL
+    """精確 URL 白名單（不是主機、不是前綴；大小寫與查詢參數都必須完全相同）；比對獨立凍結字面值，不與取數常數同源。"""
+    return str(url) == _OGD_11755_URL_FROZEN
 
 
 def _parse_ogd_date(raw) -> "pd.Timestamp | None":
@@ -411,6 +416,11 @@ def _ogd_11755_fetch_cached() -> dict:
     age = (pd.Timestamp(taipei_today()).normalize() - last).days
     res["as_of"] = str(last.date())                   # 以回應內最後資料日為準（不是取得日、不是詮釋資料更新日）
     res["age_days"] = int(age)
+    if age < 0:
+        # 最後資料日晚於今日（未來日）＝資料疑義：不得當新鮮、不得快取為 ok；序列與 OHLC 一律清空（缺≠新鮮）。
+        res.update(status="data_doubtful", fresh=False, series=pd.Series(dtype=float), ohlc=pd.DataFrame(),
+                   note=f"資料疑義：最後資料日 {res['as_of']} 晚於今日（+{-age} 日）")
+        return res
     res["series"].attrs.update({"source": "ogd_index:11755", "as_of": res["as_of"],
                                 "attribution": OGD_11755_ATTRIBUTION})
     if age > OGD_11755_MAX_STALE_DAYS:
@@ -424,7 +434,7 @@ def _ogd_11755_fetch_cached() -> dict:
 def fetch_ogd_taiex_latest_month() -> dict:
     """加權指數「最新月份」每日 OHLC（OGDL v1，data.gov.tw 11755）。啟用旗標預設關；關閉時不發任何封包。
 
-    回傳 dict：`status`（disabled／ok／stale／fetch_failed／redirected／empty／schema_changed／not_whitelisted）、`series`（收盤，空＝缺）、
+    回傳 dict：`status`（disabled／ok／stale／fetch_failed／redirected／data_doubtful／empty／schema_changed／not_whitelisted）、`series`（收盤，空＝缺）、
     `ohlc`、`as_of`（回應內最後資料日）、`fresh`、`age_days`、`attribution`（顯示／匯出必附）、`note`。
     ⚠️ 僅最新月份，不是 5 年歷史；不落地；呼叫端不得把結果寫入 fund.db／Sheet／公開資料。"""
     if not _ogd_11755_enabled():
