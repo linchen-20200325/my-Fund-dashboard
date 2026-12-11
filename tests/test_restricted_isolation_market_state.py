@@ -55,7 +55,7 @@ def test_isolated_reason_uses_dedicated_isolation_wording_not_missing_nor_unknow
     from ui_v3.pages.mkt import reason_span
     iso = reason_span(RS.REASON)
     assert mkt._REASON_WORDING[RS.REASON] == "reason_source_isolated"
-    assert 'data-pending-wording="reason_source_isolated"' in iso
+    assert "來源已隔離，暫停取數" in iso and "data-pending-wording" not in iso     # GPT 已核准字樣（純文字）
     assert iso != reason_span("missing") and iso != reason_span("not-a-code") and iso != reason_span("fetch_failed")
 
 

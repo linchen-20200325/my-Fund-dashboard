@@ -102,7 +102,7 @@ def test_shift_note_visible_with_both_dates(monkeypatch):
     m = re.search(r'data-note="last-obs-shifted">(.*?)</div>', html, re.S)
     assert m, "前移揭露不在摘要區"
     assert d[-1] in m.group(1) and d[-2] in m.group(1) and "非正值已剔除" in m.group(1)
-    assert 'data-pending-wording="note_last_obs_shifted"' in m.group(1)       # 候選字樣、Copy 待核
+    assert "data-pending-wording" not in m.group(1)                           # GPT 2026-12-11 已核准（規則表），畫面不再標 pending
 
 
 def test_no_shift_note_without_shift_and_on_single_series_views(monkeypatch):
@@ -121,7 +121,7 @@ def test_all_nonpositive_shows_reason_wording_not_unknown(monkeypatch):
     d, u = ms.long_tw_dates(), ms.long_us_dates()
     view = ms.view(tw=(ms.taiex(d, [0.0] * len(d)), None), us=(ms.sp500(u, [0.0] * len(u)), None))
     _a, html = _run(monkeypatch, view)
-    assert 'data-pending-wording="reason_nonpositive_excluded"' in html
+    assert 'data-pending-wording="reason_nonpositive_excluded"' not in html     # 已核准：純文字
     assert W.text("reason_nonpositive_excluded") in re.sub(r"<[^>]+>", "", html)
 
 
@@ -131,10 +131,21 @@ def test_nonpositive_reason_mapping_is_load_bearing():
     assert mkt._reason_phrase("totally_new_code") == "reason_unknown"           # 負控：未映射一律 unknown，不冒充
 
 
-def test_new_copy_is_pending_only_and_centralised():
-    for key in ("missing_group_title_named", "missing_names_sep", "reason_nonpositive_excluded", "note_last_obs_shifted", "flow_title"):
-        assert key in W.PREVIEW_PENDING_WORDING
-        assert W.PREVIEW_PENDING_WORDING[key].status == "pending"
+APPROVED_BL0614 = {
+    "missing_group_title_named": "▸ 尚未取得（{n} 項）：{names}", "missing_names_sep": "、",
+    "reason_nonpositive_excluded": "原值 ≤ 0 已剔除，不納入歸一化",
+    "note_last_obs_shifted": "{label}：最新一筆（{latest}）為非正值已剔除，改用 {used}", "flow_title": "決策流",
+    "reason_source_isolated": "來源已隔離，暫停取數", "source_isolated_line": "{label}：來源已隔離，本次未取得資料",
+}
+
+
+def test_new_copy_is_gpt_approved_exact_and_not_left_pending():
+    """GPT 核准（#1296 c7581269117 04:40Z）：7 鍵住規則表、字樣逐字相符、不再留在暫時表（兩表鍵不重疊）。"""
+    from shared.ui_semantics import rules
+    for key, text in APPROVED_BL0614.items():
+        assert rules.APPROVED_WORDING[key].text == text, key
+        assert key not in W.PREVIEW_PENDING_WORDING, key
+        assert W.is_approved(key), key
 
 
 def _note(**kw):
@@ -164,16 +175,16 @@ def _iso_view():
 def test_isolated_series_status_says_isolated_not_plain_missing(monkeypatch):
     _a, html = _run(monkeypatch, _iso_view(), ms.table(errors=_ISO_ERRORS, drop=tuple(_ISO_ERRORS)))
     row = re.search(r'data-summary="series-status">(.*?)</div>', html, re.S).group(1)
-    assert 'data-pending-wording="reason_source_isolated"' in row                 # 候選字樣、Copy 待核
+    assert 'data-pending-wording="reason_source_isolated"' not in row             # 已核准：純文字
     assert W.text("reason_source_isolated") in re.sub(r"<[^>]+>", "", row)
-    assert row.count('data-pending-wording="reason_source_isolated"') == 2        # 台股、S&P 500 各自標示
+    assert re.sub(r"<[^>]+>", "", row).count(W.text("reason_source_isolated")) == 2   # 台股、S&P 500 各自標示
 
 
 def test_isolated_source_area_is_honest_no_source_name(monkeypatch):
     at, _html = _run(monkeypatch, _iso_view(), ms.table(errors=_ISO_ERRORS, drop=tuple(_ISO_ERRORS)))
     inner = "".join(m.value for m in [e for e in at.expander if e.label == "▸ 來源與限制"][0].markdown)
     assert "Yahoo Finance" not in inner and "^TWII" not in inner and "^GSPC" not in inner     # 沒取得就沒有來源可說
-    assert inner.count('data-pending-wording="source_isolated_line"') == 2
+    assert re.sub(r"<[^>]+>", "", inner).count("來源已隔離，本次未取得資料") == 2   # 台股、S&P 500 各一行（已核准字樣）
     assert "FEDFUNDS" not in inner and 'data-pending-wording="source_line"' not in inner   # G1：FRED 隔離（MKT-3 無資料）時不印任何來源行（既有靜態「資料日為 FRED 觀測日」限制句不是來源行）；隔離列也不印取得時間
     assert "fetched_at_line" not in inner                      # 隔離列不印取得時間行（靜態限制句不算）
 
@@ -200,7 +211,7 @@ def test_true_missing_and_failed_are_not_labelled_isolated(monkeypatch, view, ex
 def test_isolated_reason_mapping_and_copy_are_distinct():
     assert mkt._REASON_WORDING["restricted_source_isolated"] == "reason_source_isolated"
     assert W.text("reason_source_isolated") not in (W.text("reason_missing"), W.text("reason_fetch_failed"))
-    assert "reason_source_isolated" in W.PREVIEW_PENDING_WORDING and "source_isolated_line" in W.PREVIEW_PENDING_WORDING
+    assert W.is_approved("reason_source_isolated") and W.is_approved("source_isolated_line")
 
 
 def test_isolated_compare_notes_carry_reason_and_no_source():

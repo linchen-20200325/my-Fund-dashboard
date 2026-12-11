@@ -195,7 +195,7 @@ def nav_block_html(nav: ExpNavView) -> str:
             rows.append(_nav_row("nav-diag", "nav_diag", diag))
         others = [r for r in n.reason_codes if r != "input_conflict"]
         if others:
-            rows.append(_nav_row("nav-reasons", "nav_row_reasons", "、".join(W.pending("nr_" + r) for r in others)))
+            rows.append(_nav_row("nav-reasons", "nav_row_reasons", W.LIST_SEP.join(W.pending("nr_" + r) for r in others)))
     if n.source_label is not None:
         rows.append(_nav_row("nav-source", "nav_row_source", safe(n.source_label)))
     if n.cache_updated_at is not None:
@@ -259,7 +259,7 @@ def folds_html(nav: ExpNavView) -> str:
     for k in miss:
         if k not in seen:
             seen.append(k)
-    miss_html = "、".join(W.pending(k) for k in seen) if seen else W.pending("fold_none")
+    miss_html = W.LIST_SEP.join(W.pending(k) for k in seen) if seen else W.pending("fold_none")
     return (f'<details class="fl-fold" data-fold="why"><summary>{W.pending("fold_why")}</summary><div class="uv3-note">{limit}</div>{ai}</details>'
             f'<details class="fl-fold" data-fold="missing"><summary>{W.pending("fold_missing")}</summary><div class="uv3-note">{miss_html}</div></details>')
 

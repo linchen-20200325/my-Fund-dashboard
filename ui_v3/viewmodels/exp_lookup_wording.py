@@ -19,6 +19,9 @@ from typing import Mapping
 from shared.ui_semantics import rules
 from ui_v3.viewmodels.preview_wording import PendingWording
 
+#: 清單分隔符：取規則表已核准的「頓號」（GPT 2026-12-11 核准 missing_names_sep；單一來源，頁檔不重複字面）
+LIST_SEP = rules.approved("missing_names_sep").text
+
 SOURCE = "DEC-2026-11-18-04（轉述，待核）"
 
 
