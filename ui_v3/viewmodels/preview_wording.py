@@ -129,7 +129,7 @@ _LIST = (
     # 資料健康中心（GPT 2026-12-11 核准版面；以下字樣為執行組暫擬／待核）
     _w("hc_filter_category", "類別", _SRC_HC),
     _w("health_field_published", "發布（可得）時點", _SRC_HC),                                                  # 雙案資料發布契約（B1 c7612110717 四時間欄位；本人／GPT 12/11 口徑）
-    _w("axis_freshness_fields_note", "觀測日、發布時點、取得時點分開記錄；發布規則未核時不判新舊，快取期限不當作新鮮度。", _SRC_HC),
+    _w("axis_freshness_fields_note", "觀測日、發布時點、取得時點各自獨立，不互相代填；發布規則未核時不判新舊，快取期限不當作新鮮度。", _SRC_HC),
     _w("hc_filter_state", "狀態", _SRC_HC),
     _w("hc_filter_none", "沒有符合條件的項目", _SRC_HC),
     _w("hc_diag_title", "進階診斷", _SRC_HC),
