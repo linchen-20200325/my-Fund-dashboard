@@ -9,7 +9,28 @@ from ui_v3.viewmodels import settings_health_axes as ax
 from ui_v3.viewmodels import settings_health_completeness as sc
 from ui_v3.viewmodels import settings_health_freshness as sf
 
-__all__ = ("CenterModel",)
+__all__ = ("CenterModel", "PUBLISH_REASONS", "RIGHTS_REASONS", "REASON_PUBLISH_RULE_UNVERIFIED", "REASON_CALENDAR_NOT_COVERING",
+           "REASON_RESTRICTED_SOURCE_ISOLATED", "REASON_SOURCE_RIGHTS_UNVERIFIED", "published_reason", "rights_reason")
+
+# GPT c7581269117（12/11 最新資料版本與 NAV 事故差額裁定）：下列兩組原因碼各自分立、互不併用（有測試鎖）。
+REASON_PUBLISH_RULE_UNVERIFIED = "publish_rule_unverified"      # 發布規則（週期／時區／日曆）未核
+REASON_CALENDAR_NOT_COVERING = "calendar_not_covering"          # 規則已核但日曆未涵蓋該日（現況沒有任何來源走到這裡）
+REASON_RESTRICTED_SOURCE_ISOLATED = "restricted_source_isolated"  # 來源已隔離（狀態；不是授權結論）
+REASON_SOURCE_RIGHTS_UNVERIFIED = "source_rights_unverified"    # 來源權利未核（權利軸；與隔離分立）
+PUBLISH_REASONS = (REASON_PUBLISH_RULE_UNVERIFIED, REASON_CALENDAR_NOT_COVERING)
+RIGHTS_REASONS = (REASON_RESTRICTED_SOURCE_ISOLATED, REASON_SOURCE_RIGHTS_UNVERIFIED)
+
+
+def published_reason(rule_verified: bool = False, calendar_covers: bool = True) -> str:
+    """發布（可得）時點無法判定的原因：規則未核與日曆未涵蓋分立；現況無已核規則 → publish_rule_unverified。"""
+    if not rule_verified:
+        return REASON_PUBLISH_RULE_UNVERIFIED
+    return REASON_CALENDAR_NOT_COVERING if not calendar_covers else ""
+
+
+def rights_reason(reason_code) -> str:
+    """列的來源權利面：隔離＝restricted_source_isolated；其餘未核＝source_rights_unverified。皆為『狀態』，不是已授權／未授權結論。"""
+    return REASON_RESTRICTED_SOURCE_ISOLATED if reason_code == REASON_RESTRICTED_SOURCE_ISOLATED else REASON_SOURCE_RIGHTS_UNVERIFIED
 
 
 @dataclass(frozen=True)

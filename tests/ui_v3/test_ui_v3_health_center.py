@@ -134,3 +134,26 @@ def test_published_line_is_independent_of_fetched_at():
     src = open(page.__file__, encoding="utf-8").read()
     seg = src[src.index('data-published="undetermined"'):][:260]
     assert "fetched" not in seg and "as_of" not in seg                                     # 發布時點那行不讀任何取得／觀測欄位
+
+
+def test_reason_groups_are_separate_and_not_authorization_claims():
+    """GPT 12/11：calendar_not_covering≠publish_rule_unverified；restricted_source_isolated≠source_rights_unverified；隔離只是狀態。"""
+    from ui_v3.viewmodels import settings_health_center as hc
+    assert hc.published_reason() == "publish_rule_unverified"
+    assert hc.published_reason(rule_verified=True, calendar_covers=False) == "calendar_not_covering"
+    assert hc.published_reason(rule_verified=True, calendar_covers=True) == ""
+    assert hc.rights_reason("restricted_source_isolated") == "restricted_source_isolated"
+    assert hc.rights_reason(None) == "source_rights_unverified" and hc.rights_reason("fetch_failed") == "source_rights_unverified"
+    assert not set(hc.PUBLISH_REASONS) & set(hc.RIGHTS_REASONS) and len(set(hc.PUBLISH_REASONS + hc.RIGHTS_REASONS)) == 4
+
+
+def test_row_carries_both_reason_attributes_and_no_authorization_text(monkeypatch):
+    env = Env(monkeypatch, rows=FOUR_ROWS)
+    at = env.session()
+    env.visit(at, "mkt")
+    env.visit(at, "set")
+    text = md(at)
+    assert text.count('data-published-reason="publish_rule_unverified"') == len(FOUR_ROWS)
+    assert text.count('data-rights-reason="source_rights_unverified"') == len(FOUR_ROWS)
+    visible = re.sub(r"<[^>]+>", "", re.sub(r"<style>.*?</style>", "", text, flags=re.S))
+    assert not re.search(r"(?<!不代表)已授權|未授權|已取得授權", visible)                 # 隔離是狀態；只有既有否定句「不代表已授權」

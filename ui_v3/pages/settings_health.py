@@ -22,7 +22,7 @@ from ui_v3.viewmodels import settings_health as vm
 from ui_v3.viewmodels import settings_health_axes as axs
 from ui_v3.viewmodels import settings_health_completeness as sc
 from ui_v3.viewmodels import settings_health_freshness as sf
-from ui_v3.viewmodels.settings_health_center import CenterModel
+from ui_v3.viewmodels.settings_health_center import CenterModel, published_reason, rights_reason
 from ui_v3.viewmodels.common import STATUS_FAILED, STATUS_MISSING, STATUS_UNDETERMINED
 
 PAGE_TITLE = next(p.title for p in IA_PAGES if p.slug == "set")
@@ -91,7 +91,7 @@ def row_html(row: vm.HealthRow) -> str:
     body = (line("health_field_source", _value_html(row.source)) + line("health_field_as_of", _value_html(row.as_of))
             + line("health_field_fetched", _fetched_html(row.fetched_at)))
     # 發布（可得）時點：來源自報才算；目前沒有任何列帶已核發布時點／發布規則 → 「無法判定」，不以取得時間回填、不拿快取期限（TTL）冒充
-    body += f'<div class="uv3-row" data-published="undetermined"><span class="uv3-health-label">{W.span("health_field_published")}</span>{_undetermined("")}</div>'
+    body += f'<div class="uv3-row" data-published="undetermined" data-published-reason="{published_reason()}" data-rights-reason="{rights_reason(row.reason_code)}"><span class="uv3-health-label">{W.span("health_field_published")}</span>{_undetermined("")}</div>'
     return f'<div class="uv3-card uv3-health-row" {attrs}>{head}{body}</div>'
 
 
