@@ -329,3 +329,53 @@ def test_urllib3_pool_layer_counts_passed_for_open_host(monkeypatch, isolation_o
         with pytest.raises(RS.RestrictedSourceIsolated):
             HTTPConnectionPool("www.moneydj.com", timeout=0.2, retries=False).urlopen("GET", "/")
     assert ev2.passed == 0 and ev2.pure
+
+
+# ───────── 非阻擋彙整（O1／P1）：_div_from_chain→_isolation_pure 接線、_merge_one append-not-overwrite ─────────
+
+def _div_res(error=None):
+    res = {"full_key": "ZZ9999", "dividends": [], ND.NAV_ATTEMPTS_KEY: []}
+    if error:
+        res["error"] = error
+    return res
+
+
+def test_div_from_chain_is_wired_to_isolation_pure(monkeypatch, isolation_on):
+    """配息路徑確實經 `_isolation_pure` 決定純／混合（拿掉接線＝兩個分支互換或固定一邊 → 轉紅）。"""
+    seen = []
+    with RS.collect_isolation_events() as ev:
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    real = ND._isolation_pure
+    monkeypatch.setattr(ND, "_isolation_pure", lambda i, l=(): (seen.append(i), real(i, l))[1])
+    out = ND._div_from_chain(_div_res(_LOCAL_FAIL), "ZZ9999", ev)
+    assert seen and seen[0] is ev
+    assert out["items"] is None and RS.REASON in out["error"] and _LOCAL_FAIL in out["error"]     # 純：隔離碼＋本地失敗行
+    monkeypatch.setattr(ND, "_isolation_pure", lambda i, l=(): False)                              # 強制判混合
+    mixed = ND._div_from_chain(_div_res(), "ZZ9999", ev)
+    assert mixed["error"].startswith("部分來源被隔離") and RS.REASON in mixed["error"]
+
+
+def test_div_from_chain_real_mixed_events_do_not_become_pure(isolation_on):
+    with RS.collect_isolation_events() as ev:
+        RS.check_url(_OPEN_URL)
+        with pytest.raises(RS.RestrictedSourceIsolated):
+            RS.check_url(_URL)
+    out = ND._div_from_chain(_div_res(), "ZZ9999", ev)
+    assert out["error"].startswith("部分來源被隔離")
+
+
+def test_merge_one_appends_skipped_and_keeps_isolation_text(isolation_on):
+    """append-not-overwrite：隔離原文先進 skipped，同檔既有／本次 skipped 皆保留，不互相覆蓋。"""
+    iso_err = f"{RS.REASON}: www.moneydj.com［tos_restricted］\n{_LOCAL_FAIL}"
+    one = {"rows": [], "fetched": 0, "skipped_rows": [], "error": iso_err, "withheld": None,
+           "skipped": ["逐列理由 A"], "provenance": None}
+    acc = {"rows": [], "fetched": {}, "skipped_rows": {}, "errors": {}, "withheld": {}, "skipped": {}, "provenance": {}}
+    ND._merge_one("ZZ9999", one, acc)
+    assert acc["withheld"]["ZZ9999"] == ND.WITHHELD_RESTRICTED_ISOLATED and acc["errors"] == {}
+    sk = acc["skipped"]["ZZ9999"]
+    assert sk[0] == iso_err and "逐列理由 A" in sk and _LOCAL_FAIL in sk[0]
+    acc2 = {"rows": [], "fetched": {}, "skipped_rows": {}, "errors": {}, "withheld": {}, "skipped": {"ZZ9999": ["既有"]}, "provenance": {}}
+    one2 = dict(one, error=None, skipped=["本次"])
+    ND._merge_one("ZZ9999", one2, acc2)
+    assert acc2["skipped"]["ZZ9999"] == ["既有", "本次"]

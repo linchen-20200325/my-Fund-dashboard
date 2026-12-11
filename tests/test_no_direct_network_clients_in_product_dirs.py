@@ -1,23 +1,31 @@
-"""CI 守衛（O1／G1）：產品目錄不得直接 import 繞過 urllib3／requests 守衛的網路客戶端。
+"""CI 守衛（O1／G1）：產品程式碼（全 repo，排除 tests／docs／資料目錄）不得直接 import 繞過
+urllib3／requests 出網守衛的網路客戶端。
 
 「隔離收集器 passed==0 ＝ 沒有連出去」這個前提只在所有出網路徑都經 `shared.restricted_sources.install_egress_guard`
-（requests／urllib.request／urllib3 連線池）時成立；curl_cffi／httpx／aiohttp／http.client／socket 會繞過。
-新增合法用途須先在白名單登記並說明為何已有前置閘。"""
+（requests／urllib.request／urllib3 連線池）時成立；curl_cffi／httpx／aiohttp／http.client／socket 等會繞過。
+新增合法用途須先在白名單登記並說明為何已有前置閘；遇既有直連不得靜默放行，須列例外交 AI2／G1。
+
+已知限制：以 ast 靜態掃描 import 陳述式；**動態 import**（`importlib.import_module`、`__import__`、
+字串組模組名）偵測不到，需靠程式審查。"""
 from __future__ import annotations
 
 import ast
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DIRS = ("services", "infra", "shared", "repositories")
-FORBIDDEN_TOP = {"curl_cffi", "httpx", "aiohttp", "socket"}
-FORBIDDEN_FULL = {"http.client"}
+# 全 repo 掃描；排除測試、文件與非程式資料目錄（隱藏目錄與 venv／__pycache__ 另行略過）
+EXCLUDE_DIRS = frozenset({"tests", "docs", "cache", "data_cache", "config", "templates", "node_modules",
+                          "__pycache__", "venv", "env", "build", "dist", "site-packages"})
+FORBIDDEN_TOP = frozenset({"curl_cffi", "httpx", "aiohttp", "socket", "pycurl", "websocket", "websockets",
+                           "ftplib", "smtplib", "selenium", "cloudscraper", "tls_client", "requests_html",
+                           "pytrends", "paramiko", "grpc"})
+FORBIDDEN_FULL = frozenset({"http.client"})
 # 白名單：{相對路徑: 允許的頂層模組}（皆已確認；非 fetch 路徑或已有前置閘）
 ALLOW = {
     "repositories/financial_repository.py": {"yfinance"},   # yfinance 內部走 curl_cffi；呼叫前已有 blocked_host_status 前置閘
     "infra/html_to_png.py": {"playwright"},                 # Playwright 截圖，非取數
 }
-WATCHED_EXTRA = {"yfinance", "playwright"}                  # 這兩個只准白名單檔案 import
+WATCHED_EXTRA = frozenset({"yfinance", "playwright"})       # 這兩個只准白名單檔案 import
 
 
 def _imports(path: pathlib.Path):
@@ -33,16 +41,28 @@ def _imports(path: pathlib.Path):
                     yield n.lineno, f"http.{a.name}"
 
 
-def scan(root: pathlib.Path = ROOT, dirs=DIRS, allow=ALLOW) -> list[str]:
+def _py_files(root: pathlib.Path):
+    for p in sorted(root.rglob("*.py")):
+        parts = p.relative_to(root).parts[:-1]
+        if any(x in EXCLUDE_DIRS or x.startswith(".") for x in parts):
+            continue
+        yield p
+
+
+def scan(root: pathlib.Path = ROOT, allow=ALLOW) -> list[str]:
     bad: list[str] = []
-    for d in dirs:
-        for p in sorted((root / d).rglob("*.py")):
-            rel = p.relative_to(root).as_posix()
-            for lineno, mod in _imports(p):
-                top = mod.split(".")[0]
-                hit = top in FORBIDDEN_TOP or mod in FORBIDDEN_FULL or top in WATCHED_EXTRA
-                if hit and top not in allow.get(rel, set()):
-                    bad.append(f"{rel}:{lineno} import {mod}")
+    for p in _py_files(root):
+        rel = p.relative_to(root).as_posix()
+        try:
+            imports = list(_imports(p))
+        except SyntaxError:
+            bad.append(f"{rel}: 無法解析（守衛不得靜默略過）")
+            continue
+        for lineno, mod in imports:
+            top = mod.split(".")[0]
+            hit = top in FORBIDDEN_TOP or mod in FORBIDDEN_FULL or top in WATCHED_EXTRA
+            if hit and top not in allow.get(rel, set()):
+                bad.append(f"{rel}:{lineno} import {mod}")
     return bad
 
 
@@ -51,12 +71,24 @@ def test_product_dirs_have_no_direct_network_client_imports():
 
 
 def test_scanner_detects_forbidden_imports(tmp_path):
-    """突變證明：掃描器真的會抓（避免守衛空轉）。"""
-    d = tmp_path / "services"
-    d.mkdir()
-    (d / "x.py").write_text("import httpx\nfrom http import client\nimport socket\n", encoding="utf-8")
-    got = scan(tmp_path, ("services",), {})
-    assert len(got) == 3 and any("httpx" in g for g in got) and any("http.client" in g for g in got)
-    (d / "ok.py").write_text("import yfinance\n", encoding="utf-8")
-    assert any("ok.py" in g for g in scan(tmp_path, ("services",), {}))
-    assert not any("ok.py" in g for g in scan(tmp_path, ("services",), {"services/ok.py": {"yfinance"}}))
+    """突變證明：掃描器真的會抓（避免守衛空轉），含新增清單與子目錄／根目錄檔。"""
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "x.py").write_text("import httpx\nfrom http import client\nimport socket\n", encoding="utf-8")
+    (tmp_path / "scripts" / "y.py").write_text("import paramiko\nfrom selenium import webdriver\nimport http.client\n", encoding="utf-8")
+    got = scan(tmp_path, {})
+    assert len(got) == 6 and any("paramiko" in g for g in got) and any("selenium" in g for g in got)
+    (tmp_path / "scripts" / "ok.py").write_text("import yfinance\n", encoding="utf-8")
+    assert any("scripts/ok.py" in g for g in scan(tmp_path, {}))
+    assert not any("scripts/ok.py" in g for g in scan(tmp_path, {"scripts/ok.py": {"yfinance"}}))
+
+
+def test_scanner_skips_tests_docs_and_hidden_dirs(tmp_path):
+    for d in ("tests", "docs", ".hidden"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "z.py").write_text("import httpx\n", encoding="utf-8")
+    assert scan(tmp_path, {}) == []
+
+
+def test_scanner_fails_loud_on_unparseable_file(tmp_path):
+    (tmp_path / "bad.py").write_text("def (:\n", encoding="utf-8")
+    assert scan(tmp_path, {}) and "無法解析" in scan(tmp_path, {})[0]
