@@ -250,21 +250,14 @@
       "unit": "finmind:api",
       "source": "FinMind v4 data API（api.finmindtrade.com；shared/api_endpoints.py FINMIND_BASE；hot_money_repository 等 caller）",
       "class": "unknown",
-      "basis": "AI2 12/11 F09（本人核准）：FinMind 條款／再散布與保存權利未證，登記為 unknown＝帳面標示，不保存、不放行；**不得寫成已授權**；不改任何取數行為",
+      "basis": "AI2 12/11 F09（本人核准）：條款未核；現正式面 0 呼叫；登記為 unknown＝帳面標示，不保存、不放行；**不得寫成已授權**；不改任何取數行為",
       "decided": "2026-12-11"
     },
     {
       "unit": "cache:nav:cache_only",
       "source": "cache/nav/*.json 中 source=cache_only 的預存檔（現況僅一檔；逐列來源不可追溯）",
       "class": "unknown",
-      "basis": "G1 #1435 c7605783745 §六 R-2：逐列來源不可追溯，無法證明為 open_attrib／own_content；不得公開呈現；不得推定違規亦不得推定可用；檔案保留不刪（本人 12/11 不核准刪除）；不放行",
-      "decided": "2026-12-11"
-    },
-    {
-      "unit": "cache:snap.json",
-      "source": "repo 根目錄 snap.json（MoneyDJ 衍生已追蹤檔）",
-      "class": "unknown",
-      "basis": "G1 #1435 c7605783745：snap.json 與 cache/nav 預存檔同為 MoneyDJ 衍生已追蹤檔；權利未證＝unknown，不放行；清理須本人逐批具名授權（本批不動檔案）",
+      "basis": "G1 #1296 c7605783745 §六 R-2（L385）：逐列來源不可追溯，不得公開呈現；無法證明為 open_attrib／own_content；不得推定違規亦不得推定可用；檔案保留不刪（本人 12/11 不核准刪除）；不放行",
       "decided": "2026-12-11"
     }
   ],

@@ -9,7 +9,7 @@ import pytest
 
 from shared import source_license as SL
 
-UNITS = ["finmind:api", "cache:nav:cache_only", "cache:snap.json"]
+UNITS = ["finmind:api", "cache:nav:cache_only"]
 
 
 @pytest.mark.parametrize("unit", UNITS)
@@ -26,6 +26,10 @@ def test_entries_carry_decision_date_and_citation():
         assert by[u]["class"] == "unknown" and by[u]["decided"] == "2026-12-11" and by[u]["basis"].strip()
 
 
+def test_snap_json_and_fixtures_are_out_of_f09_scope():
+    assert SL.classify("cache:snap.json")[1] == "未登記"
+
+
 def test_no_unit_is_in_public_allowed_classes():
     reg = SL.load_registry()
     assert "unknown" not in reg["public_allowed_classes"]
@@ -35,5 +39,5 @@ def test_no_unit_is_in_public_allowed_classes():
 def test_persist_gate_still_never_allows_these_labels():
     """登記 unknown 不得讓任何保存路徑放行：未列入鏈的標籤仍 fail-closed＝source_rights_unverified。"""
     from shared import restricted_sources as RS
-    for label in ("finmind", "cache_only", "snap"):
+    for label in ("finmind", "cache_only"):
         assert RS.persist_gate(label)[0] is False
