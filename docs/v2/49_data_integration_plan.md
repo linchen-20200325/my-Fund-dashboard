@@ -1248,6 +1248,7 @@ fixtures 以 `ui_v2/exp/fixtures.py::_universe` 程式生成 128 檔示意基金
 ### 9.10 O 列歷史覆蓋核對（B1 #1296 c7607710371；唯讀離線；基準 wt32 `5081f03a`；只記判定與證據指標）
 
 - 口徑：PASS＝依 repo 取數參數／契約欄位可證（**不含來源實際回應長度，也不含預設隔離開關影響**）；FAIL＝repo 證據顯示覆蓋不足或欄缺；NV＝repo 內無證據；N-A＝非時序屬性。觀測窗參數≠不同需求實例，未合併。本節不計正式分母、不新增門檻；各來源實際回應長度一律 NV；`file:line` 以 B1 回讀確認的關鍵行為準，餘為其子代理讀取（列內自引未讀者列 NV）。
+- 行號讀法：本節 `file:line` 為 B1 基準 `5081f03a` 之行號，相對 main 可能漂移（O1 核 2～18 行）；**以符號名為準**——`FX_OBS_DATE_RULE_VERIFIED`（`market_indicator.py`）、`NAV_HISTORY_PROVENANCE_VERIFIED`（`nav_dividend.py`）、`fetch_nav_history_long`（`nav_metrics.py`）、`fetch_div` 的 `out[:24]`（`nav_metrics.py`）、`RESTRICTED_SOURCES_ISOLATION`（`shared/restricted_sources.py`）、`CELL_FIELDS`（`exp_profile.py`）、`_FX_FFILL_LIMIT_DAYS`（`services/fund_service.py`）、`fetch_yf_close_with_error`（`market_view.py` 呼叫）；其餘行號僅供定位、以檢索字串核實。
 - 覆蓋範圍：37 個 canonical 與 41 個未映射需求列的判定在 B1 原文；本節只落位下列 FAIL／條件式 PASS，其餘 NV／N-A 見該原文。
 
 | 需求 ID | 判定 | 證據指標 |
