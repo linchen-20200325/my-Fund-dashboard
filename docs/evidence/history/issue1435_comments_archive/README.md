@@ -13,7 +13,7 @@
 | 檔 | 則數 | bytes | sha256 |
 |---|---|---|---|
 | `part-01.jsonl.gz` | 5 | 5232 | `83fb3604566b700713791b09f1c909af61735b62e07a594e3ed0c487099d06d1` |
-| `part-02.jsonl.gz` | 211 | 366119 | `f359760bf2eb467482c7228ee21033f1c70ff8629aa2436a698d793a997e8dd9` |
+| `part-02.jsonl.gz` | 211 | 366111 | `53cb7833503939ae9eb2ef380ad226bad9c5d0769c991b648f92248f026991b8` |
 | `part-03.jsonl.gz` | 96 | 277124 | `ae8bb44939cdad274a8b6d4492704261aec38a006f6e072251c8c7a489b4e6c7` |
 
 **連結失效**：留言刪除後，任何指向這些留言的 `html_url`／`#issuecomment-<id>` 連結都會失效；以 id 查 `manifest.tsv` 取得所在檔後讀原文。
