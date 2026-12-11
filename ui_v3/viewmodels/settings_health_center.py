@@ -25,6 +25,8 @@ def published_reason(rule_verified: bool = False, calendar_covers: bool = True) 
     """發布（可得）時點無法判定的原因：規則未核與日曆未涵蓋分立。fail-closed：現況無已核規則，且即使呼叫端宣稱規則已核且日曆涵蓋，
     本層仍沒有可顯示「已判定」的發布時點（發布時點只取來源自報值，本層沒有）→ 一律回 publish_rule_unverified，絕不回空字串。
     只有「規則已核但日曆未涵蓋」才回 calendar_not_covering。"""
+    # ⚠️ (True, True)＝規則已核且日曆涵蓋：目前**不可達**（沒有任何來源有已核發布規則）。日後接線時必須改走時程判定（P1 assess_release_freshness），
+    #    不得沿用本函式回 publish_rule_unverified 當結果。
     if rule_verified and not calendar_covers:
         return REASON_CALENDAR_NOT_COVERING
     return REASON_PUBLISH_RULE_UNVERIFIED

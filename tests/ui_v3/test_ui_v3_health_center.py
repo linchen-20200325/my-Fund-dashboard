@@ -186,7 +186,7 @@ def test_delay_fn_expected_failure_isolates_to_undetermined_with_diagnostic(monk
     c = ad.build_center(snap, delay_fn=reject)
     rows = _fresh_rows(c)
     assert rows and all(r.delay_days is None and r.reason_code == "delay_unreadable" for r in rows)   # 無法判定，不是 ok、不補 0
-    assert set(c.diagnostics) == {"delay_fn_rejected"} and "secret" not in " ".join(c.diagnostics)   # 診斷只有代碼，不含原始訊息
+    assert c.diagnostics and all(re.fullmatch(r"delay_fn_rejected@\d+", d) for d in c.diagnostics) and "secret" not in " ".join(c.diagnostics)   # 診斷只有代碼，不含原始訊息
 
 
 def test_delay_fn_unexpected_error_is_loud_but_isolated(monkeypatch, caplog):
@@ -204,7 +204,7 @@ def test_delay_fn_unexpected_error_is_loud_but_isolated(monkeypatch, caplog):
     rows = _fresh_rows(c)
     assert sum(1 for r in rows if r.reason_code == "delay_unreadable") == 1                          # 單一項
     assert any(r.delay_days == 1 for r in rows)                                                       # 其他項不受影響
-    assert c.diagnostics == ("delay_fn_error:KeyError",) and "delay_fn 意外錯誤" in caplog.text    # 大聲（log＋診斷碼）、不靜默
+    assert c.diagnostics == ("delay_fn_error:KeyError@1",) and "delay_fn 意外錯誤" in caplog.text    # 大聲（log＋診斷碼）、不靜默
 
 
 def test_delay_fn_bad_return_is_isolated_not_whole_page_crash(monkeypatch):
@@ -213,7 +213,7 @@ def test_delay_fn_bad_return_is_isolated_not_whole_page_crash(monkeypatch):
     for bad in ("1", 1.5, True, None):
         c = ad.build_center(snap, delay_fn=lambda a, f, bad=bad: bad)
         assert all(r.reason_code == "delay_unreadable" and r.delay_days is None for r in _fresh_rows(c)), bad
-        assert set(c.diagnostics) == {"delay_fn_bad_return"}, bad
+        assert c.diagnostics and all(re.fullmatch(r"delay_fn_bad_return@\d+", d) for d in c.diagnostics), bad
 
 
 def test_mutant_swallowing_error_as_zero_delay_is_caught(monkeypatch):
@@ -233,7 +233,7 @@ def test_page_renders_with_failing_delay_fn_and_lists_boundary_diagnostic(monkey
     env.visit(at, "set")
     assert not at.exception                                                                           # 不拖垮全頁
     text = md(at)
-    assert 'data-diag-boundary="delay_fn_error:RuntimeError"' in text and len(health_rows(at)) == len(FOUR_ROWS)
+    assert 'data-diag-boundary="delay_fn_error:RuntimeError@1"' in text and len(health_rows(at)) == len(FOUR_ROWS)
 
 
 # ── O1 缺口補測 ───────────────────────────────────────────────────────────────
@@ -295,3 +295,22 @@ def test_isolated_row_renders_restricted_source_isolated_rights_reason_end_to_en
     assert by_key.get("sp500") == "restricted_source_isolated", by_key
     assert by_key.get("taiex") == "source_rights_unverified", by_key
     assert "已授權" not in re.sub(r"<[^>]+>", "", text).replace("不代表已授權", "")      # 隔離只是狀態，不寫授權結論
+
+
+def test_resource_errors_are_not_isolated(monkeypatch):
+    """MemoryError／RecursionError：log 後重新拋出，不得被隔離成『無法判定』吞掉。"""
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+    for exc in (MemoryError, RecursionError):
+        def boom(a, f, exc=exc):
+            raise exc()
+        with pytest.raises(exc):
+            ad.build_center(snap, delay_fn=boom)
+
+
+def test_diagnostic_codes_carry_ordinal_not_keys(monkeypatch):
+    from ui_v3.adapters import settings_health_center as ad
+    snap = _snapshot(monkeypatch)
+    c = ad.build_center(snap, delay_fn=lambda a, f: (_ for _ in ()).throw(ValueError("x")))
+    assert len(c.diagnostics) >= 2 and [d.split("@")[1] for d in c.diagnostics] == [str(i) for i in range(1, len(c.diagnostics) + 1)]
+    assert not any(k in " ".join(c.diagnostics) for k in ("taiex", "sp500", "us2y"))                  # 不放 key／代號

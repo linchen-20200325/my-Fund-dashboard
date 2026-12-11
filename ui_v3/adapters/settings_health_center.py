@@ -30,21 +30,28 @@ _NONE_EVALUATED = {k: sh.COVERAGE_NOT_EVALUATED for k in sh.HEALTH_CATEGORY_KEYS
 
 def isolating_delay_fn(delay_fn: Callable[[str, str], int], diagnostics: List[str]) -> Callable[[str, str], int]:
     """UI 邊界：只隔離「單一項」的延遲算式失敗，不拖垮全頁，也不吞成 ok。
-    - 預期失敗（ValueError／TypeError／OverflowError：格式、時區、值域）→ 診斷碼 `delay_fn_rejected`，該項由 VM 標 `delay_unreadable`（無法判定）；
-    - 意外例外（其他 Exception＝程式錯誤）→ 仍 **logging.exception 大聲記錄**＋診斷碼 `delay_fn_error:<類別>`，只隔離該項（VM 當無法判定）；不回傳假的延遲值；
-    - 回傳非 int／bool（呼叫端 bug）→ 診斷碼 `delay_fn_bad_return`，同樣只隔離該項。診斷只放類別名／代碼，不放原始訊息（可能含私值）。"""
+    - 預期失敗（ValueError／TypeError／OverflowError：格式、時區、值域）→ 診斷碼 `delay_fn_rejected@序號`，該項由 VM 標 `delay_unreadable`（無法判定）；
+    - 意外例外（其他 Exception＝程式錯誤）→ 仍 **logging.exception 大聲記錄**＋診斷碼 `delay_fn_error:<類別>@序號`，只隔離該項（VM 當無法判定）；不回傳假的延遲值；
+    - 回傳非 int／bool（呼叫端 bug）→ 診斷碼 `delay_fn_bad_return@序號`，同樣只隔離該項。診斷只放類別名／代碼／序號，不放原始訊息或 key（可能含私值）。MemoryError／RecursionError 不隔離（log 後重拋）。"""
+    n = [0]   # 序號（第幾次呼叫＝第幾個被評估的列，從 1 起）：定位多項失敗，不放 key／代號等私值
+
     def wrapped(as_of: str, fetched_at: str) -> int:
+        n[0] += 1
+        at = f"@{n[0]}"
         try:
             days = delay_fn(as_of, fetched_at)
+        except (MemoryError, RecursionError):
+            _LOG.exception("delay_fn 資源型錯誤（不隔離，重新拋出）")
+            raise                                  # 資源型錯誤不可被吞
         except (ValueError, TypeError, OverflowError):
-            diagnostics.append("delay_fn_rejected")
+            diagnostics.append(f"delay_fn_rejected{at}")
             raise ValueError("delay_fn 拒絕輸入") from None
         except Exception as exc:  # noqa: BLE001 — 邊界隔離單項，但不靜默：記 log＋診斷碼，絕不當作 ok
             _LOG.exception("delay_fn 意外錯誤（已隔離單一項）")
-            diagnostics.append(f"delay_fn_error:{type(exc).__name__}")
+            diagnostics.append(f"delay_fn_error:{type(exc).__name__}{at}")
             raise ValueError("delay_fn 意外錯誤") from None
         if isinstance(days, bool) or not isinstance(days, int):
-            diagnostics.append("delay_fn_bad_return")
+            diagnostics.append(f"delay_fn_bad_return{at}")
             raise ValueError("delay_fn 回傳型別錯誤")
         return days
     return wrapped
