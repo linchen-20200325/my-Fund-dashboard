@@ -43,8 +43,9 @@ _ERR_KEEP = 500
 
 
 def _path(code: str) -> Path:
-    """code → cache file path（自動 normalize）。"""
-    return _CACHE_DIR / f"{str(code or '').strip().upper()}.json"
+    """code → cache file path（自動 normalize；格式不合格 → ValueError，Fail Loud，不拼成路徑片段）。"""
+    from shared.cache_code import safe_cache_code
+    return _CACHE_DIR / f"{safe_cache_code(code)}.json"
 
 
 def _load_cache_series(code: str) -> pd.Series:

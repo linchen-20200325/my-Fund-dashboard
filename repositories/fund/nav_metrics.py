@@ -156,8 +156,27 @@ def _parse_nav_html(html: str) -> pd.Series:
     return out
 
 
+def _fetch_nav_cache_if(result) -> bool:
+    """`fetch_nav` 的日快取入庫條件（53 §1.2「只有成功才存」）：
+    ① 空／None 不存（同 `_daily_cache` 預設）；
+    ② live 全敗後從 GitHub Actions 預存檔（cache/nav）退回的序列帶 `LIVE_FETCH_ERROR_ATTR` → **不存**：
+       否則同一台灣日內 live 恢復後仍整日拿到舊序列（過期被誤當同日有效）。退回序列本身仍照常回給呼叫端
+       （帶 cache_fallback／nav_quality 標記，缺≠0 不變），只是不被快取，下次呼叫重試 live。"""
+    if result is None:
+        return False
+    try:
+        if len(result) == 0:
+            return False
+    except Exception:  # noqa: BLE001 — 無 __len__：不擋
+        pass
+    attrs = getattr(result, "attrs", None)
+    if isinstance(attrs, dict) and attrs.get(LIVE_FETCH_ERROR_ATTR):
+        return False
+    return True
+
+
 @register_cache
-@_daily_cache  # v19.337 review F:NAV T+1 公布,日內序列不變 — 同 R20 持股先例
+@_daily_cache(cache_if=_fetch_nav_cache_if)  # v19.337 review F:NAV T+1 公布,日內序列不變;退回預存檔者不入快取（見 _fetch_nav_cache_if）
 def fetch_nav(full_key: str, portal: str = "") -> pd.Series:
     """
     取基金淨值歷史。

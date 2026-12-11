@@ -449,18 +449,19 @@ def test_淨值層_清掉fetch_nav的快取_第二次真的再取_不動冷卻_�
     monkeypatch.setattr(IC, "clear_all_caches", lambda *a, **k: pytest.fail("不得呼叫全域清除"))
     _holdings(monkeypatch, [{"fund_code": _A, "ccy": "USD"}])
     NM.fetch_nav.cache_clear()
-    # 負控：不清快取時，同一天第二次呼叫打到快取，不再往外取。
+    # 2026-12-11 B1 有意識更正（53 §1.2「只有成功才存」）：live 全敗後從預存檔退回的序列**不入日快取**，
+    # 故同一天第二次呼叫會再讀一次預存檔（同日 live 恢復才拿得到新序列）；原「第二次打到快取＝1」的斷言是舊行為。
     NM.fetch_nav(_A, "")
     NM.fetch_nav(_A, "")
-    assert calls["cache_file"] == 1
+    assert calls["cache_file"] == 2
     SB.record_failure("some.nav.host", "server_error")
     assert SB.should_skip("some.nav.host")[0] is True
     S.refetch_nav([SECRET], runtime=rt)
     after_first = calls["cache_file"]
     S.refetch_nav([SECRET], runtime=rt)
-    # 每次重新取數，A 鏈兩個頁型各走一次 legacy 最終備援：第一次清掉快取後真的再取一次，
-    # 同一次的第二個頁型打到剛存進的日快取；第二次重新取數又清掉，再真的取一次。
-    assert after_first == 2 and calls["cache_file"] == 3
+    # 每次重新取數，A 鏈兩個頁型各走一次 legacy 最終備援；退回預存檔的序列不入日快取（B1，2026-12-11），
+    # 故每個頁型都真的再讀一次：前置 2 次＋第一次重新取數 2 次＝4，第二次重新取數再 2 次＝6。
+    assert after_first == 4 and calls["cache_file"] == 6
     assert SB.should_skip("some.nav.host")[0] is True                    # 冷卻原封不動
     logs = _nav_logs(rt)
     assert [r[4:6] for r in logs] == [["failed", ""], ["failed", ""]]
