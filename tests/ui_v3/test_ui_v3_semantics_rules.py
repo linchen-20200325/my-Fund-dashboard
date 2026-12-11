@@ -169,7 +169,7 @@ def test_customer_ruling_wording_is_in_decisions_and_evidence_and_44_wording_is_
         if key in ("shell_nav_short_ast", "shell_nav_short_exp", "shell_nav_short_my", "shell_nav_short_set"):
             assert rules.DOC_DECISIONS in item.doc_refs, key   # S0 舊值（出自 2026-11-03 裁示檔）→ 新值：逐字出處改為 DEC-2026-12-07-03（DECISIONS）；契約錨點＝C 的 S0 amendment（PR 1397）
             continue
-        if item.source == rules.GPT_1211_WORDING_SOURCE:   # BL-0614／設定骨架 11 鍵：GPT 總管 2026-12-11 核准（SSOT issue 1296 comment 7581269117）；逐字出處＝專屬證據檔（DEC 由 C 線登記後補入 doc_refs）
+        if item.source in (rules.GPT_1211_WORDING_SOURCE, rules.GPT_1211_COPY_0741_SOURCE):   # BL-0614／設定骨架 11 鍵：GPT 總管 2026-12-11 核准（SSOT issue 1296 comment 7581269117）；逐字出處＝專屬證據檔（DEC 由 C 線登記後補入 doc_refs）
             assert item.doc_refs == (rules.EVIDENCE_GPT_1211_WORDING,), key
             continue
         assert evidence in item.doc_refs and rules.DOC_DECISIONS in item.doc_refs, key

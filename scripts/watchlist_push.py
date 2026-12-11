@@ -190,14 +190,14 @@ def build_message(items: list, *, fetch_fn=None, hist_fn=None, as_of: str = "",
         try:
             fd = fetch_fn(code)
         except Exception as _e:  # noqa: BLE001 — 抓取層錯誤 → 該檔標資料不足,不整批中斷
-            _rprint(f"  ⚠️ {code} 抓取失敗:{type(_e).__name__}")   # §3.3 留痕(只印型別)
+            _rprint(f"{_PFX}  ⚠️ {code} 抓取失敗:{type(_e).__name__}")   # §3.3 留痕(只印型別)
             fd = {}
         line = _fund_line(code, fd)
         if "資料不足" in line and hist_fn is not None:      # live 抓不到 → 退累積存檔
             try:
                 _s = hist_fn(code)
             except Exception as _e:  # noqa: BLE001 — nav_history I/O 失敗 → 放棄退路,不中斷
-                _rprint(f"  ⚠️ {code} nav_history 退路失敗:{type(_e).__name__}")
+                _rprint(f"{_PFX}  ⚠️ {code} nav_history 退路失敗:{type(_e).__name__}")
                 _s = None
             _hl = _hist_line(code, fd, _s)
             if _hl is not None:
@@ -256,28 +256,39 @@ def send(message: str, *, dry_run: bool = False, push_fn=None) -> dict:
     return {"chunks": len(parts), "sent": sent, "dry_run": bool(dry_run)}
 
 
+_PFX = "[watchlist_push] "   # 公開 log 白名單前綴（CI 下只放行此前綴行；服務層 print 一律丟棄）
+
+
 def main(argv=None) -> int:
+    """入口：CI 下套用公開 log 防護（infra/ci_public_log；與 weekly_switch_notify 同一實作）；本機輸出僅多前綴。"""
+    from infra.ci_public_log import PublicLogSession
+    from shared.log_redact import redact as _redact
+    with PublicLogSession(_PFX.strip(), mask=_redact):
+        return _main(argv)
+
+
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="追蹤清單 → MoneyDJ 淨值 → LINE 推播")
     ap.add_argument("--dry-run", action="store_true", help="只印不送")
     args = ap.parse_args(argv)
 
     url = os.environ.get("WATCH_CSV_URL", "").strip()
     if not url:
-        print("❌ 未設 WATCH_CSV_URL（發布的 Google Sheet 追蹤清單 CSV 連結）")
+        print(_PFX + "❌ 未設 WATCH_CSV_URL（發布的 Google Sheet 追蹤清單 CSV 連結）")
         return 1                                    # §1 fail loud,不送空
     try:
         csv_text = fetch_csv(url)
     except Exception as e:  # noqa: BLE001 — 不印 {e},避免 log 洩漏含 url 的例外
-        print(f"❌ CSV 抓取失敗:{type(e).__name__}")
+        print(f"{_PFX}❌ CSV 抓取失敗:{type(e).__name__}")
         return 1
 
     items = extract_items_from_csv(csv_text)
     if not items:
-        print("❌ 解析 0 個代號 → 不送（清單空或表頭欄未命中）")
+        print(_PFX + "❌ 解析 0 個代號 → 不送（清單空或表頭欄未命中）")
         return 1
     from shared.log_redact import in_ci as _in_ci, redact_print as _rprint, register as _reg_codes
     _reg_codes(items)   # 解析後立即登記：之後所有輸出（含 dry-run）CI 下遮罩持倉／追蹤代碼（G1 F1）
-    _rprint(f"📋 追蹤 {len(items)} 檔" + ("" if _in_ci() else f":{', '.join(items)}"))
+    _rprint(f"{_PFX}📋 追蹤 {len(items)} 檔" + ("" if _in_ci() else f":{', '.join(items)}"))
 
     _stats: dict = {}
     # hist_fn=_default_hist:live 抓不到時退用已累積 nav_history 最近一筆(§ 美國 IP 退路)
@@ -285,24 +296,29 @@ def main(argv=None) -> int:
     _all_missing = len(items) > 0 and _stats.get("missing", 0) >= len(items)
     if args.dry_run:
         if _in_ci():   # 內文含基金名稱（不在代碼白名單）→ CI 只印筆數（G1 F1）
-            print("─" * 40 + f"\n(CI 已遮罩預覽內文：共 {len(items)} 檔)\n" + "─" * 40)
+            print(f"{_PFX}" + "─" * 40)
+            print(f"{_PFX}(CI 已遮罩預覽內文：共 {len(items)} 檔)")
+            print(f"{_PFX}" + "─" * 40)
         else:
-            print("─" * 40 + "\n" + msg + "\n" + "─" * 40)
+            print(f"{_PFX}" + "─" * 40)
+            for _ln in str(msg).splitlines():
+                print(f"{_PFX}{_ln}")      # 本機預覽每行同前綴（與 CI 輸出格式一致）
+            print(f"{_PFX}" + "─" * 40)
         return 0
 
     try:
         res = send(msg)
     except Exception as e:  # noqa: BLE001 — LinePushError 等 → 非零 exit,cron 紅燈
-        print(f"❌ LINE 推播失敗:{type(e).__name__}")     # 只印型別(§ 不洩 URL/token)
+        print(f"{_PFX}❌ LINE 推播失敗:{type(e).__name__}")     # 只印型別(§ 不洩 URL/token)
         return 1
     if res["sent"] < res["chunks"]:      # 未全送(缺憑證 / 部分失敗)→ 非零
-        print("⚠️ 未全部送出（缺 LINE_CHANNEL_TOKEN / LINE_USER_ID?）— 見上方 line_push 訊息")
+        print(_PFX + "⚠️ 未全部送出（缺 LINE_CHANNEL_TOKEN / LINE_USER_ID?）— 見上方 line_push 訊息")
         return 1
     if _all_missing:                     # 送出了但**全部**抓不到淨值 → 讓 cron 紅燈(§1 surface 系統性失敗)
-        print("⚠️ 已送通知,但全部 %d 檔都抓不到 MoneyDJ 淨值（美國 IP 被擋/代理失效?）→ 標記失敗"
+        print(_PFX + "⚠️ 已送通知,但全部 %d 檔都抓不到 MoneyDJ 淨值（美國 IP 被擋/代理失效?）→ 標記失敗"
               % len(items))
         return 2
-    print(f"✅ 已送出 {res['sent']}/{res['chunks']} 則到 LINE")
+    print(f"{_PFX}✅ 已送出 {res['sent']}/{res['chunks']} 則到 LINE")
     return 0
 
 

@@ -99,7 +99,10 @@ def _check_all(src: str = None):
     imports, calls, names = _facts(fn)
     assert not {"load", "secrets", "environ", "os", "getenv", "fixtures", "adapter"} & names, names
     assert "adapter.load" not in calls and not any(c.endswith(".load") or c == "load" for c in calls), calls
-    assert not any("adapters" in i for i in imports), imports
+    # 健康中心集中化（客戶 2026-12-11 糾偏）：⚙️ 在無快照時也要顯示同一架構，改由純組裝 adapter `settings_health_center.build_center(snapshot)` 產生 CenterModel。
+    # 該 adapter 沒有 loader／網路／環境（純函式；見 test_ui_v3_health_center）。只放行這一個精確 import，其餘 adapters（尤其 market_page.load）仍禁止。
+    assert [i for i in imports if "adapters" in i] == ["from ui_v3.adapters import settings_health_center as center_adapter"], imports
+    assert "center_adapter.build_center" in calls, calls
 
 
 def _render_status_sites(tree):
